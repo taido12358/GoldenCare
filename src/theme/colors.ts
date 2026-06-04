@@ -20,5 +20,11 @@ export const Colors = {
   textLight: '#BDC3C7',
   textOnPrimary: '#FFFFFF',
 
+  // Tông nền nhạt (tint) cho thẻ/quick-action/thông báo.
+  tintBlue: '#EBF5FB',
+  tintGreen: '#EAFAF1',
+  tintYellow: '#FEF9E7',
+  tintRed: '#FDEDEC',
+
   cardShadow: 'rgba(0,0,0,0.08)',
 };

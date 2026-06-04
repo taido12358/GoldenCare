@@ -1,12 +1,14 @@
 {
   "compilerOptions": {
     "target": "esnext",
-    "module": "commonjs",
+    "module": "esnext",
     "lib": ["es2017"],
     "allowJs": true,
     "jsx": "react-native",
     "noEmit": true,
     "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
     "strict": true,
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
@@ -16,6 +18,7 @@
       "@components/*": ["src/components/*"],
       "@navigation/*": ["src/navigation/*"],
       "@store/*": ["src/store/*"],
+      "@services/*": ["src/services/*"],
       "@theme/*": ["src/theme/*"],
       "@hooks/*": ["src/hooks/*"],
       "@utils/*": ["src/utils/*"]

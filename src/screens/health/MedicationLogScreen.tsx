@@ -1,0 +1,387 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  RefreshControl,
+} from 'react-native';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import {useAuthStore} from '../../store/useAuthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {
+  healthService,
+  type MedicationLog,
+} from '../../services/healthService';
+import Card from '../../components/Card';
+import Avatar from '../../components/Avatar';
+import LoadingScreen from '../../components/LoadingScreen';
+import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
+
+interface LogGroup {
+  date: string;
+  logs: MedicationLog[];
+}
+
+export default function MedicationLogScreen() {
+  const user = useAuthStore(s => s.user);
+  const members = useFamilyStore(s => s.members);
+  const elders = members.filter(m => m.role === 'elder');
+  const isElder = user?.role === 'elder';
+
+  const [selectedElderId, setSelectedElderId] = useState<string>(
+    isElder ? user?.id ?? '' : elders[0]?.user_id ?? '',
+  );
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [logGroups, setLogGroups] = useState<LogGroup[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchLogs = useCallback(async () => {
+    if (!selectedElderId) {
+      return;
+    }
+    try {
+      setError(null);
+      const dateStr = currentDate.toISOString().slice(0, 10);
+      const res = await healthService.getMedicationLogs(selectedElderId, dateStr);
+      const logs = res.data?.data?.logs ?? [];
+      const group = groupLogsByDate(logs, dateStr);
+      setLogGroups(group);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải lịch sử uống thuốc';
+      setError(message);
+    }
+  }, [selectedElderId, currentDate]);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchLogs().finally(() => setLoading(false));
+  }, [fetchLogs]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchLogs();
+    setRefreshing(false);
+  }, [fetchLogs]);
+
+  const goToPrevDay = () => {
+    const prev = new Date(currentDate);
+    prev.setDate(prev.getDate() - 1);
+    setCurrentDate(prev);
+  };
+
+  const goToNextDay = () => {
+    const next = new Date(currentDate);
+    next.setDate(next.getDate() + 1);
+    if (next <= new Date()) {
+      setCurrentDate(next);
+    }
+  };
+
+  const isToday =
+    currentDate.toISOString().slice(0, 10) ===
+    new Date().toISOString().slice(0, 10);
+
+  const formatDate = (d: Date): string => {
+    const day = d.getDate();
+    const month = d.getMonth() + 1;
+    const year = d.getFullYear();
+    return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+  };
+
+  const selectedElder = elders.find(e => e.user_id === selectedElderId);
+
+  if (loading) {
+    return <LoadingScreen message="Đang tải lịch sử uống thuốc..." />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} onRetry={fetchLogs} />;
+  }
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }>
+        <Text style={styles.title}>Lịch sử uống thuốc</Text>
+
+        {!isElder && elders.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.elderSelector}
+            contentContainerStyle={styles.elderSelectorContent}>
+            {elders.map(elder => (
+              <TouchableOpacity
+                key={elder.user_id}
+                style={[
+                  styles.elderChip,
+                  selectedElderId === elder.user_id &&
+                    styles.elderChipActive,
+                ]}
+                onPress={() => setSelectedElderId(elder.user_id)}>
+                <Avatar name={elder.name} size={28} />
+                <Text
+                  style={[
+                    styles.elderChipText,
+                    selectedElderId === elder.user_id &&
+                      styles.elderChipTextActive,
+                  ]}>
+                  {elder.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+
+        <View style={styles.dateNav}>
+          <TouchableOpacity
+            onPress={goToPrevDay}
+            style={styles.dateArrow}
+            activeOpacity={0.7}>
+            <Text style={styles.dateArrowText}>◀</Text>
+          </TouchableOpacity>
+          <Text style={styles.dateText}>📅 {formatDate(currentDate)}</Text>
+          <TouchableOpacity
+            onPress={goToNextDay}
+            style={[styles.dateArrow, isToday && styles.dateArrowDisabled]}
+            activeOpacity={0.7}
+            disabled={isToday}>
+            <Text
+              style={[
+                styles.dateArrowText,
+                isToday && styles.dateArrowTextDisabled,
+              ]}>
+              ▶
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {logGroups.length === 0 ? (
+          <EmptyState
+            icon="📋"
+            title="Không có dữ liệu"
+            message="Chưa có lịch sử uống thuốc cho ngày này"
+          />
+        ) : (
+          logGroups.map((group, gIdx) => (
+            <View key={group.date}>
+              {gIdx > 0 && <View style={styles.divider} />}
+              <Text style={styles.groupDate}>📅 {group.date}</Text>
+              {group.logs.map(log => (
+                <View key={log.id} style={styles.logRow}>
+                  <Text style={styles.logStatus}>
+                    {getStatusIcon(log.status)}
+                  </Text>
+                  <Text style={styles.logTime}>{log.scheduled_time}</Text>
+                  <Text style={styles.logStatusLabel}>
+                    {getStatusLabel(log.status)}
+                  </Text>
+                  {log.taken_at && (
+                    <Text style={styles.logTakenAt}>({log.taken_at})</Text>
+                  )}
+                </View>
+              ))}
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function getStatusIcon(status: MedicationLog['status']): string {
+  switch (status) {
+    case 'taken':
+      return '✅';
+    case 'skipped':
+      return '❌';
+    case 'pending':
+      return '⏳';
+  }
+}
+
+function getStatusLabel(status: MedicationLog['status']): string {
+  switch (status) {
+    case 'taken':
+      return 'Đã uống';
+    case 'skipped':
+      return 'Bỏ qua';
+    case 'pending':
+      return 'Chờ';
+  }
+}
+
+function groupLogsByDate(
+  logs: MedicationLog[],
+  currentDate: string,
+): LogGroup[] {
+  if (logs.length === 0) {
+    return [];
+  }
+  const todayLogs = logs.filter(
+    log => log.scheduled_time.slice(0, 10) === currentDate,
+  );
+
+  if (todayLogs.length === 0) {
+    const sorted = [...logs].sort(
+      (a, b) => b.scheduled_time.localeCompare(a.scheduled_time),
+    );
+    const groups = new Map<string, MedicationLog[]>();
+    for (const log of sorted) {
+      const date = log.scheduled_time.slice(0, 10);
+      if (!groups.has(date)) {
+        groups.set(date, []);
+      }
+      groups.get(date)!.push(log);
+    }
+    return Array.from(groups.entries()).map(([date, logs]) => ({
+      date,
+      logs,
+    }));
+  }
+
+  const sorted = [...logs].sort(
+    (a, b) => b.scheduled_time.localeCompare(a.scheduled_time),
+  );
+  const groups = new Map<string, MedicationLog[]>();
+  for (const log of sorted) {
+    const date = log.scheduled_time.slice(0, 10);
+    if (!groups.has(date)) {
+      groups.set(date, []);
+    }
+    groups.get(date)!.push(log);
+  }
+  return Array.from(groups.entries()).map(([date, logs]) => ({date, logs}));
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: Spacing.md,
+    paddingBottom: Spacing.xxl,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+  },
+  elderSelector: {
+    marginBottom: Spacing.md,
+  },
+  elderSelectorContent: {
+    gap: Spacing.sm,
+    paddingRight: Spacing.md,
+  },
+  elderChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    gap: Spacing.xs,
+  },
+  elderChipActive: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  elderChipText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    fontWeight: '600',
+  },
+  elderChipTextActive: {
+    color: Colors.primaryDark,
+  },
+  dateNav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.lg,
+    gap: Spacing.lg,
+  },
+  dateArrow: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateArrowDisabled: {
+    opacity: 0.3,
+  },
+  dateArrowText: {
+    fontSize: 18,
+    color: Colors.primaryDark,
+  },
+  dateArrowTextDisabled: {
+    color: Colors.textLight,
+  },
+  dateText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginVertical: Spacing.md,
+  },
+  groupDate: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+  },
+  logRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    backgroundColor: Colors.white,
+    borderRadius: 8,
+    marginBottom: Spacing.xs,
+    gap: Spacing.sm,
+  },
+  logStatus: {
+    fontSize: 18,
+  },
+  logTime: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  logStatusLabel: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    flex: 1,
+  },
+  logTakenAt: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontStyle: 'italic',
+  },
+});

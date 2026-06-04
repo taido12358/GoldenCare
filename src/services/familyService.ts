@@ -1,0 +1,51 @@
+import apiClient from './apiClient';
+
+export interface Family {
+  id: string;
+  name: string;
+  invite_code: string;
+  created_by: string;
+  storage_used_bytes: number;
+  storage_limit_bytes?: number;
+  subscription_plan?: string;
+}
+
+export interface FamilyMember {
+  id: string;
+  user_id: string;
+  name: string;
+  avatar_url: string | null;
+  role: 'admin' | 'member' | 'elder';
+  joined_at: string;
+}
+
+export const familyService = {
+  create: (name: string) =>
+    apiClient.post<{success: boolean; data: {family: Family}}>('/families', {name}),
+
+  getDetail: (familyId: string) =>
+    apiClient.get<{success: boolean; data: {family: Family}}>(`/families/${familyId}`),
+
+  getMembers: (familyId: string) =>
+    apiClient.get<{success: boolean; data: {members: FamilyMember[]}}>(
+      `/families/${familyId}/members`,
+    ),
+
+  join: (invite_code: string) =>
+    apiClient.post<{success: boolean; data: {family: Family; member_role: string}}>(
+      '/families/join',
+      {invite_code},
+    ),
+
+  updateMemberRole: (familyId: string, memberId: string, role: string) =>
+    apiClient.put<{success: boolean}>(`/families/${familyId}/members/${memberId}`, {role}),
+
+  removeMember: (familyId: string, memberId: string) =>
+    apiClient.delete<{success: boolean}>(`/families/${familyId}/members/${memberId}`),
+
+  registerPushToken: (familyId: string, token: string, platform: 'android' | 'ios') =>
+    apiClient.post<{success: boolean}>(`/families/${familyId}/push-tokens`, {
+      token,
+      platform,
+    }),
+};

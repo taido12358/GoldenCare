@@ -1,44 +1,271 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {Text} from 'react-native';
 import {useAuthStore} from '../store/useAuthStore';
 import {Colors} from '../theme/colors';
 
-import LoginScreen from '../screens/LoginScreen';
-import HomeScreen from '../screens/HomeScreen';
-import AppointmentScreen from '../screens/AppointmentScreen';
-import MedicationScreen from '../screens/MedicationScreen';
-import ProfileScreen from '../screens/ProfileScreen';
+// Onboarding screens
+import SplashScreen from '../screens/SplashScreen';
+import RoleSelectionScreen from '../screens/onboarding/RoleSelectionScreen';
+import PhoneInputScreen from '../screens/onboarding/PhoneInputScreen';
+import OTPVerifyScreen from '../screens/onboarding/OTPVerifyScreen';
+import CompleteProfileScreen from '../screens/onboarding/CompleteProfileScreen';
+import CreateFamilyScreen from '../screens/onboarding/CreateFamilyScreen';
+import JoinFamilyScreen from '../screens/onboarding/JoinFamilyScreen';
+
+// Home screens
+import GrandchildHomeScreen from '../screens/home/GrandchildHomeScreen';
+import ElderHomeScreen from '../screens/home/ElderHomeScreen';
+
+// Timeline screens
+import TimelineScreen from '../screens/timeline/TimelineScreen';
+import CreateMemoryScreen from '../screens/timeline/CreateMemoryScreen';
+import UploadPhotosScreen from '../screens/timeline/UploadPhotosScreen';
+import PhotoViewerScreen from '../screens/timeline/PhotoViewerScreen';
+import MemoryDetailScreen from '../screens/timeline/MemoryDetailScreen';
+
+// Calendar screens
+import CalendarScreen from '../screens/calendar/CalendarScreen';
+import AddEventScreen from '../screens/calendar/AddEventScreen';
+import UpcomingEventsScreen from '../screens/calendar/UpcomingEventsScreen';
+
+// Greeting screens
+import TemplateBrowserScreen from '../screens/greetings/TemplateBrowserScreen';
+import ComposeGreetingScreen from '../screens/greetings/ComposeGreetingScreen';
+import ElderGreetingsScreen from '../screens/greetings/ElderGreetingsScreen';
+import SendHeartScreen from '../screens/greetings/SendHeartScreen';
+
+// Health screens
+import HealthDashboardScreen from '../screens/health/HealthDashboardScreen';
+import StepCounterScreen from '../screens/health/StepCounterScreen';
+import BMITDEEScreen from '../screens/health/BMITDEEScreen';
+import WaterTrackerScreen from '../screens/health/WaterTrackerScreen';
+import MedicationManagerScreen from '../screens/health/MedicationManagerScreen';
+import ElderMedicationReminderScreen from '../screens/health/ElderMedicationReminderScreen';
+import MedicationLogScreen from '../screens/health/MedicationLogScreen';
+
+// Setup screens
+import MemberListScreen from '../screens/setup/MemberListScreen';
+import ElderSetupScreen from '../screens/setup/ElderSetupScreen';
+import PermissionScreen from '../screens/setup/PermissionScreen';
+
+// Subscription screens
+import PlansScreen from '../screens/subscription/PlansScreen';
+import PaymentMethodScreen from '../screens/subscription/PaymentMethodScreen';
+import PaymentResultScreen from '../screens/subscription/PaymentResultScreen';
+import TransactionHistoryScreen from '../screens/subscription/TransactionHistoryScreen';
+
+// Settings screens
+import ProfileScreen from '../screens/settings/ProfileScreen';
+import SettingsScreen from '../screens/settings/SettingsScreen';
+import MemberManagementScreen from '../screens/settings/MemberManagementScreen';
+import PrivacyPolicyScreen from '../screens/settings/PrivacyPolicyScreen';
+
+// ─── TYPE DEFINITIONS ────────────────────────────────────────
 
 export type RootStackParamList = {
+  Splash: undefined;
   Auth: undefined;
   Main: undefined;
+  // Shared modal screens
+  PhotoViewer: {photos: Array<{url: string}>; initialIndex?: number};
+  PermissionScreen: {permission: 'camera' | 'notification' | 'health'; fromSetup?: boolean};
 };
 
 export type AuthStackParamList = {
-  Login: undefined;
+  RoleSelection: undefined;
+  PhoneInput: undefined;
+  OTPVerify: {phone: string};
+  CompleteProfile: {role: 'grandchild' | 'elder'; fontSize: string};
+  CreateFamily: undefined;
+  JoinFamily: undefined;
 };
 
 export type MainTabParamList = {
-  Home: undefined;
-  Appointment: undefined;
-  Medication: undefined;
-  Profile: undefined;
+  HomeTab: undefined;
+  TimelineTab: undefined;
+  CalendarTab: undefined;
+  HealthTab: undefined;
+  SettingsTab: undefined;
 };
+
+export type HomeStackParamList = {
+  GrandchildHome: undefined;
+  ElderHome: undefined;
+  ElderGreetings: undefined;
+  SendHeart: {elderId: string; elderName: string; steps: number; goal: number};
+};
+
+export type TimelineStackParamList = {
+  Timeline: undefined;
+  CreateMemory: undefined;
+  UploadPhotos: {memoryId: string; memoryTitle: string};
+  MemoryDetail: {memoryId: string};
+};
+
+export type CalendarStackParamList = {
+  Calendar: undefined;
+  AddEvent: undefined;
+  UpcomingEvents: {days?: number};
+};
+
+export type HealthStackParamList = {
+  HealthDashboard: undefined;
+  StepCounter: undefined;
+  BMITDEE: undefined;
+  WaterTracker: undefined;
+  MedicationManager: {elderId?: string};
+  ElderMedicationReminder: {medicationId: string; logId: string};
+  MedicationLog: {userId: string; date: string};
+};
+
+export type SettingsStackParamList = {
+  Settings: undefined;
+  Profile: undefined;
+  MemberManagement: undefined;
+  MemberSetupList: undefined;
+  ElderSetup: {elderId: string; elderName: string};
+  Plans: undefined;
+  PaymentMethod: {plan: string};
+  PaymentResult: {success: boolean; plan?: string; amount?: number; transactionId?: string};
+  TransactionHistory: undefined;
+  PrivacyPolicy: undefined;
+};
+
+// ─── NAVIGATORS ──────────────────────────────────────────────
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const MainTab = createBottomTabNavigator<MainTabParamList>();
+const HomeStack = createNativeStackNavigator<HomeStackParamList>();
+const TimelineStack = createNativeStackNavigator<TimelineStackParamList>();
+const CalendarStack = createNativeStackNavigator<CalendarStackParamList>();
+const HealthStack = createNativeStackNavigator<HealthStackParamList>();
+const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
+
+// ─── AUTH NAVIGATOR ──────────────────────────────────────────
 
 function AuthNavigator() {
   return (
     <AuthStack.Navigator screenOptions={{headerShown: false}}>
-      <AuthStack.Screen name="Login" component={LoginScreen} />
+      <AuthStack.Screen name="RoleSelection" component={RoleSelectionScreen} />
+      <AuthStack.Screen name="PhoneInput" component={PhoneInputScreen} />
+      <AuthStack.Screen name="OTPVerify" component={OTPVerifyScreen} />
+      <AuthStack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
+      <AuthStack.Screen name="CreateFamily" component={CreateFamilyScreen} />
+      <AuthStack.Screen name="JoinFamily" component={JoinFamilyScreen} />
     </AuthStack.Navigator>
   );
 }
 
-function MainNavigator() {
+// ─── HOME STACK ──────────────────────────────────────────────
+
+function HomeStackNavigator() {
+  const user = useAuthStore(state => state.user);
+  const isElder = user?.role === 'elder';
+
+  return (
+    <HomeStack.Navigator screenOptions={{headerShown: false}}>
+      {isElder ? (
+        <>
+          <HomeStack.Screen name="ElderHome" component={ElderHomeScreen} />
+          <HomeStack.Screen name="ElderGreetings" component={ElderGreetingsScreen} />
+          <HomeStack.Screen name="SendHeart" component={SendHeartScreen} />
+        </>
+      ) : (
+        <>
+          <HomeStack.Screen name="GrandchildHome" component={GrandchildHomeScreen} />
+          <HomeStack.Screen name="SendHeart" component={SendHeartScreen} />
+        </>
+      )}
+    </HomeStack.Navigator>
+  );
+}
+
+// ─── TIMELINE STACK ──────────────────────────────────────────
+
+function TimelineStackNavigator() {
+  return (
+    <TimelineStack.Navigator screenOptions={{headerShown: false}}>
+      <TimelineStack.Screen name="Timeline" component={TimelineScreen} />
+      <TimelineStack.Screen name="CreateMemory" component={CreateMemoryScreen} />
+      <TimelineStack.Screen name="UploadPhotos" component={UploadPhotosScreen} />
+      <TimelineStack.Screen name="MemoryDetail" component={MemoryDetailScreen} />
+    </TimelineStack.Navigator>
+  );
+}
+
+// ─── CALENDAR STACK ──────────────────────────────────────────
+
+function CalendarStackNavigator() {
+  return (
+    <CalendarStack.Navigator screenOptions={{headerShown: false}}>
+      <CalendarStack.Screen name="Calendar" component={CalendarScreen} />
+      <CalendarStack.Screen name="AddEvent" component={AddEventScreen} />
+      <CalendarStack.Screen name="UpcomingEvents" component={UpcomingEventsScreen} />
+    </CalendarStack.Navigator>
+  );
+}
+
+// ─── HEALTH STACK ────────────────────────────────────────────
+
+function HealthStackNavigator() {
+  return (
+    <HealthStack.Navigator screenOptions={{headerShown: false}}>
+      <HealthStack.Screen name="HealthDashboard" component={HealthDashboardScreen} />
+      <HealthStack.Screen name="StepCounter" component={StepCounterScreen} />
+      <HealthStack.Screen name="BMITDEE" component={BMITDEEScreen} />
+      <HealthStack.Screen name="WaterTracker" component={WaterTrackerScreen} />
+      <HealthStack.Screen name="MedicationManager" component={MedicationManagerScreen} />
+      <HealthStack.Screen
+        name="ElderMedicationReminder"
+        component={ElderMedicationReminderScreen}
+      />
+      <HealthStack.Screen name="MedicationLog" component={MedicationLogScreen} />
+    </HealthStack.Navigator>
+  );
+}
+
+// ─── SETTINGS STACK ──────────────────────────────────────────
+
+function SettingsStackNavigator() {
+  return (
+    <SettingsStack.Navigator screenOptions={{headerShown: false}}>
+      <SettingsStack.Screen name="Settings" component={SettingsScreen} />
+      <SettingsStack.Screen name="Profile" component={ProfileScreen} />
+      <SettingsStack.Screen name="MemberManagement" component={MemberManagementScreen} />
+      <SettingsStack.Screen name="MemberSetupList" component={MemberListScreen} />
+      <SettingsStack.Screen name="ElderSetup" component={ElderSetupScreen} />
+      <SettingsStack.Screen name="Plans" component={PlansScreen} />
+      <SettingsStack.Screen name="PaymentMethod" component={PaymentMethodScreen} />
+      <SettingsStack.Screen name="PaymentResult" component={PaymentResultScreen} />
+      <SettingsStack.Screen name="TransactionHistory" component={TransactionHistoryScreen} />
+      <SettingsStack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+    </SettingsStack.Navigator>
+  );
+}
+
+// ─── TAB ICON ────────────────────────────────────────────────
+
+function TabIcon({emoji, label, focused}: {emoji: string; label?: string; focused: boolean}) {
+  return (
+    <Text
+      style={{
+        fontSize: focused ? 24 : 22,
+        opacity: focused ? 1 : 0.7,
+      }}>
+      {emoji}
+    </Text>
+  );
+}
+
+// ─── MAIN TAB NAVIGATOR ──────────────────────────────────────
+
+function MainTabNavigator() {
+  const user = useAuthStore(state => state.user);
+  const isElder = user?.role === 'elder';
+
   return (
     <MainTab.Navigator
       screenOptions={{
@@ -48,45 +275,83 @@ function MainNavigator() {
         tabBarStyle: {
           backgroundColor: Colors.white,
           borderTopColor: Colors.border,
-          height: 60,
-          paddingBottom: 8,
+          height: isElder ? 70 : 60,
+          paddingBottom: isElder ? 12 : 8,
+          paddingTop: 6,
         },
-        tabBarLabelStyle: {fontSize: 11, fontWeight: '600'},
+        tabBarLabelStyle: {
+          fontSize: isElder ? 14 : 11,
+          fontWeight: '600' as const,
+        },
       }}>
       <MainTab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{tabBarLabel: 'Trang chủ', tabBarIcon: () => null}}
+        name="HomeTab"
+        component={HomeStackNavigator}
+        options={{
+          tabBarLabel: isElder ? 'Nhà mình' : 'Trang chủ',
+          tabBarIcon: ({focused}) => <TabIcon emoji="🏠" focused={focused} />,
+        }}
       />
       <MainTab.Screen
-        name="Appointment"
-        component={AppointmentScreen}
-        options={{tabBarLabel: 'Lịch hẹn', tabBarIcon: () => null}}
+        name="TimelineTab"
+        component={TimelineStackNavigator}
+        options={{
+          tabBarLabel: isElder ? 'Ảnh' : 'Dòng thời gian',
+          tabBarIcon: ({focused}) => <TabIcon emoji="📷" focused={focused} />,
+        }}
       />
+      {!isElder && (
+        <MainTab.Screen
+          name="CalendarTab"
+          component={CalendarStackNavigator}
+          options={{
+            tabBarLabel: 'Lịch',
+            tabBarIcon: ({focused}) => <TabIcon emoji="📅" focused={focused} />,
+          }}
+        />
+      )}
       <MainTab.Screen
-        name="Medication"
-        component={MedicationScreen}
-        options={{tabBarLabel: 'Thuốc', tabBarIcon: () => null}}
+        name="HealthTab"
+        component={HealthStackNavigator}
+        options={{
+          tabBarLabel: 'Sức khoẻ',
+          tabBarIcon: ({focused}) => <TabIcon emoji="❤️" focused={focused} />,
+        }}
       />
-      <MainTab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{tabBarLabel: 'Hồ sơ', tabBarIcon: () => null}}
-      />
+      {!isElder && (
+        <MainTab.Screen
+          name="SettingsTab"
+          component={SettingsStackNavigator}
+          options={{
+            tabBarLabel: 'Cài đặt',
+            tabBarIcon: ({focused}) => <TabIcon emoji="⚙️" focused={focused} />,
+          }}
+        />
+      )}
     </MainTab.Navigator>
   );
 }
+
+// ─── ROOT NAVIGATOR ──────────────────────────────────────────
 
 export default function AppNavigator() {
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 
   return (
     <RootStack.Navigator screenOptions={{headerShown: false}}>
-      {isAuthenticated ? (
-        <RootStack.Screen name="Main" component={MainNavigator} />
-      ) : (
-        <RootStack.Screen name="Auth" component={AuthNavigator} />
-      )}
+      <RootStack.Screen name="Splash" component={SplashScreen} />
+      <RootStack.Screen name="Auth" component={AuthNavigator} />
+      <RootStack.Screen name="Main" component={MainTabNavigator} />
+      <RootStack.Screen
+        name="PhotoViewer"
+        component={PhotoViewerScreen}
+        options={{animation: 'fade', presentation: 'fullScreenModal'}}
+      />
+      <RootStack.Screen
+        name="PermissionScreen"
+        component={PermissionScreen}
+        options={{animation: 'fade', presentation: 'fullScreenModal'}}
+      />
     </RootStack.Navigator>
   );
 }

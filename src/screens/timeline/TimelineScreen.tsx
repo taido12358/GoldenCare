@@ -1,0 +1,577 @@
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  RefreshControl,
+  Image,
+  ActivityIndicator,
+} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {useAuthStore} from '../../store/useAuthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import Card from '../../components/Card';
+import Avatar from '../../components/Avatar';
+import LoadingScreen from '../../components/LoadingScreen';
+import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
+import {memoryService, Memory} from '../../services/memoryService';
+
+interface TimelineItem {
+  id: string;
+  title: string;
+  eventDate: string;
+  coverPhotoUrl: string;
+  photoCount: number;
+  previewUrls: string[];
+  createdByName: string;
+  createdByAvatar: string | null;
+  contributorCount: number;
+}
+
+export default function TimelineScreen() {
+  const user = useAuthStore(state => state.user);
+  const familyId = useFamilyStore(state => state.familyId);
+
+  const [memories, setMemories] = useState<TimelineItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    formatMonth(new Date()),
+  );
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showMonthPicker, setShowMonthPicker] = useState(false);
+
+  const isElderMode = user?.role === 'elder';
+
+  const availableMonths = useRef(generateMonthOptions());
+
+  const fetchMemories = useCallback(
+    async (pageNum: number, month: string, append = false) => {
+      if (!familyId) return;
+      try {
+        setError(null);
+
+        const res = await memoryService.getMemories(
+          familyId,
+          pageNum,
+          20,
+          month,
+        );
+        const rawMemories: Memory[] = res.data?.data?.memories ?? [];
+        const pagination = res.data?.data?.pagination;
+        const total = pagination?.total ?? 0;
+
+        const items: TimelineItem[] = rawMemories.map(m => ({
+          id: m.id,
+          title: m.title,
+          eventDate: m.event_date,
+          coverPhotoUrl: m.cover_photo_url,
+          photoCount: m.photo_count,
+          previewUrls: [m.cover_photo_url],
+          createdByName: m.created_by?.name ?? 'Không rõ',
+          createdByAvatar: null,
+          contributorCount: 1,
+        }));
+
+        if (append) {
+          setMemories(prev => [...prev, ...items]);
+        } else {
+          setMemories(items);
+        }
+
+        const loadedSoFar = append
+          ? (pageNum) * 20
+          : pageNum * 20;
+        setHasMore(loadedSoFar < total);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu';
+        setError(message);
+      }
+    },
+    [familyId],
+  );
+
+  useEffect(() => {
+    if (familyId) {
+      setIsLoading(true);
+      setPage(1);
+      fetchMemories(1, selectedMonth, false).finally(() => setIsLoading(false));
+    }
+  }, [familyId, selectedMonth, fetchMemories]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    setPage(1);
+    await fetchMemories(1, selectedMonth, false);
+    setRefreshing(false);
+  }, [selectedMonth, fetchMemories]);
+
+  const onLoadMore = useCallback(async () => {
+    if (isLoadingMore || !hasMore) return;
+    setIsLoadingMore(true);
+    const nextPage = page + 1;
+    setPage(nextPage);
+    await fetchMemories(nextPage, selectedMonth, true);
+    setIsLoadingMore(false);
+  }, [isLoadingMore, hasMore, page, selectedMonth, fetchMemories]);
+
+  const onMonthSelect = (month: string) => {
+    setSelectedMonth(month);
+    setShowMonthPicker(false);
+  };
+
+  if (isLoading) {
+    return <LoadingScreen message="Đang tải dòng thời gian..." />;
+  }
+
+  if (error && memories.length === 0) {
+    return (
+      <ErrorState
+        message={error}
+        onRetry={() => fetchMemories(1, selectedMonth, false)}
+      />
+    );
+  }
+
+  const renderTimelineItem = ({item}: {item: TimelineItem}) => (
+    <View style={styles.timelineRow}>
+      {/* Timeline left: dot + line */}
+      <View style={styles.timelineLeft}>
+        <View style={styles.timelineDot} />
+        <View style={styles.timelineLine} />
+      </View>
+
+      {/* Content */}
+      <TouchableOpacity
+        style={styles.timelineContent}
+        activeOpacity={0.7}>
+        {/* Date + Title */}
+        <View style={styles.itemHeader}>
+          <Text style={styles.itemDate}>
+            {formatDisplayDate(item.eventDate)}
+          </Text>
+          <Text style={styles.itemTitle}>— {item.title}</Text>
+        </View>
+
+        {/* Photo previews */}
+        <View
+          style={[
+            styles.previewRow,
+            isElderMode && styles.previewRowElder,
+          ]}>
+          {item.previewUrls.slice(0, isElderMode ? 1 : 3).map((url, idx) => (
+            <Image
+              key={`${item.id}-${idx}`}
+              source={{uri: url}}
+              style={[
+                styles.previewThumb,
+                isElderMode && styles.previewThumbElder,
+              ]}
+              resizeMode="cover"
+            />
+          ))}
+          {!isElderMode && item.photoCount > 3 && (
+            <View style={styles.photoCountOverlay}>
+              <Text style={styles.photoCountText}>
+                +{item.photoCount - 3}
+              </Text>
+            </View>
+          )}
+          {isElderMode && item.photoCount > 1 && (
+            <View style={styles.photoCountBadge}>
+              <Text style={styles.photoCountBadgeText}>
+                +{item.photoCount - 1}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Creator info */}
+        <View style={styles.creatorRow}>
+          <Avatar name={item.createdByName} size={isElderMode ? 28 : 20} />
+          <Text
+            style={[
+              styles.creatorName,
+              isElderMode && styles.creatorNameElder,
+            ]}>
+            {item.createdByName}
+            {item.contributorCount > 1
+              ? ` + ${item.contributorCount - 1} người khác`
+              : ''}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderFooter = () => {
+    if (!isLoadingMore) return null;
+    return (
+      <View style={styles.footerLoader}>
+        <ActivityIndicator size="small" color={Colors.primary} />
+        <Text style={styles.footerText}>Đang tải thêm...</Text>
+      </View>
+    );
+  };
+
+  const renderEmpty = () => (
+    <EmptyState
+      icon="📷"
+      title="Chưa có kỷ niệm nào"
+      message="Hãy tạo kỷ niệm đầu tiên cho gia đình nhé!"
+    />
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Dòng thời gian</Text>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.headerButton}
+            activeOpacity={0.7}
+            accessibilityLabel="Tìm kiếm">
+            <Text style={styles.headerButtonIcon}>🔍</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => setShowMonthPicker(!showMonthPicker)}
+            activeOpacity={0.7}
+            accessibilityLabel="Chọn tháng">
+            <Text style={styles.headerButtonIcon}>📅</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Month Picker */}
+      <TouchableOpacity
+        style={styles.monthSelector}
+        onPress={() => setShowMonthPicker(!showMonthPicker)}
+        activeOpacity={0.7}>
+        <Text style={styles.monthSelectorText}>
+          {formatMonthDisplay(selectedMonth)}
+        </Text>
+        <Text style={styles.monthSelectorArrow}>▼</Text>
+      </TouchableOpacity>
+
+      {showMonthPicker && (
+        <Card style={styles.monthDropdown}>
+          {availableMonths.current.map(month => (
+            <TouchableOpacity
+              key={month.value}
+              style={[
+                styles.monthOption,
+                month.value === selectedMonth && styles.monthOptionSelected,
+              ]}
+              onPress={() => onMonthSelect(month.value)}>
+              <Text
+                style={[
+                  styles.monthOptionText,
+                  month.value === selectedMonth &&
+                    styles.monthOptionTextSelected,
+                ]}>
+                {month.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </Card>
+      )}
+
+      {/* Timeline List */}
+      <FlatList
+        data={memories}
+        keyExtractor={item => item.id}
+        renderItem={renderTimelineItem}
+        ListEmptyComponent={renderEmpty}
+        ListFooterComponent={renderFooter}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Colors.primary]}
+            tintColor={Colors.primary}
+          />
+        }
+        onEndReached={onLoadMore}
+        onEndReachedThreshold={0.3}
+      />
+
+      {/* FAB - Grandchild only */}
+      {!isElderMode && (
+        <TouchableOpacity
+          style={styles.fab}
+          activeOpacity={0.85}
+          accessibilityLabel="Tạo kỷ niệm mới"
+          accessibilityRole="button">
+          <Text style={styles.fabIcon}>+</Text>
+        </TouchableOpacity>
+      )}
+    </SafeAreaView>
+  );
+}
+
+function formatMonth(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  return `${y}-${m}`;
+}
+
+function formatMonthDisplay(month: string): string {
+  const [y, m] = month.split('-');
+  const monthNames = [
+    'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+    'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12',
+  ];
+  return `${monthNames[parseInt(m, 10) - 1]}, ${y}`;
+}
+
+function formatDisplayDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}`;
+}
+
+function generateMonthOptions(): {label: string; value: string}[] {
+  const options: {label: string; value: string}[] = [];
+  const now = new Date();
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const value = formatMonth(d);
+    const label = formatMonthDisplay(value);
+    options.push({label, value});
+  }
+  return options;
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  // Header
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  headerButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerButtonIcon: {
+    fontSize: 18,
+  },
+  // Month Selector
+  monthSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+    paddingVertical: Spacing.sm,
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  monthSelectorText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginRight: Spacing.sm,
+  },
+  monthSelectorArrow: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+  monthDropdown: {
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.md,
+    maxHeight: 300,
+  },
+  monthOption: {
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: 8,
+  },
+  monthOptionSelected: {
+    backgroundColor: Colors.primaryLight,
+  },
+  monthOptionText: {
+    fontSize: 15,
+    color: Colors.textPrimary,
+  },
+  monthOptionTextSelected: {
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  // List
+  listContent: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: 100,
+  },
+  // Timeline Items
+  timelineRow: {
+    flexDirection: 'row',
+    marginBottom: Spacing.xs,
+  },
+  timelineLeft: {
+    width: 32,
+    alignItems: 'center',
+  },
+  timelineDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: Colors.primary,
+    marginTop: 8,
+  },
+  timelineLine: {
+    width: 2,
+    flex: 1,
+    backgroundColor: Colors.border,
+    marginTop: 4,
+  },
+  timelineContent: {
+    flex: 1,
+    marginLeft: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  itemHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
+  itemDate: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  itemTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginLeft: Spacing.xs,
+    flex: 1,
+  },
+  // Previews
+  previewRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: Spacing.sm,
+  },
+  previewRowElder: {
+    gap: 0,
+  },
+  previewThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    backgroundColor: Colors.border,
+  },
+  previewThumbElder: {
+    width: 120,
+    height: 120,
+    borderRadius: 12,
+  },
+  photoCountOverlay: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoCountText: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.white,
+  },
+  photoCountBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: -30,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  photoCountBadgeText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  // Creator
+  creatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  creatorName: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginLeft: Spacing.xs,
+  },
+  creatorNameElder: {
+    fontSize: 16,
+  },
+  // Footer
+  footerLoader: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: Spacing.md,
+    gap: Spacing.sm,
+  },
+  footerText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
+  // FAB
+  fab: {
+    position: 'absolute',
+    right: Spacing.lg,
+    bottom: Spacing.xl,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Colors.black,
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  fabIcon: {
+    fontSize: 32,
+    color: Colors.white,
+    lineHeight: 34,
+  },
+});

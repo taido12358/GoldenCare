@@ -1,0 +1,483 @@
+import React, {useState, useEffect, useRef, useCallback} from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  Animated,
+  Linking,
+} from 'react-native';
+import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
+import type {
+  AuthScreenNavigationProp,
+  RootScreenNavigationProp,
+} from '../../navigation/types';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import {familyService, Family} from '../../services/familyService';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {useAuthStore} from '../../store/useAuthStore';
+
+const INVITE_CODE_LENGTH = 6;
+
+interface JoinFamilyState {
+  inviteCode: string[];
+  isJoining: boolean;
+  familyInfo: Family | null;
+  error: string | null;
+  joinedSuccessfully: boolean;
+}
+
+export default function JoinFamilyScreen() {
+  const navigation = useNavigation<AuthScreenNavigationProp>();
+  const route = useRoute<RouteProp<Record<string, {deepLinkCode?: string} | undefined>, string>>();
+  const {setFamily, setMyRole} = useFamilyStore();
+  const user = useAuthStore(state => state.user);
+  const isElder = user?.role === 'elder';
+
+  const deepLinkCode = route.params?.deepLinkCode;
+
+  const [inviteCode, setInviteCode] = useState<string[]>(() => {
+    if (deepLinkCode && deepLinkCode.length === INVITE_CODE_LENGTH) {
+      return deepLinkCode.toUpperCase().split('');
+    }
+    return Array(INVITE_CODE_LENGTH).fill('');
+  });
+  const [isJoining, setIsJoining] = useState(false);
+  const [familyInfo, setFamilyInfo] = useState<Family | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [joinedSuccessfully, setJoinedSuccessfully] = useState(false);
+
+  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const shakeAnimation = useRef(new Animated.Value(0)).current;
+  const welcomeAnimation = useRef(new Animated.Value(0)).current;
+
+  // Deep link listener
+  useEffect(() => {
+    const handleDeepLink = (event: {url: string}) => {
+      const url = event.url;
+      const match = url.match(/[?&]code=([A-Za-z0-9]{6})/);
+      if (match && match[1]) {
+        const code = match[1].toUpperCase().split('');
+        setInviteCode(code);
+        // Auto-submit if other fields are filled and we have a deep link
+        setTimeout(() => {
+          if (code.every(c => c !== '')) {
+            handleJoin(code.join(''));
+          }
+        }, 500);
+      }
+    };
+
+    const subscription = Linking.addEventListener('url', handleDeepLink);
+
+    // Check initial URL
+    Linking.getInitialURL().then(url => {
+      if (url) {
+        handleDeepLink({url});
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  // Welcome animation on success
+  useEffect(() => {
+    if (joinedSuccessfully) {
+      Animated.sequence([
+        Animated.timing(welcomeAnimation, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      const timer = setTimeout(() => {
+        // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
+        navigation.getParent<RootScreenNavigationProp>()?.reset({
+          index: 0,
+          routes: [{name: 'Main'}],
+        });
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [joinedSuccessfully, navigation, welcomeAnimation]);
+
+  const triggerShake = useCallback(() => {
+    Animated.sequence([
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: -10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [shakeAnimation]);
+
+  const handleCodeChange = useCallback(
+    (index: number, value: string) => {
+      if (isJoining || joinedSuccessfully) {
+        return;
+      }
+
+      const char = value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-1);
+      const newCode = [...inviteCode];
+      newCode[index] = char;
+      setInviteCode(newCode);
+      setError(null);
+
+      // Auto-focus next input
+      if (char && index < INVITE_CODE_LENGTH - 1) {
+        inputRefs.current[index + 1]?.focus();
+      }
+
+      // Auto-submit when all 6 characters filled
+      if (newCode.every(c => c !== '')) {
+        const fullCode = newCode.join('');
+        setTimeout(() => handleJoin(fullCode), 300);
+      }
+    },
+    [inviteCode, isJoining, joinedSuccessfully],
+  );
+
+  const handleKeyPress = useCallback(
+    (index: number, key: string) => {
+      if (key === 'Backspace' && !inviteCode[index] && index > 0) {
+        inputRefs.current[index - 1]?.focus();
+      }
+    },
+    [inviteCode],
+  );
+
+  const handleJoin = useCallback(
+    async (code: string) => {
+      if (isJoining || joinedSuccessfully) {
+        return;
+      }
+
+      setIsJoining(true);
+      setError(null);
+
+      try {
+        const response = await familyService.join(code);
+        if (response.data.success) {
+          const {family, member_role} = response.data.data;
+          setFamilyInfo(family);
+          setFamily(family.id, family.name, family.invite_code || '');
+          setMyRole(member_role as 'admin' | 'member' | 'elder');
+          setJoinedSuccessfully(true);
+        }
+      } catch (err: unknown) {
+        const axiosErr = err as {
+          response?: {status?: number; data?: {message?: string}};
+        };
+        triggerShake();
+        setInviteCode(Array(INVITE_CODE_LENGTH).fill(''));
+        inputRefs.current[0]?.focus();
+
+        if (axiosErr?.response?.status === 404) {
+          setError('Mã mời không tồn tại. Vui lòng kiểm tra lại.');
+        } else if (axiosErr?.response?.status === 409) {
+          setError('Bạn đã là thành viên của nhóm này.');
+        } else {
+          setError(
+            axiosErr?.response?.data?.message ||
+              'Có lỗi xảy ra. Vui lòng thử lại.',
+          );
+        }
+      } finally {
+        setIsJoining(false);
+      }
+    },
+    [isJoining, joinedSuccessfully, setFamily, setMyRole, triggerShake],
+  );
+
+  const allDigitsFilled = inviteCode.every(c => c !== '');
+
+  // ---- WELCOME SUCCESS STATE ----
+  if (joinedSuccessfully && familyInfo) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.successContainer}>
+          <Animated.View
+            style={[
+              styles.successContent,
+              {
+                opacity: welcomeAnimation,
+                transform: [
+                  {
+                    scale: welcomeAnimation.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.8, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}>
+            <Text style={styles.successEmoji}>🌸</Text>
+            <Text style={styles.successTitle}>
+              {isElder
+                ? `Chào mừng ${user?.name || 'Ông/Bà'} đến với`
+                : 'Chào mừng đến với'}
+            </Text>
+            <Text style={styles.successFamilyName}>
+              {familyInfo.name}!
+            </Text>
+            <Text style={styles.successMessage}>
+              {isElder
+                ? 'Con cháu đang chờ Ông/Bà khám phá những kỷ niệm đẹp!'
+                : 'Cùng nhau lưu giữ những kỷ niệm đẹp nhé!'}
+            </Text>
+          </Animated.View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ---- INPUT STATE ----
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.container}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}>
+          <Text style={[styles.backText, isElder && styles.backTextLarge]}>
+            ← Quay lại
+          </Text>
+        </TouchableOpacity>
+
+        <Text style={[styles.title, isElder && styles.titleLarge]}>
+          Tham gia nhóm gia đình
+        </Text>
+        <Text style={[styles.subtitle, isElder && styles.subtitleLarge]}>
+          Nhập mã 6 ký tự con cháu gửi cho{'\n'}
+          {isElder ? 'Ông/Bà nhé!' : 'bạn nhé!'}
+        </Text>
+
+        <Animated.View
+          style={[
+            styles.codeRow,
+            {transform: [{translateX: shakeAnimation}]},
+          ]}>
+          {inviteCode.map((char, index) => (
+            <TextInput
+              key={index}
+              ref={ref => {
+                inputRefs.current[index] = ref;
+              }}
+              style={[
+                styles.codeInput,
+                isElder && styles.codeInputLarge,
+                char !== '' && styles.codeInputFilled,
+              ]}
+              value={char}
+              onChangeText={text => handleCodeChange(index, text)}
+              onKeyPress={({nativeEvent}) =>
+                handleKeyPress(index, nativeEvent.key)
+              }
+              keyboardType="default"
+              maxLength={1}
+              editable={!isJoining && !joinedSuccessfully}
+              selectTextOnFocus
+              autoCapitalize="characters"
+              caretHidden
+            />
+          ))}
+        </Animated.View>
+
+        {error !== null && (
+          <View style={styles.errorContainer}>
+            <Text style={[styles.errorText, isElder && styles.errorTextLarge]}>
+              {error}
+            </Text>
+          </View>
+        )}
+
+        <Card style={[styles.hintCard, isElder && styles.hintCardLarge]}>
+          <Text style={[styles.hintText, isElder && styles.hintTextLarge]}>
+            Nếu con cháu gửi link, bấm vào link{'\n'}để tự động điền mã nhé!
+          </Text>
+        </Card>
+
+        <View style={styles.buttonContainer}>
+          <Button
+            title="THAM GIA NHÓM"
+            onPress={() => handleJoin(inviteCode.join(''))}
+            disabled={!allDigitsFilled}
+            loading={isJoining}
+            variant="primary"
+          />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+  },
+  backButton: {
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  backText: {
+    fontSize: 16,
+    color: Colors.primary,
+    fontWeight: '500',
+  },
+  backTextLarge: {
+    fontSize: 22,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  titleLarge: {
+    fontSize: 34,
+    marginBottom: Spacing.md,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: Colors.textSecondary,
+    lineHeight: 22,
+    marginBottom: Spacing.xl,
+  },
+  subtitleLarge: {
+    fontSize: 20,
+    lineHeight: 28,
+    marginBottom: Spacing.xxl,
+  },
+  codeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.md,
+  },
+  codeInput: {
+    width: 48,
+    height: 56,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    backgroundColor: Colors.white,
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  codeInputLarge: {
+    width: 56,
+    height: 64,
+    fontSize: 28,
+    borderRadius: 16,
+  },
+  codeInputFilled: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight + '30',
+  },
+  errorContainer: {
+    backgroundColor: Colors.danger + '15',
+    padding: Spacing.md,
+    borderRadius: 8,
+    marginBottom: Spacing.md,
+  },
+  errorText: {
+    color: Colors.danger,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  errorTextLarge: {
+    fontSize: 18,
+  },
+  hintCard: {
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    marginBottom: Spacing.lg,
+    backgroundColor: Colors.primaryLight + '30',
+    borderRadius: 12,
+    borderWidth: 0,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  hintCardLarge: {
+    paddingVertical: Spacing.lg,
+  },
+  hintText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  hintTextLarge: {
+    fontSize: 18,
+    lineHeight: 26,
+  },
+  buttonContainer: {
+    marginTop: Spacing.sm,
+  },
+
+  // Success state
+  successContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.xl,
+    backgroundColor: Colors.background,
+  },
+  successContent: {
+    alignItems: 'center',
+  },
+  successEmoji: {
+    fontSize: 72,
+    marginBottom: Spacing.lg,
+  },
+  successTitle: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: Spacing.sm,
+  },
+  successFamilyName: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.primary,
+    textAlign: 'center',
+    marginBottom: Spacing.md,
+  },
+  successMessage: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+});

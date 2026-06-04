@@ -1,0 +1,502 @@
+import React, {useState, useCallback} from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  Image,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {greetingService} from '../../services/greetingService';
+import Button from '../../components/Button';
+import Avatar from '../../components/Avatar';
+
+interface OccasionChip {
+  key: string;
+  icon: string;
+  label: string;
+}
+
+const OCCASIONS: OccasionChip[] = [
+  {key: 'birthday', icon: '🎂', label: 'Sinh nhật'},
+  {key: 'death_anniversary', icon: '🕯', label: 'Giỗ'},
+  {key: 'recovery', icon: '💪', label: 'Ốm dậy'},
+  {key: 'goal_achieved', icon: '🎉', label: 'Mục tiêu'},
+  {key: 'holiday', icon: '🎄', label: 'Lễ'},
+  {key: 'general', icon: '💌', label: 'Chỉ vì muốn'},
+  {key: 'other', icon: '📋', label: 'Khác'},
+];
+
+interface ComposeGreetingScreenProps {
+  navigation: {
+    goBack: () => void;
+    navigate: (screen: string, params?: Record<string, unknown>) => void;
+  };
+  route: {
+    params?: {
+      prefillContent?: string;
+      prefillOccasion?: string;
+      prefillReceiverId?: string;
+    };
+  };
+}
+
+export default function ComposeGreetingScreen({navigation, route}: ComposeGreetingScreenProps) {
+  const {familyId, members} = useFamilyStore();
+
+  const prefillContent = route.params?.prefillContent || '';
+  const prefillOccasion = route.params?.prefillOccasion || '';
+
+  const elderMembers = members.filter(m => m.role === 'elder');
+  const [receiverId, setReceiverId] = useState<string>(
+    route.params?.prefillReceiverId || (elderMembers.length > 0 ? elderMembers[0].user_id : ''),
+  );
+  const [content, setContent] = useState<string>(prefillContent);
+  const [selectedOccasion, setSelectedOccasion] = useState<string | null>(
+    prefillOccasion || null,
+  );
+  const [attachedPhoto, setAttachedPhoto] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<number | null>(null);
+  const [isSending, setIsSending] = useState<boolean>(false);
+  const [showReceiverPicker, setShowReceiverPicker] = useState<boolean>(false);
+
+  const selectedReceiver = members.find(m => m.user_id === receiverId);
+
+  const isFormValid = content.trim().length >= 5 && receiverId.length > 0;
+
+  const handleSelectTemplate = useCallback(() => {
+    navigation.navigate('TemplateBrowser', {
+      onSelectTemplate: (templateContent: string) => {
+        setContent(templateContent);
+      },
+      initialOccasion: selectedOccasion || undefined,
+    });
+  }, [navigation, selectedOccasion]);
+
+  const handleAttachPhoto = useCallback(() => {
+    // For now, simulate photo selection with a placeholder
+    // In production, use react-native-image-picker
+    Alert.alert(
+      'Thêm ảnh',
+      'Chọn ảnh từ thư viện hoặc chụp ảnh mới',
+      [
+        {text: 'Thư viện', onPress: () => {
+          // Placeholder for image picker integration
+          setAttachedPhoto('photo://placeholder');
+        }},
+        {text: 'Chụp ảnh', onPress: () => {
+          setAttachedPhoto('camera://placeholder');
+        }},
+        {text: 'Huỷ', style: 'cancel'},
+      ],
+    );
+  }, []);
+
+  const removeAttachedPhoto = useCallback(() => {
+    setAttachedPhoto(null);
+  }, []);
+
+  const handleSend = useCallback(async () => {
+    if (!familyId || !isFormValid) return;
+
+    try {
+      setIsSending(true);
+      const response = await greetingService.sendGreeting(familyId, {
+        receiver_id: receiverId,
+        content: content.trim(),
+        template_id: templateId || undefined,
+        occasion: selectedOccasion || undefined,
+        photo_url: attachedPhoto,
+      });
+
+      if (response.data.success) {
+        const receiverName = selectedReceiver?.name || 'Ông/Bà';
+        Alert.alert('Thành công', `Đã gửi lời chúc đến ${receiverName}! ❤️`, [
+          {text: 'OK', onPress: () => navigation.goBack()},
+        ]);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Không thể gửi lời chúc';
+      Alert.alert('Lỗi', message);
+    } finally {
+      setIsSending(false);
+    }
+  }, [familyId, isFormValid, receiverId, content, templateId, selectedOccasion, attachedPhoto, selectedReceiver, navigation]);
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.cancelText}>Huỷ</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Gửi lời chúc</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}>
+        <Text style={styles.label}>Gửi đến:</Text>
+        <TouchableOpacity
+          style={styles.receiverSelector}
+          onPress={() => setShowReceiverPicker(!showReceiverPicker)}
+          activeOpacity={0.7}>
+          {selectedReceiver ? (
+            <View style={styles.receiverRow}>
+              <Avatar
+                uri={selectedReceiver.avatar_url}
+                name={selectedReceiver.name}
+                size={40}
+              />
+              <Text style={styles.receiverName}>{selectedReceiver.name}</Text>
+            </View>
+          ) : (
+            <Text style={styles.placeholderText}>Chọn người nhận...</Text>
+          )}
+          <Text style={styles.dropdownArrow}>▼</Text>
+        </TouchableOpacity>
+
+        {showReceiverPicker && (
+          <View style={styles.receiverDropdown}>
+            {elderMembers.length === 0 ? (
+              <Text style={styles.noReceivers}>
+                Chưa có thành viên Ông/Bà trong nhóm
+              </Text>
+            ) : (
+              elderMembers.map(member => (
+                <TouchableOpacity
+                  key={member.user_id}
+                  style={[
+                    styles.receiverOption,
+                    receiverId === member.user_id && styles.receiverOptionSelected,
+                  ]}
+                  onPress={() => {
+                    setReceiverId(member.user_id);
+                    setShowReceiverPicker(false);
+                  }}>
+                  <Avatar
+                    uri={member.avatar_url}
+                    name={member.name}
+                    size={36}
+                  />
+                  <Text style={styles.receiverOptionName}>{member.name}</Text>
+                </TouchableOpacity>
+              ))
+            )}
+          </View>
+        )}
+
+        <Text style={styles.label}>Dịp:</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
+          contentContainerStyle={styles.chipsContainer}>
+          {OCCASIONS.map(chip => (
+            <TouchableOpacity
+              key={chip.key}
+              style={[
+                styles.chip,
+                selectedOccasion === chip.key && styles.chipSelected,
+              ]}
+              onPress={() =>
+                setSelectedOccasion(
+                  selectedOccasion === chip.key ? null : chip.key,
+                )
+              }
+              activeOpacity={0.7}>
+              <Text style={styles.chipIcon}>{chip.icon}</Text>
+              <Text
+                style={[
+                  styles.chipLabel,
+                  selectedOccasion === chip.key && styles.chipLabelSelected,
+                ]}>
+                {chip.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <Text style={styles.label}>Lời chúc của bạn:</Text>
+        <TextInput
+          style={styles.textArea}
+          value={content}
+          onChangeText={setContent}
+          placeholder="Nhập lời chúc của bạn..."
+          placeholderTextColor={Colors.textLight}
+          multiline
+          numberOfLines={5}
+          textAlignVertical="top"
+          maxLength={1000}
+        />
+
+        <TouchableOpacity
+          style={styles.browseTemplates}
+          onPress={handleSelectTemplate}
+          activeOpacity={0.7}>
+          <Text style={styles.browseTemplatesText}>
+            📋 Chọn từ kho mẫu
+          </Text>
+        </TouchableOpacity>
+
+        <Text style={styles.label}>Đính kèm:</Text>
+        {attachedPhoto ? (
+          <View style={styles.photoPreview}>
+            <View style={styles.photoPlaceholder}>
+              <Text style={styles.photoPlaceholderText}>📷 Ảnh đã chọn</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.removePhoto}
+              onPress={removeAttachedPhoto}>
+              <Text style={styles.removePhotoText}>✕</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={styles.attachButton}
+            onPress={handleAttachPhoto}
+            activeOpacity={0.7}>
+            <Text style={styles.attachIcon}>+</Text>
+            <Text style={styles.attachText}>Thêm ảnh / sticker</Text>
+          </TouchableOpacity>
+        )}
+
+        <Button
+          title="GỬI LỜI CHÚC ❤️"
+          onPress={handleSend}
+          disabled={!isFormValid}
+          loading={isSending}
+          style={styles.sendButton}
+        />
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.md,
+    backgroundColor: Colors.white,
+  },
+  cancelText: {
+    fontSize: 15,
+    color: Colors.primary,
+    fontWeight: '500',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  headerSpacer: {
+    width: 40,
+  },
+  scrollContent: {
+    padding: Spacing.lg,
+    paddingBottom: Spacing.xxl,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.sm,
+  },
+  receiverSelector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+  },
+  receiverRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  receiverName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  placeholderText: {
+    fontSize: 15,
+    color: Colors.textLight,
+  },
+  dropdownArrow: {
+    fontSize: 10,
+    color: Colors.textSecondary,
+  },
+  receiverDropdown: {
+    marginTop: Spacing.xs,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    padding: Spacing.sm,
+    elevation: 5,
+    shadowColor: Colors.black,
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+  },
+  receiverOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.sm,
+    borderRadius: 8,
+    gap: Spacing.sm,
+  },
+  receiverOptionSelected: {
+    backgroundColor: Colors.primaryLight,
+  },
+  receiverOptionName: {
+    fontSize: 15,
+    color: Colors.textPrimary,
+    fontWeight: '500',
+  },
+  noReceivers: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    padding: Spacing.sm,
+  },
+  chipsScroll: {
+    marginBottom: Spacing.xs,
+  },
+  chipsContainer: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    gap: 4,
+  },
+  chipSelected: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  chipIcon: {
+    fontSize: 14,
+  },
+  chipLabel: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  chipLabelSelected: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  textArea: {
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    padding: Spacing.md,
+    fontSize: 15,
+    color: Colors.textPrimary,
+    minHeight: 140,
+    lineHeight: 22,
+  },
+  browseTemplates: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 8,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+  },
+  browseTemplatesText: {
+    fontSize: 13,
+    color: Colors.primary,
+    fontWeight: '600',
+  },
+  attachButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    borderStyle: 'dashed',
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  attachIcon: {
+    fontSize: 24,
+    color: Colors.textSecondary,
+    fontWeight: '300',
+  },
+  attachText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
+  photoPreview: {
+    position: 'relative',
+    width: 100,
+    height: 100,
+  },
+  photoPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 10,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoPlaceholderText: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+  removePhoto: {
+    position: 'absolute',
+    top: -8,
+    right: -8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: Colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removePhotoText: {
+    color: Colors.white,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  sendButton: {
+    marginTop: Spacing.xl,
+  },
+});

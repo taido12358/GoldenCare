@@ -1,0 +1,253 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  RefreshControl,
+} from 'react-native';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {
+  subscriptionService,
+  PaymentTransaction,
+} from '../../services/subscriptionService';
+import Card from '../../components/Card';
+import LoadingScreen from '../../components/LoadingScreen';
+import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
+
+interface TransactionGroup {
+  month: string;
+  transactions: PaymentTransaction[];
+}
+
+export default function TransactionHistoryScreen() {
+  const familyId = useFamilyStore(s => s.familyId);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [groups, setGroups] = useState<TransactionGroup[]>([]);
+
+  const fetchTransactions = useCallback(async () => {
+    if (!familyId) {
+      return;
+    }
+    try {
+      setError(null);
+      const res = await subscriptionService.getTransactions(familyId);
+      const transactions = res.data?.data?.transactions ?? [];
+      setGroups(groupByMonth(transactions));
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải lịch sử giao dịch';
+      setError(message);
+    }
+  }, [familyId]);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchTransactions().finally(() => setLoading(false));
+  }, [fetchTransactions]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchTransactions();
+    setRefreshing(false);
+  }, [fetchTransactions]);
+
+  if (loading) {
+    return <LoadingScreen message="Đang tải lịch sử giao dịch..." />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} onRetry={fetchTransactions} />;
+  }
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }>
+        <Text style={styles.title}>Lịch sử thanh toán</Text>
+
+        {groups.length === 0 ? (
+          <EmptyState
+            icon="📋"
+            title="Chưa có giao dịch nào"
+            message="Lịch sử thanh toán sẽ hiển thị ở đây"
+          />
+        ) : (
+          groups.map(group => (
+            <View key={group.month}>
+              <Text style={styles.monthHeader}>{group.month}</Text>
+              {group.transactions.map(tx => (
+                <Card key={tx.id} style={styles.txCard}>
+                  <View style={styles.txHeader}>
+                    <Text style={styles.txPlan}>
+                      💎 {tx.plan} —{' '}
+                      {tx.amount_vnd.toLocaleString('vi-VN')}đ
+                    </Text>
+                    <Text style={styles.txStatus}>
+                      {getStatusIcon(tx.status)}
+                    </Text>
+                  </View>
+                  <View style={styles.txDetails}>
+                    <Text style={styles.txDate}>
+                      {formatDate(tx.created_at)}
+                    </Text>
+                    <Text style={styles.txStatusLabel}>
+                      {getStatusLabel(tx.status)}
+                    </Text>
+                    {tx.payment_method && (
+                      <Text style={styles.txMethod}>
+                        {getMethodName(tx.payment_method)}
+                      </Text>
+                    )}
+                  </View>
+                </Card>
+              ))}
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function getStatusIcon(status: PaymentTransaction['status']): string {
+  switch (status) {
+    case 'success':
+      return '✅';
+    case 'pending':
+      return '⏳';
+    case 'failed':
+      return '❌';
+    case 'refunded':
+      return '↩️';
+  }
+}
+
+function getStatusLabel(status: PaymentTransaction['status']): string {
+  switch (status) {
+    case 'success':
+      return 'Thành công';
+    case 'pending':
+      return 'Đang chờ';
+    case 'failed':
+      return 'Thất bại';
+    case 'refunded':
+      return 'Hoàn tiền';
+  }
+}
+
+function getMethodName(method: string): string {
+  const map: Record<string, string> = {
+    momo: 'MoMo',
+    zalopay: 'ZaloPay',
+    vnpay: 'VNPay',
+    bank_card: 'Thẻ ngân hàng',
+  };
+  return map[method] ?? method;
+}
+
+function formatDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+function groupByMonth(
+  transactions: PaymentTransaction[],
+): TransactionGroup[] {
+  const sorted = [...transactions].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
+
+  const map = new Map<string, PaymentTransaction[]>();
+  for (const tx of sorted) {
+    const d = new Date(tx.created_at);
+    const key = `Tháng ${d.getMonth() + 1}, ${d.getFullYear()}`;
+    if (!map.has(key)) {
+      map.set(key, []);
+    }
+    map.get(key)!.push(tx);
+  }
+
+  return Array.from(map.entries()).map(([month, transactions]) => ({
+    month,
+    transactions,
+  }));
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: Spacing.md,
+    paddingBottom: Spacing.xxl,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.lg,
+  },
+  monthHeader: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  txCard: {
+    marginBottom: Spacing.sm,
+  },
+  txHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.xs,
+  },
+  txPlan: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  txStatus: {
+    fontSize: 20,
+  },
+  txDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  txDate: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
+  txStatusLabel: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontWeight: '600',
+  },
+  txMethod: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
+});

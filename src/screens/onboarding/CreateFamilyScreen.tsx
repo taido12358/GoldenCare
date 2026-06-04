@@ -1,0 +1,407 @@
+import React, {useState, useCallback} from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Alert,
+  Share,
+} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {
+  AuthScreenNavigationProp,
+  RootScreenNavigationProp,
+} from '../../navigation/types';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import {familyService, Family} from '../../services/familyService';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {useAuthStore} from '../../store/useAuthStore';
+import Clipboard from '@react-native-clipboard/clipboard';
+
+const MIN_FAMILY_NAME_LENGTH = 3;
+
+interface CreateFamilyState {
+  familyName: string;
+  family: Family | null;
+  isCreating: boolean;
+  error: string | null;
+}
+
+export default function CreateFamilyScreen() {
+  const navigation = useNavigation<AuthScreenNavigationProp>();
+  const {setFamily, setMyRole} = useFamilyStore();
+  const user = useAuthStore(state => state.user);
+
+  const [familyName, setFamilyName] = useState('');
+  const [createdFamily, setCreatedFamily] = useState<Family | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const trimmedName = familyName.trim();
+  const isNameValid = trimmedName.length >= MIN_FAMILY_NAME_LENGTH;
+
+  const handleCreate = useCallback(async () => {
+    if (!isNameValid || isCreating) {
+      return;
+    }
+
+    setIsCreating(true);
+    setError(null);
+
+    try {
+      const response = await familyService.create(trimmedName);
+      if (response.data.success) {
+        const family = response.data.data.family;
+        setCreatedFamily(family);
+        setFamily(family.id, family.name, family.invite_code);
+        setMyRole('admin');
+      } else {
+        setError('Không thể tạo nhóm. Vui lòng thử lại.');
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as {
+        response?: {status?: number; data?: {message?: string}};
+      };
+      setError(
+        axiosErr?.response?.data?.message ||
+          'Có lỗi xảy ra khi tạo nhóm. Vui lòng thử lại.',
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  }, [trimmedName, isNameValid, isCreating, setFamily, setMyRole]);
+
+  const handleCopyCode = useCallback(async () => {
+    if (!createdFamily) {
+      return;
+    }
+    try {
+      Clipboard.setString(createdFamily.invite_code);
+      Alert.alert('Đã sao chép!', 'Mã mời đã được sao chép vào clipboard.');
+    } catch {
+      Alert.alert('Lỗi', 'Không thể sao chép mã. Vui lòng thử lại.');
+    }
+  }, [createdFamily]);
+
+  const handleShare = useCallback(async () => {
+    if (!createdFamily) {
+      return;
+    }
+    try {
+      await Share.share({
+        message: `Tham gia nhóm "${createdFamily.name}" trên Golden Memories!\n\nMã mời: ${createdFamily.invite_code}\n\nTải app tại: https://goldenmemories.vn/download`,
+        title: `Mời tham gia nhóm "${createdFamily.name}"`,
+      });
+    } catch {
+      // User cancelled share — no action needed
+    }
+  }, [createdFamily]);
+
+  const handleGoHome = useCallback(() => {
+    // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
+    navigation.getParent<RootScreenNavigationProp>()?.reset({
+      index: 0,
+      routes: [{name: 'Main'}],
+    });
+  }, [navigation]);
+
+  const formatInviteCode = (code: string): string => {
+    return code.split('').join(' ');
+  };
+
+  // ---- SUCCESS STATE ----
+  if (createdFamily !== null) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <ScrollView contentContainerStyle={styles.successScroll}>
+          <View style={styles.successContainer}>
+            <Text style={styles.successEmoji}>🎉</Text>
+            <Text style={styles.successTitle}>Tuyệt vời!</Text>
+
+            <Text style={styles.successText}>
+              Nhóm "{createdFamily.name}"{'\n'}đã được tạo!
+            </Text>
+
+            <Text style={styles.inviteLabel}>Mã mời của nhóm bạn:</Text>
+            <Card style={styles.inviteCodeCard}>
+              <Text style={styles.inviteCodeText}>
+                {formatInviteCode(createdFamily.invite_code)}
+              </Text>
+            </Card>
+
+            <View style={styles.actionButtons}>
+              <TouchableOpacity
+                style={styles.copyButton}
+                onPress={handleCopyCode}
+                activeOpacity={0.7}>
+                <Text style={styles.copyIcon}>📋</Text>
+                <Text style={styles.copyText}>Sao chép mã</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.shareButton}
+                onPress={handleShare}
+                activeOpacity={0.7}>
+                <Text style={styles.shareIcon}>📤</Text>
+                <Text style={styles.shareText}>Gửi qua Zalo / SMS</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.homeButtonContainer}>
+              <Button
+                title="VÀO TRANG CHỦ →"
+                onPress={handleGoHome}
+                variant="primary"
+              />
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  // ---- CREATE STATE ----
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled">
+          <View style={styles.container}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}>
+              <Text style={styles.backText}>← Quay lại</Text>
+            </TouchableOpacity>
+
+            <Text style={styles.title}>Tạo nhóm gia đình</Text>
+            <Text style={styles.subtitle}>
+              Cùng nhau lưu giữ kỷ niệm nhé!
+            </Text>
+
+            <View style={styles.inputWrapper}>
+              <TextInput
+                style={[
+                  styles.textInput,
+                  error !== null && styles.textInputError,
+                ]}
+                value={familyName}
+                onChangeText={text => {
+                  setFamilyName(text);
+                  setError(null);
+                }}
+                placeholder="Tên nhóm"
+                placeholderTextColor={Colors.textLight}
+                maxLength={100}
+                autoFocus
+                editable={!isCreating}
+              />
+              <Text style={styles.inputHint}>vd: Nhà Ông Bà Nguyễn</Text>
+            </View>
+
+            {error !== null && (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            )}
+
+            <View style={styles.buttonContainer}>
+              <Button
+                title="TẠO NHÓM"
+                onPress={handleCreate}
+                disabled={!isNameValid}
+                loading={isCreating}
+                variant="primary"
+              />
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+  },
+  backButton: {
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  backText: {
+    fontSize: 16,
+    color: Colors.primary,
+    fontWeight: '500',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: Colors.textSecondary,
+    lineHeight: 22,
+    marginBottom: Spacing.xl,
+  },
+  inputWrapper: {
+    marginBottom: Spacing.lg,
+  },
+  textInput: {
+    backgroundColor: Colors.white,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    fontSize: 16,
+    color: Colors.textPrimary,
+  },
+  textInputError: {
+    borderColor: Colors.danger,
+  },
+  inputHint: {
+    fontSize: 13,
+    color: Colors.textLight,
+    marginTop: Spacing.xs,
+    marginLeft: Spacing.xs,
+  },
+  errorContainer: {
+    backgroundColor: Colors.danger + '15',
+    padding: Spacing.md,
+    borderRadius: 8,
+    marginBottom: Spacing.md,
+  },
+  errorText: {
+    color: Colors.danger,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  buttonContainer: {
+    marginTop: Spacing.sm,
+  },
+
+  // Success state styles
+  successScroll: {
+    flexGrow: 1,
+  },
+  successContainer: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.xxl,
+    alignItems: 'center',
+  },
+  successEmoji: {
+    fontSize: 64,
+    marginBottom: Spacing.md,
+  },
+  successTitle: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: Colors.primary,
+    marginBottom: Spacing.md,
+  },
+  successText: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: Spacing.xl,
+  },
+  inviteLabel: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+  },
+  inviteCodeCard: {
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
+    marginBottom: Spacing.lg,
+    borderWidth: 2,
+    borderColor: Colors.primary,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    backgroundColor: Colors.primaryLight + '40',
+  },
+  inviteCodeText: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.primaryDark,
+    letterSpacing: 6,
+    textAlign: 'center',
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.md,
+    marginBottom: Spacing.xl,
+    flexWrap: 'wrap',
+  },
+  copyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  copyIcon: {
+    fontSize: 16,
+    marginRight: Spacing.sm,
+  },
+  copyText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  shareButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  shareIcon: {
+    fontSize: 16,
+    marginRight: Spacing.sm,
+  },
+  shareText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  homeButtonContainer: {
+    width: '100%',
+    marginTop: Spacing.md,
+  },
+});

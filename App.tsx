@@ -1,26 +1,20 @@
 import React from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import {StatusBar} from 'react-native';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
+import {NavigationContainer} from '@react-navigation/native';
+import AppNavigator from './src/navigation/AppNavigator';
+import {Colors} from './src/theme/colors';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Xin chào đã đến với GoldenCare</Text>
-    </View>
+    <GestureHandlerRootView style={{flex: 1}}>
+      <SafeAreaProvider>
+        <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
+        <NavigationContainer>
+          <AppNavigator />
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#2E7D32',
-  },
-  text: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    paddingHorizontal: 32,
-  },
-});

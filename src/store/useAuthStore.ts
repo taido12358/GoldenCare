@@ -1,23 +1,61 @@
 import {create} from 'zustand';
+import {createJSONStorage, persist} from 'zustand/middleware';
+import {zustandStorage} from './storage';
 
 interface User {
   id: string;
-  name: string;
-  email: string;
+  name: string | null;
   phone: string;
-  avatar?: string;
+  email?: string | null;
+  avatar_url?: string | null;
+  role: 'grandchild' | 'elder' | null;
+  font_size: 'normal' | 'large' | 'x-large';
 }
 
 interface AuthState {
   user: User | null;
+  accessToken: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
-  login: (user: User) => void;
+  /** true cho tới khi persist nạp xong từ MMKV — tránh nháy màn hình. */
+  hasHydrated: boolean;
+  login: (user: User, accessToken: string, refreshToken: string) => void;
+  setTokens: (accessToken: string, refreshToken: string) => void;
+  setUser: (user: Partial<User>) => void;
   logout: () => void;
+  setHasHydrated: (value: boolean) => void;
 }
 
-export const useAuthStore = create<AuthState>(set => ({
-  user: null,
-  isAuthenticated: false,
-  login: (user: User) => set({user, isAuthenticated: true}),
-  logout: () => set({user: null, isAuthenticated: false}),
-}));
+export const useAuthStore = create<AuthState>()(
+  persist(
+    set => ({
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      isAuthenticated: false,
+      hasHydrated: false,
+      login: (user, accessToken, refreshToken) =>
+        set({user, accessToken, refreshToken, isAuthenticated: true}),
+      setTokens: (accessToken, refreshToken) => set({accessToken, refreshToken}),
+      setUser: userData =>
+        set(state => ({
+          user: state.user ? {...state.user, ...userData} : null,
+        })),
+      logout: () =>
+        set({user: null, accessToken: null, refreshToken: null, isAuthenticated: false}),
+      setHasHydrated: value => set({hasHydrated: value}),
+    }),
+    {
+      name: 'auth-store',
+      storage: createJSONStorage(() => zustandStorage),
+      // Chỉ persist dữ liệu phiên đăng nhập, không persist cờ hydrate.
+      partialize: state => ({
+        user: state.user,
+        accessToken: state.accessToken,
+        refreshToken: state.refreshToken,
+        isAuthenticated: state.isAuthenticated,
+      }),
+      onRehydrateStorage: () => state => state?.setHasHydrated(true),
+    },
+  ),
+);

@@ -1,0 +1,386 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  RefreshControl,
+} from 'react-native';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import {useAuthStore} from '../../store/useAuthStore';
+import {useHealthStore} from '../../store/useHealthStore';
+import {healthService} from '../../services/healthService';
+import Card from '../../components/Card';
+import ProgressBar from '../../components/ProgressBar';
+import LoadingScreen from '../../components/LoadingScreen';
+import ErrorState from '../../components/ErrorState';
+
+interface WaterLog {
+  time: string;
+  amountMl: number;
+}
+
+const QUICK_ADD_AMOUNTS = [
+  {ml: 100, label: '+100\nml'},
+  {ml: 250, label: '+250\nml'},
+  {ml: 500, label: '+500\nml'},
+];
+
+export default function WaterTrackerScreen() {
+  const user = useAuthStore(s => s.user);
+  const {waterMl, waterGoal, addWater} = useHealthStore();
+  const isElder = user?.role === 'elder';
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [todayLogs, setTodayLogs] = useState<WaterLog[]>([]);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setError(null);
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await healthService.getRecord(today);
+      const record = res.data?.data;
+      if (record) {
+        useHealthStore.getState().setWaterData(
+          record.water_intake_ml,
+          record.water_goal_ml,
+        );
+      }
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Không thể tải dữ liệu nước';
+      setError(message);
+    }
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchData().finally(() => setLoading(false));
+  }, [fetchData]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchData();
+    setRefreshing(false);
+  }, [fetchData]);
+
+  const handleAddWater = useCallback(
+    async (ml: number) => {
+      try {
+        addWater(ml);
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        setTodayLogs(prev => [
+          {time: timeStr, amountMl: ml},
+          ...prev,
+        ]);
+
+        const today = new Date().toISOString().slice(0, 10);
+        await healthService.upsertRecord(today, {
+          water_intake_ml: useHealthStore.getState().waterMl,
+        });
+      } catch (err: unknown) {
+        void err;
+      }
+    },
+    [addWater],
+  );
+
+  if (loading) {
+    return <LoadingScreen message="Đang tải dữ liệu nước..." />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} onRetry={fetchData} />;
+  }
+
+  const waterPercent = waterGoal > 0 ? Math.min(waterMl / waterGoal, 1) : 0;
+  const glassFillHeight = Math.min(waterPercent * 100, 100);
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isElder && styles.elderScrollContent,
+        ]}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }>
+        <Text style={[styles.title, isElder && styles.elderTitle]}>
+          Uống nước
+        </Text>
+
+        <Card style={[styles.glassCard, isElder && styles.elderGlassCard]}>
+          <View
+            style={[styles.glassContainer, isElder && styles.elderGlassContainer]}>
+            <View
+              style={[
+                styles.glassWater,
+                {height: `${glassFillHeight}%`},
+              ]}
+            />
+            <View style={styles.glassContent}>
+              <Text style={styles.waterEmoji}>💧</Text>
+              <Text style={[styles.waterValue, isElder && styles.elderWaterValue]}>
+                {waterMl.toLocaleString('vi-VN')} ml
+              </Text>
+              <Text style={[styles.waterGoal, isElder && styles.elderWaterGoal]}>
+                / {waterGoal.toLocaleString('vi-VN')} ml
+              </Text>
+              <ProgressBar
+                progress={waterPercent}
+                height={isElder ? 12 : 8}
+                style={styles.waterProgress}
+              />
+            </View>
+          </View>
+        </Card>
+
+        <Text style={[styles.encourageMessage, isElder && styles.elderEncourageMessage]}>
+          {getWaterMessage(waterPercent)}
+        </Text>
+
+        <Text style={[styles.addTitle, isElder && styles.elderAddTitle]}>
+          Thêm nước:
+        </Text>
+        <View style={styles.quickAddRow}>
+          {QUICK_ADD_AMOUNTS.map(({ml, label}) => (
+            <TouchableOpacity
+              key={ml}
+              style={[
+                styles.quickAddButton,
+                isElder && styles.elderQuickAddButton,
+              ]}
+              onPress={() => handleAddWater(ml)}
+              activeOpacity={0.7}>
+              <Text
+                style={[
+                  styles.quickAddText,
+                  isElder && styles.elderQuickAddText,
+                ]}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Card style={styles.logCard}>
+          <Text style={styles.logTitle}>📊 Hôm nay</Text>
+          {todayLogs.length === 0 ? (
+            <Text style={styles.emptyLog}>
+              Chưa uống nước hôm nay. Hãy uống một cốc nước nhé!
+            </Text>
+          ) : (
+            todayLogs.map((log, idx) => (
+              <View key={idx} style={styles.logRow}>
+                <Text style={styles.logTime}>🕐 {log.time}</Text>
+                <Text style={styles.logAmount}>+{log.amountMl}ml</Text>
+              </View>
+            ))
+          )}
+        </Card>
+      </ScrollView>
+    </View>
+  );
+}
+
+function getWaterMessage(percent: number): string {
+  if (percent >= 1) {
+    return 'Tuyệt vời! Bạn đã uống đủ nước hôm nay! 💧';
+  }
+  if (percent >= 0.7) {
+    return 'Sắp đạt mục tiêu rồi, cố lên! 💪';
+  }
+  if (percent >= 0.4) {
+    return 'Đã được một nửa, uống thêm nhé! 🌟';
+  }
+  if (percent > 0) {
+    return 'Nhanh tay thêm một cốc nước nào!';
+  }
+  return 'Bắt đầu uống nước cho một ngày khoẻ mạnh! 💧';
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: Spacing.md,
+    paddingBottom: Spacing.xxl,
+    alignItems: 'center',
+  },
+  elderScrollContent: {
+    padding: Spacing.lg,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+    alignSelf: 'flex-start',
+  },
+  elderTitle: {
+    fontSize: 30,
+    marginBottom: Spacing.lg,
+  },
+  glassCard: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  elderGlassCard: {
+    padding: Spacing.lg,
+  },
+  glassContainer: {
+    width: 160,
+    height: 200,
+    backgroundColor: Colors.border,
+    borderRadius: 16,
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    borderWidth: 3,
+    borderColor: Colors.primaryLight,
+  },
+  elderGlassContainer: {
+    width: 200,
+    height: 250,
+    borderBottomLeftRadius: 50,
+    borderBottomRightRadius: 50,
+  },
+  glassWater: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: Colors.primary,
+    opacity: 0.5,
+    borderBottomLeftRadius: 37,
+    borderBottomRightRadius: 37,
+  },
+  glassContent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.md,
+  },
+  waterEmoji: {
+    fontSize: 32,
+    marginBottom: Spacing.xs,
+  },
+  waterValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  elderWaterValue: {
+    fontSize: 36,
+  },
+  waterGoal: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+  },
+  elderWaterGoal: {
+    fontSize: 20,
+  },
+  waterProgress: {
+    width: '80%',
+  },
+  encourageMessage: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginVertical: Spacing.md,
+  },
+  elderEncourageMessage: {
+    fontSize: 20,
+    marginVertical: Spacing.lg,
+  },
+  addTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+    alignSelf: 'flex-start',
+  },
+  elderAddTitle: {
+    fontSize: 22,
+  },
+  quickAddRow: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginBottom: Spacing.lg,
+    width: '100%',
+  },
+  quickAddButton: {
+    flex: 1,
+    height: 64,
+    backgroundColor: Colors.primary,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  elderQuickAddButton: {
+    height: 80,
+    width: 80,
+    borderRadius: 20,
+  },
+  quickAddText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.white,
+    textAlign: 'center',
+  },
+  elderQuickAddText: {
+    fontSize: 18,
+  },
+  logCard: {
+    width: '100%',
+  },
+  logTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+  },
+  emptyLog: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    paddingVertical: Spacing.md,
+    fontStyle: 'italic',
+  },
+  logRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  logTime: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
+  logAmount: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.primary,
+  },
+});

@@ -1,0 +1,449 @@
+import React, {useState, useEffect, useRef, useCallback} from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  Animated,
+} from 'react-native';
+import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
+import type {
+  AuthScreenNavigationProp,
+  RootScreenNavigationProp,
+} from '../../navigation/types';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import Button from '../../components/Button';
+import {authService, VerifyOtpResponse} from '../../services/authService';
+import {useAuthStore} from '../../store/useAuthStore';
+
+const OTP_LENGTH = 6;
+const INITIAL_COUNTDOWN = 300;
+const MAX_ATTEMPTS = 3;
+const DEV_OTP = '123456';
+
+interface OTPVerifyParams {
+  phone: string;
+  expiresInSeconds: number;
+}
+
+interface OTPVerifyState {
+  otp: string[];
+  phone: string;
+  countdown: number;
+  isVerifying: boolean;
+  error: string | null;
+  attempts: number;
+  isLocked: boolean;
+  lockTimer: number;
+}
+
+export default function OTPVerifyScreen() {
+  const navigation = useNavigation<AuthScreenNavigationProp>();
+  const route = useRoute<RouteProp<Record<string, OTPVerifyParams>, string>>();
+  const {login} = useAuthStore();
+  const {phone, expiresInSeconds} = route.params;
+
+  const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''));
+  const [countdown, setCountdown] = useState(expiresInSeconds || INITIAL_COUNTDOWN);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [attempts, setAttempts] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
+  const [lockTimer, setLockTimer] = useState(0);
+
+  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const shakeAnimation = useRef(new Animated.Value(0)).current;
+
+  // Countdown timer
+  useEffect(() => {
+    if (countdown <= 0) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setCountdown(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [countdown]);
+
+  // Lock timer (after 3 failed attempts)
+  useEffect(() => {
+    if (!isLocked || lockTimer <= 0) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setLockTimer(prev => {
+        if (prev <= 1) {
+          setIsLocked(false);
+          setAttempts(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isLocked, lockTimer]);
+
+  const triggerShake = useCallback(() => {
+    Animated.sequence([
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: -10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 10,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnimation, {
+        toValue: 0,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [shakeAnimation]);
+
+  const handleOtpChange = useCallback(
+    (index: number, value: string) => {
+      if (isLocked || isVerifying) {
+        return;
+      }
+
+      const digit = value.replace(/\D/g, '').slice(-1);
+      const newOtp = [...otp];
+      newOtp[index] = digit;
+      setOtp(newOtp);
+      setError(null);
+
+      // Auto-focus next input
+      if (digit && index < OTP_LENGTH - 1) {
+        inputRefs.current[index + 1]?.focus();
+      }
+
+      // Auto-submit when all 6 digits are filled
+      if (newOtp.every(d => d !== '')) {
+        const fullOtp = newOtp.join('');
+        // Small delay so the last character renders before verification
+        setTimeout(() => verifyOtp(fullOtp), 300);
+      }
+    },
+    [otp, isLocked, isVerifying],
+  );
+
+  const handleKeyPress = useCallback(
+    (index: number, key: string) => {
+      if (key === 'Backspace' && !otp[index] && index > 0) {
+        inputRefs.current[index - 1]?.focus();
+      }
+    },
+    [otp],
+  );
+
+  const verifyOtp = useCallback(
+    async (otpCode: string) => {
+      if (isLocked || isVerifying) {
+        return;
+      }
+
+      setIsVerifying(true);
+      setError(null);
+
+      try {
+        // Dev mode: accept 123456
+        const effectiveOtp = __DEV__ && otpCode === DEV_OTP ? DEV_OTP : otpCode;
+
+        const response = await authService.verifyOtp(phone, effectiveOtp);
+        if (response.data.success) {
+          const data = response.data.data;
+          login(
+            {
+              id: data.user.id,
+              phone: data.user.phone,
+              name: data.user.name,
+              email: null,
+              avatar_url: null,
+              role: data.user.role,
+              font_size: data.user.role === 'elder' ? 'x-large' : 'normal',
+            },
+            data.access_token,
+            data.refresh_token,
+          );
+
+          if (data.is_new_user) {
+            navigation.reset({
+              index: 0,
+              routes: [{name: 'RoleSelection'}],
+            });
+          } else {
+            // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
+            navigation.getParent<RootScreenNavigationProp>()?.reset({
+              index: 0,
+              routes: [{name: 'Main'}],
+            });
+          }
+        }
+      } catch (err: unknown) {
+        const axiosErr = err as {
+          response?: {status?: number; data?: {message?: string}};
+        };
+        if (axiosErr?.response?.status === 410) {
+          // Code expired
+          setError('Mã xác nhận đã hết hạn. Vui lòng yêu cầu mã mới.');
+        } else if (axiosErr?.response?.status === 400) {
+          const newAttempts = attempts + 1;
+          setAttempts(newAttempts);
+          triggerShake();
+          setOtp(Array(OTP_LENGTH).fill(''));
+
+          if (newAttempts >= MAX_ATTEMPTS) {
+            setIsLocked(true);
+            setLockTimer(60);
+            setError(
+              'Bạn đã nhập sai quá 3 lần. Vui lòng thử lại sau 60 giây.',
+            );
+          } else {
+            setError(
+              `Mã xác nhận không đúng. Còn ${MAX_ATTEMPTS - newAttempts} lần thử.`,
+            );
+          }
+
+          // Refocus first input
+          inputRefs.current[0]?.focus();
+        } else {
+          setError(
+            axiosErr?.response?.data?.message || 'Có lỗi xảy ra. Vui lòng thử lại.',
+          );
+        }
+      } finally {
+        setIsVerifying(false);
+      }
+    },
+    [isLocked, isVerifying, phone, login, navigation, attempts, triggerShake],
+  );
+
+  const handleResend = useCallback(async () => {
+    if (countdown > 0 || isLocked || isVerifying) {
+      return;
+    }
+
+    setError(null);
+
+    try {
+      const response = await authService.requestOtp(phone);
+      if (response.data.success) {
+        setCountdown(response.data.data.expires_in_seconds || INITIAL_COUNTDOWN);
+        setOtp(Array(OTP_LENGTH).fill(''));
+        inputRefs.current[0]?.focus();
+      }
+    } catch {
+      setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+    }
+  }, [countdown, isLocked, isVerifying, phone]);
+
+  const formatCountdown = (seconds: number): string => {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const allDigitsFilled = otp.every(d => d !== '');
+
+  const formatPhoneDisplay = (raw: string): string => {
+    if (raw.length === 10) {
+      return `${raw.slice(0, 4)} ${raw.slice(4, 7)} ${raw.slice(7)}`;
+    }
+    return raw;
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.container}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}>
+          <Text style={styles.backText}>← Sửa SĐT</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.title}>Nhập mã xác nhận</Text>
+        <Text style={styles.subtitle}>
+          Mã gồm 6 số đã gửi đến{'\n'}
+          <Text style={styles.phoneText}>{formatPhoneDisplay(phone)}</Text>
+        </Text>
+
+        <Animated.View
+          style={[
+            styles.otpRow,
+            {transform: [{translateX: shakeAnimation}]},
+          ]}>
+          {otp.map((digit, index) => (
+            <TextInput
+              key={index}
+              ref={ref => {
+                inputRefs.current[index] = ref;
+              }}
+              style={[styles.otpInput, isLocked && styles.otpInputLocked]}
+              value={digit}
+              onChangeText={text => handleOtpChange(index, text)}
+              onKeyPress={({nativeEvent}) =>
+                handleKeyPress(index, nativeEvent.key)
+              }
+              keyboardType="numeric"
+              maxLength={1}
+              editable={!isLocked && !isVerifying}
+              selectTextOnFocus
+              caretHidden
+            />
+          ))}
+        </Animated.View>
+
+        {error !== null && (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <View style={styles.resendContainer}>
+          {countdown > 0 ? (
+            <Text style={styles.resendDisabled}>
+              Chưa nhận được mã? Gửi lại ({formatCountdown(countdown)})
+            </Text>
+          ) : (
+            <TouchableOpacity
+              onPress={handleResend}
+              disabled={isLocked || isVerifying}>
+              <Text
+                style={[
+                  styles.resendActive,
+                  (isLocked || isVerifying) && styles.resendDisabled,
+                ]}>
+                Gửi lại mã xác nhận
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {isLocked && lockTimer > 0 ? (
+          <View style={styles.lockedContainer}>
+            <Text style={styles.lockedText}>
+              Vui lòng đợi {lockTimer} giây
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.buttonContainer}>
+            <Button
+              title="XÁC NHẬN"
+              onPress={() => verifyOtp(otp.join(''))}
+              disabled={!allDigitsFilled || isLocked}
+              loading={isVerifying}
+              variant="primary"
+            />
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+  },
+  backButton: {
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  backText: {
+    fontSize: 16,
+    color: Colors.primary,
+    fontWeight: '500',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  subtitle: {
+    fontSize: 15,
+    color: Colors.textSecondary,
+    lineHeight: 22,
+    marginBottom: Spacing.xl,
+  },
+  phoneText: {
+    color: Colors.textPrimary,
+    fontWeight: '600',
+  },
+  otpRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.md,
+  },
+  otpInput: {
+    width: 48,
+    height: 56,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    backgroundColor: Colors.white,
+    textAlign: 'center',
+    fontSize: 24,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  otpInputLocked: {
+    backgroundColor: Colors.background,
+    borderColor: Colors.textLight,
+  },
+  errorContainer: {
+    backgroundColor: Colors.danger + '15',
+    padding: Spacing.md,
+    borderRadius: 8,
+    marginBottom: Spacing.md,
+  },
+  errorText: {
+    color: Colors.danger,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  resendContainer: {
+    alignItems: 'center',
+    marginBottom: Spacing.lg,
+    paddingVertical: Spacing.sm,
+  },
+  resendDisabled: {
+    fontSize: 14,
+    color: Colors.textLight,
+  },
+  resendActive: {
+    fontSize: 14,
+    color: Colors.primary,
+    fontWeight: '600',
+  },
+  lockedContainer: {
+    alignItems: 'center',
+    paddingVertical: Spacing.md,
+  },
+  lockedText: {
+    fontSize: 14,
+    color: Colors.danger,
+    fontWeight: '500',
+  },
+  buttonContainer: {
+    marginTop: Spacing.sm,
+  },
+});

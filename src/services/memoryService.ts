@@ -1,0 +1,78 @@
+import apiClient from './apiClient';
+
+export interface Memory {
+  id: string;
+  title: string;
+  event_date: string;
+  cover_photo_url: string;
+  photo_count: number;
+  created_by: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface MemoryDetail extends Memory {
+  description: string | null;
+  photos: Photo[];
+}
+
+export interface Photo {
+  id: string;
+  original_url: string;
+  thumbnail_url: string;
+  file_size_bytes: number;
+  taken_at: string | null;
+  uploaded_by: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface PresignedUrlResponse {
+  upload_url: string;
+  file_key: string;
+  expires_in_seconds: number;
+}
+
+export const memoryService = {
+  getMemories: (familyId: string, page = 1, limit = 20, month?: string) =>
+    apiClient.get<{
+      success: boolean;
+      data: {memories: Memory[]; pagination: {page: number; limit: number; total: number}};
+    }>(`/families/${familyId}/memories`, {params: {page, limit, month}}),
+
+  createMemory: (familyId: string, data: {title: string; event_date: string; description?: string}) =>
+    apiClient.post<{success: boolean; data: {memory: Memory}}>(
+      `/families/${familyId}/memories`,
+      data,
+    ),
+
+  getMemoryDetail: (familyId: string, memoryId: string) =>
+    apiClient.get<{success: boolean; data: {memory: MemoryDetail}}>(
+      `/families/${familyId}/memories/${memoryId}`,
+    ),
+
+  getPresignedUrl: (data: {
+    family_id: string;
+    file_name: string;
+    file_size_bytes: number;
+    content_type: string;
+  }) => apiClient.post<{success: boolean; data: PresignedUrlResponse}>('/upload/presigned', data),
+
+  savePhotoMetadata: (familyId: string, memoryId: string, data: {
+    original_url: string;
+    thumbnail_url: string;
+    file_size_bytes: number;
+    taken_at?: string;
+  }) =>
+    apiClient.post<{success: boolean; data: {photo: Photo}}>(
+      `/families/${familyId}/memories/${memoryId}/photos`,
+      data,
+    ),
+
+  deletePhoto: (familyId: string, memoryId: string, photoId: string) =>
+    apiClient.delete<{success: boolean}>(
+      `/families/${familyId}/memories/${memoryId}/photos/${photoId}`,
+    ),
+};
