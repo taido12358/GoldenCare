@@ -1,0 +1,77 @@
+diff --git a/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/getAdbPath.js b/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/getAdbPath.js
+index f5b0125..813df72 100644
+--- a/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/getAdbPath.js
++++ b/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/getAdbPath.js
+@@ -21,7 +21,29 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
+  */
+ 
+ function getAdbPath() {
+-  return process.env.ANDROID_HOME ? _path().default.join(process.env.ANDROID_HOME, 'platform-tools', 'adb') : 'adb';
++  const ext = process.platform === 'win32' ? '.exe' : '';
++  const fs = require('fs');
++
++  // 1. Try local.properties (most reliable — always present after first build)
++  try {
++    const localProps = _path().default.join(__dirname, '../../../../../../android/local.properties');
++    const content = fs.readFileSync(localProps, 'utf8');
++    const match = content.match(/^sdk\.dir\s*=\s*(.+)$/m);
++    if (match) {
++      const sdkDir = match[1].replace(/\\(.)/g, '$1').trim();
++      const candidate = _path().default.join(sdkDir, 'platform-tools', 'adb' + ext);
++      if (fs.existsSync(candidate)) return candidate;
++    }
++  } catch (_) {}
++
++  // 2. Fall back to ANDROID_HOME env var
++  if (process.env.ANDROID_HOME) {
++    const candidate = _path().default.join(process.env.ANDROID_HOME, 'platform-tools', 'adb' + ext);
++    if (fs.existsSync(candidate)) return candidate;
++  }
++
++  // 3. Fall back to adb in PATH
++  return 'adb' + ext;
+ }
+ var _default = getAdbPath;
+ exports.default = _default;
+diff --git a/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/index.js b/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/index.js
+index 0b96cf5..7794c95 100644
+--- a/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/index.js
++++ b/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/index.js
+@@ -144,7 +144,7 @@ async function buildAndRun(args, androidProject) {
+     args.device = args.deviceId;
+   }
+   process.chdir(androidProject.sourceDir);
+-  const cmd = process.platform.startsWith('win') ? 'gradlew.bat' : './gradlew';
++  const cmd = process.platform.startsWith('win') ? '.\\gradlew.bat' : './gradlew';
+   const adbPath = (0, _getAdbPath.default)();
+   let selectedTask;
+   if (args.interactive) {
+diff --git a/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/tryLaunchAppOnDevice.js b/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/tryLaunchAppOnDevice.js
+index 8268023..7f087a3 100644
+--- a/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/tryLaunchAppOnDevice.js
++++ b/node_modules/@react-native-community/cli-platform-android/build/commands/runAndroid/tryLaunchAppOnDevice.js
+@@ -49,12 +49,18 @@ function tryLaunchAppOnDevice(device, androidProject, adbPath, args) {
+       _cliTools().logger.info('Starting the app...');
+     }
+     _cliTools().logger.debug(`Running command "${adbPath} ${adbArgs.join(' ')}"`);
+-    _execa().default.sync(adbPath, adbArgs, {
+-      stdio: 'inherit'
+-    });
+-  } catch (error) {
+-    throw new (_cliTools().CLIError)('Failed to start the app.', error);
+-  }
++    try {
++      _execa().default.sync(adbPath, adbArgs, {
++        stdio: 'inherit'
++      });
++    } catch (error) {
++      // exit code 1 on Windows can be a false-positive (app may still launch)
++      if (error.exitCode === 1) {
++        _cliTools().logger.warn('App may have started (adb am start returned 1).');
++        return;
++      }
++      throw new (_cliTools().CLIError)('Failed to start the app.', error);
++    }
+ }
+ var _default = tryLaunchAppOnDevice;
+ exports.default = _default;

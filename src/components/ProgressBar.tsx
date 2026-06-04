@@ -1,40 +1,68 @@
-import React from 'react';
-import {View, StyleSheet, ViewStyle} from 'react-native';
+import React, {useEffect, useRef} from 'react';
+import {Animated, View, StyleSheet, ViewStyle} from 'react-native';
 import {Colors} from '../theme/colors';
 
 interface ProgressBarProps {
   progress: number;
   color?: string;
-  backgroundColor?: string;
+  trackColor?: string;
   height?: number;
   style?: ViewStyle;
+  animated?: boolean;
 }
 
 export default function ProgressBar({
   progress,
   color,
-  backgroundColor = Colors.border,
+  trackColor = Colors.border,
   height = 8,
   style,
+  animated = true,
 }: ProgressBarProps) {
-  const clampedProgress = Math.min(Math.max(progress, 0), 1);
+  const clamp = Math.min(Math.max(progress, 0), 1);
+  const widthAnim = useRef(new Animated.Value(0)).current;
 
-  const barColor =
+  useEffect(() => {
+    if (animated) {
+      Animated.spring(widthAnim, {
+        toValue: clamp,
+        useNativeDriver: false,
+        speed: 12,
+        bounciness: 0,
+      }).start();
+    } else {
+      widthAnim.setValue(clamp);
+    }
+  }, [clamp, animated, widthAnim]);
+
+  const fillColor =
     color ||
-    (clampedProgress >= 0.8
-      ? Colors.danger
-      : clampedProgress >= 0.5
-        ? Colors.warning
-        : Colors.success);
+    (clamp >= 1
+      ? Colors.success
+      : clamp >= 0.8
+        ? Colors.primary
+        : clamp >= 0.5
+          ? Colors.secondary
+          : Colors.danger);
+
+  const widthInterpolated = widthAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '100%'],
+  });
 
   return (
-    <View style={[styles.container, {height, backgroundColor}, style]}>
-      <View
+    <View
+      style={[
+        styles.track,
+        {height, backgroundColor: trackColor, borderRadius: height / 2},
+        style,
+      ]}>
+      <Animated.View
         style={[
           styles.fill,
           {
-            width: `${clampedProgress * 100}%`,
-            backgroundColor: barColor,
+            width: widthInterpolated,
+            backgroundColor: fillColor,
             borderRadius: height / 2,
           },
         ]}
@@ -44,8 +72,7 @@ export default function ProgressBar({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    borderRadius: 4,
+  track: {
     overflow: 'hidden',
   },
   fill: {

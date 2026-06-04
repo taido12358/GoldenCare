@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Image, StyleSheet, ViewStyle} from 'react-native';
+import {View, Text, Image, StyleSheet, ViewStyle, ImageStyle} from 'react-native';
 import {Colors} from '../theme/colors';
 
 interface AvatarProps {
@@ -26,8 +26,7 @@ export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
         style={[
           styles.image,
           {width: size, height: size, borderRadius: size / 2},
-          style,
-        ]}
+        ] as ImageStyle[]}
       />
     );
   }

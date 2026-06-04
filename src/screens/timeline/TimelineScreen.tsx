@@ -104,6 +104,8 @@ export default function TimelineScreen() {
       setIsLoading(true);
       setPage(1);
       fetchMemories(1, selectedMonth, false).finally(() => setIsLoading(false));
+    } else {
+      setIsLoading(false);
     }
   }, [familyId, selectedMonth, fetchMemories]);
 

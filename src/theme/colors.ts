@@ -1,30 +1,57 @@
 export const Colors = {
-  primary: '#2E86AB',
-  primaryDark: '#1A5276',
-  primaryLight: '#AED6F1',
-  secondary: '#F39C12',
-  secondaryLight: '#FAD7A0',
-  success: '#27AE60',
-  danger: '#E74C3C',
-  warning: '#F1C40F',
-  info: '#3498DB',
+  // Brand
+  primary: '#2563EB',
+  primaryDark: '#1D4ED8',
+  primaryLight: '#DBEAFE',
+  primaryMid: '#3B82F6',
 
+  secondary: '#F59E0B',
+  secondaryLight: '#FEF3C7',
+
+  success: '#10B981',
+  successLight: '#D1FAE5',
+  danger: '#EF4444',
+  dangerLight: '#FEE2E2',
+  warning: '#F59E0B',
+  warningLight: '#FEF3C7',
+  info: '#06B6D4',
+  infoLight: '#CFFAFE',
+
+  // Neutrals
   white: '#FFFFFF',
-  black: '#000000',
-  background: '#F5F7FA',
+  black: '#0F172A',
+  background: '#F1F5F9',
   surface: '#FFFFFF',
-  border: '#E0E6ED',
+  surfaceHover: '#F8FAFC',
+  border: '#E2E8F0',
+  borderLight: '#F1F5F9',
+  divider: '#E2E8F0',
 
-  textPrimary: '#2C3E50',
-  textSecondary: '#7F8C8D',
-  textLight: '#BDC3C7',
+  // Text
+  textPrimary: '#0F172A',
+  textSecondary: '#64748B',
+  textMuted: '#94A3B8',
   textOnPrimary: '#FFFFFF',
+  textOnDark: '#F8FAFC',
 
-  // Tông nền nhạt (tint) cho thẻ/quick-action/thông báo.
-  tintBlue: '#EBF5FB',
-  tintGreen: '#EAFAF1',
-  tintYellow: '#FEF9E7',
-  tintRed: '#FDEDEC',
+  // Semantic tints (for icon backgrounds, badges)
+  tintBlue: '#EFF6FF',
+  tintGreen: '#F0FDF4',
+  tintYellow: '#FFFBEB',
+  tintRed: '#FFF1F2',
+  tintPurple: '#F5F3FF',
+  tintCyan: '#ECFEFF',
 
-  cardShadow: 'rgba(0,0,0,0.08)',
+  // Aliases for backward compatibility
+  textLight: '#94A3B8',
+  cardShadow: 'rgba(15,23,42,0.08)',
+
+  // Shadows
+  shadow: 'rgba(15,23,42,0.08)',
+  shadowMd: 'rgba(15,23,42,0.12)',
+  shadowLg: 'rgba(15,23,42,0.16)',
+
+  // Overlay
+  overlay: 'rgba(15,23,42,0.4)',
+  overlayLight: 'rgba(15,23,42,0.15)',
 };

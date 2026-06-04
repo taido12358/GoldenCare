@@ -45,6 +45,24 @@ npm start -- --reset-cache
 npx tsc --noEmit
 ```
 
+### Backend (thư mục `../server`)
+```bash
+cd ../server
+npm install
+cp .env.example .env      # sửa DB_USER / DB_PASSWORD cho khớp MySQL
+npm run migrate           # tạo DB golden_memories + bảng
+npm run seed              # nạp plans + mẫu lời chúc
+npm run dev               # API chạy ở http://localhost:3000/v1
+```
+> Ở chế độ dev (`SMS_PROVIDER=console`), mã OTP **in ra terminal của server** thay vì gửi SMS.
+
+### Xử lý lỗi port thường gặp
+- `EADDRINUSE :::8081` — Metro bundler (port 8081) đã có tiến trình khác giữ, thường là phiên Metro cũ chưa tắt. Đây là xung đột port, **không phải lỗi code**.
+  - Tắt tiến trình cũ (Windows): `netstat -ano | findstr :8081` rồi `taskkill /PID <PID> /F`
+  - Hoặc chạy port khác: `npm start -- --port 8088` (build kèm `npm run android -- --port 8088`)
+- `EADDRINUSE :::3000` — backend (`server/`) đã chạy sẵn ở một cửa sổ khác; tắt nó hoặc đổi `PORT` trong `server/.env`.
+```
+
 ---
 
 ## 3. TECH STACK
@@ -71,14 +89,14 @@ npx tsc --noEmit
 | `react-native-mmkv` | Lưu trữ local nhanh (thay AsyncStorage) |
 | `dayjs` + plugin lunar | Tính toán Âm lịch |
 
-### Backend (ngoài app)
-- **Database:** MySQL (PlanetScale cho dev, AWS RDS ap-southeast-1 cho production)
-- **Object Storage:** Cloudflare R2 (ảnh gia đình, CDN)
-- **Realtime:** Supabase Realtime hoặc Firebase RTDB (widget sync)
-- **Cache:** Redis / Upstash
-- **Push:** FCM (Android) + APNs (iOS)
-- **SMS/OTP:** Twilio hoặc ESMS.vn
-- **Payment:** MoMo / ZaloPay / VNPay
+### Backend (thư mục `../server` — ĐÃ DỰNG)
+> Backend thật đã có tại `D:\GOLDENCARE\server` (Express + TypeScript + MySQL), khớp 1-1 với APISpec và các service phía app. Xem `server/README.md`.
+- **Database:** MySQL (mysql2). Dev: local/Docker; production: AWS RDS ap-southeast-1.
+- **Object Storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`) — dev dùng `local` (lưu `server/uploads`, serve `/static`).
+- **SMS/OTP:** ESMS.vn / Twilio — dev dùng `console` (in OTP ra terminal).
+- **Payment:** MoMo (`PAYMENT_PROVIDER=momo`) — dev dùng `mock` (tự xác nhận giao dịch).
+- **Cron:** quét sự kiện sắp tới lúc 23:00, cập nhật `widget_state`.
+- **Chưa nối:** Realtime (Supabase/Firebase), Cache (Redis), Push thật (FCM/APNs).
 
 ---
 
@@ -243,16 +261,18 @@ RootStack
 - [x] **Logger wrapper** `src/utils/logger.ts` (no-op ở production) thay cho `console.log`
 - [x] **ESLint + Prettier** config (`.eslintrc.js`, `.prettierrc.js`)
 - [x] UI các tính năng: Timeline, Calendar, Greetings, Health (Steps/BMI/Water/Medication), Subscription, Settings, Chế độ Ông bà (Elder screens)
+- [x] **Backend thật** tại `../server` (Express + TS + MySQL) — khớp toàn bộ APISpec; chạy ở `:3000/v1`. Đã tạo `GoldenCareApp/.env` trỏ `http://10.0.2.2:3000/v1` (Android emulator).
 
 ### Chưa có / chưa hoàn chỉnh — cần xây dựng
-- [ ] **Backend thật**: hầu hết service đang gọi API chưa tồn tại — cần dựng server (xem mục 3)
-- [ ] **Link native** cho `react-native-config` (dotenv.gradle) và tạo file `.env` từ `.env.example`
-- [ ] Upload ảnh thật (image-picker + resizer + nén thumbnail/full trước khi đẩy R2)
-- [ ] Lịch Âm: cron nhắc nhở phía server (23:00) — phần client mới có util chuyển đổi
-- [ ] Widget màn hình chính (native module iOS/Android) — hiện mới có store/service stub
+- [ ] **Cài MySQL**: máy dev hiện chưa có MySQL — phải cài/chạy MySQL 8 rồi `npm run migrate` trong `server/` trước khi backend chạy được
+- [ ] **Link native** cho `react-native-config` (dotenv.gradle) — `.env` đã có nhưng cần link để app đọc được khi build
+- [ ] Upload ảnh thật (image-picker + resizer + nén thumbnail/full) — backend đã có presigned URL + lưu metadata
+- [ ] Bật integration thật trên backend: R2 (`STORAGE_PROVIDER=r2`), SMS (esms/twilio), Payment (momo) — hiện ở chế độ dev (local/console/mock)
+- [ ] Lịch Âm: cron nhắc nhở phía server (23:00) — **đã có ở `server/`**; còn thiếu gửi push thật, hiện mới cập nhật `widget_state`
+- [ ] Widget màn hình chính (native module iOS/Android) — backend đã có endpoint widget, còn thiếu native module
 - [ ] Theo dõi sức khỏe thật từ sensor (google-fit / HealthKit) — hiện là dữ liệu nhập tay
-- [ ] Push notification (FCM/APNs + notifee)
-- [ ] Thanh toán thật (MoMo/ZaloPay/VNPay webhook)
+- [ ] Push notification (FCM/APNs + notifee) — backend đã lưu push token, chưa gửi push
+- [ ] Thanh toán thật — backend có MoMo + webhook (đang ở `mock`); chưa nối ZaloPay/VNPay
 - [ ] Test coverage rộng hơn (mới chỉ có `lunarCalendar`)
 
 ---

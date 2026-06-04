@@ -1,7 +1,7 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
-import {Text} from 'react-native';
+import {Text, View} from 'react-native';
 import {useAuthStore} from '../store/useAuthStore';
 import {Colors} from '../theme/colors';
 
@@ -248,15 +248,17 @@ function SettingsStackNavigator() {
 
 // ─── TAB ICON ────────────────────────────────────────────────
 
-function TabIcon({emoji, label, focused}: {emoji: string; label?: string; focused: boolean}) {
+function TabIcon({emoji, focused, isElder}: {emoji: string; focused: boolean; isElder: boolean}) {
+  const size = isElder ? (focused ? 30 : 26) : (focused ? 26 : 22);
   return (
-    <Text
-      style={{
-        fontSize: focused ? 24 : 22,
-        opacity: focused ? 1 : 0.7,
-      }}>
-      {emoji}
-    </Text>
+    <View style={{
+      alignItems: 'center', justifyContent: 'center',
+      width: isElder ? 48 : 40, height: isElder ? 40 : 32,
+      borderRadius: isElder ? 14 : 10,
+      backgroundColor: focused ? Colors.primaryLight : 'transparent',
+    }}>
+      <Text style={{fontSize: size, opacity: focused ? 1 : 0.55}}>{emoji}</Text>
+    </View>
   );
 }
 
@@ -274,14 +276,21 @@ function MainTabNavigator() {
         tabBarInactiveTintColor: Colors.textSecondary,
         tabBarStyle: {
           backgroundColor: Colors.white,
+          borderTopWidth: 1,
           borderTopColor: Colors.border,
-          height: isElder ? 70 : 60,
-          paddingBottom: isElder ? 12 : 8,
-          paddingTop: 6,
+          height: isElder ? 82 : 68,
+          paddingBottom: isElder ? 14 : 10,
+          paddingTop: 8,
+          shadowColor: Colors.shadow,
+          shadowOffset: {width: 0, height: -2},
+          shadowOpacity: 1,
+          shadowRadius: 12,
+          elevation: 12,
         },
         tabBarLabelStyle: {
           fontSize: isElder ? 14 : 11,
-          fontWeight: '600' as const,
+          fontWeight: '700' as const,
+          marginTop: 2,
         },
       }}>
       <MainTab.Screen
@@ -289,15 +298,15 @@ function MainTabNavigator() {
         component={HomeStackNavigator}
         options={{
           tabBarLabel: isElder ? 'Nhà mình' : 'Trang chủ',
-          tabBarIcon: ({focused}) => <TabIcon emoji="🏠" focused={focused} />,
+          tabBarIcon: ({focused}) => <TabIcon emoji="🏠" focused={focused} isElder={isElder} />,
         }}
       />
       <MainTab.Screen
         name="TimelineTab"
         component={TimelineStackNavigator}
         options={{
-          tabBarLabel: isElder ? 'Ảnh' : 'Dòng thời gian',
-          tabBarIcon: ({focused}) => <TabIcon emoji="📷" focused={focused} />,
+          tabBarLabel: isElder ? 'Ảnh' : 'Kỷ niệm',
+          tabBarIcon: ({focused}) => <TabIcon emoji="📷" focused={focused} isElder={isElder} />,
         }}
       />
       {!isElder && (
@@ -306,7 +315,7 @@ function MainTabNavigator() {
           component={CalendarStackNavigator}
           options={{
             tabBarLabel: 'Lịch',
-            tabBarIcon: ({focused}) => <TabIcon emoji="📅" focused={focused} />,
+            tabBarIcon: ({focused}) => <TabIcon emoji="📅" focused={focused} isElder={isElder} />,
           }}
         />
       )}
@@ -315,7 +324,7 @@ function MainTabNavigator() {
         component={HealthStackNavigator}
         options={{
           tabBarLabel: 'Sức khoẻ',
-          tabBarIcon: ({focused}) => <TabIcon emoji="❤️" focused={focused} />,
+          tabBarIcon: ({focused}) => <TabIcon emoji="❤️" focused={focused} isElder={isElder} />,
         }}
       />
       {!isElder && (
@@ -324,7 +333,7 @@ function MainTabNavigator() {
           component={SettingsStackNavigator}
           options={{
             tabBarLabel: 'Cài đặt',
-            tabBarIcon: ({focused}) => <TabIcon emoji="⚙️" focused={focused} />,
+            tabBarIcon: ({focused}) => <TabIcon emoji="⚙️" focused={focused} isElder={isElder} />,
           }}
         />
       )}

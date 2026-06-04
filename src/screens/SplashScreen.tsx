@@ -31,6 +31,17 @@ export default function SplashScreen() {
   });
 
   const checkAuthAndNavigate = useCallback(async () => {
+    // DEV BYPASS — xoá khi release
+    if (__DEV__) {
+      login(
+        {id: 'dev-user', phone: '0900000000', name: 'Dev User', role: 'grandchild', font_size: 'normal'},
+        'dev-token',
+        'dev-refresh',
+      );
+      navigation.reset({index: 0, routes: [{name: 'Main'}]});
+      return;
+    }
+
     try {
       const token = accessToken;
       if (!token) {

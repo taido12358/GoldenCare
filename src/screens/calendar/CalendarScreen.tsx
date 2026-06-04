@@ -71,7 +71,10 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
   const scrollRef = useRef<ScrollView>(null);
 
   const fetchEvents = useCallback(async () => {
-    if (!familyId) return;
+    if (!familyId) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);

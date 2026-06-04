@@ -176,7 +176,10 @@ export default function UpcomingEventsScreen({navigation}: UpcomingEventsScreenP
   const [error, setError] = useState<string | null>(null);
 
   const fetchEvents = useCallback(async () => {
-    if (!familyId) return;
+    if (!familyId) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
