@@ -7,6 +7,15 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Chụp ảnh + chọn ảnh từ thư viện (react-native-image-picker) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Android 13+ dùng quyền theo loại media; bản cũ dùng READ_EXTERNAL_STORAGE -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <application
         android:name=".MainApplication"
         android:label="@string/app_name"

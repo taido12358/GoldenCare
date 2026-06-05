@@ -8,11 +8,14 @@ import {
   ActivityIndicator,
   FlatList,
 } from 'react-native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {greetingService, GreetingTemplate} from '../../services/greetingService';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
+import type {HomeStackParamList} from '../../navigation/AppNavigator';
 
 interface OccasionChip {
   key: string;
@@ -42,18 +45,10 @@ const STYLES: StyleChip[] = [
   {key: 'poetry', label: 'Thơ'},
 ];
 
-interface TemplateBrowserScreenProps {
-  navigation: {goBack: () => void};
-  route: {
-    params: {
-      onSelectTemplate?: (content: string) => void;
-      initialOccasion?: string;
-    };
-  };
-}
-
-export default function TemplateBrowserScreen({navigation, route}: TemplateBrowserScreenProps) {
-  const {onSelectTemplate, initialOccasion} = route.params || {};
+export default function TemplateBrowserScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'TemplateBrowser'>>();
+  const route = useRoute<RouteProp<HomeStackParamList, 'TemplateBrowser'>>();
+  const initialOccasion = (route.params as {initialOccasion?: string} | undefined)?.initialOccasion;
 
   const [templates, setTemplates] = useState<GreetingTemplate[]>([]);
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(
@@ -102,12 +97,9 @@ export default function TemplateBrowserScreen({navigation, route}: TemplateBrows
 
   const handleSelectTemplate = useCallback(
     (content: string) => {
-      if (onSelectTemplate) {
-        onSelectTemplate(content);
-      }
-      navigation.goBack();
+      navigation.navigate('ComposeGreeting', {prefillContent: content});
     },
-    [onSelectTemplate, navigation],
+    [navigation],
   );
 
   const getStyleLabel = (style: string): string => {

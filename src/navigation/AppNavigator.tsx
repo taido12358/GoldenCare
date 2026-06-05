@@ -69,14 +69,17 @@ export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
   // Shared modal screens
-  PhotoViewer: {photos: Array<{url: string}>; initialIndex?: number};
+  PhotoViewer: {
+    photos: Array<{id: string; uri: string; uploadedByName?: string; takenAt?: string; eventDate?: string}>;
+    initialIndex?: number;
+  };
   PermissionScreen: {permission: 'camera' | 'notification' | 'health'; fromSetup?: boolean};
 };
 
 export type AuthStackParamList = {
   RoleSelection: undefined;
   PhoneInput: undefined;
-  OTPVerify: {phone: string};
+  OTPVerify: {phone: string; expiresInSeconds?: number};
   CompleteProfile: {role: 'grandchild' | 'elder'; fontSize: string};
   CreateFamily: undefined;
   JoinFamily: undefined;
@@ -95,6 +98,8 @@ export type HomeStackParamList = {
   ElderHome: undefined;
   ElderGreetings: undefined;
   SendHeart: {elderId: string; elderName: string; steps: number; goal: number};
+  TemplateBrowser: {initialOccasion?: string} | undefined;
+  ComposeGreeting: {prefillContent?: string; prefillOccasion?: string; prefillReceiverId?: string} | undefined;
 };
 
 export type TimelineStackParamList = {
@@ -177,6 +182,8 @@ function HomeStackNavigator() {
         <>
           <HomeStack.Screen name="GrandchildHome" component={GrandchildHomeScreen} />
           <HomeStack.Screen name="SendHeart" component={SendHeartScreen} />
+          <HomeStack.Screen name="TemplateBrowser" component={TemplateBrowserScreen} />
+          <HomeStack.Screen name="ComposeGreeting" component={ComposeGreetingScreen} />
         </>
       )}
     </HomeStack.Navigator>

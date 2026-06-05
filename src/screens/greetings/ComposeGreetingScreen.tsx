@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useEffect} from 'react';
 import {
   View,
   Text,
@@ -10,12 +10,15 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
+import type {HomeStackParamList} from '../../navigation/AppNavigator';
 
 interface OccasionChip {
   key: string;
@@ -33,21 +36,9 @@ const OCCASIONS: OccasionChip[] = [
   {key: 'other', icon: '📋', label: 'Khác'},
 ];
 
-interface ComposeGreetingScreenProps {
-  navigation: {
-    goBack: () => void;
-    navigate: (screen: string, params?: Record<string, unknown>) => void;
-  };
-  route: {
-    params?: {
-      prefillContent?: string;
-      prefillOccasion?: string;
-      prefillReceiverId?: string;
-    };
-  };
-}
-
-export default function ComposeGreetingScreen({navigation, route}: ComposeGreetingScreenProps) {
+export default function ComposeGreetingScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList, 'ComposeGreeting'>>();
+  const route = useRoute<RouteProp<HomeStackParamList, 'ComposeGreeting'>>();
   const {familyId, members} = useFamilyStore();
 
   const prefillContent = route.params?.prefillContent || '';
@@ -70,11 +61,16 @@ export default function ComposeGreetingScreen({navigation, route}: ComposeGreeti
 
   const isFormValid = content.trim().length >= 5 && receiverId.length > 0;
 
+  // Sync content when TemplateBrowser navigates back with a selected template
+  useEffect(() => {
+    if (route.params?.prefillContent && route.params.prefillContent !== content) {
+      setContent(route.params.prefillContent);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.params?.prefillContent]);
+
   const handleSelectTemplate = useCallback(() => {
     navigation.navigate('TemplateBrowser', {
-      onSelectTemplate: (templateContent: string) => {
-        setContent(templateContent);
-      },
       initialOccasion: selectedOccasion || undefined,
     });
   }, [navigation, selectedOccasion]);

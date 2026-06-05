@@ -76,7 +76,7 @@ export default function MemberManagementScreen() {
       if (!isAdmin) {
         return;
       }
-      const newRole =
+      const newRole: 'admin' | 'member' =
         member.role === 'member' ? 'admin' : 'member';
       Alert.alert(
         'Đổi vai',

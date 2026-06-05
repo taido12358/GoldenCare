@@ -19,7 +19,14 @@ export interface FamilyMember {
   joined_at: string;
 }
 
+export interface MyFamily extends Family {
+  my_role: 'admin' | 'member' | 'elder';
+}
+
 export const familyService = {
+  getMyFamilies: () =>
+    apiClient.get<{success: boolean; data: {families: MyFamily[]}}>('/families'),
+
   create: (name: string) =>
     apiClient.post<{success: boolean; data: {family: Family}}>('/families', {name}),
 

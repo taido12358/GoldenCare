@@ -9,9 +9,11 @@ import {
   Dimensions,
   Animated,
 } from 'react-native';
+import {useRoute, type RouteProp} from '@react-navigation/native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
+import type {RootStackParamList} from '../../navigation/AppNavigator';
 
 interface PhotoItem {
   id: string;
@@ -21,17 +23,12 @@ interface PhotoItem {
   eventDate?: string;
 }
 
-interface PhotoViewerScreenProps {
-  photos: PhotoItem[];
-  initialIndex?: number;
-}
-
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
 
-export default function PhotoViewerScreen({
-  photos,
-  initialIndex = 0,
-}: PhotoViewerScreenProps) {
+export default function PhotoViewerScreen() {
+  const route = useRoute<RouteProp<RootStackParamList, 'PhotoViewer'>>();
+  const photos = route.params.photos as PhotoItem[];
+  const initialIndex = route.params.initialIndex ?? 0;
   const user = useAuthStore(state => state.user);
   const isElderMode = user?.role === 'elder';
 

@@ -18,6 +18,7 @@ import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import {authService, VerifyOtpResponse} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
+import {loadMyFamily} from '../../store/loadFamily';
 
 const OTP_LENGTH = 6;
 const INITIAL_COUNTDOWN = 300;
@@ -183,11 +184,21 @@ export default function OTPVerifyScreen() {
               routes: [{name: 'RoleSelection'}],
             });
           } else {
-            // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
-            navigation.getParent<RootScreenNavigationProp>()?.reset({
-              index: 0,
-              routes: [{name: 'Main'}],
-            });
+            // Người dùng cũ: nạp gia đình từ server (có thể đang cài lại app).
+            const hasFamily = await loadMyFamily();
+            if (hasFamily) {
+              // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
+              navigation.getParent<RootScreenNavigationProp>()?.reset({
+                index: 0,
+                routes: [{name: 'Main'}],
+              });
+            } else {
+              // Có tài khoản nhưng chưa thuộc nhóm nào → tạo/tham gia nhóm.
+              navigation.reset({
+                index: 0,
+                routes: [{name: 'RoleSelection'}],
+              });
+            }
           }
         }
       } catch (err: unknown) {

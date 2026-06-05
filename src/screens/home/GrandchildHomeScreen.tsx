@@ -11,6 +11,10 @@ import {
   Pressable,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
+import type {CompositeNavigationProp} from '@react-navigation/native';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
@@ -23,14 +27,16 @@ import EmptyState from '../../components/EmptyState';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
+import {calendarService, CalendarEvent} from '../../services/calendarService';
+import {subscriptionService, Subscription} from '../../services/subscriptionService';
+import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
-interface UpcomingEvent {
-  id: string;
-  title: string;
-  event_date: string;
-  event_type: string;
-  days_until: number;
-}
+type GrandchildNavProp = CompositeNavigationProp<
+  NativeStackNavigationProp<HomeStackParamList, 'GrandchildHome'>,
+  BottomTabNavigationProp<MainTabParamList>
+>;
+
+type UpcomingEvent = Pick<CalendarEvent, 'id' | 'title' | 'event_type' | 'days_until' | 'solar_date'>;
 
 interface HealthStatus {
   elderId: string;
@@ -47,6 +53,12 @@ interface SubscriptionInfo {
   storageLimit: string;
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+}
+
 function getGreetingByHour(): string {
   const h = new Date().getHours();
   if (h < 12) return 'Chào buổi sáng';
@@ -55,6 +67,7 @@ function getGreetingByHour(): string {
 }
 
 export default function GrandchildHomeScreen() {
+  const navigation = useNavigation<GrandchildNavProp>();
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(state => state.familyId);
   const familyName = useFamilyStore(state => state.familyName);
@@ -91,10 +104,8 @@ export default function GrandchildHomeScreen() {
 
   const fetchUpcomingEvents = async (fid: string): Promise<UpcomingEvent[]> => {
     try {
-      const res = await fetch(`https://api.goldenmemories.vn/v1/families/${fid}/events/upcoming?days=7`);
-      if (!res.ok) return [];
-      const json = await res.json();
-      return json.data?.events ?? [];
+      const res = await calendarService.getUpcomingEvents(fid, 7);
+      return res.data?.data?.events ?? [];
     } catch { return []; }
   };
 
@@ -127,11 +138,15 @@ export default function GrandchildHomeScreen() {
 
   const fetchSubscription = async (fid: string): Promise<void> => {
     try {
-      const res = await fetch(`https://api.goldenmemories.vn/v1/families/${fid}/subscription`);
-      if (!res.ok) return;
-      const json = await res.json();
-      const sub = json.data;
-      if (sub) setSubscription({storagePercent: sub.storage_percent ?? 0, storageUsed: sub.storage_used ?? '0 MB', storageLimit: sub.storage_limit ?? '1 GB'});
+      const res = await subscriptionService.getCurrentSubscription(fid);
+      const sub: Subscription = res.data?.data;
+      if (sub) {
+        setSubscription({
+          storagePercent: sub.storage_percent ?? 0,
+          storageUsed: formatBytes(sub.storage_used_bytes ?? 0),
+          storageLimit: formatBytes(sub.storage_limit_bytes ?? 1073741824),
+        });
+      }
     } catch {}
   };
 
@@ -190,13 +205,13 @@ export default function GrandchildHomeScreen() {
         <View style={styles.body}>
           {/* ── Quick actions ── */}
           <View style={styles.quickRow}>
-            {[
-              {icon: '📷', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary},
-              {icon: '📅', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success},
-              {icon: '💌', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary},
-              {icon: '❤️', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger},
-            ].map(item => (
-              <Pressable key={item.label} style={styles.quickItem}>
+            {([
+              {icon: '📷', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
+              {icon: '📅', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
+              {icon: '💌', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('TemplateBrowser')},
+              {icon: '❤️', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
+            ] as const).map(item => (
+              <Pressable key={item.label} style={styles.quickItem} onPress={item.onPress}>
                 <View style={[styles.quickIcon, {backgroundColor: item.bg}]}>
                   <Text style={styles.quickIconText}>{item.icon}</Text>
                 </View>
@@ -218,7 +233,7 @@ export default function GrandchildHomeScreen() {
                     <Text style={styles.listDot}>{urgent ? '🔴' : '🎂'}</Text>
                     <View style={styles.listTextBlock}>
                       <Text style={styles.listTitle}>{ev.title}</Text>
-                      <Text style={styles.listSub}>{formatDate(ev.event_date)} · còn {ev.days_until} ngày</Text>
+                      <Text style={styles.listSub}>{formatDate(ev.solar_date)} · còn {ev.days_until} ngày</Text>
                     </View>
                     {urgent && <View style={styles.urgentBadge}><Text style={styles.urgentText}>GẤP</Text></View>}
                   </View>

@@ -9,47 +9,70 @@ import {
   Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
-import {memoryService} from '../../services/memoryService';
-
-interface PhotoAsset {
-  id: string;
-  uri: string;
-  fileName: string;
-  fileSize: number;
-}
-
-interface UploadPhotosScreenProps {
-  memoryId: string;
-  memoryName: string;
-}
+import {
+  pickFromLibrary,
+  takePhoto,
+  uploadPhotoToMemory,
+  type PickedPhoto,
+} from '../../services/photoService';
+import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const MAX_PHOTOS = 20;
 
-export default function UploadPhotosScreen({
-  memoryId,
-  memoryName,
-}: UploadPhotosScreenProps) {
+export default function UploadPhotosScreen() {
+  const route = useRoute<RouteProp<TimelineStackParamList, 'UploadPhotos'>>();
+  const navigation = useNavigation<NativeStackNavigationProp<TimelineStackParamList>>();
+  const {memoryId, memoryTitle: memoryName} = route.params;
   const familyId = useFamilyStore(state => state.familyId);
 
-  const [selectedPhotos, setSelectedPhotos] = useState<PhotoAsset[]>([]);
+  const [selectedPhotos, setSelectedPhotos] = useState<PickedPhoto[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const remainingSlots = MAX_PHOTOS - selectedPhotos.length;
+
   const handleAddPhotos = () => {
-    // In production, this would launch react-native-image-picker
+    if (remainingSlots <= 0) {
+      Alert.alert('Đã đủ ảnh', `Tối đa ${MAX_PHOTOS} ảnh.`);
+      return;
+    }
     Alert.alert(
       'Chọn ảnh',
-      `Bạn có thể thêm tối đa ${MAX_PHOTOS - selectedPhotos.length} ảnh`,
+      `Bạn có thể thêm tối đa ${remainingSlots} ảnh`,
       [
-        {text: 'Chụp ảnh', onPress: () => {}},
-        {text: 'Chọn từ thư viện', onPress: () => {}},
+        {
+          text: 'Chụp ảnh',
+          onPress: async () => {
+            try {
+              const photo = await takePhoto();
+              if (photo) setSelectedPhotos(prev => [...prev, photo]);
+            } catch (err: unknown) {
+              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
+            }
+          },
+        },
+        {
+          text: 'Chọn từ thư viện',
+          onPress: async () => {
+            try {
+              const photos = await pickFromLibrary(remainingSlots);
+              if (photos.length > 0) {
+                setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
+              }
+            } catch (err: unknown) {
+              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+            }
+          },
+        },
         {text: 'Huỷ', style: 'cancel'},
       ],
     );
@@ -57,15 +80,6 @@ export default function UploadPhotosScreen({
 
   const handleRemovePhoto = (photoId: string) => {
     setSelectedPhotos(prev => prev.filter(p => p.id !== photoId));
-  };
-
-  const compressImage = async (
-    uri: string,
-    maxDimension: number,
-    quality: number,
-  ): Promise<string> => {
-    // In production, use react-native-image-resizer or expo-image-manipulator
-    return uri;
   };
 
   const handleUpload = async () => {
@@ -79,52 +93,26 @@ export default function UploadPhotosScreen({
 
     try {
       const totalPhotos = selectedPhotos.length;
+      let failed = 0;
 
       for (let i = 0; i < totalPhotos; i++) {
-        const photo = selectedPhotos[i];
-
-        // Compress images
-        const [thumbnailUri, fullUri] = await Promise.all([
-          compressImage(photo.uri, 200, 70),
-          compressImage(photo.uri, 1080, 85),
-        ]);
-
-        // Get presigned upload URL
-        const presignedRes = await memoryService.getPresignedUrl({
-          family_id: familyId,
-          file_name: photo.fileName,
-          file_size_bytes: photo.fileSize,
-          content_type: 'image/jpeg',
-        });
-
-        const uploadUrl = presignedRes.data?.data?.upload_url;
-        const fileKey = presignedRes.data?.data?.file_key;
-
-        if (!uploadUrl || !fileKey) continue;
-
-        // Upload to cloud storage
-        const response = await fetch(photo.uri);
-        const blob = await response.blob();
-
-        await fetch(uploadUrl, {
-          method: 'PUT',
-          body: blob,
-          headers: {'Content-Type': 'image/jpeg'},
-        });
-
-        // Save metadata
-        await memoryService.savePhotoMetadata(familyId, memoryId, {
-          original_url: fileKey,
-          thumbnail_url: fileKey.replace('original', 'thumbnail'),
-          file_size_bytes: photo.fileSize,
-          taken_at: new Date().toISOString(),
-        });
-
+        try {
+          await uploadPhotoToMemory(familyId, memoryId, selectedPhotos[i]);
+        } catch {
+          failed += 1;
+        }
         setUploadProgress(Math.round(((i + 1) / totalPhotos) * 100));
       }
 
-      Alert.alert('Thành công', `Đã thêm ${totalPhotos} ảnh vào kỷ niệm!`, [
-        {text: 'OK', onPress: () => { /* navigate back */ }},
+      if (failed === totalPhotos) {
+        throw new Error('Không tải được ảnh nào lên. Vui lòng thử lại.');
+      }
+
+      const msg = failed > 0
+        ? `Đã thêm ${totalPhotos - failed}/${totalPhotos} ảnh (một số ảnh lỗi).`
+        : `Đã thêm ${totalPhotos} ảnh vào kỷ niệm!`;
+      Alert.alert('Thành công', msg, [
+        {text: 'OK', onPress: () => navigation.goBack()},
       ]);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Lỗi tải ảnh lên';
@@ -147,6 +135,7 @@ export default function UploadPhotosScreen({
           <TouchableOpacity
             style={styles.backButton}
             activeOpacity={0.7}
+            onPress={() => navigation.goBack()}
             accessibilityLabel="Quay lại">
             <Text style={styles.backText}>← Quay lại</Text>
           </TouchableOpacity>

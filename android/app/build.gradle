@@ -2,6 +2,14 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+// react-native-config: nạp biến môi trường từ .env vào BuildConfig + resources.
+// Nếu thiếu dòng này, ENV trong app sẽ rơi về fallback (URL production chết).
+project.ext.envConfigFiles = [
+    debug: ".env",
+    release: ".env.production",
+]
+apply from: "../../node_modules/react-native-config/android/dotenv.gradle"
+
 react {
     autolinkLibrariesWithApp()
 }
@@ -27,6 +35,16 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            // Đọc thông tin keystore từ gradle.properties (KHÔNG commit mật khẩu vào repo).
+            // Đặt 4 biến này trong ~/.gradle/gradle.properties hoặc truyền -P khi build.
+            if (project.hasProperty('GOLDENCARE_RELEASE_STORE_FILE')) {
+                storeFile file(GOLDENCARE_RELEASE_STORE_FILE)
+                storePassword GOLDENCARE_RELEASE_STORE_PASSWORD
+                keyAlias GOLDENCARE_RELEASE_KEY_ALIAS
+                keyPassword GOLDENCARE_RELEASE_KEY_PASSWORD
+            }
+        }
     }
 
     externalNativeBuild {
@@ -40,7 +58,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.debug
+            // Nếu đã cấu hình keystore release thì ký bằng nó, chưa thì tạm dùng debug
+            // (để `assembleRelease` vẫn chạy khi thử nghiệm). Bản phát hành thật PHẢI có keystore release.
+            signingConfig project.hasProperty('GOLDENCARE_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

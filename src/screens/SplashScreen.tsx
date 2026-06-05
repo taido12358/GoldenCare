@@ -11,6 +11,8 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
 import {useAuthStore} from '../store/useAuthStore';
+import {useFamilyStore} from '../store/useFamilyStore';
+import {loadMyFamily} from '../store/loadFamily';
 import {authService} from '../services/authService';
 import type {RootStackParamList} from '../navigation/AppNavigator';
 
@@ -31,17 +33,6 @@ export default function SplashScreen() {
   });
 
   const checkAuthAndNavigate = useCallback(async () => {
-    // DEV BYPASS — xoá khi release
-    if (__DEV__) {
-      login(
-        {id: 'dev-user', phone: '0900000000', name: 'Dev User', role: 'grandchild', font_size: 'normal'},
-        'dev-token',
-        'dev-refresh',
-      );
-      navigation.reset({index: 0, routes: [{name: 'Main'}]});
-      return;
-    }
-
     try {
       const token = accessToken;
       if (!token) {
@@ -66,15 +57,13 @@ export default function SplashScreen() {
           refreshToken ?? '',
         );
 
-        // Check if user has a family
-        try {
-          // Attempt to get family info — the endpoint depends on the API structure
-          // We check by seeing if the user is already in a family context
-          const hasFamilyGroup = user.role !== null;
-          setState({isLoading: false, isLoggedIn: true, hasFamily: hasFamilyGroup});
-        } catch {
-          setState({isLoading: false, isLoggedIn: true, hasFamily: false});
+        // Có gia đình hay chưa: ưu tiên family store đã persist (MMKV) từ phiên trước;
+        // nếu rỗng (vd cài lại app / máy khác) thì hỏi server.
+        let hasFamilyGroup = useFamilyStore.getState().familyId !== null;
+        if (!hasFamilyGroup) {
+          hasFamilyGroup = await loadMyFamily();
         }
+        setState({isLoading: false, isLoggedIn: true, hasFamily: hasFamilyGroup});
       } else {
         logout();
         setState({isLoading: false, isLoggedIn: false, hasFamily: false});

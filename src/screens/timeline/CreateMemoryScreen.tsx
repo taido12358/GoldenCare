@@ -10,6 +10,8 @@ import {
   Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -17,36 +19,63 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
 import {memoryService} from '../../services/memoryService';
-
-interface PhotoAsset {
-  id: string;
-  uri: string;
-  fileName: string;
-  fileSize: number;
-}
+import {
+  pickFromLibrary,
+  takePhoto,
+  uploadPhotoToMemory,
+  type PickedPhoto,
+} from '../../services/photoService';
+import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const MAX_PHOTOS = 20;
 
 export default function CreateMemoryScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<TimelineStackParamList>>();
   const familyId = useFamilyStore(state => state.familyId);
 
   const [title, setTitle] = useState('');
   const [eventDate, setEventDate] = useState(new Date());
   const [description, setDescription] = useState('');
-  const [selectedPhotos, setSelectedPhotos] = useState<PhotoAsset[]>([]);
+  const [selectedPhotos, setSelectedPhotos] = useState<PickedPhoto[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [showDatePicker, setShowDatePicker] = useState(false);
 
+  const remainingSlots = MAX_PHOTOS - selectedPhotos.length;
+
   const handleAddPhotos = () => {
-    // In production, this would launch react-native-image-picker
-    // For now, we simulate selection
+    if (remainingSlots <= 0) {
+      Alert.alert('Đã đủ ảnh', `Tối đa ${MAX_PHOTOS} ảnh mỗi kỷ niệm.`);
+      return;
+    }
     Alert.alert(
       'Chọn ảnh',
-      `Bạn có thể chọn tối đa ${MAX_PHOTOS - selectedPhotos.length} ảnh`,
+      `Bạn có thể chọn tối đa ${remainingSlots} ảnh`,
       [
-        {text: 'Chụp ảnh', onPress: () => {}},
-        {text: 'Chọn từ thư viện', onPress: () => {}},
+        {
+          text: 'Chụp ảnh',
+          onPress: async () => {
+            try {
+              const photo = await takePhoto();
+              if (photo) setSelectedPhotos(prev => [...prev, photo]);
+            } catch (err: unknown) {
+              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
+            }
+          },
+        },
+        {
+          text: 'Chọn từ thư viện',
+          onPress: async () => {
+            try {
+              const photos = await pickFromLibrary(remainingSlots);
+              if (photos.length > 0) {
+                setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
+              }
+            } catch (err: unknown) {
+              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+            }
+          },
+        },
         {text: 'Huỷ', style: 'cancel'},
       ],
     );
@@ -65,16 +94,6 @@ export default function CreateMemoryScreen() {
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
   };
 
-  const compressImage = async (
-    uri: string,
-    maxDimension: number,
-    quality: number,
-  ): Promise<string> => {
-    // In production, use react-native-image-resizer or expo-image-manipulator
-    // For now, return the URI as-is (compression would happen here)
-    return uri;
-  };
-
   const handleCreateMemory = async () => {
     if (!familyId || !title.trim() || selectedPhotos.length === 0) {
       return;
@@ -84,7 +103,7 @@ export default function CreateMemoryScreen() {
     setUploadProgress(0);
 
     try {
-      // Step 1: Create memory record
+      // Bước 1: tạo bản ghi kỷ niệm
       const createRes = await memoryService.createMemory(familyId, {
         title: title.trim(),
         event_date: eventDate.toISOString().split('T')[0],
@@ -96,51 +115,28 @@ export default function CreateMemoryScreen() {
         throw new Error('Không thể tạo kỷ niệm');
       }
 
-      // Step 2: Upload each photo with compression
+      // Bước 2: nén + upload từng ảnh (thumbnail 200px + full 1080px)
       const totalPhotos = selectedPhotos.length;
+      let failed = 0;
 
       for (let i = 0; i < totalPhotos; i++) {
-        const photo = selectedPhotos[i];
-
-        // Compress to thumbnail (200px) and full (1080px)
-        const [thumbnailUri, fullUri] = await Promise.all([
-          compressImage(photo.uri, 200, 70),
-          compressImage(photo.uri, 1080, 85),
-        ]);
-
-        // Get presigned URL
-        const presignedRes = await memoryService.getPresignedUrl({
-          family_id: familyId,
-          file_name: photo.fileName,
-          file_size_bytes: photo.fileSize,
-          content_type: 'image/jpeg',
-        });
-
-        const uploadUrl = presignedRes.data?.data?.upload_url;
-        const fileKey = presignedRes.data?.data?.file_key;
-
-        if (!uploadUrl || !fileKey) continue;
-
-        // Upload to R2
-        await fetch(uploadUrl, {
-          method: 'PUT',
-          body: await fetch(photo.uri).then(r => r.blob()),
-          headers: {'Content-Type': 'image/jpeg'},
-        });
-
-        // Save photo metadata
-        await memoryService.savePhotoMetadata(familyId, memoryId, {
-          original_url: fileKey,
-          thumbnail_url: fileKey.replace('original', 'thumbnail'),
-          file_size_bytes: photo.fileSize,
-          taken_at: new Date().toISOString(),
-        });
-
+        try {
+          await uploadPhotoToMemory(familyId, memoryId, selectedPhotos[i]);
+        } catch {
+          failed += 1;
+        }
         setUploadProgress(Math.round(((i + 1) / totalPhotos) * 100));
       }
 
-      Alert.alert('Thành công', 'Đã tạo kỷ niệm!', [
-        {text: 'OK', onPress: () => { /* navigate back */ }},
+      if (failed === totalPhotos) {
+        throw new Error('Không tải được ảnh nào lên. Vui lòng thử lại.');
+      }
+
+      const msg = failed > 0
+        ? `Đã tạo kỷ niệm! (${failed}/${totalPhotos} ảnh tải lỗi)`
+        : 'Đã tạo kỷ niệm!';
+      Alert.alert('Thành công', msg, [
+        {text: 'OK', onPress: () => navigation.goBack()},
       ]);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Lỗi tạo kỷ niệm';
@@ -164,6 +160,7 @@ export default function CreateMemoryScreen() {
           <TouchableOpacity
             style={styles.cancelButton}
             activeOpacity={0.7}
+            onPress={() => navigation.goBack()}
             accessibilityLabel="Huỷ tạo kỷ niệm">
             <Text style={styles.cancelText}>← Huỷ</Text>
           </TouchableOpacity>

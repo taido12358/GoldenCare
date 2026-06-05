@@ -127,14 +127,7 @@ function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
           activeOpacity={0.95}
           onPressIn={onTouchStart}
           onPress={() => {}}
-          style={styles.eventTouchable}
-          onTouchStart={(e) => {
-            startX = currentX;
-          }}
-          onTouchMove={(e) => {
-            const dx = (e.nativeEvent.pageX || 0) - (startX === 0 ? startX : 0);
-            // Simplified swipe handling
-          }}>
+          style={styles.eventTouchable}>
           <Card style={styles.eventCard}>
             <View style={styles.eventContent}>
               <Text style={styles.eventIcon}>
@@ -278,10 +271,10 @@ export default function UpcomingEventsScreen({navigation}: UpcomingEventsScreenP
     );
   }
 
-  const flattenedData = eventGroups.flatMap(g =>
-    [{type: 'header' as const, daysUntil: g.daysUntil}] as const,
-    [{type: 'event' as const, group: g}] as const,
-  );
+  const flattenedData = eventGroups.flatMap(g => [
+    {type: 'header' as const, daysUntil: g.daysUntil},
+    {type: 'event' as const, group: g},
+  ]);
 
   return (
     <View style={styles.container}>

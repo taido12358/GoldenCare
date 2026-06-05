@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
@@ -10,6 +11,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation, useFocusEffect} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
@@ -20,6 +23,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import {memoryService, Memory} from '../../services/memoryService';
+import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 interface TimelineItem {
   id: string;
@@ -34,6 +38,7 @@ interface TimelineItem {
 }
 
 export default function TimelineScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<TimelineStackParamList>>();
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(state => state.familyId);
 
@@ -109,6 +114,22 @@ export default function TimelineScreen() {
     }
   }, [familyId, selectedMonth, fetchMemories]);
 
+  // Khi quay lại màn hình (vd: sau khi tạo kỷ niệm) → tải lại để thấy mục mới.
+  // Bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount.
+  const isFirstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (isFirstFocus.current) {
+        isFirstFocus.current = false;
+        return;
+      }
+      if (familyId) {
+        setPage(1);
+        fetchMemories(1, selectedMonth, false);
+      }
+    }, [familyId, selectedMonth, fetchMemories]),
+  );
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     setPage(1);
@@ -154,7 +175,8 @@ export default function TimelineScreen() {
       {/* Content */}
       <TouchableOpacity
         style={styles.timelineContent}
-        activeOpacity={0.7}>
+        activeOpacity={0.7}
+        onPress={() => navigation.navigate('MemoryDetail', {memoryId: item.id})}>
         {/* Date + Title */}
         <View style={styles.itemHeader}>
           <Text style={styles.itemDate}>
@@ -266,25 +288,37 @@ export default function TimelineScreen() {
       </TouchableOpacity>
 
       {showMonthPicker && (
-        <Card style={styles.monthDropdown}>
-          {availableMonths.current.map(month => (
-            <TouchableOpacity
-              key={month.value}
-              style={[
-                styles.monthOption,
-                month.value === selectedMonth && styles.monthOptionSelected,
-              ]}
-              onPress={() => onMonthSelect(month.value)}>
-              <Text
-                style={[
-                  styles.monthOptionText,
-                  month.value === selectedMonth &&
-                    styles.monthOptionTextSelected,
-                ]}>
-                {month.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+        <Card style={styles.monthDropdown} padding={8}>
+          <ScrollView
+            style={styles.monthDropdownScroll}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled">
+            {availableMonths.current.map(month => {
+              const isSelected = month.value === selectedMonth;
+              return (
+                <TouchableOpacity
+                  key={month.value}
+                  style={[
+                    styles.monthOption,
+                    isSelected && styles.monthOptionSelected,
+                  ]}
+                  onPress={() => onMonthSelect(month.value)}
+                  activeOpacity={0.7}>
+                  {isSelected && (
+                    <Text style={styles.monthOptionCheck}>✓</Text>
+                  )}
+                  <Text
+                    style={[
+                      styles.monthOptionText,
+                      isSelected && styles.monthOptionTextSelected,
+                    ]}
+                    numberOfLines={1}>
+                    {month.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
         </Card>
       )}
 
@@ -314,6 +348,7 @@ export default function TimelineScreen() {
         <TouchableOpacity
           style={styles.fab}
           activeOpacity={0.85}
+          onPress={() => navigation.navigate('CreateMemory')}
           accessibilityLabel="Tạo kỷ niệm mới"
           accessibilityRole="button">
           <Text style={styles.fabIcon}>+</Text>
@@ -415,19 +450,32 @@ const styles = StyleSheet.create({
   monthDropdown: {
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
-    maxHeight: 300,
+  },
+  monthDropdownScroll: {
+    maxHeight: 264,
   },
   monthOption: {
-    paddingVertical: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
     paddingHorizontal: Spacing.md,
     borderRadius: 8,
+    minHeight: 44,
   },
   monthOptionSelected: {
     backgroundColor: Colors.primaryLight,
   },
+  monthOptionCheck: {
+    fontSize: 14,
+    color: Colors.primary,
+    fontWeight: '700',
+    marginRight: 8,
+    width: 16,
+  },
   monthOptionText: {
     fontSize: 15,
     color: Colors.textPrimary,
+    flex: 1,
   },
   monthOptionTextSelected: {
     fontWeight: '700',

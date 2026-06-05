@@ -32,6 +32,7 @@ export interface Photo {
 export interface PresignedUrlResponse {
   upload_url: string;
   file_key: string;
+  public_url: string;
   expires_in_seconds: number;
 }
 

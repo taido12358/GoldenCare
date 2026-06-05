@@ -8,6 +8,7 @@ import {
   Image,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useRoute, type RouteProp} from '@react-navigation/native';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
@@ -19,6 +20,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import {memoryService, MemoryDetail, Photo} from '../../services/memoryService';
+import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 interface Contributor {
   id: string;
@@ -27,11 +29,9 @@ interface Contributor {
   photoCount: number;
 }
 
-interface MemoryDetailScreenProps {
-  memoryId: string;
-}
-
-export default function MemoryDetailScreen({memoryId}: MemoryDetailScreenProps) {
+export default function MemoryDetailScreen() {
+  const route = useRoute<RouteProp<TimelineStackParamList, 'MemoryDetail'>>();
+  const {memoryId} = route.params;
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(state => state.familyId);
   const isElderMode = user?.role === 'elder';

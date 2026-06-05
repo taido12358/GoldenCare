@@ -25,7 +25,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
     return true;
   }
   try {
-    if (Platform.Version >= 33) {
+    if (Number(Platform.Version) >= 33) {
       const granted = await PermissionsAndroid.request(
         PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
         {

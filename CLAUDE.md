@@ -245,7 +245,7 @@ RootStack
 
 ## 9. TRẠNG THÁI HIỆN TẠI CỦA PROJECT
 
-> Cập nhật: 2026-06-04 — App đã được "đấu dây" hoàn chỉnh và dọn lỗi cấu hình.
+> Cập nhật: 2026-06-05 — Hoàn tất GĐ0 (đấu nối local) + GĐ1 (upload ảnh thật) + sửa nhiều lỗi UI/điều hướng + sửa luồng end-to-end + chuẩn bị xong hạ tầng GĐ2. **Hướng deploy đã chốt: mini PC tại nhà (Ubuntu Server) + Cloudflare Tunnel.** Code đã sẵn; chỉ còn việc cần hạ tầng/tài khoản của người dùng (MySQL dev để test local, và chạy deploy trên mini PC).
 
 ### Đã có
 - [x] Cấu trúc project React Native 0.76 + TypeScript
@@ -262,11 +262,22 @@ RootStack
 - [x] **ESLint + Prettier** config (`.eslintrc.js`, `.prettierrc.js`)
 - [x] UI các tính năng: Timeline, Calendar, Greetings, Health (Steps/BMI/Water/Medication), Subscription, Settings, Chế độ Ông bà (Elder screens)
 - [x] **Backend thật** tại `../server` (Express + TS + MySQL) — khớp toàn bộ APISpec; chạy ở `:3000/v1`. Đã tạo `GoldenCareApp/.env` trỏ `http://10.0.2.2:3000/v1` (Android emulator).
+- [x] **Link native `react-native-config`** (dotenv.gradle trong `android/app/build.gradle`) — app đọc được `.env` khi build
+- [x] **`server/.env` đã tạo** với `PUBLIC_BASE_URL=http://10.0.2.2:3000` (emulator tải/xem được ảnh local)
+- [x] **Upload ảnh thật**: `src/services/photoService.ts` (image-picker + image-resizer, nén thumbnail 200px + full 1080px, upload 2 file qua presigned, lưu metadata). Dùng ở `CreateMemoryScreen` + `UploadPhotosScreen`
+- [x] **Sửa lỗi UI + điều hướng (đầu session)**: (a) `GrandchildHomeScreen` đang gọi `fetch()` thẳng tới URL production chết → đổi sang `calendarService`/`subscriptionService` (qua apiClient có token); 4 nút Quick Action nay điều hướng đúng. (b) Đăng ký `TemplateBrowser` + `ComposeGreeting` vào HomeStack (trước import nhưng chưa khai báo). (c) Trang Kỷ niệm: dropdown chọn tháng thêm `ScrollView` (trước tràn, không cuộn được); nút **+ (FAB)** → `CreateMemory`; item → `MemoryDetail`; nút Huỷ/Back của Create/Upload đã nối `goBack`. (d) `Card.style` đổi `ViewStyle`→`StyleProp<ViewStyle>` (sửa hàng loạt lỗi type style array). (e) Nhiều screen chuyển từ inject props sang `useRoute`/`useNavigation` hooks.
+- [x] **Hướng dẫn chạy dev** tại `D:\GOLDENCARE\SETUP-DEV.md` (MySQL → backend → app, kèm bảng lỗi thường gặp)
+- [x] **Thư viện ảnh đã cài** trong `package.json`: `react-native-image-picker` + `@bam.tech/react-native-image-resizer`. Quyền Android (CAMERA, READ_MEDIA_IMAGES) đã thêm vào manifest; iOS plist đã có sẵn. **Cần build native lại** (`gradlew clean` + `npm run android`) sau khi pull.
+- [x] **Sửa luồng end-to-end (quan trọng)**: (1) **Gỡ DEV BYPASS** ở `SplashScreen` — trước đây tự login user giả token giả, không có gia đình → mọi thao tác cần `familyId` im lặng thất bại. Nay chạy luồng đăng nhập thật. (2) `useFamilyStore` **đã persist MMKV** → `familyId` sống sót qua restart. (3) Thêm backend `GET /families` + helper `src/store/loadFamily.ts` (`loadMyFamily()`), gọi ở Splash + OTPVerify để khôi phục gia đình khi cài lại app/đổi máy. (4) `TimelineScreen` refetch khi focus (`useFocusEffect`) → kỷ niệm mới hiện ngay sau khi tạo. (5) `SettingsScreen` logout nay clear family store + reset về Auth.
+- [x] **GĐ2 — Hạ tầng deploy**: `server/Dockerfile`, `docker-entrypoint.sh` (tự migrate), `.env.production.example`; server npm scripts `build`/`migrate:prod`/`seed:prod`; app release signingConfig (đọc `GOLDENCARE_RELEASE_*` từ gradle.properties) + `.env.production` + `envConfigFiles release=.env.production`. **Hai phương án deploy:**
+  - **VPS có IP công khai** → `docker-compose.yml` (mysql+api+**caddy** HTTPS tự động) — hướng dẫn `D:\GOLDENCARE\DEPLOY.md`
+  - **Mini PC tại nhà (ĐÃ CHỌN)** → `docker-compose.cloudflared.yml` (mysql+api+**cloudflared**, không mở cổng router, chạy cả khi CGNAT, HTTPS qua Cloudflare) — hướng dẫn `D:\GOLDENCARE\DEPLOY-MINIPC.md`. Người dùng có sẵn Dell mini PC (Ubuntu Server) + domain + tài khoản Cloudflare Tunnel.
+  - Backend `GET /families` (list nhóm của tôi) — cần cho đa thiết bị.
 
 ### Chưa có / chưa hoàn chỉnh — cần xây dựng
-- [ ] **Cài MySQL**: máy dev hiện chưa có MySQL — phải cài/chạy MySQL 8 rồi `npm run migrate` trong `server/` trước khi backend chạy được
-- [ ] **Link native** cho `react-native-config` (dotenv.gradle) — `.env` đã có nhưng cần link để app đọc được khi build
-- [ ] Upload ảnh thật (image-picker + resizer + nén thumbnail/full) — backend đã có presigned URL + lưu metadata
+- [ ] **Cài MySQL (dev)**: máy dev chưa có MySQL — cài/chạy MySQL 8 rồi `npm run migrate` trong `server/` (xem `SETUP-DEV.md`)
+- [ ] **Chạy deploy thật (GĐ2)**: trên mini PC tại nhà qua Cloudflare Tunnel — làm theo `DEPLOY-MINIPC.md` (cấu hình code đã xong; cần token tunnel + domain của người dùng)
+- [ ] **Storage R2**: hiện mặc định local + volume bền (mini PC/VPS); chuyển R2 khi cần CDN/độ bền cao (chỉ đổi `.env`, không sửa code)
 - [ ] Bật integration thật trên backend: R2 (`STORAGE_PROVIDER=r2`), SMS (esms/twilio), Payment (momo) — hiện ở chế độ dev (local/console/mock)
 - [ ] Lịch Âm: cron nhắc nhở phía server (23:00) — **đã có ở `server/`**; còn thiếu gửi push thật, hiện mới cập nhật `widget_state`
 - [ ] Widget màn hình chính (native module iOS/Android) — backend đã có endpoint widget, còn thiếu native module
@@ -274,6 +285,21 @@ RootStack
 - [ ] Push notification (FCM/APNs + notifee) — backend đã lưu push token, chưa gửi push
 - [ ] Thanh toán thật — backend có MoMo + webhook (đang ở `mock`); chưa nối ZaloPay/VNPay
 - [ ] Test coverage rộng hơn (mới chỉ có `lunarCalendar`)
+
+### TIẾP TỤC TỪ ĐÂU (cho session sau)
+
+**Tài liệu nguồn:** `D:\GOLDENCARE\SETUP-DEV.md` (chạy dev), `D:\GOLDENCARE\DEPLOY-MINIPC.md` (deploy mini PC + Cloudflare Tunnel — hướng ĐÃ CHỌN), `D:\GOLDENCARE\DEPLOY.md` (deploy VPS + Caddy — dự phòng).
+
+**Việc đang chờ NGƯỜI DÙNG (cần hạ tầng/tài khoản, không tự động được):**
+1. **Test luồng local**: cài+chạy MySQL 8 (Docker hoặc Installer) theo SETUP-DEV.md mục 1 → `cd server && npm run migrate && npm run seed && npm run dev` → `cd GoldenCareApp/android && gradlew clean && cd .. && npm run android`. Kiểm chứng luồng mục 4 SETUP-DEV.md (OTP in ở terminal server).
+2. **Deploy thật (GĐ2) — đã chốt: mini PC tại nhà + Cloudflare Tunnel**. Làm theo `DEPLOY-MINIPC.md`: tạo tunnel trên Cloudflare Zero Trust (public hostname → `http://api:3000`), điền `server/.env` (token + DB_PASSWORD + JWT_SECRET + PUBLIC_BASE_URL=https://<domain>), `docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build`, seed 1 lần, rồi build APK với `GoldenCareApp/.env.production` (`API_BASE_URL=https://<domain>/v1`). (Phương án VPS+Caddy ở `DEPLOY.md` để dự phòng.)
+
+**Đầu việc kỹ thuật còn lại (ưu tiên giảm dần):** R2 storage (chỉ đổi `.env`), push notification thật (FCM/APNs + notifee — backend đã lưu token), widget native module, sức khỏe từ sensor, thanh toán thật, mở rộng test.
+
+**Lưu ý khi tiếp tục:**
+- Sau khi pull: `npm install` cả `server/` và `GoldenCareApp/`; app cần **build native lại** vì có thêm `react-native-config` + thư viện ảnh.
+- Kiểm tra nhanh không vỡ: `cd GoldenCareApp && npx tsc --noEmit` và `cd server && npx tsc --noEmit` (cả hai hiện **0 lỗi**).
+- Quy ước nối màn hình: dùng `useNavigation`/`useRoute` hooks, KHÔNG inject navigation/route qua props (xung đột type với React Navigation).
 
 ---
 

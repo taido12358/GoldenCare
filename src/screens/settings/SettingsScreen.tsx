@@ -8,9 +8,12 @@ import {
   Switch,
   Alert,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import type {RootScreenNavigationProp} from '../../navigation/types';
 import Card from '../../components/Card';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
@@ -54,8 +57,10 @@ const ELDER_MENU: MenuItem[] = [
 ];
 
 export default function SettingsScreen() {
+  const navigation = useNavigation<RootScreenNavigationProp>();
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
+  const clearFamily = useFamilyStore(s => s.clearFamily);
   const isElder = user?.role === 'elder';
 
   const [notificationEnabled, setNotificationEnabled] = useState(true);
@@ -77,10 +82,17 @@ export default function SettingsScreen() {
         style: 'destructive',
         onPress: () => {
           logout();
+          clearFamily();
+          navigation.reset({
+            index: 0,
+            routes: [
+              {name: 'Auth', state: {index: 0, routes: [{name: 'PhoneInput'}]}},
+            ],
+          });
         },
       },
     ]);
-  }, [logout]);
+  }, [logout, clearFamily, navigation]);
 
   return (
     <View style={styles.container}>

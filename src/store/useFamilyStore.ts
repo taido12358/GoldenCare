@@ -1,4 +1,15 @@
 import {create} from 'zustand';
+import {createJSONStorage, persist} from 'zustand/middleware';
+import {zustandStorage} from './storage';
+
+export interface FamilyMember {
+  id: string;
+  user_id: string;
+  name: string;
+  avatar_url: string | null;
+  role: 'admin' | 'member' | 'elder';
+  joined_at: string;
+}
 
 interface FamilyState {
   familyId: string | null;
@@ -12,25 +23,24 @@ interface FamilyState {
   clearFamily: () => void;
 }
 
-interface FamilyMember {
-  id: string;
-  user_id: string;
-  name: string;
-  avatar_url: string | null;
-  role: 'admin' | 'member' | 'elder';
-  joined_at: string;
-}
-
-export const useFamilyStore = create<FamilyState>(set => ({
-  familyId: null,
-  familyName: null,
-  inviteCode: null,
-  members: [],
-  myRole: null,
-  setFamily: (id, name, inviteCode) =>
-    set({familyId: id, familyName: name, inviteCode}),
-  setMembers: (members) => set({members}),
-  setMyRole: (role) => set({myRole: role}),
-  clearFamily: () =>
-    set({familyId: null, familyName: null, inviteCode: null, members: [], myRole: null}),
-}));
+export const useFamilyStore = create<FamilyState>()(
+  persist(
+    set => ({
+      familyId: null,
+      familyName: null,
+      inviteCode: null,
+      members: [],
+      myRole: null,
+      setFamily: (id, name, inviteCode) =>
+        set({familyId: id, familyName: name, inviteCode}),
+      setMembers: members => set({members}),
+      setMyRole: role => set({myRole: role}),
+      clearFamily: () =>
+        set({familyId: null, familyName: null, inviteCode: null, members: [], myRole: null}),
+    }),
+    {
+      name: 'family-store',
+      storage: createJSONStorage(() => zustandStorage),
+    },
+  ),
+);

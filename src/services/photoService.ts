@@ -1,0 +1,153 @@
+import {
+  launchImageLibrary,
+  launchCamera,
+  type Asset,
+  type ImageLibraryOptions,
+  type CameraOptions,
+} from 'react-native-image-picker';
+import ImageResizer from '@bam.tech/react-native-image-resizer';
+import {memoryService} from './memoryService';
+import {requestCameraPermission} from './permissionService';
+import {logger} from '../utils/logger';
+
+/** Ảnh người dùng đã chọn, chưa nén. */
+export interface PickedPhoto {
+  id: string;
+  uri: string;
+  fileName: string;
+  fileSize: number;
+}
+
+// Theo business rule: thumbnail 200px (list/widget) + full 1080px (xem chi tiết).
+const THUMBNAIL_WIDTH = 200;
+const FULL_WIDTH = 1080;
+const THUMBNAIL_QUALITY = 70;
+const FULL_QUALITY = 85;
+
+function assetToPicked(asset: Asset, index: number): PickedPhoto | null {
+  if (!asset.uri) return null;
+  return {
+    id: `${Date.now()}-${index}-${asset.fileName ?? 'photo'}`,
+    uri: asset.uri,
+    fileName: asset.fileName ?? `photo_${Date.now()}_${index}.jpg`,
+    fileSize: asset.fileSize ?? 0,
+  };
+}
+
+/** Mở thư viện ảnh, cho chọn tối đa `limit` ảnh. */
+export async function pickFromLibrary(limit: number): Promise<PickedPhoto[]> {
+  const options: ImageLibraryOptions = {
+    mediaType: 'photo',
+    selectionLimit: Math.max(1, limit),
+    quality: 1,
+  };
+  const result = await launchImageLibrary(options);
+  if (result.didCancel || !result.assets) return [];
+  return result.assets
+    .map(assetToPicked)
+    .filter((p): p is PickedPhoto => p !== null);
+}
+
+/** Mở camera chụp 1 ảnh. Tự xin quyền CAMERA trên Android trước. */
+export async function takePhoto(): Promise<PickedPhoto | null> {
+  const granted = await requestCameraPermission();
+  if (!granted) {
+    throw new Error('Cần cấp quyền camera để chụp ảnh');
+  }
+  const options: CameraOptions = {
+    mediaType: 'photo',
+    quality: 1,
+    saveToPhotos: false,
+  };
+  const result = await launchCamera(options);
+  if (result.didCancel || !result.assets || !result.assets[0]) return null;
+  return assetToPicked(result.assets[0], 0);
+}
+
+/** Nén ảnh xuống `maxWidth` (giữ tỉ lệ), trả về uri file JPEG mới. */
+async function compress(
+  uri: string,
+  maxWidth: number,
+  quality: number,
+): Promise<{uri: string; size: number}> {
+  const out = await ImageResizer.createResizedImage(
+    uri,
+    maxWidth,
+    maxWidth, // maxHeight = maxWidth; thư viện giữ tỉ lệ, không méo ảnh
+    'JPEG',
+    quality,
+    0,
+    undefined,
+    false,
+    {mode: 'contain', onlyScaleDown: true},
+  );
+  return {uri: out.uri, size: out.size};
+}
+
+/** PUT nội dung file (nhị phân) lên presigned upload_url. */
+async function putToStorage(uploadUrl: string, fileUri: string): Promise<void> {
+  const blob = await fetch(fileUri).then(r => r.blob());
+  const res = await fetch(uploadUrl, {
+    method: 'PUT',
+    body: blob,
+    headers: {'Content-Type': 'image/jpeg'},
+  });
+  if (!res.ok) {
+    throw new Error(`Tải ảnh lên thất bại (HTTP ${res.status})`);
+  }
+}
+
+/**
+ * Nén + upload 1 ảnh (cả thumbnail và full), rồi lưu metadata vào kỷ niệm.
+ * Trả về id ảnh đã lưu phía server.
+ */
+export async function uploadPhotoToMemory(
+  familyId: string,
+  memoryId: string,
+  photo: PickedPhoto,
+): Promise<void> {
+  // 1. Nén 2 kích thước song song.
+  const [thumb, full] = await Promise.all([
+    compress(photo.uri, THUMBNAIL_WIDTH, THUMBNAIL_QUALITY),
+    compress(photo.uri, FULL_WIDTH, FULL_QUALITY),
+  ]);
+
+  // 2. Lấy 2 presigned URL.
+  const baseName = photo.fileName.replace(/\.[^.]+$/, '');
+  const [thumbPre, fullPre] = await Promise.all([
+    memoryService.getPresignedUrl({
+      family_id: familyId,
+      file_name: `${baseName}_thumb.jpg`,
+      file_size_bytes: thumb.size,
+      content_type: 'image/jpeg',
+    }),
+    memoryService.getPresignedUrl({
+      family_id: familyId,
+      file_name: `${baseName}_full.jpg`,
+      file_size_bytes: full.size,
+      content_type: 'image/jpeg',
+    }),
+  ]);
+
+  const thumbData = thumbPre.data?.data;
+  const fullData = fullPre.data?.data;
+  if (!thumbData?.upload_url || !fullData?.upload_url) {
+    throw new Error('Không lấy được địa chỉ tải lên');
+  }
+
+  // 3. PUT cả hai file lên storage.
+  await Promise.all([
+    putToStorage(thumbData.upload_url, thumb.uri),
+    putToStorage(fullData.upload_url, full.uri),
+  ]);
+
+  // 4. Lưu metadata (server yêu cầu URL đầy đủ, không phải file_key).
+  await memoryService.savePhotoMetadata(familyId, memoryId, {
+    original_url: fullData.public_url,
+    thumbnail_url: thumbData.public_url,
+    file_size_bytes: thumb.size + full.size,
+    taken_at: new Date().toISOString(),
+  });
+
+  logger.info('photoService: uploaded photo to memory', {memoryId});
+}
