@@ -11,11 +11,15 @@ import {
   ScrollView,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import type {AuthScreenNavigationProp} from '../../navigation/types';
+import type {
+  AuthScreenNavigationProp,
+  RootScreenNavigationProp,
+} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import {authService} from '../../services/authService';
+import {devLogin, DevRole} from '../../store/devLogin';
 
 const VALID_VIETNAM_PREFIXES = [
   '03', '05', '07', '08', '09',
@@ -56,6 +60,18 @@ export default function PhoneInputScreen() {
     setPhone(formatPhoneNumber(digits));
     setError(null);
   }, []);
+
+  // Đăng nhập DEV: bỏ qua OTP, tạo phiên + gia đình giả rồi vào thẳng app.
+  const handleDevLogin = useCallback(
+    (role: DevRole) => {
+      devLogin(role);
+      navigation.getParent<RootScreenNavigationProp>()?.reset({
+        index: 0,
+        routes: [{name: 'Main'}],
+      });
+    },
+    [navigation],
+  );
 
   const handleSubmit = useCallback(async () => {
     if (isDisabled) {
@@ -99,11 +115,13 @@ export default function PhoneInputScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
           <View style={styles.container}>
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => navigation.goBack()}>
-              <Text style={styles.backText}>← Quay lại</Text>
-            </TouchableOpacity>
+            {navigation.canGoBack() && (
+              <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => navigation.goBack()}>
+                <Text style={styles.backText}>← Quay lại</Text>
+              </TouchableOpacity>
+            )}
 
             <Text style={styles.title}>Đăng nhập</Text>
             <Text style={styles.subtitle}>
@@ -148,6 +166,24 @@ export default function PhoneInputScreen() {
               Bằng cách tiếp tục, bạn đồng ý với{' '}
               <Text style={styles.termsLink}>Điều khoản & Chính sách bảo mật</Text>
             </Text>
+
+            {__DEV__ && (
+              <View style={styles.devBox}>
+                <Text style={styles.devTitle}>⚙️ Chế độ DEV (không cần OTP)</Text>
+                <View style={styles.devButtons}>
+                  <TouchableOpacity
+                    style={styles.devButton}
+                    onPress={() => handleDevLogin('grandchild')}>
+                    <Text style={styles.devButtonText}>Vào vai Con cháu</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.devButton}
+                    onPress={() => handleDevLogin('elder')}>
+                    <Text style={styles.devButtonText}>Vào vai Ông/Bà</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -175,6 +211,38 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginBottom: Spacing.lg,
     paddingVertical: Spacing.sm,
+  },
+  devBox: {
+    marginTop: Spacing.xl,
+    padding: Spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.border,
+    backgroundColor: Colors.surfaceHover,
+  },
+  devTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    marginBottom: Spacing.sm,
+    textAlign: 'center',
+  },
+  devButtons: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  devButton: {
+    flex: 1,
+    paddingVertical: Spacing.md,
+    borderRadius: 10,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+  },
+  devButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.primaryDark,
   },
   backText: {
     fontSize: 16,

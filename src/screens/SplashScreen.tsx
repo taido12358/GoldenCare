@@ -40,6 +40,14 @@ export default function SplashScreen() {
         return;
       }
 
+      // Phiên đăng nhập DEV (không có backend): bỏ qua kiểm tra server, dùng
+      // luôn dữ liệu đã persist để vào thẳng app.
+      if (__DEV__ && token === 'dev-access-token') {
+        const hasFamilyGroup = useFamilyStore.getState().familyId !== null;
+        setState({isLoading: false, isLoggedIn: true, hasFamily: hasFamilyGroup});
+        return;
+      }
+
       const meResponse = await authService.getMe();
       if (meResponse.data.success) {
         const user = meResponse.data.data.user;
