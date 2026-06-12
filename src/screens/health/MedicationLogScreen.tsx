@@ -15,7 +15,6 @@ import {
   healthService,
   type MedicationLog,
 } from '../../services/healthService';
-import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
@@ -96,8 +95,6 @@ export default function MedicationLogScreen() {
     const year = d.getFullYear();
     return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
   };
-
-  const selectedElder = elders.find(e => e.user_id === selectedElderId);
 
   if (loading) {
     return <LoadingScreen message="Đang tải lịch sử uống thuốc..." />;

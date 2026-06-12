@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   RefreshControl,
   Image,
 } from 'react-native';
@@ -29,25 +28,31 @@ interface ElderWidgetData {
 
 export default function ElderHomeScreen() {
   const user = useAuthStore(state => state.user);
-  const widgetStore = useWidgetStore();
+  // Chỉ subscribe action persist — tránh re-render/loop khi state widget đổi.
+  const persistWidget = useWidgetStore(s => s.setWidgetData);
 
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [widgetData, setWidgetData] = useState<ElderWidgetData>({
-    photoUrl: widgetStore.latestPhoto,
-    greetingContent: widgetStore.latestGreeting,
-    greetingSenderName: widgetStore.greetingSender,
-    eventReminder: widgetStore.eventReminder,
+  const [widgetData, setWidgetData] = useState<ElderWidgetData>(() => {
+    const s = useWidgetStore.getState();
+    return {
+      photoUrl: s.latestPhoto,
+      greetingContent: s.latestGreeting,
+      greetingSenderName: s.greetingSender,
+      eventReminder: s.eventReminder,
+    };
   });
 
   const [todaySteps, setTodaySteps] = useState(0);
   const [stepGoal, setStepGoal] = useState(5000);
-  const [eventReminder, setEventReminder] = useState<string | null>(widgetStore.eventReminder);
+  const [eventReminder, setEventReminder] = useState<string | null>(
+    () => useWidgetStore.getState().eventReminder,
+  );
 
   const fetchData = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id) {return;}
     try {
       setError(null);
       const [widgetRes, healthRes] = await Promise.all([
@@ -64,7 +69,7 @@ export default function ElderHomeScreen() {
           eventReminder: wData.event_reminder,
         });
         setEventReminder(wData.event_reminder);
-        widgetStore.setWidgetData({
+        persistWidget({
           photo_url: wData.photo_url,
           greeting_content: wData.greeting_content,
           greeting_sender_name: wData.greeting_sender_name,
@@ -81,7 +86,7 @@ export default function ElderHomeScreen() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Lỗi tải dữ liệu');
     }
-  }, [user?.id, widgetStore]);
+  }, [user?.id, persistWidget]);
 
   useEffect(() => {
     fetchData().finally(() => setIsLoading(false));
@@ -93,8 +98,8 @@ export default function ElderHomeScreen() {
     setRefreshing(false);
   }, [fetchData]);
 
-  if (isLoading) return <LoadingScreen message="Đang tải..." />;
-  if (error) return <ErrorState message={error} onRetry={fetchData} />;
+  if (isLoading) {return <LoadingScreen message="Đang tải..." />;}
+  if (error) {return <ErrorState message={error} onRetry={fetchData} />;}
 
   const stepPercent = stepGoal > 0 ? Math.min(todaySteps / stepGoal, 1) : 0;
   const stepRemaining = Math.max(stepGoal - todaySteps, 0);

@@ -8,7 +8,13 @@ import {
   Image,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useRoute, type RouteProp} from '@react-navigation/native';
+import {
+  useRoute,
+  useNavigation,
+  type RouteProp,
+  type CompositeNavigationProp,
+} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
@@ -20,7 +26,16 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import {memoryService, MemoryDetail, Photo} from '../../services/memoryService';
-import type {TimelineStackParamList} from '../../navigation/AppNavigator';
+import type {
+  TimelineStackParamList,
+  RootStackParamList,
+} from '../../navigation/AppNavigator';
+
+// PhotoViewer nằm ở RootStack nên cần navigation prop dạng composite.
+type MemoryDetailNavProp = CompositeNavigationProp<
+  NativeStackNavigationProp<TimelineStackParamList, 'MemoryDetail'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
 
 interface Contributor {
   id: string;
@@ -31,6 +46,7 @@ interface Contributor {
 
 export default function MemoryDetailScreen() {
   const route = useRoute<RouteProp<TimelineStackParamList, 'MemoryDetail'>>();
+  const navigation = useNavigation<MemoryDetailNavProp>();
   const {memoryId} = route.params;
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(state => state.familyId);
@@ -43,7 +59,7 @@ export default function MemoryDetailScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchMemoryDetail = useCallback(async () => {
-    if (!familyId) return;
+    if (!familyId) {return;}
     try {
       setError(null);
       const res = await memoryService.getMemoryDetail(familyId, memoryId);
@@ -58,7 +74,7 @@ export default function MemoryDetailScreen() {
         const contributorMap = new Map<string, Contributor>();
         for (const photo of memoryPhotos) {
           const uploader = photo.uploaded_by;
-          if (!uploader) continue;
+          if (!uploader) {continue;}
 
           const existing = contributorMap.get(uploader.id);
           if (existing) {
@@ -86,11 +102,23 @@ export default function MemoryDetailScreen() {
   }, [fetchMemoryDetail]);
 
   const handlePhotoTap = (index: number) => {
-    // Navigate to PhotoViewerScreen with photos and initialIndex
+    navigation.navigate('PhotoViewer', {
+      photos: photos.map(p => ({
+        id: p.id,
+        uri: p.original_url,
+        uploadedByName: p.uploaded_by?.name,
+        takenAt: p.taken_at ?? undefined,
+      })),
+      initialIndex: index,
+    });
   };
 
   const handleAddPhotos = () => {
-    // Navigate to UploadPhotosScreen
+    if (!memory) {return;}
+    navigation.navigate('UploadPhotos', {
+      memoryId,
+      memoryTitle: memory.title,
+    });
   };
 
   if (isLoading) {
@@ -111,8 +139,6 @@ export default function MemoryDetailScreen() {
     );
   }
 
-  const numColumns = isElderMode ? 2 : 3;
-
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -123,6 +149,7 @@ export default function MemoryDetailScreen() {
           <TouchableOpacity
             style={styles.backButton}
             activeOpacity={0.7}
+            onPress={() => navigation.goBack()}
             accessibilityLabel="Quay lại Timeline">
             <Text style={styles.backText}>← Timeline</Text>
           </TouchableOpacity>

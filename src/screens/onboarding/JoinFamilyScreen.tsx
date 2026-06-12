@@ -24,13 +24,6 @@ import {useAuthStore} from '../../store/useAuthStore';
 
 const INVITE_CODE_LENGTH = 6;
 
-interface JoinFamilyState {
-  inviteCode: string[];
-  isJoining: boolean;
-  familyInfo: Family | null;
-  error: string | null;
-  joinedSuccessfully: boolean;
-}
 
 export default function JoinFamilyScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
@@ -85,6 +78,8 @@ export default function JoinFamilyScreen() {
     return () => {
       subscription.remove();
     };
+    // handleJoin được gọi gián tiếp qua deep link; cố ý chạy 1 lần khi mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Welcome animation on success
@@ -157,6 +152,8 @@ export default function JoinFamilyScreen() {
         setTimeout(() => handleJoin(fullCode), 300);
       }
     },
+    // handleJoin định nghĩa bên dưới; thêm vào deps sẽ tạo vòng lặp không cần thiết.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [inviteCode, isJoining, joinedSuccessfully],
   );
 

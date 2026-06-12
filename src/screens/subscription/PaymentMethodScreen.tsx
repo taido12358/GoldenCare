@@ -1,16 +1,20 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
+  Linking,
 } from 'react-native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
-import {subscriptionService} from '../../services/subscriptionService';
+import {subscriptionService, Plan} from '../../services/subscriptionService';
+import {logger} from '../../utils/logger';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 
@@ -46,13 +50,38 @@ const PAYMENT_METHODS: PaymentMethodOption[] = [
 ];
 
 export default function PaymentMethodScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
+  const route = useRoute<RouteProp<SettingsStackParamList, 'PaymentMethod'>>();
   const familyId = useFamilyStore(s => s.familyId);
-  const [selectedPlan] = useState('Premium');
-  const [planPrice] = useState(29000);
+
+  // Gói lấy từ tham số điều hướng (do PlansScreen truyền sang).
+  const planId = route.params?.plan ?? 'premium';
+  const [plan, setPlan] = useState<Plan | null>(null);
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(
     null,
   );
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Lấy giá/tên gói thật từ server theo planId (không hardcode nữa).
+  useEffect(() => {
+    let mounted = true;
+    subscriptionService
+      .getPlans()
+      .then(res => {
+        if (!mounted) {return;}
+        const plans = res.data?.data?.plans ?? [];
+        const found = plans.find(p => p.id.toLowerCase() === planId.toLowerCase());
+        setPlan(found ?? null);
+      })
+      .catch(err => logger.warn('PaymentMethod: tải gói thất bại', err));
+    return () => {
+      mounted = false;
+    };
+  }, [planId]);
+
+  const planName = plan?.name ?? planId.toUpperCase();
+  const planPrice = plan?.price_vnd ?? 0;
 
   const handlePayment = useCallback(async () => {
     if (!selectedMethod || !familyId) {
@@ -61,26 +90,41 @@ export default function PaymentMethodScreen() {
 
     setIsProcessing(true);
     try {
-      await subscriptionService.checkout({
+      const res = await subscriptionService.checkout({
         family_id: familyId,
-        plan: selectedPlan.toLowerCase(),
+        plan: planId.toLowerCase(),
         payment_method: selectedMethod,
       });
 
-      Alert.alert(
-        'Thanh toán',
-        'Đang chuyển đến cổng thanh toán...',
-        [{text: 'OK'}],
-      );
+      const paymentUrl = res.data?.data?.payment_url;
+      const transactionId = res.data?.data?.transaction_id;
+
+      // Nếu cổng thanh toán trả về URL thật (MoMo/VNPay) → mở trình duyệt.
+      if (paymentUrl) {
+        const canOpen = await Linking.canOpenURL(paymentUrl);
+        if (canOpen) {
+          await Linking.openURL(paymentUrl);
+        }
+      }
+
+      // Điều hướng sang màn kết quả (ở dev/mock backend tự xác nhận giao dịch).
+      navigation.navigate('PaymentResult', {
+        success: true,
+        plan: planName,
+        amount: planPrice,
+        transactionId,
+      });
     } catch (err: unknown) {
-      Alert.alert(
-        'Lỗi thanh toán',
-        'Không thể tạo giao dịch. Vui lòng thử lại.',
-      );
+      logger.warn('PaymentMethod: checkout thất bại', err);
+      navigation.navigate('PaymentResult', {
+        success: false,
+        plan: planName,
+        amount: planPrice,
+      });
     } finally {
       setIsProcessing(false);
     }
-  }, [selectedMethod, selectedPlan, familyId]);
+  }, [selectedMethod, familyId, planId, planName, planPrice, navigation]);
 
   return (
     <View style={styles.container}>
@@ -92,7 +136,7 @@ export default function PaymentMethodScreen() {
         <Card style={styles.planInfoCard}>
           <Text style={styles.planInfoLabel}>Gói đã chọn</Text>
           <Text style={styles.planInfoValue}>
-            {selectedPlan} — {planPrice.toLocaleString('vi-VN')}đ / tháng
+            {planName} — {planPrice.toLocaleString('vi-VN')}đ / tháng
           </Text>
         </Card>
 

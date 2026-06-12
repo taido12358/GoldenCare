@@ -8,7 +8,6 @@ import {
   TextInput,
   Alert,
   RefreshControl,
-  Switch,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';

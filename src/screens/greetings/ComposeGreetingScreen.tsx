@@ -6,8 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Image,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
@@ -53,7 +51,7 @@ export default function ComposeGreetingScreen() {
     prefillOccasion || null,
   );
   const [attachedPhoto, setAttachedPhoto] = useState<string | null>(null);
-  const [templateId, setTemplateId] = useState<number | null>(null);
+  const [templateId] = useState<number | null>(null);
   const [isSending, setIsSending] = useState<boolean>(false);
   const [showReceiverPicker, setShowReceiverPicker] = useState<boolean>(false);
 
@@ -99,7 +97,7 @@ export default function ComposeGreetingScreen() {
   }, []);
 
   const handleSend = useCallback(async () => {
-    if (!familyId || !isFormValid) return;
+    if (!familyId || !isFormValid) {return;}
 
     try {
       setIsSending(true);

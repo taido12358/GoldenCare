@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback} from 'react';
+import React, {useState, useEffect, useCallback, useRef} from 'react';
 import {
   View,
   Text,
@@ -9,11 +9,14 @@ import {
   Alert,
   Animated,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
 import {formatLunarDate} from '../../utils/lunarCalendar';
+import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 
@@ -53,41 +56,7 @@ interface SwipeableEventItemProps {
 }
 
 function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
-  const translateX = new Animated.Value(0);
-  let startX = 0;
-  let currentX = 0;
-
-  const onTouchStart = useCallback(() => {
-    startX = currentX;
-  }, [currentX]);
-
-  const onTouchMove = useCallback(
-    (dx: number) => {
-      const newX = Math.min(0, Math.max(-100, startX + dx));
-      translateX.setValue(newX);
-    },
-    [translateX],
-  );
-
-  const onTouchEnd = useCallback(
-    (dx: number) => {
-      const newX = startX + dx;
-      if (newX < -60) {
-        Animated.spring(translateX, {
-          toValue: -100,
-          useNativeDriver: true,
-        }).start();
-        currentX = -100;
-      } else {
-        Animated.spring(translateX, {
-          toValue: 0,
-          useNativeDriver: true,
-        }).start();
-        currentX = 0;
-      }
-    },
-    [translateX],
-  );
+  const translateX = useRef(new Animated.Value(0)).current;
 
   const handleDelete = useCallback(() => {
     Alert.alert(
@@ -125,8 +94,6 @@ function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
         ]}>
         <TouchableOpacity
           activeOpacity={0.95}
-          onPressIn={onTouchStart}
-          onPress={() => {}}
           style={styles.eventTouchable}>
           <Card style={styles.eventCard}>
             <View style={styles.eventContent}>
@@ -157,11 +124,9 @@ function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
   );
 }
 
-interface UpcomingEventsScreenProps {
-  navigation: {goBack: () => void};
-}
-
-export default function UpcomingEventsScreen({navigation}: UpcomingEventsScreenProps) {
+export default function UpcomingEventsScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
   const {familyId} = useFamilyStore();
 
   const [eventGroups, setEventGroups] = useState<EventGroup[]>([]);
@@ -195,7 +160,7 @@ export default function UpcomingEventsScreen({navigation}: UpcomingEventsScreenP
 
   const handleDelete = useCallback(
     async (eventId: string) => {
-      if (!familyId) return;
+      if (!familyId) {return;}
       try {
         await calendarService.deleteEvent(familyId, eventId);
         setEventGroups(prev =>
@@ -214,16 +179,16 @@ export default function UpcomingEventsScreen({navigation}: UpcomingEventsScreenP
   );
 
   const getGroupHeaderColor = (daysUntil: number): string => {
-    if (daysUntil <= 0) return GROUP_COLORS[0];
-    if (daysUntil <= 1) return GROUP_COLORS[1];
-    if (daysUntil <= 3) return GROUP_COLORS[3];
-    if (daysUntil <= 7) return GROUP_COLORS[7];
+    if (daysUntil <= 0) {return GROUP_COLORS[0];}
+    if (daysUntil <= 1) {return GROUP_COLORS[1];}
+    if (daysUntil <= 3) {return GROUP_COLORS[3];}
+    if (daysUntil <= 7) {return GROUP_COLORS[7];}
     return GROUP_COLORS[30];
   };
 
   const getDaysLabel = (days: number): string => {
-    if (days === 0) return 'Hôm nay';
-    if (days === 1) return 'Ngày mai';
+    if (days === 0) {return 'Hôm nay';}
+    if (days === 1) {return 'Ngày mai';}
     return `Còn ${days} ngày`;
   };
 
@@ -270,11 +235,6 @@ export default function UpcomingEventsScreen({navigation}: UpcomingEventsScreenP
       </View>
     );
   }
-
-  const flattenedData = eventGroups.flatMap(g => [
-    {type: 'header' as const, daysUntil: g.daysUntil},
-    {type: 'event' as const, group: g},
-  ]);
 
   return (
     <View style={styles.container}>

@@ -25,6 +25,8 @@ import EmptyState from '../../components/EmptyState';
 import {memoryService, Memory} from '../../services/memoryService';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
+const PAGE_SIZE = 20;
+
 interface TimelineItem {
   id: string;
   title: string;
@@ -60,14 +62,14 @@ export default function TimelineScreen() {
 
   const fetchMemories = useCallback(
     async (pageNum: number, month: string, append = false) => {
-      if (!familyId) return;
+      if (!familyId) {return;}
       try {
         setError(null);
 
         const res = await memoryService.getMemories(
           familyId,
           pageNum,
-          20,
+          PAGE_SIZE,
           month,
         );
         const rawMemories: Memory[] = res.data?.data?.memories ?? [];
@@ -92,10 +94,7 @@ export default function TimelineScreen() {
           setMemories(items);
         }
 
-        const loadedSoFar = append
-          ? (pageNum) * 20
-          : pageNum * 20;
-        setHasMore(loadedSoFar < total);
+        setHasMore(pageNum * PAGE_SIZE < total);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu';
         setError(message);
@@ -138,7 +137,7 @@ export default function TimelineScreen() {
   }, [selectedMonth, fetchMemories]);
 
   const onLoadMore = useCallback(async () => {
-    if (isLoadingMore || !hasMore) return;
+    if (isLoadingMore || !hasMore) {return;}
     setIsLoadingMore(true);
     const nextPage = page + 1;
     setPage(nextPage);
@@ -237,7 +236,7 @@ export default function TimelineScreen() {
   );
 
   const renderFooter = () => {
-    if (!isLoadingMore) return null;
+    if (!isLoadingMore) {return null;}
     return (
       <View style={styles.footerLoader}>
         <ActivityIndicator size="small" color={Colors.primary} />
@@ -260,12 +259,6 @@ export default function TimelineScreen() {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Dòng thời gian</Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.headerButton}
-            activeOpacity={0.7}
-            accessibilityLabel="Tìm kiếm">
-            <Text style={styles.headerButtonIcon}>🔍</Text>
-          </TouchableOpacity>
           <TouchableOpacity
             style={styles.headerButton}
             onPress={() => setShowMonthPicker(!showMonthPicker)}

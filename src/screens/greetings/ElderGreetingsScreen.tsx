@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import {useAuthStore} from '../../store/useAuthStore';
 import {greetingService, Greeting} from '../../services/greetingService';
 import GreetingCard from '../../components/GreetingCard';
 import EmptyState from '../../components/EmptyState';
@@ -75,13 +74,7 @@ function FloatingHeart({startY, onComplete}: FloatingHeartProps) {
   );
 }
 
-interface ElderGreetingsScreenProps {
-  navigation: {goBack: () => void; navigate: (screen: string, params?: Record<string, unknown>) => void};
-}
-
-export default function ElderGreetingsScreen({navigation}: ElderGreetingsScreenProps) {
-  const {user} = useAuthStore();
-
+export default function ElderGreetingsScreen() {
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [page, setPage] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
@@ -135,7 +128,7 @@ export default function ElderGreetingsScreen({navigation}: ElderGreetingsScreenP
 
   const handleReact = useCallback(
     async (greetingId: string, reaction: 'heart' | 'smile' | 'thanks') => {
-      if (reactingId) return;
+      if (reactingId) {return;}
 
       setReactingId(greetingId);
       try {

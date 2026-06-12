@@ -9,7 +9,8 @@ import {
   Dimensions,
   Animated,
 } from 'react-native';
-import {useRoute, type RouteProp} from '@react-navigation/native';
+import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
@@ -27,6 +28,8 @@ const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
 
 export default function PhotoViewerScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'PhotoViewer'>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const photos = route.params.photos as PhotoItem[];
   const initialIndex = route.params.initialIndex ?? 0;
   const user = useAuthStore(state => state.user);
@@ -109,7 +112,7 @@ export default function PhotoViewerScreen() {
 
   const handleHeartPress = () => {
     const photo = photos[currentIndex];
-    if (!photo) return;
+    if (!photo) {return;}
 
     setLikedPhotos(prev => {
       const next = new Set(prev);
@@ -129,7 +132,7 @@ export default function PhotoViewerScreen() {
   };
 
   const handleClose = () => {
-    // Navigate back
+    navigation.goBack();
   };
 
   const handleScreenPress = () => {
@@ -140,7 +143,10 @@ export default function PhotoViewerScreen() {
     <View style={styles.photoContainer}>
       <TouchableOpacity
         activeOpacity={1}
-        onPress={handleScreenPress}
+        onPress={event => {
+          handleScreenPress();
+          handleDoubleTap(event);
+        }}
         style={styles.photoTouchable}>
         <Image
           source={{uri: item.uri}}

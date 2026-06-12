@@ -69,6 +69,7 @@ android/app/src/main/assets/index.android.bundle
 .env
 .env.local
 .env.*
+!.env.example
 
 # Editor
 .vscode/

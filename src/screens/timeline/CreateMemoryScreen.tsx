@@ -57,7 +57,7 @@ export default function CreateMemoryScreen() {
           onPress: async () => {
             try {
               const photo = await takePhoto();
-              if (photo) setSelectedPhotos(prev => [...prev, photo]);
+              if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
             } catch (err: unknown) {
               Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
             }
@@ -86,8 +86,20 @@ export default function CreateMemoryScreen() {
   };
 
   const handleDateChange = () => {
-    // In production, this would show a DatePicker
     setShowDatePicker(!showDatePicker);
+  };
+
+  // Cộng/trừ ngày, tháng hoặc năm; không cho vượt quá hôm nay (kỷ niệm là quá khứ).
+  const adjustDate = (unit: 'day' | 'month' | 'year', delta: number) => {
+    setEventDate(prev => {
+      const next = new Date(prev);
+      if (unit === 'day') {next.setDate(next.getDate() + delta);}
+      if (unit === 'month') {next.setMonth(next.getMonth() + delta);}
+      if (unit === 'year') {next.setFullYear(next.getFullYear() + delta);}
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+      return next > today ? prev : next;
+    });
   };
 
   const formatDate = (d: Date): string => {
@@ -244,8 +256,43 @@ export default function CreateMemoryScreen() {
             disabled={isUploading}>
             <Text style={styles.dateIcon}>📅</Text>
             <Text style={styles.dateText}>{formatDate(eventDate)}</Text>
-            <Text style={styles.dateArrow}>▼</Text>
+            <Text style={styles.dateArrow}>{showDatePicker ? '▲' : '▼'}</Text>
           </TouchableOpacity>
+
+          {showDatePicker && (
+            <View style={styles.datePickerPanel}>
+              {([
+                {label: 'Ngày', unit: 'day' as const},
+                {label: 'Tháng', unit: 'month' as const},
+                {label: 'Năm', unit: 'year' as const},
+              ]).map(({label, unit}) => (
+                <View key={unit} style={styles.datePickerRow}>
+                  <Text style={styles.datePickerLabel}>{label}</Text>
+                  <View style={styles.datePickerControls}>
+                    <TouchableOpacity
+                      style={styles.dateStepBtn}
+                      onPress={() => adjustDate(unit, -1)}
+                      disabled={isUploading}>
+                      <Text style={styles.dateStepText}>−</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.dateStepValue}>
+                      {unit === 'day'
+                        ? eventDate.getDate()
+                        : unit === 'month'
+                          ? eventDate.getMonth() + 1
+                          : eventDate.getFullYear()}
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.dateStepBtn}
+                      onPress={() => adjustDate(unit, 1)}
+                      disabled={isUploading}>
+                      <Text style={styles.dateStepText}>+</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
 
         {/* Description */}
@@ -445,6 +492,52 @@ const styles = StyleSheet.create({
   dateArrow: {
     fontSize: 12,
     color: Colors.textSecondary,
+  },
+  datePickerPanel: {
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginTop: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  datePickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.sm,
+  },
+  datePickerLabel: {
+    fontSize: 15,
+    color: Colors.textPrimary,
+    fontWeight: '500',
+  },
+  datePickerControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dateStepBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateStepText: {
+    fontSize: 20,
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  dateStepValue: {
+    minWidth: 56,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.textPrimary,
   },
   // Progress
   progressSection: {

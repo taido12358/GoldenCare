@@ -39,8 +39,12 @@ export const authService = {
       otp_code,
     }),
 
-  updateProfile: (data: {name: string; role: 'grandchild' | 'elder'; font_size: string}) =>
-    apiClient.put<{success: boolean; data: ProfileResponse}>('/auth/profile', data),
+  updateProfile: (data: {
+    name: string;
+    role: 'grandchild' | 'elder';
+    font_size: string;
+    avatar_url?: string;
+  }) => apiClient.put<{success: boolean; data: ProfileResponse}>('/auth/profile', data),
 
   getMe: () => apiClient.get<{success: boolean; data: ProfileResponse}>('/auth/me'),
 

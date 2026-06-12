@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useState} from 'react';
 import {
   View,
   Text,
@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  RefreshControl,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -15,8 +14,6 @@ import {useHealthStore} from '../../store/useHealthStore';
 import {healthService, BMITDEEResult} from '../../services/healthService';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
-import LoadingScreen from '../../components/LoadingScreen';
-import ErrorState from '../../components/ErrorState';
 
 type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active';
 
@@ -29,8 +26,7 @@ const ACTIVITY_OPTIONS: {value: ActivityLevel; label: string}[] = [
 
 export default function BMITDEEScreen() {
   const user = useAuthStore(s => s.user);
-  const {weightKg, heightCm, bmi, tdee, setBodyMetrics, setBMITDEE} =
-    useHealthStore();
+  const {weightKg, heightCm, setBodyMetrics, setBMITDEE} = useHealthStore();
   const isElder = user?.role === 'elder';
 
   const [weight, setWeight] = useState(weightKg?.toString() ?? '');

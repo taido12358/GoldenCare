@@ -9,7 +9,6 @@ import {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {healthService} from '../../services/healthService';
-import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 
 interface ReminderData {

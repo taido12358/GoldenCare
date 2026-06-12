@@ -8,7 +8,6 @@ import {
   TextInput,
   Switch,
   Alert,
-  RefreshControl,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -16,9 +15,7 @@ import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
-import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
-import ErrorState from '../../components/ErrorState';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -75,14 +72,14 @@ export default function ElderSetupScreen() {
     display: false,
   });
 
-  const [permissions, setPermissions] = useState({
+  const [permissions] = useState({
     camera: false,
     notification: true,
     health: false,
   });
 
   const [widgetEnabled, setWidgetEnabled] = useState(true);
-  const [defaultPhotoUri, setDefaultPhotoUri] = useState<string | null>(null);
+  const [defaultPhotoUri] = useState<string | null>(null);
 
   const [stepGoalInput, setStepGoalInput] = useState(String(stepGoal));
   const [waterGoalInput, setWaterGoalInput] = useState(String(waterGoal));
@@ -123,7 +120,7 @@ export default function ElderSetupScreen() {
     } finally {
       setSaving(false);
     }
-  }, [stepGoalInput, waterGoalInput, setStepGoal]);
+  }, [stepGoalInput, setStepGoal]);
 
   if (loading) {
     return <LoadingScreen message="Đang tải cấu hình..." />;

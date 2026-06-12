@@ -11,6 +11,7 @@ import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
 import {widgetService, WidgetData} from '../services/widgetService';
 import {useWidgetStore} from '../store/useWidgetStore';
+import {logger} from '../utils/logger';
 
 interface FamilyWidgetProps {
   userId: string;
@@ -25,7 +26,7 @@ interface WidgetContent {
 }
 
 export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
-  const widgetStore = useWidgetStore();
+  const persistWidget = useWidgetStore(s => s.setWidgetData);
 
   const [loading, setLoading] = useState(true);
   const [content, setContent] = useState<WidgetContent>({
@@ -40,13 +41,14 @@ export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
 
     const loadWidget = async () => {
       try {
-        // Try store first
-        if (widgetStore.latestPhoto || widgetStore.latestGreeting) {
+        // Try store first (đã persist MMKV → hiện ngay nội dung cũ, offline-first).
+        const cached = useWidgetStore.getState();
+        if (cached.latestPhoto || cached.latestGreeting) {
           setContent({
-            photoUrl: widgetStore.latestPhoto,
-            greetingContent: widgetStore.latestGreeting,
-            greetingSenderName: widgetStore.greetingSender,
-            eventReminder: widgetStore.eventReminder,
+            photoUrl: cached.latestPhoto,
+            greetingContent: cached.latestGreeting,
+            greetingSenderName: cached.greetingSender,
+            eventReminder: cached.eventReminder,
           });
           setLoading(false);
           return;
@@ -64,7 +66,7 @@ export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
           };
           setContent(newContent);
 
-          widgetStore.setWidgetData({
+          persistWidget({
             photo_url: data.photo_url,
             greeting_content: data.greeting_content,
             greeting_sender_name: data.greeting_sender_name,
@@ -72,8 +74,9 @@ export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
             updated_at: data.updated_at,
           });
         }
-      } catch {
+      } catch (err: unknown) {
         // Widget shows default content on error
+        logger.warn('FamilyWidget: tải dữ liệu widget thất bại', err);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -85,7 +88,7 @@ export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
     return () => {
       mounted = false;
     };
-  }, [userId, widgetStore]);
+  }, [userId, persistWidget]);
 
   const hasData =
     content.photoUrl || content.greetingContent || content.eventReminder;

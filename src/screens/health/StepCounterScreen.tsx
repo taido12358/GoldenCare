@@ -16,7 +16,6 @@ import {useHealthStore} from '../../store/useHealthStore';
 import {healthService} from '../../services/healthService';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
-import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 
@@ -42,9 +41,6 @@ export default function StepCounterScreen() {
     try {
       setError(null);
       const today = new Date().toISOString().slice(0, 10);
-      const from = new Date(Date.now() - 7 * 86400000)
-        .toISOString()
-        .slice(0, 10);
 
       const recordRes = await healthService.getRecord(today);
       const record = recordRes.data?.data;
@@ -69,6 +65,8 @@ export default function StepCounterScreen() {
   useEffect(() => {
     setLoading(true);
     fetchData().finally(() => setLoading(false));
+    // Chỉ chạy 1 lần khi mount; fetchData ổn định qua useCallback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onRefresh = useCallback(async () => {

@@ -20,7 +20,7 @@ export default function Card({
   const scale = useRef(new Animated.Value(1)).current;
 
   const onPressIn = () => {
-    if (!onPress) return;
+    if (!onPress) {return;}
     Animated.spring(scale, {
       toValue: 0.98,
       useNativeDriver: true,
@@ -30,7 +30,7 @@ export default function Card({
   };
 
   const onPressOut = () => {
-    if (!onPress) return;
+    if (!onPress) {return;}
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
