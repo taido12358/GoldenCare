@@ -7,13 +7,15 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, EventType} from '../../services/calendarService';
+import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
 
 interface EventTypeChip {
@@ -33,11 +35,9 @@ const EVENT_TYPES: EventTypeChip[] = [
 const LUNAR_MONTHS = Array.from({length: 12}, (_, i) => i + 1);
 const LUNAR_DAYS = Array.from({length: 30}, (_, i) => i + 1);
 
-interface AddEventScreenProps {
-  navigation: {goBack: () => void; navigate: (screen: string, params?: Record<string, unknown>) => void};
-}
-
-export default function AddEventScreen({navigation}: AddEventScreenProps) {
+export default function AddEventScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
   const {familyId} = useFamilyStore();
 
   const [eventType, setEventType] = useState<EventType>('death_anniversary');
@@ -70,7 +70,7 @@ export default function AddEventScreen({navigation}: AddEventScreenProps) {
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!familyId || !isFormValid) return;
+    if (!familyId || !isFormValid) {return;}
 
     try {
       setIsSubmitting(true);

@@ -9,10 +9,13 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
+import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
 
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
@@ -44,19 +47,6 @@ const CONFETTI_COLORS = [
   Colors.info,
 ];
 
-interface SendHeartScreenProps {
-  navigation: {goBack: () => void};
-  route: {
-    params: {
-      elderId: string;
-      elderName: string;
-      steps?: number;
-      stepGoal?: number;
-      goalType?: string;
-    };
-  };
-}
-
 function ConfettiAnimation({active}: {active: boolean}) {
   const particles = useRef<ConfettiParticle[]>([]);
 
@@ -74,7 +64,7 @@ function ConfettiAnimation({active}: {active: boolean}) {
     }
   }
 
-  if (!active) return null;
+  if (!active) {return null;}
 
   return (
     <View style={styles.confettiContainer} pointerEvents="none">
@@ -159,7 +149,7 @@ function HeartBurstAnimation({active, onComplete}: {active: boolean; onComplete:
     }
   }
 
-  if (!active) return null;
+  if (!active) {return null;}
 
   return (
     <View style={styles.heartBurstContainer} pointerEvents="none">
@@ -220,7 +210,10 @@ function BurstHeart({heart, onComplete}: {heart: FloatingHeartItem; onComplete?:
   );
 }
 
-export default function SendHeartScreen({navigation, route}: SendHeartScreenProps) {
+export default function SendHeartScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<HomeStackParamList, 'SendHeart'>>();
+  const route = useRoute<RouteProp<HomeStackParamList, 'SendHeart'>>();
   const {elderId, elderName, steps = 0, stepGoal = 3000, goalType = 'đi bộ'} = route.params;
   const {familyId} = useFamilyStore();
 
@@ -257,7 +250,7 @@ export default function SendHeartScreen({navigation, route}: SendHeartScreenProp
   }, [startPulse]);
 
   const handleSendHeart = useCallback(async () => {
-    if (isSending || sent || !familyId) return;
+    if (isSending || sent || !familyId) {return;}
 
     try {
       setIsSending(true);

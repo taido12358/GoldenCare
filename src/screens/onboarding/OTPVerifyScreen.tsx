@@ -16,29 +16,18 @@ import type {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
-import {authService, VerifyOtpResponse} from '../../services/authService';
+import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
 
 const OTP_LENGTH = 6;
 const INITIAL_COUNTDOWN = 300;
 const MAX_ATTEMPTS = 3;
-const DEV_OTP = '123456';
 
 interface OTPVerifyParams {
   phone: string;
-  expiresInSeconds: number;
-}
-
-interface OTPVerifyState {
-  otp: string[];
-  phone: string;
-  countdown: number;
-  isVerifying: boolean;
-  error: string | null;
-  attempts: number;
-  isLocked: boolean;
-  lockTimer: number;
+  // Optional — khớp với route type ở AuthStackParamList (mặc định INITIAL_COUNTDOWN).
+  expiresInSeconds?: number;
 }
 
 export default function OTPVerifyScreen() {
@@ -136,6 +125,8 @@ export default function OTPVerifyScreen() {
         setTimeout(() => verifyOtp(fullOtp), 300);
       }
     },
+    // verifyOtp định nghĩa bên dưới; cố ý không đưa vào deps để tránh tạo lại handler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [otp, isLocked, isVerifying],
   );
 
@@ -158,10 +149,7 @@ export default function OTPVerifyScreen() {
       setError(null);
 
       try {
-        // Dev mode: accept 123456
-        const effectiveOtp = __DEV__ && otpCode === DEV_OTP ? DEV_OTP : otpCode;
-
-        const response = await authService.verifyOtp(phone, effectiveOtp);
+        const response = await authService.verifyOtp(phone, otpCode);
         if (response.data.success) {
           const data = response.data.data;
           login(

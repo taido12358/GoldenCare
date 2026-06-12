@@ -23,22 +23,13 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
-import {useAuthStore} from '../../store/useAuthStore';
 import Clipboard from '@react-native-clipboard/clipboard';
 
 const MIN_FAMILY_NAME_LENGTH = 3;
 
-interface CreateFamilyState {
-  familyName: string;
-  family: Family | null;
-  isCreating: boolean;
-  error: string | null;
-}
-
 export default function CreateFamilyScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
   const {setFamily, setMyRole} = useFamilyStore();
-  const user = useAuthStore(state => state.user);
 
   const [familyName, setFamilyName] = useState('');
   const [createdFamily, setCreatedFamily] = useState<Family | null>(null);

@@ -9,47 +9,42 @@ import {
   Alert,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {authService} from '../../services/authService';
+import {requestNotificationPermission} from '../../services/permissionService';
+import {logger} from '../../utils/logger';
 import type {RootScreenNavigationProp} from '../../navigation/types';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
+/** Chỉ cho phép trỏ tới các route KHÔNG cần param trong SettingsStack. */
+type NoParamSettingsRoute =
+  | 'Profile'
+  | 'MemberManagement'
+  | 'MemberSetupList'
+  | 'Plans'
+  | 'TransactionHistory'
+  | 'PrivacyPolicy';
+
 interface MenuItem {
   icon: string;
   label: string;
-  screen: string;
-  onlyGrandchild?: boolean;
+  screen: NoParamSettingsRoute;
 }
 
 const GRANDCHILD_MENU: MenuItem[] = [
   {icon: '👤', label: 'Hồ sơ cá nhân', screen: 'Profile'},
-  {
-    icon: '👨‍👩‍👧‍👦',
-    label: 'Quản lý thành viên',
-    screen: 'MemberManagement',
-  },
-  {
-    icon: '⚙️',
-    label: 'Thiết lập cho Ông/Bà',
-    screen: 'ElderSetup',
-  },
+  {icon: '👨‍👩‍👧‍👦', label: 'Quản lý thành viên', screen: 'MemberManagement'},
+  {icon: '⚙️', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList'},
   {icon: '💾', label: 'Gói Family Cloud', screen: 'Plans'},
-  {
-    icon: '🔔',
-    label: 'Cài đặt thông báo',
-    screen: 'Notifications',
-  },
-  {
-    icon: '🔒',
-    label: 'Chính sách bảo mật',
-    screen: 'PrivacyPolicy',
-  },
-  {icon: '❓', label: 'Trợ giúp & Hỗ trợ', screen: 'Help'},
-  {icon: 'ℹ️', label: 'Về Golden Memories', screen: 'About'},
+  {icon: '🧾', label: 'Lịch sử giao dịch', screen: 'TransactionHistory'},
+  {icon: '🔒', label: 'Chính sách bảo mật', screen: 'PrivacyPolicy'},
 ];
 
 const ELDER_MENU: MenuItem[] = [
@@ -57,9 +52,11 @@ const ELDER_MENU: MenuItem[] = [
 ];
 
 export default function SettingsScreen() {
-  const navigation = useNavigation<RootScreenNavigationProp>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const user = useAuthStore(s => s.user);
   const logout = useAuthStore(s => s.logout);
+  const setUser = useAuthStore(s => s.setUser);
   const clearFamily = useFamilyStore(s => s.clearFamily);
   const isElder = user?.role === 'elder';
 
@@ -70,8 +67,46 @@ export default function SettingsScreen() {
 
   const menuItems = isElder ? ELDER_MENU : GRANDCHILD_MENU;
 
-  const handleNavigation = useCallback((screen: string) => {
-    void screen;
+  const handleNavigation = useCallback(
+    (screen: NoParamSettingsRoute) => {
+      navigation.navigate(screen);
+    },
+    [navigation],
+  );
+
+  // Đổi cỡ chữ → lưu lên server + cập nhật local ngay để áp dụng UX ông bà.
+  const handleChangeFontSize = useCallback(
+    async (value: FontSizeOption) => {
+      setFontSizeSelected(value);
+      setUser({font_size: value});
+      try {
+        if (user?.name && user.role) {
+          await authService.updateProfile({
+            name: user.name,
+            role: user.role,
+            font_size: value,
+          });
+        }
+      } catch (err: unknown) {
+        logger.warn('SettingsScreen: lưu cỡ chữ thất bại', err);
+      }
+    },
+    [setUser, user?.name, user?.role],
+  );
+
+  const handleToggleNotification = useCallback(async (value: boolean) => {
+    if (value) {
+      const granted = await requestNotificationPermission();
+      setNotificationEnabled(granted);
+      if (!granted) {
+        Alert.alert(
+          'Chưa bật được thông báo',
+          'Vui lòng cho phép thông báo trong Cài đặt hệ thống để nhận nhắc nhở.',
+        );
+      }
+    } else {
+      setNotificationEnabled(false);
+    }
   }, []);
 
   const handleLogout = useCallback(() => {
@@ -83,7 +118,12 @@ export default function SettingsScreen() {
         onPress: () => {
           logout();
           clearFamily();
-          navigation.reset({
+          // SettingsScreen nằm sâu 2 cấp (SettingsStack → MainTab → RootStack);
+          // reset phải thực hiện trên RootStack mới quay về luồng Auth được.
+          const rootNav = navigation
+            .getParent()
+            ?.getParent() as RootScreenNavigationProp | undefined;
+          rootNav?.reset({
             index: 0,
             routes: [
               {name: 'Auth', state: {index: 0, routes: [{name: 'PhoneInput'}]}},
@@ -142,7 +182,7 @@ export default function SettingsScreen() {
                     fontSizeSelected === option.value &&
                       styles.fontSizeOptionActive,
                   ]}
-                  onPress={() => setFontSizeSelected(option.value)}>
+                  onPress={() => handleChangeFontSize(option.value)}>
                   <Text
                     style={[
                       styles.fontSizeOptionText,
@@ -163,7 +203,7 @@ export default function SettingsScreen() {
               <Text style={styles.toggleLabel}>🔔 Thông báo</Text>
               <Switch
                 value={notificationEnabled}
-                onValueChange={setNotificationEnabled}
+                onValueChange={handleToggleNotification}
                 trackColor={{
                   false: Colors.border,
                   true: Colors.primaryLight,
@@ -174,17 +214,6 @@ export default function SettingsScreen() {
               />
             </View>
           </Card>
-        )}
-
-        {isElder && (
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => handleNavigation('Help')}
-            activeOpacity={0.6}>
-            <Text style={styles.menuIcon}>❓</Text>
-            <Text style={styles.menuLabel}>Trợ giúp</Text>
-            <Text style={styles.menuArrow}>›</Text>
-          </TouchableOpacity>
         )}
 
         <TouchableOpacity

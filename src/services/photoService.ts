@@ -25,9 +25,10 @@ const THUMBNAIL_QUALITY = 70;
 const FULL_QUALITY = 85;
 
 function assetToPicked(asset: Asset, index: number): PickedPhoto | null {
-  if (!asset.uri) return null;
+  if (!asset.uri) {return null;}
+  const rand = Math.random().toString(36).slice(2, 8);
   return {
-    id: `${Date.now()}-${index}-${asset.fileName ?? 'photo'}`,
+    id: `${Date.now()}-${index}-${rand}-${asset.fileName ?? 'photo'}`,
     uri: asset.uri,
     fileName: asset.fileName ?? `photo_${Date.now()}_${index}.jpg`,
     fileSize: asset.fileSize ?? 0,
@@ -42,7 +43,7 @@ export async function pickFromLibrary(limit: number): Promise<PickedPhoto[]> {
     quality: 1,
   };
   const result = await launchImageLibrary(options);
-  if (result.didCancel || !result.assets) return [];
+  if (result.didCancel || !result.assets) {return [];}
   return result.assets
     .map(assetToPicked)
     .filter((p): p is PickedPhoto => p !== null);
@@ -60,7 +61,7 @@ export async function takePhoto(): Promise<PickedPhoto | null> {
     saveToPhotos: false,
   };
   const result = await launchCamera(options);
-  if (result.didCancel || !result.assets || !result.assets[0]) return null;
+  if (result.didCancel || !result.assets || !result.assets[0]) {return null;}
   return assetToPicked(result.assets[0], 0);
 }
 
@@ -150,4 +151,33 @@ export async function uploadPhotoToMemory(
   });
 
   logger.info('photoService: uploaded photo to memory', {memoryId});
+}
+
+// Avatar nhỏ gọn — chỉ cần 1 kích thước vuông vừa phải.
+const AVATAR_WIDTH = 400;
+const AVATAR_QUALITY = 80;
+
+/**
+ * Nén + upload 1 ảnh đại diện lên storage, trả về public URL.
+ * Dùng presigned URL hiện có (yêu cầu familyId).
+ */
+export async function uploadAvatar(
+  familyId: string,
+  photo: PickedPhoto,
+): Promise<string> {
+  const img = await compress(photo.uri, AVATAR_WIDTH, AVATAR_QUALITY);
+  const baseName = photo.fileName.replace(/\.[^.]+$/, '');
+  const pre = await memoryService.getPresignedUrl({
+    family_id: familyId,
+    file_name: `${baseName}_avatar.jpg`,
+    file_size_bytes: img.size,
+    content_type: 'image/jpeg',
+  });
+  const data = pre.data?.data;
+  if (!data?.upload_url) {
+    throw new Error('Không lấy được địa chỉ tải lên');
+  }
+  await putToStorage(data.upload_url, img.uri);
+  logger.info('photoService: uploaded avatar');
+  return data.public_url;
 }

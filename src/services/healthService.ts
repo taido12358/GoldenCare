@@ -42,8 +42,12 @@ export interface BMITDEEResult {
 }
 
 export const healthService = {
-  getRecord: (date: string) =>
-    apiClient.get<{success: boolean; data: HealthRecord}>(`/health/records/${date}`),
+  // userId: đọc bản ghi của thành viên khác trong gia đình (vd con cháu xem ông bà).
+  // Bỏ trống → backend trả bản ghi của chính người đang đăng nhập.
+  getRecord: (date: string, userId?: string) =>
+    apiClient.get<{success: boolean; data: HealthRecord}>(`/health/records/${date}`, {
+      params: userId ? {user_id: userId} : undefined,
+    }),
 
   upsertRecord: (date: string, data: Partial<HealthRecord>) =>
     apiClient.put<{success: boolean; data: HealthRecord}>(`/health/records/${date}`, data),

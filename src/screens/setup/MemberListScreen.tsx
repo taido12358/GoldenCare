@@ -14,7 +14,6 @@ import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
-import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 
 interface ElderSetupProgress {

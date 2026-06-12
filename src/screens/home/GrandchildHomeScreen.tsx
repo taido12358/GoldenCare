@@ -29,6 +29,7 @@ import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {subscriptionService, Subscription} from '../../services/subscriptionService';
+import {logger} from '../../utils/logger';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
 type GrandchildNavProp = CompositeNavigationProp<
@@ -54,15 +55,15 @@ interface SubscriptionInfo {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) {return `${Math.round(bytes / 1024)} KB`;}
+  if (bytes < 1024 * 1024 * 1024) {return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;}
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
 function getGreetingByHour(): string {
   const h = new Date().getHours();
-  if (h < 12) return 'Chào buổi sáng';
-  if (h < 18) return 'Chào buổi chiều';
+  if (h < 12) {return 'Chào buổi sáng';}
+  if (h < 18) {return 'Chào buổi chiều';}
   return 'Chào buổi tối';
 }
 
@@ -87,7 +88,7 @@ export default function GrandchildHomeScreen() {
   });
 
   const fetchAllData = useCallback(async () => {
-    if (!familyId) return;
+    if (!familyId) {return;}
     try {
       const elderMembers = members.filter(m => m.role === 'elder');
       const [memoriesRes, greetingsRes] = await Promise.all([
@@ -99,7 +100,9 @@ export default function GrandchildHomeScreen() {
       ]);
       setRecentMemories(memoriesRes.data?.data?.memories ?? []);
       setRecentGreetings(greetingsRes.data?.data?.greetings ?? []);
-    } catch {}
+    } catch (err: unknown) {
+      logger.warn('GrandchildHome: tải dữ liệu trang chủ thất bại', err);
+    }
   }, [familyId, members]);
 
   const fetchUpcomingEvents = async (fid: string): Promise<UpcomingEvent[]> => {
@@ -116,7 +119,7 @@ export default function GrandchildHomeScreen() {
     return Promise.all(
       elders.map(async elder => {
         try {
-          const res = await healthService.getRecord(today);
+          const res = await healthService.getRecord(today, elder.user_id);
           const record: HealthRecord = res.data?.data;
           const steps = record?.steps ?? 0;
           const stepGoal = record?.step_goal ?? 5000;
@@ -147,7 +150,9 @@ export default function GrandchildHomeScreen() {
           storageLimit: formatBytes(sub.storage_limit_bytes ?? 1073741824),
         });
       }
-    } catch {}
+    } catch (err: unknown) {
+      logger.warn('GrandchildHome: tải gói cước thất bại', err);
+    }
   };
 
   useEffect(() => {
@@ -165,7 +170,7 @@ export default function GrandchildHomeScreen() {
     setRefreshing(false);
   }, [fetchAllData]);
 
-  if (isLoading) return <LoadingScreen message="Đang tải trang chủ..." />;
+  if (isLoading) {return <LoadingScreen message="Đang tải trang chủ..." />;}
 
   const hasUrgentEvents = upcomingEvents.some(e => e.days_until < 3);
   const firstName = user?.name?.split(' ').pop() ?? 'bạn';
@@ -188,7 +193,10 @@ export default function GrandchildHomeScreen() {
                 <Text style={styles.greeting}>{getGreetingByHour()},</Text>
                 <Text style={styles.userName}>{firstName} 👋</Text>
               </View>
-              <TouchableOpacity style={styles.avatarBtn} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={styles.avatarBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('SettingsTab', {screen: 'Profile'})}>
                 <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={42} />
               </TouchableOpacity>
             </View>
@@ -226,19 +234,32 @@ export default function GrandchildHomeScreen() {
             {upcomingEvents.length === 0 ? (
               <Text style={styles.emptyRow}>Không có sự kiện trong 7 ngày tới</Text>
             ) : (
-              upcomingEvents.map((ev, i) => {
-                const urgent = ev.days_until < 3;
-                return (
-                  <View key={ev.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
-                    <Text style={styles.listDot}>{urgent ? '🔴' : '🎂'}</Text>
-                    <View style={styles.listTextBlock}>
-                      <Text style={styles.listTitle}>{ev.title}</Text>
-                      <Text style={styles.listSub}>{formatDate(ev.solar_date)} · còn {ev.days_until} ngày</Text>
+              <>
+                {upcomingEvents.map((ev, i) => {
+                  const urgent = ev.days_until < 3;
+                  return (
+                    <View key={ev.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
+                      <Text style={styles.listDot}>{urgent ? '🔴' : '🎂'}</Text>
+                      <View style={styles.listTextBlock}>
+                        <Text style={styles.listTitle}>{ev.title}</Text>
+                        <Text style={styles.listSub}>{formatDate(ev.solar_date)} · còn {ev.days_until} ngày</Text>
+                      </View>
+                      {urgent && <View style={styles.urgentBadge}><Text style={styles.urgentText}>GẤP</Text></View>}
                     </View>
-                    {urgent && <View style={styles.urgentBadge}><Text style={styles.urgentText}>GẤP</Text></View>}
-                  </View>
-                );
-              })
+                  );
+                })}
+                <TouchableOpacity
+                  style={styles.seeAllRow}
+                  activeOpacity={0.7}
+                  onPress={() =>
+                    navigation.navigate('CalendarTab', {
+                      screen: 'UpcomingEvents',
+                      params: {days: 30},
+                    })
+                  }>
+                  <Text style={styles.seeAllText}>Xem tất cả sự kiện ›</Text>
+                </TouchableOpacity>
+              </>
             )}
           </Card>
 
@@ -252,7 +273,17 @@ export default function GrandchildHomeScreen() {
                 const pct = h.stepGoal > 0 ? h.steps / h.stepGoal : 0;
                 const icon = h.status === 'good' ? '✅' : h.status === 'warning' ? '🟡' : '🔴';
                 return (
-                  <View key={h.elderId} style={[styles.healthRow, i > 0 && styles.listDivider]}>
+                  <Pressable
+                    key={h.elderId}
+                    style={[styles.healthRow, i > 0 && styles.listDivider]}
+                    onPress={() =>
+                      navigation.navigate('SendHeart', {
+                        elderId: h.elderId,
+                        elderName: h.elderName,
+                        steps: h.steps,
+                        stepGoal: h.stepGoal,
+                      })
+                    }>
                     <Avatar uri={h.avatarUrl} name={h.elderName} size={38} />
                     <View style={styles.healthInfo}>
                       <View style={styles.healthMeta}>
@@ -262,7 +293,7 @@ export default function GrandchildHomeScreen() {
                       <ProgressBar progress={pct} height={6} />
                     </View>
                     <Text style={styles.healthIcon}>{icon}</Text>
-                  </View>
+                  </Pressable>
                 );
               })
             )}
@@ -281,7 +312,15 @@ export default function GrandchildHomeScreen() {
                 keyExtractor={i => i.id}
                 contentContainerStyle={styles.memList}
                 renderItem={({item}) => (
-                  <TouchableOpacity style={styles.memThumb} activeOpacity={0.85}>
+                  <TouchableOpacity
+                    style={styles.memThumb}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      navigation.navigate('TimelineTab', {
+                        screen: 'MemoryDetail',
+                        params: {memoryId: item.id},
+                      })
+                    }>
                     <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
                     <Text style={styles.memTitle} numberOfLines={1}>{item.title}</Text>
                   </TouchableOpacity>
@@ -299,7 +338,10 @@ export default function GrandchildHomeScreen() {
             </View>
             <ProgressBar progress={subscription.storagePercent / 100} height={6} style={styles.storageProg} />
             {subscription.storagePercent > 80 && (
-              <TouchableOpacity style={styles.upgradeBtn} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={styles.upgradeBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('SettingsTab', {screen: 'Plans'})}>
                 <Text style={styles.upgradeText}>⬆️ Nâng cấp gói lưu trữ</Text>
               </TouchableOpacity>
             )}
@@ -408,6 +450,8 @@ const styles = StyleSheet.create({
   listSub: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
 
   emptyRow: {fontSize: 13, color: Colors.textMuted, fontStyle: 'italic', paddingVertical: 8},
+  seeAllRow: {paddingTop: 10, marginTop: 4, borderTopWidth: 1, borderTopColor: Colors.border, alignItems: 'center'},
+  seeAllText: {fontSize: 13, fontWeight: '700', color: Colors.primary},
 
   // Urgent badge
   urgentBadge: {backgroundColor: Colors.dangerLight, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2},

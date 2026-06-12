@@ -103,11 +103,11 @@ function formatTimeAgo(dateStr: string): string {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return 'Vừa xong';
-  if (diffMins < 60) return `${diffMins} phút`;
-  if (diffHours < 24) return `${diffHours} giờ`;
-  if (diffDays === 1) return 'Hôm qua';
-  if (diffDays < 7) return `${diffDays} ngày`;
+  if (diffMins < 1) {return 'Vừa xong';}
+  if (diffMins < 60) {return `${diffMins} phút`;}
+  if (diffHours < 24) {return `${diffHours} giờ`;}
+  if (diffDays === 1) {return 'Hôm qua';}
+  if (diffDays < 7) {return `${diffDays} ngày`;}
   return date.toLocaleDateString('vi-VN');
 }
 

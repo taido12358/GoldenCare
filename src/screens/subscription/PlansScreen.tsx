@@ -4,14 +4,16 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   Alert,
   RefreshControl,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {subscriptionService, Plan, Subscription} from '../../services/subscriptionService';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import ProgressBar from '../../components/ProgressBar';
 import Button from '../../components/Button';
@@ -19,6 +21,8 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 
 export default function PlansScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const familyId = useFamilyStore(s => s.familyId);
 
   const [loading, setLoading] = useState(true);
@@ -58,23 +62,19 @@ export default function PlansScreen() {
   }, [fetchData]);
 
   const handleUpgrade = useCallback(
-    (planName: string) => {
-      Alert.alert('Nâng cấp', `Bạn muốn nâng cấp lên gói ${planName}?`, [
-        {text: 'Huỷ', style: 'cancel'},
-        {text: 'Tiếp tục', onPress: () => {}},
-      ]);
+    (planId: string) => {
+      navigation.navigate('PaymentMethod', {plan: planId});
     },
-    [],
+    [navigation],
   );
 
   const handleDowngrade = useCallback(() => {
+    // Theo business rule: hạ cấp về Free diễn ra TỰ ĐỘNG khi hết hạn,
+    // không có thao tác hạ cấp thủ công ngay (và không có grace period).
     Alert.alert(
       'Hạ cấp về Free',
-      'Ảnh cũ của bạn sẽ được giữ nguyên. Bạn chỉ không upload được ảnh mới khi đầy dung lượng.\n\nBạn có chắc muốn hạ cấp?',
-      [
-        {text: 'Huỷ', style: 'cancel'},
-        {text: 'Hạ cấp', style: 'destructive', onPress: () => {}},
-      ],
+      'Gói của bạn sẽ tự động chuyển về Free khi hết hạn. Ảnh cũ vẫn được giữ nguyên, chỉ không upload thêm ảnh mới khi đầy dung lượng.',
+      [{text: 'Đã hiểu'}],
     );
   }, []);
 
@@ -95,7 +95,7 @@ export default function PlansScreen() {
   const storagePercent = currentSub?.storage_percent ?? 0;
   const storagePercentDecimal = storagePercent / 100;
 
-  const FAKE_PLANS: Plan[] =
+  const displayPlans: Plan[] =
     plans.length > 0
       ? plans
       : [
@@ -138,7 +138,7 @@ export default function PlansScreen() {
 
         <Text style={styles.selectTitle}>Chọn gói:</Text>
 
-        {FAKE_PLANS.map(plan => {
+        {displayPlans.map(plan => {
           const isCurrentPlan =
             currentSub?.plan.toLowerCase() === plan.id.toLowerCase();
           const features = getPlanFeatures(plan.id);
@@ -196,7 +196,7 @@ export default function PlansScreen() {
                   onPress={() =>
                     plan.id === 'free' && currentSub?.plan !== 'free'
                       ? handleDowngrade()
-                      : handleUpgrade(plan.name)
+                      : handleUpgrade(plan.id)
                   }
                   style={styles.planButton}
                 />

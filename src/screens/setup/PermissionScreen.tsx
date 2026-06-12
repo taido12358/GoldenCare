@@ -2,7 +2,6 @@ import React, {useCallback, useState} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, Alert} from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import Button from '../../components/Button';
 
 type PermissionType = 'camera' | 'notification' | 'health';
 
@@ -42,7 +41,7 @@ const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
 
 export default function PermissionScreen() {
   const [currentPermission] = useState<PermissionType>('camera');
-  const [granted, setGranted] = useState<Record<PermissionType, boolean>>({
+  const [, setGranted] = useState<Record<PermissionType, boolean>>({
     camera: false,
     notification: false,
     health: false,

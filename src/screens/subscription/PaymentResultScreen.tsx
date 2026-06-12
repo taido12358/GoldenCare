@@ -1,29 +1,49 @@
 import React, {useCallback} from 'react';
 import {View, Text, StyleSheet} from 'react-native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
-interface PaymentResultScreenProps {
-  success?: boolean;
-  planName?: string;
-  storageGb?: number;
-  renewalDate?: string;
-  errorMessage?: string;
+function storageGbForPlan(planName: string): number {
+  const n = planName.toLowerCase();
+  if (n.includes('family')) {return 50;}
+  if (n.includes('premium')) {return 10;}
+  return 1;
 }
 
-export default function PaymentResultScreen({
-  success = true,
-  planName = 'Premium',
-  storageGb = 10,
-  renewalDate = '04/07/2026',
-  errorMessage = 'Có lỗi xảy ra, vui lòng thử lại hoặc chọn phương thức khác',
-}: PaymentResultScreenProps) {
-  const handleGoHome = useCallback(() => {}, []);
+function formatRenewalDate(): string {
+  const d = new Date();
+  d.setMonth(d.getMonth() + 1);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
 
-  const handleRetry = useCallback(() => {}, []);
+export default function PaymentResultScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
+  const route = useRoute<RouteProp<SettingsStackParamList, 'PaymentResult'>>();
 
-  const handleChangeMethod = useCallback(() => {}, []);
+  const success = route.params?.success ?? true;
+  const planName = route.params?.plan ?? 'Premium';
+  const storageGb = storageGbForPlan(planName);
+  const renewalDate = formatRenewalDate();
+  const errorMessage =
+    'Có lỗi xảy ra, vui lòng thử lại hoặc chọn phương thức khác';
+
+  // Quay về Plans (đầu SettingsStack) để thấy gói đã kích hoạt.
+  const handleGoHome = useCallback(() => {
+    navigation.navigate('Plans');
+  }, [navigation]);
+
+  const handleRetry = useCallback(() => {
+    navigation.goBack();
+  }, [navigation]);
+
+  const handleChangeMethod = useCallback(() => {
+    navigation.goBack();
+  }, [navigation]);
 
   if (success) {
     return (

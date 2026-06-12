@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
-  ActivityIndicator,
   ScrollView,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -22,12 +21,6 @@ const VALID_VIETNAM_PREFIXES = [
   '03', '05', '07', '08', '09',
 ];
 
-interface PhoneInputState {
-  phone: string;
-  isValidPhone: boolean;
-  isSubmitting: boolean;
-  error: string | null;
-}
 
 function formatPhoneNumber(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 10);

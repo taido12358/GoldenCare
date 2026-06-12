@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback, useRef} from 'react';
+import React, {useState, useEffect, useCallback, useRef, useMemo} from 'react';
 import {
   View,
   Text,
@@ -7,11 +7,9 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
-  FlatList,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
 import {solarToLunar} from '../../utils/lunarCalendar';
@@ -58,10 +56,9 @@ interface CalendarScreenProps {
 }
 
 export default function CalendarScreen({navigation}: CalendarScreenProps) {
-  const {user} = useAuthStore();
   const {familyId} = useFamilyStore();
 
-  const today = new Date();
+  const today = useMemo(() => new Date(), []);
   const [currentMonth, setCurrentMonth] = useState<number>(today.getMonth());
   const [currentYear, setCurrentYear] = useState<number>(today.getFullYear());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -172,7 +169,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
     }
 
     return cells;
-  }, [currentYear, currentMonth, events, today, buildEventMap]);
+  }, [currentYear, currentMonth, today, buildEventMap]);
 
   const goToPrevMonth = useCallback(() => {
     if (currentMonth === 0) {

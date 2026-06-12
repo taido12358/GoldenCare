@@ -65,4 +65,39 @@ describe('lunarToSolar', () => {
     // Cho phép lệch ±1 ngày do đây là phép xấp xỉ phía client.
     expect(Math.abs(s.day - 10)).toBeLessThanOrEqual(1);
   });
+
+  it('Tết 2023 (Quý Mão) đúng 22/01/2023', () => {
+    const s = lunarToSolar(2023, 1, 1, false);
+    expect(s).toEqual({year: 2023, month: 1, day: 22});
+  });
+});
+
+describe('round-trip solar ↔ lunar (nhiều mốc)', () => {
+  const samples: Array<[number, number, number]> = [
+    [2024, 2, 10],
+    [2023, 1, 22],
+    [2025, 6, 15],
+    [2000, 1, 1],
+    [2010, 8, 19],
+    [1999, 9, 9],
+  ];
+  it.each(samples)('chuyển đi-về khớp với %p-%p-%p', (y, m, d) => {
+    const lunar = solarToLunar(y, m, d);
+    const back = lunarToSolar(
+      lunar.lunarYear,
+      lunar.lunarMonth,
+      lunar.lunarDay,
+      lunar.isLeapMonth,
+    );
+    expect(back).toEqual({year: y, month: m, day: d});
+  });
+});
+
+describe('tháng nhuận', () => {
+  it('năm 2023 Âm lịch có nhuận tháng Hai', () => {
+    // 23/03/2023 DL rơi vào tháng 2 nhuận năm 2023 ÂL.
+    const r = solarToLunar(2023, 3, 23);
+    expect(r.lunarMonth).toBe(2);
+    expect(r.isLeapMonth).toBe(true);
+  });
 });

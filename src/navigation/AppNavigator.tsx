@@ -1,6 +1,7 @@
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import type {NavigatorScreenParams} from '@react-navigation/native';
 import {Text, View} from 'react-native';
 import {useAuthStore} from '../store/useAuthStore';
 import {Colors} from '../theme/colors';
@@ -86,18 +87,24 @@ export type AuthStackParamList = {
 };
 
 export type MainTabParamList = {
-  HomeTab: undefined;
-  TimelineTab: undefined;
-  CalendarTab: undefined;
-  HealthTab: undefined;
-  SettingsTab: undefined;
+  HomeTab: NavigatorScreenParams<HomeStackParamList> | undefined;
+  TimelineTab: NavigatorScreenParams<TimelineStackParamList> | undefined;
+  CalendarTab: NavigatorScreenParams<CalendarStackParamList> | undefined;
+  HealthTab: NavigatorScreenParams<HealthStackParamList> | undefined;
+  SettingsTab: NavigatorScreenParams<SettingsStackParamList> | undefined;
 };
 
 export type HomeStackParamList = {
   GrandchildHome: undefined;
   ElderHome: undefined;
   ElderGreetings: undefined;
-  SendHeart: {elderId: string; elderName: string; steps: number; goal: number};
+  SendHeart: {
+    elderId: string;
+    elderName: string;
+    steps?: number;
+    stepGoal?: number;
+    goalType?: string;
+  };
   TemplateBrowser: {initialOccasion?: string} | undefined;
   ComposeGreeting: {prefillContent?: string; prefillOccasion?: string; prefillReceiverId?: string} | undefined;
 };
@@ -351,8 +358,6 @@ function MainTabNavigator() {
 // ─── ROOT NAVIGATOR ──────────────────────────────────────────
 
 export default function AppNavigator() {
-  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-
   return (
     <RootStack.Navigator screenOptions={{headerShown: false}}>
       <RootStack.Screen name="Splash" component={SplashScreen} />

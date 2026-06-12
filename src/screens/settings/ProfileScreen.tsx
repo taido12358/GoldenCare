@@ -13,17 +13,57 @@ import {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {authService} from '../../services/authService';
+import {pickFromLibrary, takePhoto, uploadAvatar} from '../../services/photoService';
+import {logger} from '../../utils/logger';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 
 export default function ProfileScreen() {
   const user = useAuthStore(s => s.user);
+  const setUser = useAuthStore(s => s.setUser);
+  const familyId = useFamilyStore(s => s.familyId);
 
   const [name, setName] = useState(user?.name ?? '');
-  const [avatarUrl] = useState<string | null>(user?.avatar_url ?? null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    user?.avatar_url ?? null,
+  );
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const isElder = user?.role === 'elder';
+
+  const doUploadAvatar = useCallback(
+    async (pick: () => Promise<{uri: string; fileName: string; fileSize: number; id: string} | null>) => {
+      if (!familyId) {
+        Alert.alert('Lỗi', 'Bạn cần thuộc một gia đình để đổi ảnh đại diện.');
+        return;
+      }
+      try {
+        const photo = await pick();
+        if (!photo) {return;}
+        setUploadingAvatar(true);
+        const publicUrl = await uploadAvatar(familyId, photo);
+        setAvatarUrl(publicUrl);
+        setUser({avatar_url: publicUrl});
+        if (user?.name && user.role) {
+          await authService.updateProfile({
+            name: user.name,
+            role: user.role,
+            font_size: user.font_size,
+            avatar_url: publicUrl,
+          });
+        }
+      } catch (err: unknown) {
+        logger.warn('ProfileScreen: đổi avatar thất bại', err);
+        Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không đổi được ảnh đại diện');
+      } finally {
+        setUploadingAvatar(false);
+      }
+    },
+    [familyId, setUser, user?.name, user?.role, user?.font_size],
+  );
 
   const handleChangeAvatar = useCallback(() => {
     if (isElder) {
@@ -34,30 +74,40 @@ export default function ProfileScreen() {
       'Chọn ảnh từ thư viện hoặc chụp ảnh mới',
       [
         {text: 'Huỷ', style: 'cancel'},
-        {text: 'Chụp ảnh', onPress: () => {}},
-        {text: 'Thư viện', onPress: () => {}},
+        {text: 'Chụp ảnh', onPress: () => doUploadAvatar(takePhoto)},
+        {
+          text: 'Thư viện',
+          onPress: () => doUploadAvatar(async () => (await pickFromLibrary(1))[0] ?? null),
+        },
       ],
     );
-  }, [isElder]);
+  }, [isElder, doUploadAvatar]);
 
   const handleSave = useCallback(async () => {
     if (name.trim().length < 2) {
       Alert.alert('Lỗi', 'Tên hiển thị phải có ít nhất 2 ký tự');
       return;
     }
+    if (!user?.role) {
+      return;
+    }
 
     setSaving(true);
     try {
-      useAuthStore.getState().setUser({name: name.trim()});
-      Alert.alert('Thành công!', 'Đã cập nhật hồ sơ cá nhân', [
-        {text: 'OK'},
-      ]);
+      await authService.updateProfile({
+        name: name.trim(),
+        role: user.role,
+        font_size: user.font_size,
+      });
+      setUser({name: name.trim()});
+      Alert.alert('Thành công!', 'Đã cập nhật hồ sơ cá nhân', [{text: 'OK'}]);
     } catch (err: unknown) {
+      logger.warn('ProfileScreen: lưu hồ sơ thất bại', err);
       Alert.alert('Lỗi', 'Không thể lưu thay đổi. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }
-  }, [name]);
+  }, [name, user?.role, user?.font_size, setUser]);
 
   const roleLabel =
     user?.role === 'grandchild'
@@ -84,7 +134,7 @@ export default function ProfileScreen() {
         <View style={styles.avatarSection}>
           <TouchableOpacity
             onPress={handleChangeAvatar}
-            disabled={isElder}
+            disabled={isElder || uploadingAvatar}
             activeOpacity={0.7}>
             <Avatar
               uri={avatarUrl}
@@ -93,8 +143,12 @@ export default function ProfileScreen() {
             />
           </TouchableOpacity>
           {!isElder && (
-            <TouchableOpacity onPress={handleChangeAvatar}>
-              <Text style={styles.changeAvatarText}>Đổi ảnh</Text>
+            <TouchableOpacity
+              onPress={handleChangeAvatar}
+              disabled={uploadingAvatar}>
+              <Text style={styles.changeAvatarText}>
+                {uploadingAvatar ? 'Đang tải ảnh...' : 'Đổi ảnh'}
+              </Text>
             </TouchableOpacity>
           )}
         </View>

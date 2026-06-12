@@ -54,7 +54,7 @@ export default function UploadPhotosScreen() {
           onPress: async () => {
             try {
               const photo = await takePhoto();
-              if (photo) setSelectedPhotos(prev => [...prev, photo]);
+              if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
             } catch (err: unknown) {
               Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
             }

@@ -1,5 +1,3 @@
-import {Platform} from 'react-native';
-
 export type FontSizeScale = 'normal' | 'large' | 'x-large';
 
 export interface TypographyScale {

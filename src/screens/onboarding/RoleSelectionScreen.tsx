@@ -14,10 +14,6 @@ import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 
-interface RoleSelectionState {
-  selectedRole: 'grandchild' | 'elder' | null;
-}
-
 export default function RoleSelectionScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
   const [selectedRole, setSelectedRole] = useState<
