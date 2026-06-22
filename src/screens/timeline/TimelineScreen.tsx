@@ -23,6 +23,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import {memoryService, Memory} from '../../services/memoryService';
+import {formatMedium} from '../../utils/dateFormatter';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const PAGE_SIZE = 20;
@@ -179,7 +180,7 @@ export default function TimelineScreen() {
         {/* Date + Title */}
         <View style={styles.itemHeader}>
           <Text style={styles.itemDate}>
-            {formatDisplayDate(item.eventDate)}
+            {formatMedium(item.eventDate)}
           </Text>
           <Text style={styles.itemTitle}>— {item.title}</Text>
         </View>
@@ -366,11 +367,6 @@ function formatMonthDisplay(month: string): string {
   return `${monthNames[parseInt(m, 10) - 1]}, ${y}`;
 }
 
-function formatDisplayDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}`;
-}
-
 function generateMonthOptions(): {label: string; value: string}[] {
   const options: {label: string; value: string}[] = [];
   const now = new Date();
@@ -547,7 +543,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 10,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: Colors.overlayDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -560,7 +556,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 0,
     right: -30,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: Colors.overlayDarker,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,

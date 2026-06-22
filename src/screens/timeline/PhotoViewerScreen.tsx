@@ -13,6 +13,7 @@ import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native'
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
+import {formatFull} from '../../utils/dateFormatter';
 import {useAuthStore} from '../../store/useAuthStore';
 import type {RootStackParamList} from '../../navigation/AppNavigator';
 
@@ -30,7 +31,7 @@ export default function PhotoViewerScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'PhotoViewer'>>();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const photos = route.params.photos as PhotoItem[];
+  const photos = route.params.photos;
   const initialIndex = route.params.initialIndex ?? 0;
   const user = useAuthStore(state => state.user);
   const isElderMode = user?.role === 'elder';
@@ -214,7 +215,7 @@ export default function PhotoViewerScreen() {
           {/* Date info */}
           {currentPhoto?.eventDate && (
             <Text style={styles.dateText}>
-              {formatDisplayDate(currentPhoto.eventDate)}
+              {formatFull(currentPhoto.eventDate)}
             </Text>
           )}
 
@@ -300,11 +301,6 @@ function AnimatedHeart({x, y}: {x: number; y: number}) {
   );
 }
 
-function formatDisplayDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -338,13 +334,13 @@ const styles = StyleSheet.create({
     paddingTop: 50,
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.sm,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: Colors.overlayDimmer,
   },
   closeButton: {
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: Colors.overlayOnDark,
     minWidth: 44,
     minHeight: 44,
     justifyContent: 'center',
@@ -400,7 +396,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: Colors.white,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: Colors.overlayDark,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: 12,
