@@ -33,6 +33,16 @@ export default function JoinFamilyScreen() {
   const isElder = user?.role === 'elder';
 
   const deepLinkCode = route.params?.deepLinkCode;
+  const deepLinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+      if (deepLinkTimerRef.current) {
+        clearTimeout(deepLinkTimerRef.current);
+      }
+    };
+  }, []);
 
   const [inviteCode, setInviteCode] = useState<string[]>(() => {
     if (deepLinkCode && deepLinkCode.length === INVITE_CODE_LENGTH) {
@@ -57,9 +67,9 @@ export default function JoinFamilyScreen() {
       if (match && match[1]) {
         const code = match[1].toUpperCase().split('');
         setInviteCode(code);
-        // Auto-submit if other fields are filled and we have a deep link
-        setTimeout(() => {
-          if (code.every(c => c !== '')) {
+        // Auto-submit if all 6 chars filled — store ID so it can be cleared on unmount.
+        deepLinkTimerRef.current = setTimeout(() => {
+          if (mountedRef.current && code.every(c => c !== '')) {
             handleJoin(code.join(''));
           }
         }, 500);

@@ -46,6 +46,8 @@ export default function OTPVerifyScreen() {
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
+  // Ref để handleOtpChange luôn gọi verifyOtp mới nhất, tránh stale closure.
+  const verifyOtpRef = useRef<(code: string) => void>(() => {});
 
   // Countdown timer
   useEffect(() => {
@@ -121,12 +123,10 @@ export default function OTPVerifyScreen() {
       // Auto-submit when all 6 digits are filled
       if (newOtp.every(d => d !== '')) {
         const fullOtp = newOtp.join('');
-        // Small delay so the last character renders before verification
-        setTimeout(() => verifyOtp(fullOtp), 300);
+        // Dùng ref để luôn gọi phiên bản verifyOtp mới nhất, tránh stale closure.
+        setTimeout(() => verifyOtpRef.current(fullOtp), 300);
       }
     },
-    // verifyOtp định nghĩa bên dưới; cố ý không đưa vào deps để tránh tạo lại handler.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [otp, isLocked, isVerifying],
   );
 
@@ -227,6 +227,8 @@ export default function OTPVerifyScreen() {
     },
     [isLocked, isVerifying, phone, login, navigation, attempts, triggerShake],
   );
+  // Cập nhật ref mỗi khi verifyOtp thay đổi để handleOtpChange luôn gọi đúng phiên bản.
+  verifyOtpRef.current = verifyOtp;
 
   const handleResend = useCallback(async () => {
     if (countdown > 0 || isLocked || isVerifying) {

@@ -261,11 +261,11 @@ export default function TimelineScreen() {
         <Text style={styles.headerTitle}>Dòng thời gian</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity
-            style={styles.headerButton}
+            style={[styles.headerButton, isElderMode && styles.headerButtonElder]}
             onPress={() => setShowMonthPicker(!showMonthPicker)}
             activeOpacity={0.7}
             accessibilityLabel="Chọn tháng">
-            <Text style={styles.headerButtonIcon}>📅</Text>
+            <Text style={[styles.headerButtonIcon, isElderMode && styles.headerButtonIconElder]}>📅</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -410,8 +410,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerButtonElder: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
   headerButtonIcon: {
     fontSize: 18,
+  },
+  headerButtonIconElder: {
+    fontSize: 26,
   },
   // Month Selector
   monthSelector: {

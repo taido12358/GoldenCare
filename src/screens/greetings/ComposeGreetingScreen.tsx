@@ -51,7 +51,7 @@ export default function ComposeGreetingScreen() {
     prefillOccasion || null,
   );
   const [attachedPhoto, setAttachedPhoto] = useState<string | null>(null);
-  const [templateId] = useState<number | null>(null);
+  const templateId: number | null = null;
   const [isSending, setIsSending] = useState<boolean>(false);
   const [showReceiverPicker, setShowReceiverPicker] = useState<boolean>(false);
 

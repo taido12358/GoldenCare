@@ -110,7 +110,9 @@ function ConfettiPiece({particle}: {particle: ConfettiParticle}) {
     ]);
 
     return () => animation.stop();
-  }, [translateY, opacity, rotate, particle]);
+  // particle là stable object từ ref array — chỉ cần chạy 1 lần khi mount.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <Animated.View

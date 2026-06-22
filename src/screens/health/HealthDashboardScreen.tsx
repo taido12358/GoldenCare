@@ -77,8 +77,8 @@ export default function HealthDashboardScreen() {
 
       const record = recordRes.data?.data;
       if (record) {
-        setTodaySteps(record.steps);
-        setWaterData(record.water_intake_ml, record.water_goal_ml);
+        setTodaySteps(record.steps ?? 0);
+        setWaterData(record.water_intake_ml ?? 0, record.water_goal_ml ?? 0);
       }
 
       const logs = logRes.data?.data?.logs ?? [];
