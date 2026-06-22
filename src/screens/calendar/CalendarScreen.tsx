@@ -13,6 +13,7 @@ import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
 import {solarToLunar} from '../../utils/lunarCalendar';
+import {formatShort} from '../../utils/dateFormatter';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 
@@ -364,10 +365,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                 <View style={styles.eventInfo}>
                   <Text style={styles.eventTitle}>{event.title}</Text>
                   <Text style={styles.eventDate}>
-                    {(() => {
-                      const ed = new Date(event.solar_date);
-                      return `${ed.getDate()}/${ed.getMonth() + 1}`;
-                    })()}
+                    {formatShort(event.solar_date)}
                     {' '}({event.lunar_day}/{event.lunar_month}
                     {event.is_leap_month ? ' nhuận' : ''} ÂL)
                   </Text>

@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -30,6 +30,7 @@ import {healthService, HealthRecord} from '../../services/healthService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {subscriptionService, Subscription} from '../../services/subscriptionService';
 import {logger} from '../../utils/logger';
+import {formatShort} from '../../utils/dateFormatter';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
 type GrandchildNavProp = CompositeNavigationProp<
@@ -74,6 +75,11 @@ export default function GrandchildHomeScreen() {
   const familyName = useFamilyStore(state => state.familyName);
   const members = useFamilyStore(state => state.members);
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -91,15 +97,18 @@ export default function GrandchildHomeScreen() {
     if (!familyId) {return;}
     try {
       const elderMembers = members.filter(m => m.role === 'elder');
-      const [memoriesRes, greetingsRes] = await Promise.all([
+      const [memoriesRes, greetingsRes, , eventsData, healthData] = await Promise.all([
         memoryService.getMemories(familyId, 1, 5),
         greetingService.getReceivedGreetings(1, 3),
         fetchSubscription(familyId),
-        fetchUpcomingEvents(familyId).then(setUpcomingEvents),
-        fetchElderHealth(elderMembers).then(setElderHealth),
+        fetchUpcomingEvents(familyId),
+        fetchElderHealth(elderMembers),
       ]);
+      if (!mountedRef.current) {return;}
       setRecentMemories(memoriesRes.data?.data?.memories ?? []);
       setRecentGreetings(greetingsRes.data?.data?.greetings ?? []);
+      setUpcomingEvents(eventsData);
+      setElderHealth(healthData);
     } catch (err: unknown) {
       logger.warn('GrandchildHome: tải dữ liệu trang chủ thất bại', err);
     }
@@ -109,7 +118,10 @@ export default function GrandchildHomeScreen() {
     try {
       const res = await calendarService.getUpcomingEvents(fid, 7);
       return res.data?.data?.events ?? [];
-    } catch { return []; }
+    } catch (err: unknown) {
+      logger.warn('GrandchildHome: tải sự kiện sắp tới thất bại', err);
+      return [];
+    }
   };
 
   const fetchElderHealth = async (
@@ -124,16 +136,26 @@ export default function GrandchildHomeScreen() {
           const steps = record?.steps ?? 0;
           const stepGoal = record?.step_goal ?? 5000;
           const pct = stepGoal > 0 ? steps / stepGoal : 0;
-          return {
+          const result: HealthStatus = {
             elderId: elder.user_id,
             elderName: elder.name,
             avatarUrl: elder.avatar_url,
             steps,
             stepGoal,
             status: pct >= 0.8 ? 'good' : pct >= 0.5 ? 'warning' : 'needs_attention',
-          } as HealthStatus;
-        } catch {
-          return {elderId: elder.user_id, elderName: elder.name, avatarUrl: elder.avatar_url, steps: 0, stepGoal: 5000, status: 'needs_attention'} as HealthStatus;
+          };
+          return result;
+        } catch (err: unknown) {
+          logger.warn('GrandchildHome: tải sức khoẻ ông bà thất bại', elder.user_id, err);
+          const fallback: HealthStatus = {
+            elderId: elder.user_id,
+            elderName: elder.name,
+            avatarUrl: elder.avatar_url,
+            steps: 0,
+            stepGoal: 5000,
+            status: 'needs_attention',
+          };
+          return fallback;
         }
       }),
     );
@@ -242,7 +264,7 @@ export default function GrandchildHomeScreen() {
                       <Text style={styles.listDot}>{urgent ? '🔴' : '🎂'}</Text>
                       <View style={styles.listTextBlock}>
                         <Text style={styles.listTitle}>{ev.title}</Text>
-                        <Text style={styles.listSub}>{formatDate(ev.solar_date)} · còn {ev.days_until} ngày</Text>
+                        <Text style={styles.listSub}>{formatShort(ev.solar_date)} · còn {ev.days_until} ngày</Text>
                       </View>
                       {urgent && <View style={styles.urgentBadge}><Text style={styles.urgentText}>GẤP</Text></View>}
                     </View>
@@ -381,11 +403,6 @@ function SectionHeader({title, emoji, badge}: {title: string; emoji: string; bad
   );
 }
 
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr);
-  return `${d.getDate()}/${d.getMonth() + 1}`;
-}
-
 const sectionStyles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', marginBottom: 8, marginTop: 4},
   emoji: {fontSize: 16, marginRight: 6},
@@ -412,12 +429,12 @@ const styles = StyleSheet.create({
   userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1},
   avatarBtn: {
     width: 44, height: 44, borderRadius: 22,
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
+    borderWidth: 2, borderColor: Colors.overlayOnDarkBorder,
     overflow: 'hidden',
   },
   familyChip: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: Colors.overlayOnDarkMid,
     alignSelf: 'flex-start',
     borderRadius: 20, paddingVertical: 5, paddingHorizontal: 12,
     marginTop: 10, marginBottom: 4,

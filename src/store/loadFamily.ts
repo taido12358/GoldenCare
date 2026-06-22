@@ -26,8 +26,8 @@ export async function loadMyFamily(): Promise<boolean> {
     try {
       const membersRes = await familyService.getMembers(family.id);
       store.setMembers(membersRes.data?.data?.members ?? []);
-    } catch {
-      // Không chặn luồng nếu lấy thành viên lỗi.
+    } catch (membersErr: unknown) {
+      logger.warn('loadMyFamily: không lấy được danh sách thành viên', membersErr);
     }
 
     return true;

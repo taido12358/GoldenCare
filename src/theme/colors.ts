@@ -51,7 +51,15 @@ export const Colors = {
   shadowMd: 'rgba(15,23,42,0.12)',
   shadowLg: 'rgba(15,23,42,0.16)',
 
-  // Overlay
+  // Overlay (dark surfaces — e.g. brand header, photo viewer)
   overlay: 'rgba(15,23,42,0.4)',
   overlayLight: 'rgba(15,23,42,0.15)',
+  // Dark overlays for full-screen photo / modal backdrops
+  overlayDimmer: 'rgba(0,0,0,0.4)',
+  overlayDark: 'rgba(0,0,0,0.5)',
+  overlayDarker: 'rgba(0,0,0,0.6)',
+  // White overlays for elements sitting on top of primary/brand backgrounds
+  overlayOnDark: 'rgba(255,255,255,0.15)',
+  overlayOnDarkMid: 'rgba(255,255,255,0.18)',
+  overlayOnDarkBorder: 'rgba(255,255,255,0.5)',
 };
