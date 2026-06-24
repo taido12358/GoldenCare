@@ -1,0 +1,50 @@
+import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError } from 'axios'
+import { useAuthStore } from '../store/useAuthStore'
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/v1'
+
+export const api: AxiosInstance = axios.create({
+  baseURL: BASE_URL,
+  timeout: 15_000,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const token = useAuthStore.getState().accessToken
+  if (token && config.headers) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+let refreshPromise: Promise<string> | null = null
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = useAuthStore.getState().refreshToken
+  if (!refreshToken) throw new Error('NO_REFRESH_TOKEN')
+  const { data } = await axios.post(`${BASE_URL}/auth/token/refresh`, { refresh_token: refreshToken })
+  if (!data?.success) throw new Error('REFRESH_FAILED')
+  const newAccess: string = data.data.access_token
+  const newRefresh: string = data.data.refresh_token ?? refreshToken
+  useAuthStore.getState().setTokens(newAccess, newRefresh)
+  return newAccess
+}
+
+api.interceptors.response.use(
+  res => res,
+  async (error: AxiosError) => {
+    const req = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+    if (error.response?.status === 401 && req && !req._retry) {
+      req._retry = true
+      try {
+        if (!refreshPromise) refreshPromise = refreshAccessToken().finally(() => { refreshPromise = null })
+        const token = await refreshPromise
+        if (req.headers) req.headers.Authorization = `Bearer ${token}`
+        return api(req)
+      } catch {
+        useAuthStore.getState().logout()
+      }
+    }
+    return Promise.reject(error)
+  },
+)
+
+export default api

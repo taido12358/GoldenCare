@@ -1,0 +1,25 @@
+import api from './api'
+
+export interface User {
+  id: string; name: string | null; phone: string
+  email?: string | null; avatar_url?: string | null
+  role: 'grandchild' | 'elder' | null
+  font_size: 'normal' | 'large' | 'x-large'
+}
+
+export const authService = {
+  requestOtp: (phone: string) =>
+    api.post<{ success: boolean; data: { expires_in_seconds: number; message: string } }>('/auth/otp/request', { phone }),
+
+  verifyOtp: (phone: string, otp_code: string) =>
+    api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
+      '/auth/otp/verify', { phone, otp_code },
+    ),
+
+  updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string }) =>
+    api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
+
+  getMe: () => api.get<{ success: boolean; data: { user: User } }>('/auth/me'),
+
+  logout: () => api.post<{ success: boolean }>('/auth/logout'),
+}

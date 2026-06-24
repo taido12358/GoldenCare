@@ -1,0 +1,126 @@
+import { Suspense, lazy } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { useAuthStore } from './store/useAuthStore'
+import { useFamilyStore } from './store/useFamilyStore'
+import { Layout } from './components/Layout'
+import { PageLoader } from './components/Spinner'
+
+// Lazy-load pages for code splitting
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
+const OTPPage = lazy(() => import('./pages/auth/OTPPage'))
+const ProfileSetupPage = lazy(() => import('./pages/auth/ProfileSetupPage'))
+const CreateFamilyPage = lazy(() => import('./pages/auth/CreateFamilyPage'))
+const JoinFamilyPage = lazy(() => import('./pages/auth/JoinFamilyPage'))
+const GrandchildHomePage = lazy(() => import('./pages/home/GrandchildHomePage'))
+const ElderHomePage = lazy(() => import('./pages/home/ElderHomePage'))
+const TimelinePage = lazy(() => import('./pages/timeline/TimelinePage'))
+const CreateMemoryPage = lazy(() => import('./pages/timeline/CreateMemoryPage'))
+const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
+const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'))
+const AddEventPage = lazy(() => import('./pages/calendar/AddEventPage'))
+const UpcomingEventsPage = lazy(() => import('./pages/calendar/UpcomingEventsPage'))
+const GreetingsPage = lazy(() => import('./pages/greetings/GreetingsPage'))
+const SendGreetingPage = lazy(() => import('./pages/greetings/SendGreetingPage'))
+const HealthDashboardPage = lazy(() => import('./pages/health/HealthDashboardPage'))
+const StepsPage = lazy(() => import('./pages/health/StepsPage'))
+const WaterTrackerPage = lazy(() => import('./pages/health/WaterTrackerPage'))
+const MedicationPage = lazy(() => import('./pages/health/MedicationPage'))
+const BMIPage = lazy(() => import('./pages/health/BMIPage'))
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
+const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
+const MemberManagementPage = lazy(() => import('./pages/settings/MemberManagementPage'))
+const PrivacyPolicyPage = lazy(() => import('./pages/settings/PrivacyPolicyPage'))
+const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
+const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
+const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
+const TransactionHistoryPage = lazy(() => import('./pages/subscription/TransactionHistoryPage'))
+
+function RequireAuth() {
+  const { isAuthenticated } = useAuthStore()
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  return <Outlet />
+}
+
+function RequireFamily() {
+  const { currentFamily } = useFamilyStore()
+  if (!currentFamily) return <Navigate to="/create-family" replace />
+  return <Outlet />
+}
+
+function AppLayout() {
+  return (
+    <Layout>
+      <Suspense fallback={<PageLoader />}>
+        <Outlet />
+      </Suspense>
+    </Layout>
+  )
+}
+
+function HomeRedirect() {
+  const { user } = useAuthStore()
+  return <Navigate to={user?.role === 'elder' ? '/elder-home' : '/home'} replace />
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
+        <Routes>
+          {/* Auth */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/otp" element={<OTPPage />} />
+          <Route path="/profile-setup" element={<ProfileSetupPage />} />
+          <Route path="/create-family" element={<CreateFamilyPage />} />
+          <Route path="/join-family" element={<JoinFamilyPage />} />
+          <Route path="/subscription/result" element={<PaymentResultPage />} />
+          <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><PrivacyPolicyPage /></Suspense>} />
+
+          {/* Protected */}
+          <Route element={<RequireAuth />}>
+            <Route element={<RequireFamily />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<HomeRedirect />} />
+                <Route path="/home" element={<GrandchildHomePage />} />
+                <Route path="/elder-home" element={<ElderHomePage />} />
+
+                {/* Timeline */}
+                <Route path="/memories" element={<TimelinePage />} />
+                <Route path="/memories/create" element={<CreateMemoryPage />} />
+                <Route path="/memories/:id" element={<MemoryDetailPage />} />
+
+                {/* Calendar */}
+                <Route path="/calendar" element={<CalendarPage />} />
+                <Route path="/calendar/add" element={<AddEventPage />} />
+                <Route path="/calendar/upcoming" element={<UpcomingEventsPage />} />
+
+                {/* Greetings */}
+                <Route path="/greetings" element={<GreetingsPage />} />
+                <Route path="/greetings/send" element={<SendGreetingPage />} />
+
+                {/* Health */}
+                <Route path="/health" element={<HealthDashboardPage />} />
+                <Route path="/health/steps" element={<StepsPage />} />
+                <Route path="/health/water" element={<WaterTrackerPage />} />
+                <Route path="/health/medications" element={<MedicationPage />} />
+                <Route path="/health/bmi" element={<BMIPage />} />
+
+                {/* Settings */}
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/profile" element={<ProfilePage />} />
+                <Route path="/settings/members" element={<MemberManagementPage />} />
+
+                {/* Subscription */}
+                <Route path="/subscription" element={<PlansPage />} />
+                <Route path="/subscription/payment" element={<PaymentPage />} />
+                <Route path="/subscription/history" element={<TransactionHistoryPage />} />
+              </Route>
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  )
+}

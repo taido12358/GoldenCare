@@ -1,0 +1,131 @@
+// ─── BIẾN SỐ KINH DOANH TẬP TRUNG ───────────────────────────────────────────
+// Thay đổi bất kỳ giá trị nào tại đây → toàn bộ ứng dụng cập nhật.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const APP_NAME = 'Golden Memories'
+export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
+
+// Gói đăng ký
+export const PLANS = {
+  free: {
+    id: 'free',
+    label: 'FREE',
+    price: 0,
+    storageGb: 1,
+    storageBytes: 1 * 1024 ** 3,
+    description: 'Dùng thử, dành cho gia đình mới',
+    features: ['1 GB lưu trữ', 'Kỷ niệm không giới hạn', 'Lịch Âm cơ bản', 'Lời chúc văn bản'],
+  },
+  premium: {
+    id: 'premium',
+    label: 'PREMIUM',
+    price: 29_000,
+    storageGb: 10,
+    storageBytes: 10 * 1024 ** 3,
+    description: 'Gia đình năng động 1–2 con cháu',
+    features: ['10 GB lưu trữ', 'Tất cả tính năng FREE', 'Lời chúc có ảnh/video', 'Nhắc nhở thuốc', 'Hỗ trợ ưu tiên'],
+  },
+  family_plus: {
+    id: 'family_plus',
+    label: 'FAMILY+',
+    price: 59_000,
+    storageGb: 50,
+    storageBytes: 50 * 1024 ** 3,
+    description: 'Gia đình lớn nhiều thế hệ',
+    features: ['50 GB lưu trữ', 'Tất cả tính năng PREMIUM', 'Không giới hạn thành viên', 'Widget màn hình chính', 'Xuất album PDF'],
+  },
+} as const
+
+export type PlanId = keyof typeof PLANS
+
+// Thanh toán
+export const PAYMENT_METHODS = [
+  { id: 'momo', label: 'MoMo', icon: '💜' },
+  { id: 'zalopay', label: 'ZaloPay', icon: '💙' },
+  { id: 'vnpay', label: 'VNPay', icon: '🟥' },
+  { id: 'bank_transfer', label: 'Chuyển khoản', icon: '🏦' },
+] as const
+
+// Giới hạn
+export const LIMITS = {
+  maxPhotoSizeMb: 20,
+  thumbnailWidthPx: 200,
+  fullWidthPx: 1080,
+  otpLengthDigits: 6,
+  otpResendCooldownSec: 60,
+  maxFamilyMembers: 20,
+  paginationDefault: 20,
+  calendarUpcomingDays: 30,
+} as const
+
+// Phân tích điểm hòa vốn (BEA) — dùng cho màn hình admin/báo cáo
+export const BEA = {
+  fixedCostMonthly: 70_000_000,
+  blendedPaidCm: 27_480,
+  freeUserVc: 2_160,
+  conversionRateBase: 0.10,
+  conversionRateOptimistic: 0.15,
+  conversionRatePessimistic: 0.05,
+  bepPaidSubscribersBase: 8_706,
+  bepTotalUsersBase: 87_060,
+  addressableMarket: 5_000_000,
+} as const
+
+// Vai trò
+export const ROLES = {
+  grandchild: { id: 'grandchild', label: 'Con cháu', icon: '👨‍💼', description: 'Người thiết lập và quản lý gia đình' },
+  elder: { id: 'elder', label: 'Ông bà', icon: '👴', description: 'Người dùng 55+ — giao diện tối giản' },
+} as const
+
+// Loại sự kiện Âm lịch
+export const EVENT_TYPES = {
+  death_anniversary: { label: 'Ngày giỗ', icon: '🕯️', color: 'text-ink-soft' },
+  birthday: { label: 'Sinh nhật', icon: '🎂', color: 'text-secondary' },
+  anniversary: { label: 'Kỷ niệm', icon: '💍', color: 'text-danger' },
+  holiday: { label: 'Lễ truyền thống', icon: '🎉', color: 'text-success' },
+  other: { label: 'Sự kiện khác', icon: '📅', color: 'text-primary' },
+} as const
+
+// Kích thước font cho chế độ Ông bà
+export const FONT_SIZES = {
+  normal: { label: 'Bình thường', base: '14px', body: 'text-sm' },
+  large: { label: 'Lớn', base: '16px', body: 'text-base' },
+  'x-large': { label: 'Rất lớn', base: '18px', body: 'text-lg' },
+} as const
+
+// Reaction lời chúc
+export const REACTIONS = {
+  heart: { label: 'Yêu thích', icon: '❤️' },
+  smile: { label: 'Vui', icon: '😊' },
+  thanks: { label: 'Cảm ơn', icon: '🙏' },
+} as const
+
+// Mức độ hoạt động (cho BMI/TDEE)
+export const ACTIVITY_LEVELS = [
+  { id: 'sedentary', label: 'Ít vận động', multiplier: 1.2 },
+  { id: 'light', label: 'Nhẹ nhàng (1–3 ngày/tuần)', multiplier: 1.375 },
+  { id: 'moderate', label: 'Vừa phải (3–5 ngày/tuần)', multiplier: 1.55 },
+  { id: 'active', label: 'Tích cực (6–7 ngày/tuần)', multiplier: 1.725 },
+  { id: 'very_active', label: 'Rất tích cực (vận động viên)', multiplier: 1.9 },
+] as const
+
+// Mục tiêu mặc định sức khỏe
+export const HEALTH_DEFAULTS = {
+  stepGoal: 8_000,
+  waterGoalMl: 2_000,
+  waterPortionMl: 250,
+} as const
+
+// Occasion lời chúc
+export const GREETING_OCCASIONS = [
+  'Sinh nhật', 'Tết Nguyên Đán', 'Trung Thu', 'Ngày Ông Bà', 'Ngày lễ tình nhân',
+  'Ngày Quốc Tế Phụ Nữ', 'Ngày Nhà Giáo', 'Chúc mừng', 'Sức khỏe', 'Khác',
+] as const
+
+// Style lời chúc
+export const GREETING_STYLES = [
+  { id: 'warm', label: 'Ấm áp' },
+  { id: 'formal', label: 'Trang trọng' },
+  { id: 'humorous', label: 'Hài hước' },
+  { id: 'poetry', label: 'Thơ văn' },
+] as const

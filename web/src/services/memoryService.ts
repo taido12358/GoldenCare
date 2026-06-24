@@ -1,0 +1,29 @@
+import api from './api'
+
+export interface Memory { id: string; title: string; event_date: string; cover_photo_url: string; photo_count: number; created_by: { id: string; name: string } }
+export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
+export interface MemoryDetail extends Memory { description: string | null; photos: Photo[] }
+
+export const memoryService = {
+  getMemories: (fid: string, page = 1, limit = 20, month?: string) =>
+    api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
+      `/families/${fid}/memories`, { params: { page, limit, month } }),
+
+  createMemory: (fid: string, data: { title: string; event_date: string; description?: string }) =>
+    api.post<{ success: boolean; data: { memory: Memory } }>(`/families/${fid}/memories`, data),
+
+  getDetail: (fid: string, mid: string) =>
+    api.get<{ success: boolean; data: { memory: MemoryDetail } }>(`/families/${fid}/memories/${mid}`),
+
+  getPresignedUrl: (data: { family_id: string; file_name: string; file_size_bytes: number; content_type: string }) =>
+    api.post<{ success: boolean; data: { upload_url: string; file_key: string; public_url: string; expires_in_seconds: number } }>('/upload/presigned', data),
+
+  savePhotoMetadata: (fid: string, mid: string, data: { original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at?: string }) =>
+    api.post<{ success: boolean; data: { photo: Photo } }>(`/families/${fid}/memories/${mid}/photos`, data),
+
+  deletePhoto: (fid: string, mid: string, pid: string) =>
+    api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}/photos/${pid}`),
+
+  deleteMemory: (fid: string, mid: string) =>
+    api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}`),
+}

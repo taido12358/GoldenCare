@@ -1,0 +1,35 @@
+import api from './api'
+
+export interface HealthRecord { id: string; user_id: string; record_date: string; steps: number; step_goal: number; weight_kg: number | null; height_cm: number | null; water_intake_ml: number; water_goal_ml: number }
+export interface Medication { id: string; user_id: string; created_by: string; medication_name: string; dosage: string | null; reminder_times: string[]; start_date: string; end_date: string | null; is_active: boolean; notes: string | null }
+export interface MedicationLog { id: string; reminder_id: string; user_id: string; scheduled_time: string; taken_at: string | null; status: 'taken' | 'skipped' | 'pending' }
+export interface BMIResult { bmi: number; bmi_category: string; tdee_kcal: number; friendly_message: string }
+
+export const healthService = {
+  getRecord: (date: string, userId?: string) =>
+    api.get<{ success: boolean; data: HealthRecord }>(`/health/records/${date}`, { params: userId ? { user_id: userId } : undefined }),
+
+  upsertRecord: (date: string, data: Partial<HealthRecord>) =>
+    api.put<{ success: boolean; data: HealthRecord }>(`/health/records/${date}`, data),
+
+  getMedications: (userId: string) =>
+    api.get<{ success: boolean; data: { medications: Medication[] } }>('/health/medications', { params: { user_id: userId } }),
+
+  createMedication: (data: { user_id: string; medication_name: string; dosage?: string; reminder_times: string[]; start_date: string; end_date?: string | null; notes?: string }) =>
+    api.post<{ success: boolean; data: { medication: Medication } }>('/health/medications', data),
+
+  updateMedication: (id: string, data: Partial<Medication>) =>
+    api.put<{ success: boolean }>(`/health/medications/${id}`, data),
+
+  deleteMedication: (id: string) =>
+    api.delete<{ success: boolean }>(`/health/medications/${id}`),
+
+  updateMedicationLog: (logId: string, status: 'taken' | 'skipped') =>
+    api.put<{ success: boolean }>(`/health/medications/logs/${logId}`, { status }),
+
+  getMedicationLogs: (userId: string, date: string) =>
+    api.get<{ success: boolean; data: { logs: MedicationLog[] } }>('/health/medications/logs', { params: { user_id: userId, date } }),
+
+  calculateBMI: (data: { weight_kg: number; height_cm: number; age: number; activity_level: string }) =>
+    api.post<{ success: boolean; data: BMIResult }>('/health/calculate', data),
+}

@@ -16,8 +16,8 @@ async function seed() {
     charset:            'utf8mb4',
   })
 
-  const sqlFile = path.join(__dirname, '../../seeds/001_data.sql')
-  const sql     = fs.readFileSync(sqlFile, 'utf-8')
+  const files = ['001_data.sql', '002_sample_users.sql']
+  const sql   = files.map(f => fs.readFileSync(path.join(__dirname, '../../seeds', f), 'utf-8')).join('\n')
 
   console.log('🌱 Đang nạp dữ liệu mẫu...')
   await conn.query(sql)
