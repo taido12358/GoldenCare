@@ -1,0 +1,72 @@
+import { Router, Request, Response } from 'express'
+import { v4 as uuid } from 'uuid'
+import { query, queryOne } from '../config/db'
+import { requireAuth } from '../middleware/auth'
+
+// Router gắn vào /v1/greetings
+export const greetingRouter = Router()
+// Router gắn vào /v1/families
+export const familyGreetingRouter = Router()
+
+// GET /v1/greetings/templates
+greetingRouter.get('/templates', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { occasion, style } = req.query as { occasion?: string; style?: string }
+  const params: unknown[] = []
+  let where = ''
+  if (occasion) { where += ' WHERE occasion=?'; params.push(occasion) }
+  if (style)    { where += (where ? ' AND' : ' WHERE') + ' style=?'; params.push(style) }
+  const templates = await query(`SELECT * FROM greeting_templates${where} ORDER BY id ASC`, params)
+  res.json({ success: true, data: { templates } })
+})
+
+// GET /v1/greetings/received
+greetingRouter.get('/received', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const page   = parseInt(String(req.query.page  || 1))
+  const limit  = parseInt(String(req.query.limit || 20))
+  const offset = (page - 1) * limit
+  const greetings = await query(
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
+            JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender
+     FROM greetings g INNER JOIN users s ON g.sender_id = s.id
+     WHERE g.receiver_id=? ORDER BY g.created_at DESC LIMIT ? OFFSET ?`,
+    [req.user!.id, limit, offset]
+  )
+  // JSON_OBJECT trả về string trong mysql2 — parse ra object
+  const parsed = greetings.map((g: Record<string, unknown>) => ({
+    ...g,
+    sender: typeof g.sender === 'string' ? JSON.parse(g.sender) : g.sender,
+  }))
+  res.json({ success: true, data: { greetings: parsed } })
+})
+
+// PUT /v1/greetings/:gid/react
+greetingRouter.put('/:gid/react', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { reaction } = req.body as { reaction?: string }
+  await query(
+    'UPDATE greetings SET reaction=?, read_at=COALESCE(read_at,NOW()) WHERE id=? AND receiver_id=?',
+    [reaction, req.params.gid, req.user!.id]
+  )
+  res.json({ success: true, data: { message: 'Đã phản hồi' } })
+})
+
+// POST /v1/families/:fid/greetings
+familyGreetingRouter.post('/:fid/greetings', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { receiver_id, content, occasion, photo_url } = req.body as {
+    receiver_id?: string; content?: string; occasion?: string; photo_url?: string | null
+  }
+  if (!receiver_id || !content?.trim()) {
+    res.status(400).json({ success: false, error: 'receiver_id và content là bắt buộc' }); return
+  }
+  const gid = uuid()
+  await query(
+    'INSERT INTO greetings (id, family_id, sender_id, receiver_id, occasion, content, photo_url) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [gid, req.params.fid, req.user!.id, receiver_id, occasion ?? null, content.trim(), photo_url ?? null]
+  )
+  const row = await queryOne<Record<string, unknown>>(
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
+            JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender
+     FROM greetings g INNER JOIN users s ON g.sender_id=s.id WHERE g.id=?`, [gid]
+  )
+  if (row) row.sender = typeof row.sender === 'string' ? JSON.parse(row.sender as string) : row.sender
+  res.status(201).json({ success: true, data: { greeting: row } })
+})

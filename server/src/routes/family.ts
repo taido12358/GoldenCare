@@ -1,0 +1,102 @@
+import { Router, Request, Response } from 'express'
+import { v4 as uuid } from 'uuid'
+import { query, queryOne } from '../config/db'
+import { requireAuth } from '../middleware/auth'
+
+const router = Router()
+
+function randomInviteCode() {
+  return Math.random().toString(36).substring(2, 8).toUpperCase()
+}
+
+// POST /v1/families
+router.post('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { name } = req.body as { name?: string }
+  if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên gia đình là bắt buộc' }); return }
+
+  const fid = uuid()
+  let inviteCode = randomInviteCode()
+  // Ensure unique code
+  while (await queryOne('SELECT id FROM families WHERE invite_code=?', [inviteCode])) {
+    inviteCode = randomInviteCode()
+  }
+
+  await query('INSERT INTO families (id, name, invite_code, created_by) VALUES (?, ?, ?, ?)', [fid, name.trim(), inviteCode, req.user!.id])
+  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
+  await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
+
+  const family = await _getFamilyWithStorage(fid)
+  res.status(201).json({ success: true, data: { family } })
+})
+
+// POST /v1/families/join
+router.post('/join', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { invite_code } = req.body as { invite_code?: string }
+  if (!invite_code) { res.status(400).json({ success: false, error: 'invite_code là bắt buộc' }); return }
+
+  const family = await queryOne<{ id: string }>('SELECT id FROM families WHERE invite_code=?', [invite_code.toUpperCase()])
+  if (!family) { res.status(404).json({ success: false, error: 'Mã mời không hợp lệ hoặc đã hết hạn' }); return }
+
+  const existing = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [family.id, req.user!.id])
+  if (existing) { res.status(400).json({ success: false, error: 'Bạn đã là thành viên của nhóm này rồi' }); return }
+
+  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), family.id, req.user!.id, 'member'])
+
+  const full = await _getFamilyWithStorage(family.id)
+  const myRole = 'member'
+  res.json({ success: true, data: { family: full, member_role: myRole } })
+})
+
+// GET /v1/families
+router.get('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const rows = await query<{ id: string; name: string; invite_code: string; created_by: string; subscription_plan: string; my_role: string; storage_used_bytes: number; storage_limit_bytes: number }>(
+    `SELECT f.id, f.name, f.invite_code, f.created_by, f.subscription_plan,
+            fm.role AS my_role,
+            COALESCE(s.storage_used_bytes,0) AS storage_used_bytes,
+            COALESCE(s.storage_limit_bytes,1073741824) AS storage_limit_bytes
+     FROM families f
+     INNER JOIN family_members fm ON f.id = fm.family_id AND fm.user_id = ?
+     LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [req.user!.id]
+  )
+  res.json({ success: true, data: { families: rows } })
+})
+
+// GET /v1/families/:id
+router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const family = await _getFamilyWithStorage(req.params.id)
+  if (!family) { res.status(404).json({ success: false, error: 'Không tìm thấy gia đình' }); return }
+  res.json({ success: true, data: { family } })
+})
+
+// GET /v1/families/:id/members
+router.get('/:id/members', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const members = await query(
+    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url
+     FROM family_members fm
+     INNER JOIN users u ON fm.user_id = u.id
+     WHERE fm.family_id = ?`, [req.params.id]
+  )
+  res.json({ success: true, data: { members } })
+})
+
+// PUT /v1/families/:fid/members/:mid
+router.put('/:fid/members/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { role } = req.body as { role?: string }
+  await query('UPDATE family_members SET role=? WHERE family_id=? AND user_id=?', [role, req.params.fid, req.params.mid])
+  res.json({ success: true, data: { message: 'Cập nhật vai trò thành công' } })
+})
+
+// DELETE /v1/families/:fid/members/:mid
+router.delete('/:fid/members/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  await query('DELETE FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, req.params.mid])
+  res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
+})
+
+async function _getFamilyWithStorage(fid: string) {
+  return queryOne(
+    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,1073741824) AS storage_limit_bytes
+     FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`, [fid]
+  )
+}
+
+export default router

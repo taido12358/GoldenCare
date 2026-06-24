@@ -1,0 +1,87 @@
+import 'dotenv/config'
+import express from 'express'
+import cors from 'cors'
+import path from 'path'
+import fs from 'fs'
+import cron from 'node-cron'
+
+import authRouter            from './routes/auth'
+import familyRouter          from './routes/family'
+import memoryRouter, { uploadPresignedRouter } from './routes/memory'
+import calendarRouter        from './routes/calendar'
+import { greetingRouter, familyGreetingRouter } from './routes/greeting'
+import healthRouter          from './routes/health'
+import { subscriptionRouter, familySubRouter } from './routes/subscription'
+import widgetRouter          from './routes/widget'
+import uploadRouter          from './routes/upload'
+import { errorHandler }      from './middleware/errorHandler'
+import { pool, query }       from './config/db'
+
+const app  = express()
+const PORT = parseInt(process.env.PORT || '3000')
+
+// ── Thư mục uploads ──────────────────────────────────────────────────────────
+const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true })
+
+// ── Middleware ───────────────────────────────────────────────────────────────
+app.use(cors({ origin: '*', credentials: true }))
+app.use(express.json({ limit: '10mb' }))
+app.use('/static', express.static(uploadsDir))   // phục vụ ảnh đã upload
+
+// ── Routes ───────────────────────────────────────────────────────────────────
+app.use('/v1/auth',          authRouter)
+app.use('/v1/families',      familyRouter)
+app.use('/v1/families',      memoryRouter)
+app.use('/v1/families',      calendarRouter)
+app.use('/v1/greetings',     greetingRouter)
+app.use('/v1/families',      familyGreetingRouter)
+app.use('/v1/health',        healthRouter)
+app.use('/v1/subscriptions', subscriptionRouter)
+app.use('/v1/families',      familySubRouter)
+app.use('/v1/families',      widgetRouter)
+app.use('/v1/upload',        uploadPresignedRouter)   // POST /v1/upload/presigned
+app.use('/v1/upload',        uploadRouter)            // PUT  /v1/upload/:filename
+
+// ── Health check ─────────────────────────────────────────────────────────────
+app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))
+
+// ── Error handler ────────────────────────────────────────────────────────────
+app.use(errorHandler)
+
+// ── Cron 23:00 — cập nhật widget_state ──────────────────────────────────────
+cron.schedule('0 23 * * *', async () => {
+  console.log('[CRON] Đang cập nhật widget state...')
+  try {
+    const families = await query<{ id: string }>('SELECT id FROM families')
+    for (const f of families) {
+      const events = await query(
+        'SELECT title, solar_date, event_type FROM calendar_events WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) ORDER BY solar_date ASC LIMIT 3',
+        [f.id]
+      )
+      const data = JSON.stringify({ upcoming_events: events, updated_at: new Date().toISOString() })
+      await query(
+        'INSERT INTO widget_state (id, family_id, data) VALUES (UUID(), ?, ?) ON DUPLICATE KEY UPDATE data=?, updated_at=NOW()',
+        [f.id, data, data]
+      )
+    }
+    console.log('[CRON] Xong — đã cập nhật', families.length, 'gia đình')
+  } catch (e) {
+    console.error('[CRON ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Khởi động ────────────────────────────────────────────────────────────────
+app.listen(PORT, async () => {
+  try {
+    const conn = await pool.getConnection()
+    conn.release()
+    console.log('✅ Kết nối database thành công')
+  } catch (e) {
+    console.error('❌ Không kết nối được database:', (e as Error).message)
+    console.error('   → Kiểm tra Laragon đang chạy và .env đúng cấu hình')
+  }
+  console.log(`🚀 Server chạy tại http://localhost:${PORT}`)
+  console.log(`   API: http://localhost:${PORT}/v1`)
+  console.log(`   Ảnh: http://localhost:${PORT}/static/<tên-file>`)
+})

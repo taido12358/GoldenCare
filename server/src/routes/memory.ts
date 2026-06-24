@@ -1,0 +1,129 @@
+import { Router, Request, Response } from 'express'
+import { v4 as uuid } from 'uuid'
+import path from 'path'
+import { query, queryOne } from '../config/db'
+import { requireAuth } from '../middleware/auth'
+
+const router = Router()
+const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
+
+// GET /v1/families/:fid/memories
+router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { page = 1, limit = 20, month } = req.query as { page?: string; limit?: string; month?: string }
+  const offset = (parseInt(String(page)) - 1) * parseInt(String(limit))
+  const params: unknown[] = [req.params.fid]
+  let where = 'WHERE m.family_id=?'
+
+  if (month) {
+    // month format: YYYY-MM
+    where += ' AND DATE_FORMAT(m.event_date,"%Y-%m")=?'
+    params.push(month)
+  }
+
+  const memories = await query(
+    `SELECT m.id, m.title, m.description, m.event_date, m.location, m.cover_photo_url, m.created_at,
+            COUNT(p.id) AS photo_count,
+            u.id AS creator_id, u.name AS creator_name
+     FROM memories m
+     LEFT JOIN photos p ON m.id = p.memory_id
+     LEFT JOIN users  u ON m.created_by = u.id
+     ${where}
+     GROUP BY m.id ORDER BY m.event_date DESC, m.created_at DESC
+     LIMIT ? OFFSET ?`,
+    [...params, parseInt(String(limit)), offset]
+  )
+  const countRows = await query<{ total: number }>(`SELECT COUNT(*) AS total FROM memories m ${where}`, params)
+  const total = countRows[0]?.total ?? 0
+  res.json({ success: true, data: { memories, pagination: { page: parseInt(String(page)), limit: parseInt(String(limit)), total } } })
+})
+
+// POST /v1/families/:fid/memories
+router.post('/:fid/memories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { title, event_date, description } = req.body as { title?: string; event_date?: string; description?: string }
+  if (!title?.trim()) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
+  const mid = uuid()
+  await query(
+    'INSERT INTO memories (id, family_id, title, description, event_date, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+    [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id]
+  )
+  const memory = await _memoryRow(mid)
+  res.status(201).json({ success: true, data: { memory } })
+})
+
+// GET /v1/families/:fid/memories/:mid
+router.get('/:fid/memories/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const memory = await _memoryRow(req.params.mid)
+  if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+  const photos = await query(
+    `SELECT p.id, p.original_url, p.thumbnail_url, p.file_size_bytes, p.taken_at,
+            u.id AS uploader_id, u.name AS uploader_name, u.avatar_url AS uploader_avatar
+     FROM photos p LEFT JOIN users u ON p.uploaded_by = u.id
+     WHERE p.memory_id=? ORDER BY p.created_at ASC`, [req.params.mid]
+  )
+  res.json({ success: true, data: { memory: { ...memory, photos } } })
+})
+
+// DELETE /v1/families/:fid/memories/:mid
+router.delete('/:fid/memories/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
+})
+
+// POST /v1/families/:fid/memories/:mid/photos
+router.post('/:fid/memories/:mid/photos', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { original_url, thumbnail_url, file_size_bytes, taken_at } = req.body as {
+    original_url: string; thumbnail_url?: string; file_size_bytes?: number; taken_at?: string
+  }
+  if (!original_url) { res.status(400).json({ success: false, error: 'original_url là bắt buộc' }); return }
+
+  const pid = uuid()
+  await query(
+    'INSERT INTO photos (id, memory_id, original_url, thumbnail_url, file_size_bytes, taken_at, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [pid, req.params.mid, original_url, thumbnail_url ?? original_url, file_size_bytes ?? 0, taken_at ?? null, req.user!.id]
+  )
+  // Cập nhật ảnh bìa nếu chưa có
+  await query('UPDATE memories SET cover_photo_url=? WHERE id=? AND cover_photo_url IS NULL', [thumbnail_url ?? original_url, req.params.mid])
+  // Cập nhật dung lượng đã dùng
+  if (file_size_bytes) {
+    await query('UPDATE subscriptions SET storage_used_bytes=storage_used_bytes+? WHERE family_id=?', [file_size_bytes, req.params.fid])
+  }
+  const photo = await queryOne('SELECT * FROM photos WHERE id=?', [pid])
+  res.status(201).json({ success: true, data: { photo } })
+})
+
+// DELETE /v1/families/:fid/memories/:mid/photos/:pid
+router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const photo = await queryOne<{ file_size_bytes: number }>('SELECT file_size_bytes FROM photos WHERE id=?', [req.params.pid])
+  await query('DELETE FROM photos WHERE id=?', [req.params.pid])
+  if (photo?.file_size_bytes) {
+    await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [photo.file_size_bytes, req.params.fid])
+  }
+  res.json({ success: true, data: { message: 'Đã xoá ảnh' } })
+})
+
+async function _memoryRow(mid: string) {
+  return queryOne(
+    `SELECT m.*, u.id AS creator_id, u.name AS creator_name
+     FROM memories m LEFT JOIN users u ON m.created_by=u.id WHERE m.id=?`, [mid]
+  )
+}
+
+// ── Upload presigned ── (mount at /v1/upload/presigned)
+export const uploadPresignedRouter = Router()
+
+uploadPresignedRouter.post('/presigned', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { file_name } = req.body as { file_name?: string }
+  const ext      = path.extname(file_name || 'file.jpg')
+  const fileId   = uuid()
+  const fileName = `${fileId}${ext}`
+  const uploadUrl = `${BASE_URL}/v1/upload/${fileName}`
+  const publicUrl = `${BASE_URL}/static/${fileName}`
+
+  await query(
+    'INSERT INTO upload_tokens (id, file_name, public_url, expires_at) VALUES (?, ?, ?, ?)',
+    [fileId, fileName, publicUrl, new Date(Date.now() + 15 * 60_000)]
+  )
+  res.json({ success: true, data: { upload_url: uploadUrl, file_key: fileName, public_url: publicUrl, expires_in_seconds: 900 } })
+})
+
+export default router
