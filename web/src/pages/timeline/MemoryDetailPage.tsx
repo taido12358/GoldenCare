@@ -18,8 +18,11 @@ export default function MemoryDetailPage() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (!currentFamily || !id) return
-    memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).finally(() => setLoading(false))
+    if (!currentFamily || !id) { setLoading(false); return }
+    memoryService.getDetail(currentFamily.id, id)
+      .then(r => setMemory(r.data.data.memory))
+      .catch(() => {})
+      .finally(() => setLoading(false))
   }, [currentFamily, id])
 
   const handleUpload = async (files: FileList | null) => {

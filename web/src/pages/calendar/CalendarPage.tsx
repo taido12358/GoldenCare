@@ -15,9 +15,9 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7))
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     setLoading(true)
-    calendarService.getEventsByMonth(currentFamily.id, month).then(r => setEvents(r.data.data.events)).finally(() => setLoading(false))
+    calendarService.getEventsByMonth(currentFamily.id, month).then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, month])
 
   const handleDelete = async (id: string) => {

@@ -21,9 +21,9 @@ export default function MedicationPage() {
   const [selectedUserId, setSelectedUserId] = useState(user?.id ?? '')
 
   useEffect(() => {
-    if (!selectedUserId) return
+    if (!selectedUserId) { setLoading(false); return }
     setLoading(true)
-    healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).finally(() => setLoading(false))
+    healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).catch(() => {}).finally(() => setLoading(false))
   }, [selectedUserId])
 
   const handleAdd = async () => {

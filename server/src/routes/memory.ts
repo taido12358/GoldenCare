@@ -36,7 +36,11 @@ router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): P
   )
   const countRows = await query<{ total: number }>(`SELECT COUNT(*) AS total FROM memories m ${where}`, params)
   const total = countRows[0]?.total ?? 0
-  res.json({ success: true, data: { memories, pagination: { page: pageNum, limit: limitNum, total } } })
+  const shaped = (memories as Record<string, unknown>[]).map(m => ({
+    ...m,
+    created_by: { id: m.creator_id, name: m.creator_name },
+  }))
+  res.json({ success: true, data: { memories: shaped, pagination: { page: pageNum, limit: limitNum, total } } })
 })
 
 // POST /v1/families/:fid/memories
@@ -54,14 +58,20 @@ router.post('/:fid/memories', requireAuth, async (req: Request, res: Response): 
 
 // GET /v1/families/:fid/memories/:mid
 router.get('/:fid/memories/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const memory = await _memoryRow(req.params.mid)
-  if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
-  const photos = await query(
+  const raw = await _memoryRow(req.params.mid)
+  if (!raw) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+  const memory = { ...raw, created_by: { id: (raw as Record<string,unknown>).creator_id, name: (raw as Record<string,unknown>).creator_name } }
+
+  const rawPhotos = await query<Record<string, unknown>>(
     `SELECT p.id, p.original_url, p.thumbnail_url, p.file_size_bytes, p.taken_at,
-            u.id AS uploader_id, u.name AS uploader_name, u.avatar_url AS uploader_avatar
+            u.id AS uploader_id, u.name AS uploader_name
      FROM photos p LEFT JOIN users u ON p.uploaded_by = u.id
      WHERE p.memory_id=? ORDER BY p.created_at ASC`, [req.params.mid]
   )
+  const photos = rawPhotos.map(p => ({
+    ...p,
+    uploaded_by: { id: p.uploader_id, name: p.uploader_name },
+  }))
   res.json({ success: true, data: { memory: { ...memory, photos } } })
 })
 
@@ -89,7 +99,11 @@ router.post('/:fid/memories/:mid/photos', requireAuth, async (req: Request, res:
   if (file_size_bytes) {
     await query('UPDATE subscriptions SET storage_used_bytes=storage_used_bytes+? WHERE family_id=?', [file_size_bytes, req.params.fid])
   }
-  const photo = await queryOne('SELECT * FROM photos WHERE id=?', [pid])
+  const rawPhoto = await queryOne<Record<string, unknown>>(
+    `SELECT p.*, u.id AS uploader_id, u.name AS uploader_name
+     FROM photos p LEFT JOIN users u ON p.uploaded_by = u.id WHERE p.id=?`, [pid]
+  )
+  const photo = rawPhoto ? { ...rawPhoto, uploaded_by: { id: rawPhoto.uploader_id, name: rawPhoto.uploader_name } } : null
   res.status(201).json({ success: true, data: { photo } })
 })
 

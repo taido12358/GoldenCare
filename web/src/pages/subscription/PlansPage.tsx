@@ -19,7 +19,7 @@ export default function PlansPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily])
 

@@ -19,8 +19,8 @@ export default function TransactionHistoryPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!currentFamily) return
-    subscriptionService.getTransactions(currentFamily.id).then(r => setTxns(r.data.data.transactions)).finally(() => setLoading(false))
+    if (!currentFamily) { setLoading(false); return }
+    subscriptionService.getTransactions(currentFamily.id).then(r => setTxns(r.data.data.transactions)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily])
 
   return (

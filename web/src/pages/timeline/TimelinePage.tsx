@@ -16,12 +16,12 @@ export default function TimelinePage() {
   const PER_PAGE = 12
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     setLoading(true)
     memoryService.getMemories(currentFamily.id, page, PER_PAGE).then(r => {
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
-    }).finally(() => setLoading(false))
+    }).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, page])
 
   if (loading) return <PageLoader />

@@ -15,9 +15,9 @@ export default function UpcomingEventsPage() {
   const [days, setDays] = useState(String(LIMITS.calendarUpcomingDays))
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     setLoading(true)
-    calendarService.getUpcomingEvents(currentFamily.id, parseInt(days)).then(r => setEvents(r.data.data.events)).finally(() => setLoading(false))
+    calendarService.getUpcomingEvents(currentFamily.id, parseInt(days)).then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, days])
 
   return (

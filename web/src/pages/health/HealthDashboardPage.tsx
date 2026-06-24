@@ -25,7 +25,7 @@ export default function HealthDashboardPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) return
+    if (!user) { setLoading(false); return }
     healthService.getRecord(today, user.id).then(r => setRecord(r.data.data)).catch(() => setRecord(null)).finally(() => setLoading(false))
   }, [user, today])
 

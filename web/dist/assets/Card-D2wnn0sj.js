@@ -1,1 +1,0 @@
-import{j as e}from"./index-DgqldHg6.js";const a={none:"",sm:"p-3",md:"p-4",lg:"p-6"};function m({children:r,padding:d="md",className:o="",...s}){return e.jsx("div",{className:`bg-surface rounded-2xl shadow-card border border-border ${a[d]} ${o}`,...s,children:r})}export{m as C};

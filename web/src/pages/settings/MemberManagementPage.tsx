@@ -24,11 +24,11 @@ export default function MemberManagementPage() {
   const [showInvite, setShowInvite] = useState(false)
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     familyService.getMembers(currentFamily.id).then(r => {
       setLocalMembers(r.data.data.members)
       setMembers(r.data.data.members)
-    }).finally(() => setLoading(false))
+    }).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, setMembers])
 
   const handleRemove = async (mid: string) => {

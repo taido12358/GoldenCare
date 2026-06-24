@@ -26,12 +26,12 @@ export default function GrandchildHomePage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     Promise.all([
       calendarService.getUpcomingEvents(currentFamily.id, 14).then(r => setEvents(r.data.data.events)),
       subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)),
       familyService.getMembers(currentFamily.id).then(r => setMembers(r.data.data.members)),
-    ]).finally(() => setLoading(false))
+    ]).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, setMembers])
 
   if (loading) return <PageLoader />

@@ -17,11 +17,11 @@ export default function ElderHomePage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!currentFamily) return
+    if (!currentFamily) { setLoading(false); return }
     Promise.all([
       greetingService.getReceivedGreetings(1, 5).then(r => setGreetings(r.data.data.greetings)),
       calendarService.getUpcomingEvents(currentFamily.id, 7).then(r => setEvents(r.data.data.events)),
-    ]).finally(() => setLoading(false))
+    ]).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily])
 
   const handleReact = async (gid: string, reaction: 'heart' | 'smile' | 'thanks') => {
