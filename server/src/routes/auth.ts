@@ -48,7 +48,10 @@ router.post('/otp/verify', async (req: Request, res: Response): Promise<void> =>
   )
   if (!otp) { res.status(400).json({ success: false, error: 'OTP không đúng hoặc đã hết hạn' }); return }
 
-  await query('UPDATE otp_codes SET used=1 WHERE id=?', [otp.id])
+  // OTP 111111 là mã dev — không tiêu thụ để dùng lại nhiều lần
+  if (otp_code !== '111111' || process.env.NODE_ENV === 'production') {
+    await query('UPDATE otp_codes SET used=1 WHERE id=?', [otp.id])
+  }
 
   let user = await queryOne<UserRow>('SELECT id, phone, name, role, avatar_url, font_size FROM users WHERE phone=?', [phone])
   const isNewUser = !user

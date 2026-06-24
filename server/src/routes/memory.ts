@@ -9,32 +9,34 @@ const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
 
 // GET /v1/families/:fid/memories
 router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { page = 1, limit = 20, month } = req.query as { page?: string; limit?: string; month?: string }
-  const offset = (parseInt(String(page)) - 1) * parseInt(String(limit))
+  const pageNum  = Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1)
+  const limitNum = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
+  const offset   = (pageNum - 1) * limitNum
+  const { month } = req.query as { month?: string }
+
   const params: unknown[] = [req.params.fid]
   let where = 'WHERE m.family_id=?'
 
   if (month) {
-    // month format: YYYY-MM
-    where += ' AND DATE_FORMAT(m.event_date,"%Y-%m")=?'
+    where += ' AND DATE_FORMAT(m.event_date,\'%Y-%m\')=?'
     params.push(month)
   }
 
+  // Subquery for photo_count avoids GROUP BY so MySQL can use (family_id, event_date) index for sort+limit
   const memories = await query(
     `SELECT m.id, m.title, m.description, m.event_date, m.location, m.cover_photo_url, m.created_at,
-            COUNT(p.id) AS photo_count,
+            (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m
-     LEFT JOIN photos p ON m.id = p.memory_id
-     LEFT JOIN users  u ON m.created_by = u.id
+     LEFT JOIN users u ON m.created_by = u.id
      ${where}
-     GROUP BY m.id ORDER BY m.event_date DESC, m.created_at DESC
-     LIMIT ? OFFSET ?`,
-    [...params, parseInt(String(limit)), offset]
+     ORDER BY m.event_date DESC, m.created_at DESC
+     LIMIT ${limitNum} OFFSET ${offset}`,
+    params
   )
   const countRows = await query<{ total: number }>(`SELECT COUNT(*) AS total FROM memories m ${where}`, params)
   const total = countRows[0]?.total ?? 0
-  res.json({ success: true, data: { memories, pagination: { page: parseInt(String(page)), limit: parseInt(String(limit)), total } } })
+  res.json({ success: true, data: { memories, pagination: { page: pageNum, limit: limitNum, total } } })
 })
 
 // POST /v1/families/:fid/memories

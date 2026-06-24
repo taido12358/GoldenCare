@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS memories (
   created_by      VARCHAR(36) NOT NULL,
   created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_memories_family_date (family_id, event_date DESC),
   FOREIGN KEY (family_id)  REFERENCES families(id) ON DELETE CASCADE,
   FOREIGN KEY (created_by) REFERENCES users(id)
 );
@@ -86,6 +87,7 @@ CREATE TABLE IF NOT EXISTS photos (
   taken_at        TIMESTAMP NULL,
   uploaded_by     VARCHAR(36) NOT NULL,
   created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_photos_memory (memory_id),
   FOREIGN KEY (memory_id)   REFERENCES memories(id) ON DELETE CASCADE,
   FOREIGN KEY (uploaded_by) REFERENCES users(id)
 );

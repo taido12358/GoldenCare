@@ -21,15 +21,15 @@ greetingRouter.get('/templates', requireAuth, async (req: Request, res: Response
 
 // GET /v1/greetings/received
 greetingRouter.get('/received', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const page   = parseInt(String(req.query.page  || 1))
-  const limit  = parseInt(String(req.query.limit || 20))
+  const page   = Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1)
+  const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
   const greetings = await query(
     `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
             JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender
      FROM greetings g INNER JOIN users s ON g.sender_id = s.id
-     WHERE g.receiver_id=? ORDER BY g.created_at DESC LIMIT ? OFFSET ?`,
-    [req.user!.id, limit, offset]
+     WHERE g.receiver_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+    [req.user!.id]
   )
   // JSON_OBJECT trả về string trong mysql2 — parse ra object
   const parsed = greetings.map((g: Record<string, unknown>) => ({
