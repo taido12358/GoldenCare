@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { subscriptionService } from '../../services/subscriptionService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { PageHeader } from '../../components/PageHeader'
 import { PLANS, PAYMENT_METHODS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -34,40 +36,45 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="page-container max-w-md">
-      <button onClick={() => navigate('/subscription')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6">← Quay lại</button>
-      <h1 className="text-2xl font-bold text-ink mb-6">Thanh toán</h1>
+    <div className="page-container max-w-md animate-fade-in space-y-6">
+      <PageHeader
+        icon="💳"
+        title="Thanh toán"
+        subtitle="Hoàn tất nâng cấp gói lưu trữ cho gia đình"
+        backTo="/subscription"
+        backLabel="Quay lại Gói dịch vụ"
+      />
 
       {/* Summary */}
-      <div className="bg-primary-light rounded-2xl p-4 mb-5 border border-primary/20">
+      <div className="bg-gradient-to-r from-primary to-primary-mid text-white rounded-3xl p-5 shadow-premium">
         <div className="flex justify-between items-center">
           <div>
-            <p className="font-semibold text-ink">Gói {plan.label}</p>
-            <p className="text-sm text-muted">{plan.storageGb} GB lưu trữ / tháng</p>
+            <p className="font-extrabold text-lg">Gói {plan.label}</p>
+            <p className="text-sm font-medium text-white/85">{plan.storageGb} GB lưu trữ / tháng</p>
           </div>
-          <p className="text-xl font-bold text-primary">{formatVnd(plan.price)}</p>
+          <p className="text-2xl font-black">{formatVnd(plan.price)}</p>
         </div>
       </div>
 
       {/* Payment methods */}
-      <div className="bg-surface rounded-2xl border border-border p-5 space-y-3">
-        <p className="font-medium text-ink">Phương thức thanh toán</p>
+      <Card padding="md" className="bg-white space-y-3">
+        <p className="font-bold text-ink ml-0.5">Phương thức thanh toán</p>
         {PAYMENT_METHODS.map(pm => (
-          <label key={pm.id} className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer border-2 transition-colors ${method === pm.id ? 'border-primary bg-primary-light' : 'border-transparent hover:bg-bg'}`}>
+          <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-all active:scale-98 ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-slate-50'}`}>
             <input type="radio" name="payment" value={pm.id} checked={method === pm.id} onChange={() => setMethod(pm.id)} className="sr-only" />
-            <span className="text-xl">{pm.icon}</span>
-            <span className="font-medium text-ink">{pm.label}</span>
-            {method === pm.id && <span className="ml-auto text-primary text-sm">✓</span>}
+            <span className="text-2xl">{pm.icon}</span>
+            <span className="font-bold text-ink-soft">{pm.label}</span>
+            {method === pm.id && <span className="ml-auto text-primary font-black">✓</span>}
           </label>
         ))}
 
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
 
         <Button onClick={handleCheckout} loading={loading} size="lg" className="w-full mt-2">
           Thanh toán {formatVnd(plan.price)}
         </Button>
-        <p className="text-xs text-center text-muted">Giao dịch được mã hoá và bảo mật</p>
-      </div>
+        <p className="text-xs text-center font-medium text-muted">🔒 Giao dịch được mã hoá và bảo mật</p>
+      </Card>
     </div>
   )
 }

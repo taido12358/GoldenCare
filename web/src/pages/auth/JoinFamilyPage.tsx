@@ -30,21 +30,41 @@ export default function JoinFamilyPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
+      {/* Decorative Blur Orbs */}
+      <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float-slow -z-10" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float-slow -z-10" style={{ animationDelay: '2s' }} />
+
+      <div className="w-full max-w-md animate-fade-in relative z-10">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-info-light flex items-center justify-center text-3xl mx-auto mb-4">🔗</div>
-          <h1 className="text-2xl font-bold text-ink">Tham gia gia đình</h1>
-          <p className="text-sm text-muted mt-1">Nhập mã mời từ trưởng nhóm</p>
+          <div className="w-20 h-20 rounded-3xl bg-info-light flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-info/5 animate-pulse-subtle">
+            🔗
+          </div>
+          <h1 className="text-3xl font-extrabold text-ink tracking-tight">Tham gia gia đình</h1>
+          <p className="text-sm font-semibold text-muted mt-2">Nhập mã mời được gửi từ người thân của bạn</p>
         </div>
-        <div className="bg-surface rounded-2xl shadow-card border border-border p-6">
-          <form onSubmit={handleJoin} className="flex flex-col gap-4">
-            <Input label="Mã mời" placeholder="ABC123" value={code} onChange={e => setCode(e.target.value.toUpperCase())} error={error} autoFocus
-              hint="Mã gồm 6 ký tự, không phân biệt hoa thường" />
-            <Button type="submit" size="lg" loading={loading} className="w-full">Tham gia</Button>
+
+        <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 md:p-10">
+          <form onSubmit={handleJoin} className="flex flex-col gap-5">
+            <Input 
+              label="Mã mời gia đình" 
+              placeholder="ABC123" 
+              value={code} 
+              onChange={e => setCode(e.target.value.toUpperCase())} 
+              error={error} 
+              autoFocus
+              hint="Mã gồm 6 ký tự viết liền, không phân biệt hoa thường" 
+            />
+            <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
+              Tham gia ngay
+            </Button>
           </form>
-          <button onClick={() => navigate('/create-family')} className="mt-4 w-full text-sm text-muted hover:text-ink text-center">
-            Tạo nhóm mới thay thế
+
+          <button 
+            onClick={() => navigate('/create-family')} 
+            className="mt-6 w-full text-sm font-bold text-ink-soft hover:text-ink transition-colors text-center block underline underline-offset-4"
+          >
+            Tạo nhóm gia đình mới của bạn
           </button>
         </div>
       </div>

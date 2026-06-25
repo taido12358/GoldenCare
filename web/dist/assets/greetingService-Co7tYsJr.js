@@ -1,0 +1,1 @@
+import{f as g}from"./index-BLo7m4EA.js";const s={getTemplates:(e,t)=>g.get("/greetings/templates",{params:{occasion:e,style:t}}),sendGreeting:(e,t)=>g.post(`/families/${e}/greetings`,t),getReceivedGreetings:(e=1,t=20)=>g.get("/greetings/received",{params:{page:e,limit:t}}),react:(e,t)=>g.put(`/greetings/${e}/react`,{reaction:t})};export{s as g};

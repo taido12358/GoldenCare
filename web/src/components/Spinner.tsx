@@ -7,10 +7,11 @@ export function Spinner({ className = 'w-6 h-6' }: { className?: string }) {
   )
 }
 
-export function PageLoader() {
+export function PageLoader({ message }: { message?: string }) {
   return (
-    <div className="flex items-center justify-center h-64">
-      <Spinner className="w-8 h-8" />
+    <div className="flex flex-col items-center justify-center gap-3 h-64 animate-fade-in">
+      <Spinner className="w-9 h-9" />
+      <p className="text-sm font-medium text-muted">{message ?? 'Đang tải...'}</p>
     </div>
   )
 }

@@ -25,7 +25,13 @@ export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
         source={{uri}}
         style={[
           styles.image,
-          {width: size, height: size, borderRadius: size / 2},
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderWidth: size >= 40 ? 1 : 0,
+          },
+          style as ImageStyle,
         ] as ImageStyle[]}
       />
     );
@@ -56,13 +62,17 @@ export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
 
 const styles = StyleSheet.create({
   image: {
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.primarySoft,
+    borderColor: Colors.border,
   },
   fallback: {
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.white,
   },
   initials: {
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

@@ -263,15 +263,15 @@ function SettingsStackNavigator() {
 // ─── TAB ICON ────────────────────────────────────────────────
 
 function TabIcon({emoji, focused, isElder}: {emoji: string; focused: boolean; isElder: boolean}) {
-  const size = isElder ? (focused ? 30 : 26) : (focused ? 26 : 22);
+  const size = isElder ? (focused ? 30 : 26) : (focused ? 25 : 22);
   return (
     <View style={{
       alignItems: 'center', justifyContent: 'center',
-      width: isElder ? 48 : 40, height: isElder ? 40 : 32,
-      borderRadius: isElder ? 14 : 10,
-      backgroundColor: focused ? Colors.primaryLight : 'transparent',
+      width: isElder ? 56 : 48, height: isElder ? 40 : 34,
+      borderRadius: isElder ? 16 : 13,
+      backgroundColor: focused ? Colors.primarySoft : 'transparent',
     }}>
-      <Text style={{fontSize: size, opacity: focused ? 1 : 0.55}}>{emoji}</Text>
+      <Text style={{fontSize: size, opacity: focused ? 1 : 0.5}}>{emoji}</Text>
     </View>
   );
 }
@@ -291,20 +291,24 @@ function MainTabNavigator() {
         tabBarStyle: {
           backgroundColor: Colors.white,
           borderTopWidth: 1,
-          borderTopColor: Colors.border,
-          height: isElder ? 82 : 68,
+          borderTopColor: Colors.borderLight,
+          height: isElder ? 84 : 70,
           paddingBottom: isElder ? 14 : 10,
           paddingTop: 8,
-          shadowColor: Colors.shadow,
-          shadowOffset: {width: 0, height: -2},
+          shadowColor: Colors.shadowMd,
+          shadowOffset: {width: 0, height: -4},
           shadowOpacity: 1,
-          shadowRadius: 12,
-          elevation: 12,
+          shadowRadius: 16,
+          elevation: 16,
+        },
+        tabBarItemStyle: {
+          paddingTop: 4,
         },
         tabBarLabelStyle: {
           fontSize: isElder ? 14 : 11,
           fontWeight: '700' as const,
-          marginTop: 2,
+          letterSpacing: 0.2,
+          marginTop: 3,
         },
       }}>
       <MainTab.Screen

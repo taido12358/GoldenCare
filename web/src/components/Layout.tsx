@@ -37,75 +37,98 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="flex h-screen bg-bg overflow-hidden">
       {/* Sidebar — desktop */}
-      <aside className="hidden md:flex flex-col w-60 bg-surface border-r border-border flex-shrink-0">
+      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-border/80 flex-shrink-0 shadow-sm relative z-20">
         {/* Logo */}
-        <div className="px-5 py-5 border-b border-border">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white text-sm font-bold">G</div>
+        <div className="px-6 py-6 border-b border-border/60">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-base font-extrabold shadow-md shadow-primary/20 animate-pulse-subtle">
+              🌿
+            </div>
             <div>
-              <p className="font-semibold text-ink text-sm leading-none">Golden Memories</p>
-              <p className="text-xs text-muted mt-0.5">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
+              <p className="font-bold text-ink text-base tracking-tight leading-none text-gradient-primary">GoldenCare</p>
+              <p className="text-xs font-medium text-muted mt-1 truncate max-w-[150px]">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
             </div>
           </div>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2">
+        <nav className="flex-1 overflow-y-auto py-5 px-3 space-y-1">
           {navItems.map(item => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors mb-0.5 ${
-                  isActive ? 'bg-primary-light text-primary' : 'text-ink-soft hover:bg-bg hover:text-ink'
+                `flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 ${
+                  isActive 
+                    ? 'bg-primary-light text-primary shadow-sm shadow-primary/5' 
+                    : 'text-ink-soft hover:bg-slate-50 hover:text-ink'
                 }`
               }
             >
-              <span className="text-lg">{item.icon}</span>
+              <span className="text-xl filter drop-shadow-sm">{item.icon}</span>
               {item.label}
             </NavLink>
           ))}
         </nav>
 
         {/* User */}
-        <div className="px-3 py-3 border-t border-border">
-          <NavLink to="/settings/profile" className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-bg transition-colors cursor-pointer">
+        <div className="px-3 py-4 border-t border-border/60 bg-slate-50/50">
+          <NavLink to="/settings/profile" className="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl hover:bg-white hover:shadow-sm border border-transparent hover:border-border/50 transition-all duration-200 cursor-pointer mb-2">
             <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-ink truncate">{user?.name ?? 'Người dùng'}</p>
-              <p className="text-xs text-muted">{user?.role === 'elder' ? 'Ông bà' : 'Con cháu'}</p>
+              <p className="text-sm font-bold text-ink truncate leading-tight">{user?.name ?? 'Người dùng'}</p>
+              <p className="text-xs text-muted mt-0.5 font-medium">{user?.role === 'elder' ? '👴 Ông bà' : '🧑 Con cháu'}</p>
             </div>
           </NavLink>
-          <button onClick={handleLogout} className="mt-1 w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-danger hover:bg-danger-light transition-colors">
-            <span>🚪</span> Đăng xuất
+          <button 
+            onClick={handleLogout} 
+            className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-semibold text-danger hover:bg-danger-light active:scale-95 transition-all duration-200"
+          >
+            <span className="text-lg">🚪</span> Đăng xuất
           </button>
         </div>
       </aside>
 
       {/* Mobile overlay */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" onClick={() => setMobileOpen(false)}>
-          <div className="absolute inset-0 bg-black/40" />
-          <aside className="absolute left-0 top-0 bottom-0 w-64 bg-surface flex flex-col" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-5 border-b border-border flex items-center justify-between">
-              <p className="font-semibold text-ink">Golden Memories</p>
-              <button onClick={() => setMobileOpen(false)} className="text-muted"><svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></button>
+        <div className="fixed inset-0 z-50 md:hidden" onClick={() => setMobileOpen(false)}>
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm animate-fade-in" />
+          <aside 
+            className="absolute left-0 top-0 bottom-0 w-72 bg-white flex flex-col shadow-lg border-r border-border/50 animate-slide-right"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-6 py-6 border-b border-border/60 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-sm font-bold">🌿</div>
+                <p className="font-bold text-ink text-gradient-primary">GoldenCare</p>
+              </div>
+              <button onClick={() => setMobileOpen(false)} className="text-muted hover:text-ink p-1 bg-slate-100 rounded-xl transition-colors">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
-            <nav className="flex-1 py-3 px-2">
+            <nav className="flex-1 py-5 px-3 space-y-1 overflow-y-auto">
               {navItems.map(item => (
                 <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)}
-                  className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium mb-0.5 transition-colors ${isActive ? 'bg-primary-light text-primary' : 'text-ink-soft hover:bg-bg'}`}>
-                  <span className="text-lg">{item.icon}</span>{item.label}
+                  className={({ isActive }) => `flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 ${isActive ? 'bg-primary-light text-primary' : 'text-ink-soft hover:bg-slate-50'}`}>
+                  <span className="text-xl">{item.icon}</span>{item.label}
                 </NavLink>
               ))}
             </nav>
-            <div className="px-3 py-3 border-t border-border">
-              <div className="flex items-center gap-3 px-3 py-2 mb-1">
+            <div className="px-3 py-4 border-t border-border/60 bg-slate-50/50">
+              <div className="flex items-center gap-3.5 px-4 py-2.5 mb-2">
                 <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-                <p className="text-sm font-medium text-ink truncate">{user?.name ?? 'Người dùng'}</p>
+                <div>
+                  <p className="text-sm font-bold text-ink truncate leading-tight">{user?.name ?? 'Người dùng'}</p>
+                  <p className="text-xs text-muted font-medium mt-0.5">{user?.role === 'elder' ? '👴 Ông bà' : '🧑 Con cháu'}</p>
+                </div>
               </div>
-              <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-danger hover:bg-danger-light">
-                <span>🚪</span> Đăng xuất
+              <button 
+                onClick={handleLogout} 
+                className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-semibold text-danger hover:bg-danger-light transition-all"
+              >
+                <span className="text-lg">🚪</span> Đăng xuất
               </button>
             </div>
           </aside>
@@ -113,17 +136,21 @@ export function Layout({ children }: LayoutProps) {
       )}
 
       {/* Main */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden relative z-10">
         {/* Mobile header */}
-        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-border flex-shrink-0">
-          <button onClick={() => setMobileOpen(true)} className="text-ink-soft">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+        <header className="md:hidden flex items-center justify-between px-5 py-4 bg-white/80 backdrop-blur-md border-b border-border/60 flex-shrink-0 relative z-20">
+          <button onClick={() => setMobileOpen(true)} className="text-ink-soft p-1.5 hover:bg-slate-100 rounded-xl transition-colors">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
           </button>
-          <p className="font-semibold text-ink">Golden Memories</p>
-          <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
+          <p className="font-bold text-ink text-base tracking-tight text-gradient-primary">GoldenCare</p>
+          <NavLink to="/settings/profile">
+            <Avatar src={user?.avatar_url} name={user?.name} size="sm" className="hover:ring-2 hover:ring-primary/20 transition-all" />
+          </NavLink>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto focus:outline-none">
           {children}
         </main>
       </div>

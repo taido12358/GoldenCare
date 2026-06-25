@@ -5,6 +5,8 @@ import { memoryService, Memory } from '../../services/memoryService'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
+import { PageHeader } from '../../components/PageHeader'
+import { EmptyState } from '../../components/EmptyState'
 
 export default function TimelinePage() {
   const navigate = useNavigate()
@@ -27,54 +29,90 @@ export default function TimelinePage() {
   if (loading) return <PageLoader />
 
   return (
-    <div className="page-container">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Dòng thời gian</h1>
-          <p className="text-sm text-muted mt-0.5">{total} kỷ niệm</p>
-        </div>
-        <Button onClick={() => navigate('/memories/create')} size="sm">
-          + Tạo kỷ niệm
-        </Button>
-      </div>
+    <div className="page-container space-y-8 animate-fade-in">
+      <PageHeader
+        variant="hero"
+        icon="📸"
+        eyebrow="Khoảnh khắc gia đình"
+        title="Dòng thời gian kỷ niệm"
+        subtitle={`Gia đình bạn đã chia sẻ ${total} khoảnh khắc quý giá`}
+        actions={
+          <Button onClick={() => navigate('/memories/create')} size="md" className="!bg-white !text-primary hover:!bg-white hover:!brightness-100">
+            <span>+</span> Tạo kỷ niệm mới
+          </Button>
+        }
+      />
 
       {memories.length === 0 ? (
-        <Card className="text-center py-12">
-          <div className="text-5xl mb-4">📸</div>
-          <p className="font-medium text-ink mb-1">Chưa có kỷ niệm nào</p>
-          <p className="text-sm text-muted mb-5">Hãy bắt đầu lưu giữ những khoảnh khắc đáng nhớ</p>
-          <Button onClick={() => navigate('/memories/create')}>Tạo kỷ niệm đầu tiên</Button>
-        </Card>
+        <EmptyState
+          icon="📸"
+          title="Chưa có kỷ niệm nào"
+          message="Hãy cùng nhau ghi lại những khoảnh khắc đáng nhớ của gia đình để lưu giữ mãi về sau."
+          action={<Button onClick={() => navigate('/memories/create')}>Tạo kỷ niệm đầu tiên</Button>}
+        />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {memories.map(m => (
-              <Card key={m.id} padding="none" className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow" onClick={() => navigate(`/memories/${m.id}`)}>
-                <div className="aspect-video bg-bg relative overflow-hidden">
+              <Card 
+                key={m.id} 
+                padding="none" 
+                hoverLift 
+                className="overflow-hidden bg-white border border-border/60 group cursor-pointer"
+                onClick={() => navigate(`/memories/${m.id}`)}
+              >
+                <div className="aspect-[16/10] bg-slate-50 relative overflow-hidden">
                   {m.cover_photo_url ? (
-                    <img src={m.cover_photo_url} alt={m.title} className="w-full h-full object-cover" />
+                    <img 
+                      src={m.cover_photo_url} 
+                      alt={m.title} 
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
+                    />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-4xl text-muted">📷</div>
+                    <div className="w-full h-full flex items-center justify-center text-5xl bg-gradient-to-tr from-slate-100 to-slate-50 text-slate-300">
+                      📷
+                    </div>
                   )}
                   {m.photo_count > 0 && (
-                    <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
+                    <div className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full border border-white/10">
                       {m.photo_count} ảnh
                     </div>
                   )}
                 </div>
-                <div className="p-3">
-                  <p className="font-medium text-ink truncate">{m.title}</p>
-                  <p className="text-xs text-muted mt-0.5">{new Date(m.event_date).toLocaleDateString('vi-VN')} · {m.created_by.name}</p>
+                <div className="p-5 space-y-2">
+                  <h3 className="font-extrabold text-ink group-hover:text-primary transition-colors text-base truncate leading-snug">
+                    {m.title}
+                  </h3>
+                  <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-slate-50">
+                    <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
+                    <span className="text-ink-soft">✍️ {m.created_by.name}</span>
+                  </div>
                 </div>
               </Card>
             ))}
           </div>
 
           {total > PER_PAGE && (
-            <div className="flex justify-center gap-2 mt-6">
-              <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Trước</Button>
-              <span className="self-center text-sm text-muted">Trang {page} / {Math.ceil(total / PER_PAGE)}</span>
-              <Button variant="outline" size="sm" disabled={page >= Math.ceil(total / PER_PAGE)} onClick={() => setPage(p => p + 1)}>Sau</Button>
+            <div className="flex items-center justify-center gap-4 mt-10">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                disabled={page === 1} 
+                onClick={() => setPage(p => p - 1)}
+              >
+                Trước
+              </Button>
+              <span className="text-sm font-bold text-ink-soft">
+                Trang {page} / {Math.ceil(total / PER_PAGE)}
+              </span>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                disabled={page >= Math.ceil(total / PER_PAGE)} 
+                onClick={() => setPage(p => p + 1)}
+              >
+                Sau
+              </Button>
             </div>
           )}
         </>

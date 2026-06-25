@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Card } from '../../components/Card'
 import { healthService, HealthRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
+import { PageHeader } from '../../components/PageHeader'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 
 export default function StepsPage() {
-  const navigate = useNavigate()
   const { user } = useAuthStore()
   const today = new Date().toISOString().split('T')[0]
   const [record, setRecord] = useState<HealthRecord | null>(null)
@@ -38,28 +38,61 @@ export default function StepsPage() {
   const pct = Math.min(((record?.steps ?? 0) / (record?.step_goal ?? HEALTH_DEFAULTS.stepGoal)) * 100, 100)
 
   return (
-    <div className="page-container max-w-xl">
-      <button onClick={() => navigate('/health')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6">← Quay lại</button>
-      <h1 className="text-2xl font-bold text-ink mb-6">🚶 Bước chân hôm nay</h1>
+    <div className="page-container max-w-xl animate-fade-in space-y-6">
+      <PageHeader
+        icon="🚶"
+        title="Bước chân hôm nay"
+        subtitle="Đếm bước chân để rèn luyện tim mạch và tăng cường sức dẻo dai"
+        backTo="/health"
+        backLabel="Quay lại Sức khỏe"
+      />
 
-      <div className="bg-surface rounded-2xl border border-border p-6 space-y-5">
-        <div className="text-center">
-          <p className="text-5xl font-bold text-primary">{(record?.steps ?? 0).toLocaleString()}</p>
-          <p className="text-sm text-muted mt-1">/ {(record?.step_goal ?? HEALTH_DEFAULTS.stepGoal).toLocaleString()} bước</p>
+      <Card padding="lg" className="bg-white space-y-6">
+        <div className="text-center space-y-1">
+          <p className="text-6xl font-black text-gradient-primary leading-none">
+            {(record?.steps ?? 0).toLocaleString()}
+          </p>
+          <p className="text-sm font-bold text-muted mt-2 tracking-wide uppercase">
+            Mục tiêu của ngày: {(record?.step_goal ?? HEALTH_DEFAULTS.stepGoal).toLocaleString()} bước
+          </p>
         </div>
 
-        <div className="w-full bg-border rounded-full h-3">
-          <div className="h-3 bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+        <div className="space-y-2">
+          <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden shadow-inner">
+            <div 
+              className="h-full bg-gradient-to-r from-primary to-primary-mid rounded-full transition-all duration-500" 
+              style={{ width: `${pct}%` }} 
+            />
+          </div>
+          <div className="flex justify-between items-center text-xs font-bold text-muted px-0.5">
+            <span>0%</span>
+            <span>Đã hoàn thành {pct.toFixed(0)}%</span>
+            <span>100%</span>
+          </div>
         </div>
-        <p className="text-sm text-center text-muted">{pct.toFixed(0)}% mục tiêu</p>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="Số bước" type="number" min="0" value={steps} onChange={e => setSteps(e.target.value)} />
-          <Input label="Mục tiêu" type="number" min="1000" step="500" value={goal} onChange={e => setGoal(e.target.value)} />
+        <div className="grid grid-cols-2 gap-4 border-t border-slate-50 pt-5">
+          <Input 
+            label="Số bước đi hôm nay" 
+            type="number" 
+            min="0" 
+            value={steps} 
+            onChange={e => setSteps(e.target.value)} 
+          />
+          <Input 
+            label="Mục tiêu bước đi" 
+            type="number" 
+            min="1000" 
+            step="500" 
+            value={goal} 
+            onChange={e => setGoal(e.target.value)} 
+          />
         </div>
 
-        <Button onClick={handleSave} loading={loading} className="w-full">Lưu dữ liệu</Button>
-      </div>
+        <Button onClick={handleSave} loading={loading} className="w-full mt-2">
+          Lưu dữ liệu vận động
+        </Button>
+      </Card>
     </div>
   )
 }

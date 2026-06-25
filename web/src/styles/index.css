@@ -8,28 +8,83 @@
   body {
     @apply font-sans bg-bg text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(13, 148, 136, 0.03) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.03) 0%, transparent 45%);
+    background-attachment: fixed;
   }
 
   input, textarea, select {
     @apply outline-none;
   }
 
+  /* Accessible keyboard focus — visible ring only for keyboard users.
+     The ring (box-shadow) follows each element's own border-radius. */
+  :focus-visible {
+    @apply outline-none ring-4 ring-primary/25 ring-offset-2 ring-offset-bg;
+  }
+
   /* Scrollbar */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { @apply bg-transparent; }
-  ::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
+  ::-webkit-scrollbar-thumb { @apply bg-border/80 rounded-full hover:bg-muted/30 transition-colors; }
 }
 
 @layer components {
   .page-container {
-    @apply max-w-5xl mx-auto px-4 py-6;
+    @apply max-w-5xl mx-auto px-4 py-8 animate-slide-up;
   }
 
   .section-title {
-    @apply text-lg font-semibold text-ink mb-4;
+    @apply text-xl font-bold text-ink mb-5 tracking-tight flex items-center gap-2;
   }
 
   .link {
-    @apply text-primary hover:text-primary-dark underline-offset-2 hover:underline cursor-pointer;
+    @apply text-primary hover:text-primary-dark underline-offset-4 hover:underline cursor-pointer transition-colors;
   }
+
+  /* Glassmorphism Styles */
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-card transition-all duration-300;
+  }
+
+  .glass-panel {
+    @apply bg-white/70 backdrop-blur-lg border border-white/30 shadow-lg;
+  }
+
+  /* Text Gradients */
+  .text-gradient-primary {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-mid;
+  }
+
+  .text-gradient-gold {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-secondary-dark via-secondary to-amber-500;
+  }
+
+  /* Hover Animations */
+  .hover-lift {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-primary/20 active:translate-y-0;
+  }
+
+  /* Soft section heading eyebrow */
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-wider text-muted;
+  }
+
+  /* Skeleton block using the shimmer animation */
+  .skeleton {
+    @apply rounded-2xl shimmer;
+  }
+
+  /* Shimmer Loading */
+  .shimmer {
+    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+    background-size: 200% 100%;
+    animation: loading-shimmer 1.5s infinite;
+  }
+}
+
+@keyframes loading-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }

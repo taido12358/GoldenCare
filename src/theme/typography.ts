@@ -52,3 +52,11 @@ export const LineHeight = {
   normal: 1.4,
   relaxed: 1.6,
 };
+
+// Subtle letter-spacing for headings / labels to feel more refined.
+export const LetterSpacing = {
+  tight: -0.4,
+  normal: 0,
+  wide: 0.3,
+  caps: 0.6,
+};

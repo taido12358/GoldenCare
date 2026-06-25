@@ -28,20 +28,28 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
+      {/* Decorative Blur Orbs */}
+      <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float-slow -z-10" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float-slow -z-10" style={{ animationDelay: '2s' }} />
+
+      <div className="w-full max-w-md animate-fade-in relative z-10">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-3xl mx-auto mb-4 shadow-md">🌿</div>
-          <h1 className="text-2xl font-bold text-ink">{APP_NAME}</h1>
-          <p className="text-sm text-muted mt-1">{APP_TAGLINE}</p>
+          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-primary/20 animate-float-slow">
+            🌿
+          </div>
+          <h1 className="text-3xl font-extrabold text-ink tracking-tight">
+            <span className="text-gradient-primary">{APP_NAME}</span>
+          </h1>
+          <p className="text-sm font-semibold text-muted mt-2 tracking-wide uppercase">{APP_TAGLINE}</p>
         </div>
 
-        <div className="bg-surface rounded-2xl shadow-card border border-border p-6">
-          <h2 className="text-lg font-semibold text-ink mb-1">Đăng nhập</h2>
-          <p className="text-sm text-muted mb-5">Nhập số điện thoại để nhận mã OTP</p>
+        <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 md:p-10">
+          <h2 className="text-2xl font-extrabold text-ink tracking-tight mb-2">Xin chào! 👋</h2>
+          <p className="text-sm font-medium text-ink-soft mb-6">Nhập số điện thoại để kết nối cùng gia đình</p>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <Input
               label="Số điện thoại"
               type="tel"
@@ -49,17 +57,19 @@ export default function LoginPage() {
               value={phone}
               onChange={e => setPhone(e.target.value)}
               error={error}
-              leftIcon={<span className="text-sm">🇻🇳</span>}
+              leftIcon={<span className="text-base font-semibold mr-1">🇻🇳</span>}
               autoFocus
             />
-            <Button type="submit" size="lg" loading={loading} className="w-full">
-              Gửi mã OTP
+            <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
+              Gửi mã xác thực OTP
             </Button>
           </form>
 
-          <p className="text-xs text-center text-muted mt-4">
+          <p className="text-xs text-center text-ink-faint font-medium mt-6 leading-relaxed">
             Bằng cách tiếp tục, bạn đồng ý với{' '}
-            <a href="/privacy" className="text-primary hover:underline">Chính sách bảo mật</a>
+            <a href="/privacy" className="text-primary hover:text-primary-dark font-semibold underline underline-offset-2">
+              Chính sách bảo mật
+            </a>
           </p>
         </div>
       </div>

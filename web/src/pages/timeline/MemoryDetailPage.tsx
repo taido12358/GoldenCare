@@ -1,15 +1,16 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, MemoryDetail, Photo } from '../../services/memoryService'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
+import { PageHeader } from '../../components/PageHeader'
+import { EmptyState } from '../../components/EmptyState'
 import { LIMITS } from '../../config/constants'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
   const [memory, setMemory] = useState<MemoryDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -49,54 +50,99 @@ export default function MemoryDetailPage() {
   }
 
   if (loading) return <PageLoader />
-  if (!memory) return <div className="page-container"><p className="text-muted">Không tìm thấy kỷ niệm.</p></div>
+  if (!memory) return (
+    <div className="page-container animate-fade-in">
+      <PageHeader icon="📷" title="Không tìm thấy kỷ niệm" subtitle="Kỷ niệm có thể đã bị xoá hoặc bạn không có quyền xem." backTo="/memories" backLabel="Quay lại Dòng thời gian" />
+    </div>
+  )
 
   return (
-    <div className="page-container">
-      <button onClick={() => navigate('/memories')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6 transition-colors">← Quay lại</button>
+    <div className="page-container animate-fade-in space-y-6">
+      {/* Memory hero */}
+      <PageHeader
+        variant="hero"
+        icon="📷"
+        eyebrow={`📅 ${new Date(memory.event_date).toLocaleDateString('vi-VN')} • ✍️ ${memory.created_by.name}`}
+        title={memory.title}
+        backTo="/memories"
+        backLabel="Quay lại Dòng thời gian"
+      />
 
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-ink">{memory.title}</h1>
-        <p className="text-sm text-muted mt-1">{new Date(memory.event_date).toLocaleDateString('vi-VN')} · {memory.created_by.name}</p>
-        {memory.description && <p className="text-sm text-ink-soft mt-3 leading-relaxed">{memory.description}</p>}
-      </div>
+      {memory.description && (
+        <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-white rounded-r-2xl border-y border-r border-border/50 shadow-card">
+          {memory.description}
+        </p>
+      )}
 
-      {/* Upload */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-ink">{memory.photos.length} ảnh</h2>
+      {/* Upload and Title */}
+      <div className="flex items-center justify-between pt-2">
+        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+          <span>📸</span> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-slate-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
+        </h2>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
-            + Thêm ảnh
+            <span>+</span> Tải ảnh lên
           </Button>
-          <input ref={fileRef} type="file" multiple accept="image/*" className="hidden" onChange={e => handleUpload(e.target.files)} />
+          <input 
+            ref={fileRef} 
+            type="file" 
+            multiple 
+            accept="image/*" 
+            className="hidden" 
+            onChange={e => handleUpload(e.target.files)} 
+          />
         </div>
       </div>
 
       {/* Photo grid */}
       {memory.photos.length === 0 ? (
-        <div className="text-center py-12 bg-surface rounded-2xl border border-border">
-          <div className="text-4xl mb-3">📷</div>
-          <p className="text-muted">Chưa có ảnh. Thêm ảnh để lưu giữ kỷ niệm!</p>
-        </div>
+        <EmptyState
+          icon="📷"
+          title="Chưa có bức ảnh nào trong kỷ niệm này"
+          message="Hãy tải lên những bức ảnh đầu tiên để cùng chia sẻ."
+          action={<Button size="sm" onClick={() => fileRef.current?.click()} loading={uploading}>Chọn ảnh tải lên</Button>}
+        />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {memory.photos.map(p => (
-            <div key={p.id} className="aspect-square rounded-xl overflow-hidden cursor-pointer hover:opacity-90 transition-opacity" onClick={() => setViewPhoto(p)}>
-              <img src={p.thumbnail_url} alt="" className="w-full h-full object-cover" />
+            <div 
+              key={p.id} 
+              className="aspect-square rounded-2xl overflow-hidden cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 relative group transition-all duration-300 hover:-translate-y-0.5" 
+              onClick={() => setViewPhoto(p)}
+            >
+              <img 
+                src={p.thumbnail_url} 
+                alt="" 
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
+              />
+              <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
             </div>
           ))}
         </div>
       )}
 
-      {/* Lightbox */}
-      <Modal open={!!viewPhoto} onClose={() => setViewPhoto(null)} size="lg" title="Xem ảnh">
+      {/* Lightbox / Preview Modal */}
+      <Modal open={!!viewPhoto} onClose={() => setViewPhoto(null)} size="lg" title="Chi tiết hình ảnh">
         {viewPhoto && (
-          <div className="flex flex-col gap-4">
-            <img src={viewPhoto.original_url} alt="" className="w-full rounded-xl object-contain max-h-[60vh]" />
-            <div className="flex items-center justify-between text-sm text-muted">
-              <span>Upload bởi {viewPhoto.uploaded_by.name}</span>
-              <Button variant="danger" size="sm" onClick={() => handleDelete(viewPhoto.id)}>Xoá ảnh</Button>
+          <div className="space-y-5">
+            <div className="overflow-hidden rounded-2xl border border-border bg-slate-950 flex items-center justify-center max-h-[60vh]">
+              <img 
+                src={viewPhoto.original_url} 
+                alt="" 
+                className="max-w-full max-h-[60vh] object-contain" 
+              />
+            </div>
+            <div className="flex items-center justify-between text-sm font-bold text-muted border-t border-border pt-4">
+              <span className="flex items-center gap-1.5">
+                🧑 Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
+              </span>
+              <Button 
+                variant="danger" 
+                size="sm" 
+                onClick={() => handleDelete(viewPhoto.id)}
+              >
+                Xóa ảnh
+              </Button>
             </div>
           </div>
         )}

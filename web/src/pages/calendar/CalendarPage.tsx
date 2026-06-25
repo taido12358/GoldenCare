@@ -5,6 +5,8 @@ import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
+import { PageHeader } from '../../components/PageHeader'
+import { EmptyState } from '../../components/EmptyState'
 import { EVENT_TYPES } from '../../config/constants'
 
 export default function CalendarPage() {
@@ -35,48 +37,94 @@ export default function CalendarPage() {
   const monthLabel = new Date(month + '-01').toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })
 
   return (
-    <div className="page-container">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-ink">Lịch Âm</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate('/calendar/upcoming')}>Sắp tới</Button>
-          <Button size="sm" onClick={() => navigate('/calendar/add')}>+ Thêm</Button>
-        </div>
+    <div className="page-container space-y-6 animate-fade-in">
+      <PageHeader
+        variant="hero"
+        tone="gold"
+        icon="📅"
+        eyebrow="Gìn giữ truyền thống"
+        title="Lịch Âm & Sự kiện"
+        subtitle="Quản lý ngày giỗ, lễ tết và nhắc nhở gia đình"
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={() => navigate('/calendar/upcoming')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
+              Sắp tới
+            </Button>
+            <Button size="sm" onClick={() => navigate('/calendar/add')} className="!bg-white !text-secondary-dark hover:!brightness-100 hover:!bg-white">
+              <span>+</span> Thêm sự kiện
+            </Button>
+          </>
+        }
+      />
+
+      {/* Month Navigator */}
+      <div className="flex items-center justify-between bg-white rounded-2xl border border-border/70 px-5 py-4 shadow-sm">
+        <button 
+          onClick={() => changeMonth(-1)} 
+          className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors cursor-pointer"
+        >
+          ‹
+        </button>
+        <p className="font-extrabold text-ink capitalize text-lg tracking-tight">{monthLabel}</p>
+        <button 
+          onClick={() => changeMonth(1)} 
+          className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors cursor-pointer"
+        >
+          ›
+        </button>
       </div>
 
-      {/* Month nav */}
-      <div className="flex items-center justify-between bg-surface rounded-xl border border-border px-4 py-3 mb-5">
-        <button onClick={() => changeMonth(-1)} className="text-muted hover:text-ink transition-colors">‹</button>
-        <p className="font-semibold text-ink capitalize">{monthLabel}</p>
-        <button onClick={() => changeMonth(1)} className="text-muted hover:text-ink transition-colors">›</button>
-      </div>
-
-      {loading ? <PageLoader /> : events.length === 0 ? (
-        <div className="text-center py-12 bg-surface rounded-2xl border border-border">
-          <div className="text-4xl mb-3">📅</div>
-          <p className="font-medium text-ink mb-1">Không có sự kiện</p>
-          <p className="text-sm text-muted mb-4">trong {monthLabel}</p>
-          <Button onClick={() => navigate('/calendar/add')} size="sm">Thêm sự kiện</Button>
-        </div>
+      {loading ? (
+        <PageLoader />
+      ) : events.length === 0 ? (
+        <EmptyState
+          icon="📅"
+          title="Không có sự kiện nào"
+          message={`Chưa có sự kiện trong ${monthLabel}. Thêm ngày giỗ, lễ tết để được nhắc nhở.`}
+          action={<Button onClick={() => navigate('/calendar/add')} size="sm">Thêm sự kiện mới</Button>}
+        />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4">
           {events.map(ev => {
             const et = EVENT_TYPES[ev.event_type]
             return (
-              <div key={ev.id} className="bg-surface rounded-2xl border border-border p-4 shadow-card flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-secondary-light flex items-center justify-center text-2xl flex-shrink-0">{et.icon}</div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="font-medium text-ink">{ev.title}</p>
+              <div 
+                key={ev.id} 
+                className="bg-white rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift"
+              >
+                <div className="w-14 h-14 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-3xl flex-shrink-0">
+                  {et.icon}
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-start justify-between gap-4">
+                    <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{ev.title}</h3>
                     <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
-                      {ev.days_until === 0 ? 'Hôm nay' : `${ev.days_until}d`}
+                      {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted mt-0.5">{et.label} · {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</p>
-                  {ev.lunar_month && <p className="text-xs text-muted">Âm: {ev.lunar_day}/{ev.lunar_month}{ev.is_leap_month ? ' (nhuận)' : ''}</p>}
-                  {ev.notes && <p className="text-xs text-ink-soft mt-1">{ev.notes}</p>}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-muted">
+                    <span className="text-primary">{et.label}</span>
+                    <span>•</span>
+                    <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
+                  </div>
+                  {ev.lunar_month && (
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100">
+                      ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}
+                      {ev.is_leap_month ? ' (nhuận)' : ''}
+                    </div>
+                  )}
+                  {ev.notes && (
+                    <p className="text-xs text-ink-soft bg-slate-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
+                      {ev.notes}
+                    </p>
+                  )}
                 </div>
-                <button onClick={() => handleDelete(ev.id)} className="text-muted hover:text-danger transition-colors flex-shrink-0 text-sm">✕</button>
+                <button 
+                  onClick={() => handleDelete(ev.id)} 
+                  className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
+                >
+                  ✕
+                </button>
               </div>
             )
           })}

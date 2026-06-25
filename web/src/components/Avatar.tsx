@@ -2,6 +2,7 @@ interface AvatarProps {
   src?: string | null
   name?: string | null
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  ring?: boolean
   className?: string
 }
 
@@ -12,9 +13,12 @@ function initials(name?: string | null) {
   return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
 }
 
-export function Avatar({ src, name, size = 'md', className = '' }: AvatarProps) {
+export function Avatar({ src, name, size = 'md', ring = false, className = '' }: AvatarProps) {
+  const ringClass = ring ? 'ring-2 ring-white shadow-sm' : ''
   return (
-    <div className={`${sizes[size]} rounded-full overflow-hidden flex items-center justify-center bg-primary-light text-primary font-semibold flex-shrink-0 ${className}`}>
+    <div
+      className={`${sizes[size]} ${ringClass} rounded-full overflow-hidden flex items-center justify-center bg-gradient-to-tr from-primary/15 to-primary-mid/15 text-primary font-bold flex-shrink-0 ${className}`}
+    >
       {src ? <img src={src} alt={name ?? ''} className="w-full h-full object-cover" /> : initials(name)}
     </div>
   )

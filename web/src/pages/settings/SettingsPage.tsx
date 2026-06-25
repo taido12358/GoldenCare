@@ -5,6 +5,7 @@ import { authService } from '../../services/authService'
 import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
+import { PageHeader } from '../../components/PageHeader'
 
 interface SettingItem { label: string; icon: string; to?: string; action?: () => void; danger?: boolean; badge?: string }
 
@@ -44,37 +45,63 @@ export default function SettingsPage() {
   ]
 
   return (
-    <div className="page-container space-y-6">
-      <h1 className="text-2xl font-bold text-ink">Cài đặt</h1>
+    <div className="page-container space-y-8 animate-fade-in">
+      <PageHeader
+        variant="hero"
+        icon="⚙️"
+        eyebrow="Tùy chỉnh"
+        title="Cài đặt"
+        subtitle="Quản lý tài khoản cá nhân, thông tin gia đình và cấu hình ứng dụng"
+      />
 
-      {/* Profile card */}
-      <Card className="flex items-center gap-4">
-        <Avatar src={user?.avatar_url} name={user?.name} size="lg" />
-        <div>
-          <p className="font-semibold text-ink">{user?.name}</p>
-          <p className="text-sm text-muted">{user?.phone}</p>
-          <p className="text-xs text-muted mt-0.5">{user?.role === 'elder' ? '👴 Ông bà' : '👨‍💼 Con cháu'}</p>
+      {/* Profile Card */}
+      <Card padding="lg" className="bg-white flex items-center gap-5 border border-border/60 hover-lift">
+        <Avatar src={user?.avatar_url} name={user?.name} size="lg" className="ring-4 ring-primary/10" />
+        <div className="space-y-1">
+          <h3 className="text-xl font-extrabold text-ink leading-tight">{user?.name}</h3>
+          <p className="text-sm font-bold text-ink-soft">📞 {user?.phone}</p>
+          <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
+            user?.role === 'elder' ? 'bg-amber-50 text-amber-800 border border-amber-100' : 'bg-primary-light text-primary border border-primary-light/50'
+          }`}>
+            {user?.role === 'elder' ? '👵 Chế độ Ông bà' : '🧑 Chế độ Con cháu'}
+          </span>
         </div>
       </Card>
 
-      {sections.map(sec => (
-        <div key={sec.title}>
-          <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 px-1">{sec.title}</p>
-          <Card padding="none">
-            {sec.items.map((item, i) => (
-              <button key={item.label} onClick={item.action ?? (() => item.to && navigate(item.to))}
-                className={`w-full flex items-center gap-3 px-4 py-3.5 hover:bg-bg transition-colors text-left ${i > 0 ? 'border-t border-border' : ''} ${i === 0 ? 'rounded-t-2xl' : ''} ${i === sec.items.length - 1 ? 'rounded-b-2xl' : ''}`}>
-                <span className="text-xl">{item.icon}</span>
-                <span className={`flex-1 text-sm font-medium ${item.danger ? 'text-danger' : 'text-ink'}`}>{item.label}</span>
-                {item.badge && <Badge color="blue">{item.badge}</Badge>}
-                {!item.danger && <span className="text-muted text-xs">›</span>}
-              </button>
-            ))}
-          </Card>
-        </div>
-      ))}
+      {/* Sections List */}
+      <div className="space-y-6">
+        {sections.map(sec => (
+          <div key={sec.title} className="space-y-2.5">
+            <h2 className="text-xs font-bold text-muted uppercase tracking-wider ml-1">{sec.title}</h2>
+            <Card padding="none" className="bg-white overflow-hidden border border-border/60">
+              {sec.items.map((item, i) => (
+                <button 
+                  key={item.label} 
+                  onClick={item.action ?? (() => item.to && navigate(item.to))}
+                  className={`w-full flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-all text-left cursor-pointer ${
+                    i > 0 ? 'border-t border-slate-100' : ''
+                  }`}
+                >
+                  <span className="text-2xl filter drop-shadow-sm">{item.icon}</span>
+                  <span className={`flex-1 text-sm font-bold ${item.danger ? 'text-danger' : 'text-ink-soft'}`}>
+                    {item.label}
+                  </span>
+                  {item.badge && (
+                    <Badge color={item.badge.toLowerCase() === 'free' ? 'blue' : 'yellow'}>
+                      {item.badge}
+                    </Badge>
+                  )}
+                  {!item.danger && (
+                    <span className="text-muted text-lg font-bold select-none leading-none">›</span>
+                  )}
+                </button>
+              ))}
+            </Card>
+          </div>
+        ))}
+      </div>
 
-      <p className="text-xs text-center text-muted">Golden Memories v1.0.0</p>
+      <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-4">GoldenCare v1.0.0</p>
     </div>
   )
 }

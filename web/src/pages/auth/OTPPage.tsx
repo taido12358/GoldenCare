@@ -81,16 +81,23 @@ export default function OTPPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
+      {/* Decorative Blur Orbs */}
+      <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float-slow -z-10" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float-slow -z-10" style={{ animationDelay: '2s' }} />
+
+      <div className="w-full max-w-md animate-fade-in relative z-10">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-primary-light flex items-center justify-center text-3xl mx-auto mb-4">📱</div>
-          <h1 className="text-2xl font-bold text-ink">Xác nhận OTP</h1>
-          <p className="text-sm text-muted mt-1">Mã đã gửi đến <span className="font-medium text-ink">{phone}</span></p>
+          <div className="w-20 h-20 rounded-3xl bg-primary-light flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-primary/5 animate-pulse-subtle">
+            📱
+          </div>
+          <h1 className="text-3xl font-extrabold text-ink tracking-tight">Xác nhận mã OTP</h1>
+          <p className="text-sm font-semibold text-muted mt-2">Mã xác thực đã được gửi đến số</p>
+          <p className="text-base font-bold text-ink mt-1 tracking-wider">{phone}</p>
         </div>
 
-        <div className="bg-surface rounded-2xl shadow-card border border-border p-6">
-          <div className="flex gap-2 justify-center mb-5">
+        <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 md:p-10">
+          <div className="flex gap-3.5 justify-center mb-6">
             {digits.map((d, i) => (
               <input
                 key={i}
@@ -100,29 +107,42 @@ export default function OTPPage() {
                 value={d}
                 onChange={e => handleChange(i, e.target.value)}
                 onKeyDown={e => handleKeyDown(i, e)}
-                className={`w-11 h-12 text-center text-xl font-bold border rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-white'} ${error ? 'border-danger' : ''}`}
+                className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
+                  ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-white/70'} 
+                  ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : ''}`}
               />
             ))}
           </div>
 
-          {error && <p className="text-sm text-center text-danger mb-3">{error}</p>}
+          {error && <p className="text-sm font-semibold text-center text-danger mb-4 animate-shake">{error}</p>}
+          {loading && <p className="text-sm font-medium text-center text-muted mb-4">Đang xác thực...</p>}
 
-          {loading && <p className="text-sm text-center text-muted mb-3">Đang xác nhận...</p>}
-
-          <Button onClick={() => verifyOtp(digits.join(''))} loading={loading} disabled={digits.some(d => !d)} className="w-full">
-            Xác nhận
+          <Button 
+            onClick={() => verifyOtp(digits.join(''))} 
+            loading={loading} 
+            disabled={digits.some(d => !d)} 
+            className="w-full"
+          >
+            Xác nhận tài khoản
           </Button>
 
-          <div className="mt-4 text-center">
+          <div className="mt-6 text-center">
             {cooldown > 0 ? (
-              <p className="text-sm text-muted">Gửi lại sau {cooldown}s</p>
+              <p className="text-sm font-semibold text-muted">
+                Gửi lại mã sau <span className="text-ink font-bold">{cooldown} giây</span>
+              </p>
             ) : (
-              <button onClick={resend} className="text-sm text-primary hover:underline">Gửi lại OTP</button>
+              <button onClick={resend} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors underline underline-offset-4">
+                Gửi lại mã OTP
+              </button>
             )}
           </div>
 
-          <button onClick={() => navigate('/login')} className="mt-3 w-full text-sm text-muted hover:text-ink text-center">
-            Đổi số điện thoại
+          <button 
+            onClick={() => navigate('/login')} 
+            className="mt-4 w-full text-sm font-semibold text-ink-soft hover:text-ink transition-colors text-center block"
+          >
+            ← Thay đổi số điện thoại
           </button>
         </div>
       </div>

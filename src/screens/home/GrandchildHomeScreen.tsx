@@ -18,7 +18,7 @@ import type {CompositeNavigationProp} from '@react-navigation/native';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
-import {Spacing} from '../../theme/spacing';
+import {Spacing, Radius, Elevation} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import ProgressBar from '../../components/ProgressBar';
@@ -208,7 +208,10 @@ export default function GrandchildHomeScreen() {
 
         {/* ── Header ── */}
         <View style={styles.header}>
-          <View style={styles.headerBg} />
+          <View style={styles.headerBg}>
+            <View style={styles.glowOne} />
+            <View style={styles.glowTwo} />
+          </View>
           <View style={styles.headerContent}>
             <View style={styles.headerTop}>
               <View>
@@ -416,17 +419,28 @@ const styles = StyleSheet.create({
   scroll: {paddingBottom: 32},
 
   // Header
-  header: {position: 'relative', paddingBottom: 20},
+  header: {position: 'relative', paddingBottom: 22},
   headerBg: {
     position: 'absolute', inset: 0,
     backgroundColor: Colors.primary,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    overflow: 'hidden',
+  },
+  glowOne: {
+    position: 'absolute', top: -50, right: -30,
+    width: 180, height: 180, borderRadius: 90,
+    backgroundColor: Colors.primaryGlow,
+  },
+  glowTwo: {
+    position: 'absolute', bottom: -60, left: -40,
+    width: 160, height: 160, borderRadius: 80,
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: 16},
   headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   greeting: {fontSize: 13, color: Colors.primaryLight, fontWeight: '500'},
-  userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1},
+  userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1, letterSpacing: 0.2},
   avatarBtn: {
     width: 44, height: 44, borderRadius: 22,
     borderWidth: 2, borderColor: Colors.overlayOnDarkBorder,
@@ -448,11 +462,12 @@ const styles = StyleSheet.create({
   quickRow: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.md},
   quickItem: {alignItems: 'center', flex: 1},
   quickIcon: {
-    width: 52, height: 52, borderRadius: 16,
-    alignItems: 'center', justifyContent: 'center', marginBottom: 6,
+    width: 56, height: 56, borderRadius: Radius.lg,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 7,
+    ...Elevation.low,
   },
-  quickIconText: {fontSize: 24},
-  quickLabel: {fontSize: 11, fontWeight: '700'},
+  quickIconText: {fontSize: 25},
+  quickLabel: {fontSize: 11, fontWeight: '700', letterSpacing: 0.2},
 
   // Cards
   card: {marginBottom: Spacing.md},
@@ -496,10 +511,11 @@ const styles = StyleSheet.create({
   storagePctDanger: {color: Colors.danger},
   storageProg: {marginBottom: 4},
   upgradeBtn: {
-    marginTop: 10, backgroundColor: Colors.primaryLight,
-    borderRadius: 10, paddingVertical: 9, alignItems: 'center',
+    marginTop: 10, backgroundColor: Colors.primarySoft,
+    borderRadius: Radius.md, paddingVertical: 11, alignItems: 'center',
+    borderWidth: 1, borderColor: Colors.primaryLight,
   },
-  upgradeText: {fontSize: 13, fontWeight: '700', color: Colors.primary},
+  upgradeText: {fontSize: 13, fontWeight: '700', color: Colors.primary, letterSpacing: 0.2},
 
   // Greetings
   greetHeart: {fontSize: 16, marginLeft: 8},

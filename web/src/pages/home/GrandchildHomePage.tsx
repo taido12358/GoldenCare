@@ -48,91 +48,163 @@ export default function GrandchildHomePage() {
   ]
 
   return (
-    <div className="page-container space-y-6">
-      {/* Greeting */}
-      <div className="bg-gradient-to-r from-primary to-primary-dark rounded-2xl p-5 text-white shadow-md">
-        <p className="text-sm opacity-80 mb-1">Xin chào,</p>
-        <h1 className="text-xl font-bold">{user?.name ?? 'bạn'} 👋</h1>
-        <p className="text-sm opacity-70 mt-1">{currentFamily?.name}</p>
+    <div className="page-container space-y-8">
+      {/* Greeting Banner */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-teal-700 via-primary to-emerald-600 rounded-3xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
+        {/* Glow effects inside banner */}
+        <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl -z-0" />
+        <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-emerald-500/20 rounded-full blur-xl -z-0" />
+
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-100/90 mb-1">Chào ngày mới</p>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Xin chào, {user?.name ?? 'bạn'} 👋</h1>
+            <p className="text-sm font-medium text-emerald-50 mt-1.5 opacity-90">
+              {currentFamily?.name} • {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <span className="px-3.5 py-1.5 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold border border-white/15">
+              🌟 Thành viên
+            </span>
+            {planId !== 'free' && (
+              <span className="px-3.5 py-1.5 bg-amber-500 text-ink text-xs font-extrabold rounded-full shadow-sm">
+                👑 Premium
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Quick actions */}
       <div>
-        <h2 className="section-title">Thao tác nhanh</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {QUICK_ACTIONS.map(a => (
-            <button key={a.to} onClick={() => navigate(a.to)}
-              className={`${a.color} rounded-2xl p-4 flex flex-col items-center gap-2 hover:shadow-md transition-shadow cursor-pointer border border-border`}>
-              <span className="text-2xl">{a.icon}</span>
-              <span className="text-xs font-medium text-ink text-center">{a.label}</span>
+        <h2 className="section-title">
+          <span>⚡</span> Thao tác nhanh
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {QUICK_ACTIONS.map((a, i) => (
+            <button 
+              key={a.to} 
+              onClick={() => navigate(a.to)}
+              className="group bg-white hover:bg-slate-50 rounded-3xl p-5 flex flex-col items-center gap-3.5 hover-lift border border-border/80 cursor-pointer text-center relative overflow-hidden"
+            >
+              {/* Subtle background decoration */}
+              <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-slate-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
+              
+              <div className="w-14 h-14 rounded-2xl bg-slate-50 group-hover:bg-primary-light flex items-center justify-center text-3xl transition-all duration-300 shadow-sm">
+                {a.icon}
+              </div>
+              <span className="text-sm font-bold text-ink-soft group-hover:text-ink transition-colors">{a.label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Upcoming events */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="section-title mb-0">Sắp tới</h2>
-          <button onClick={() => navigate('/calendar/upcoming')} className="text-sm text-primary hover:underline">Xem tất cả</button>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Upcoming events (Col 1-2) */}
+        <div className="md:col-span-2 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="section-title mb-0">
+              <span>📅</span> Sự kiện sắp tới
+            </h2>
+            <button onClick={() => navigate('/calendar/upcoming')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
+              Xem tất cả →
+            </button>
+          </div>
+          
+          {events.length === 0 ? (
+            <Card padding="lg" variant="glass" className="text-center">
+              <p className="text-sm font-medium text-muted py-6">Không có sự kiện sắp tới nào</p>
+            </Card>
+          ) : (
+            <div className="grid gap-3.5">
+              {events.slice(0, 4).map(ev => {
+                const et = EVENT_TYPES[ev.event_type]
+                return (
+                  <Card 
+                    key={ev.id} 
+                    padding="sm" 
+                    hoverLift 
+                    className="flex items-center gap-4 bg-white hover:border-primary/20 transition-all border border-border/70"
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-2xl flex-shrink-0">
+                      {et.icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-ink truncate leading-snug">{ev.title}</p>
+                      <p className="text-xs font-semibold text-muted mt-0.5">{et.label}</p>
+                    </div>
+                    <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
+                      {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
+                    </Badge>
+                  </Card>
+                )
+              })}
+            </div>
+          )}
         </div>
-        {events.length === 0 ? (
-          <Card><p className="text-sm text-muted text-center py-4">Không có sự kiện sắp tới</p></Card>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {events.slice(0, 5).map(ev => {
-              const et = EVENT_TYPES[ev.event_type]
-              return (
-                <Card key={ev.id} padding="sm" className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-secondary-light flex items-center justify-center text-xl flex-shrink-0">{et.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-ink truncate">{ev.title}</p>
-                    <p className="text-xs text-muted">{et.label}</p>
+
+        {/* Right column sidebar */}
+        <div className="space-y-6">
+          {/* Members */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="section-title mb-0">
+                <span>👥</span> Gia đình ({members.length})
+              </h2>
+              <button onClick={() => navigate('/settings/members')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
+                Quản lý
+              </button>
+            </div>
+            <Card padding="md" className="bg-white">
+              <div className="flex flex-wrap gap-3.5">
+                {members.map(m => (
+                  <div key={m.id} className="flex flex-col items-center gap-1.5 group cursor-pointer">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary/10 to-primary-mid/10 text-primary group-hover:scale-105 transition-transform duration-200 border border-primary/10 flex items-center justify-center font-bold text-sm">
+                      {m.name.charAt(0).toUpperCase()}
+                    </div>
+                    <p className="text-xs font-bold text-ink-soft truncate max-w-[56px] text-center">{m.name}</p>
                   </div>
-                  <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
-                    {ev.days_until === 0 ? 'Hôm nay' : `${ev.days_until} ngày`}
-                  </Badge>
-                </Card>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Members */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="section-title mb-0">Thành viên ({members.length})</h2>
-          <button onClick={() => navigate('/settings/members')} className="text-sm text-primary hover:underline">Quản lý</button>
-        </div>
-        <Card padding="sm">
-          <div className="flex flex-wrap gap-3">
-            {members.map(m => (
-              <div key={m.id} className="flex flex-col items-center gap-1">
-                <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center text-primary font-semibold text-sm">
-                  {m.name.charAt(0).toUpperCase()}
-                </div>
-                <p className="text-xs text-muted max-w-[48px] truncate text-center">{m.name}</p>
+                ))}
               </div>
-            ))}
+            </Card>
           </div>
-        </Card>
-      </div>
 
-      {/* Storage */}
-      <Card>
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <p className="font-medium text-ink">{plan.label}</p>
-            <p className="text-xs text-muted">{sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}</p>
+          {/* Storage usage */}
+          <div className="space-y-4">
+            <h2 className="section-title mb-0">
+              <span>💾</span> Dung lượng lưu trữ
+            </h2>
+            <Card padding="md" className="bg-white space-y-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-extrabold text-ink text-sm">{plan.label}</p>
+                  <p className="text-xs font-semibold text-muted mt-0.5">
+                    {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
+                  </p>
+                </div>
+                <button 
+                  onClick={() => navigate('/subscription')} 
+                  className="text-xs font-extrabold text-primary hover:text-primary-dark transition-colors px-2.5 py-1 bg-primary-light rounded-lg"
+                >
+                  Nâng cấp
+                </button>
+              </div>
+              <div>
+                <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                  <div 
+                    className={`h-2.5 rounded-full transition-all duration-500 ${
+                      storagePercent > 80 ? 'bg-danger' : storagePercent > 50 ? 'bg-warning' : 'bg-primary'
+                    }`} 
+                    style={{ width: `${Math.min(storagePercent, 100)}%` }} 
+                  />
+                </div>
+                <p className="text-xs font-semibold text-muted mt-2 text-right">{storagePercent}% đã sử dụng</p>
+              </div>
+            </Card>
           </div>
-          <button onClick={() => navigate('/subscription')} className="text-xs text-primary hover:underline font-medium">Nâng cấp</button>
         </div>
-        <div className="w-full bg-border rounded-full h-2">
-          <div className={`h-2 rounded-full transition-all ${storagePercent > 80 ? 'bg-danger' : storagePercent > 50 ? 'bg-warning' : 'bg-success'}`} style={{ width: `${Math.min(storagePercent, 100)}%` }} />
-        </div>
-        <p className="text-xs text-muted mt-1">{storagePercent}% đã dùng</p>
-      </Card>
+      </div>
     </div>
   )
 }

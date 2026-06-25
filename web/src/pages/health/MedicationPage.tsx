@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Card } from '../../components/Card'
 import { healthService, Medication } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
@@ -8,9 +8,10 @@ import { Input, Textarea } from '../../components/Input'
 import { Modal } from '../../components/Modal'
 import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
+import { PageHeader } from '../../components/PageHeader'
+import { EmptyState } from '../../components/EmptyState'
 
 export default function MedicationPage() {
-  const navigate = useNavigate()
   const { user } = useAuthStore()
   const { members } = useFamilyStore()
   const [meds, setMeds] = useState<Medication[]>([])
@@ -56,65 +57,144 @@ export default function MedicationPage() {
   }
 
   return (
-    <div className="page-container">
-      <button onClick={() => navigate('/health')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6">← Quay lại</button>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-ink">💊 Quản lý thuốc</h1>
-        <Button size="sm" onClick={() => setShowAdd(true)}>+ Thêm thuốc</Button>
-      </div>
+    <div className="page-container animate-fade-in space-y-6">
+      <PageHeader
+        icon="💊"
+        title="Quản lý uống thuốc"
+        subtitle="Lên lịch nhắc nhở uống thuốc và theo dõi tiến độ của gia đình"
+        backTo="/health"
+        backLabel="Quay lại Sức khỏe"
+        actions={
+          <Button size="sm" onClick={() => setShowAdd(true)}>
+            <span>+</span> Thêm lịch uống thuốc
+          </Button>
+        }
+      />
 
       {/* Member selector */}
       {members.length > 1 && (
-        <div className="flex gap-2 mb-5 overflow-x-auto pb-1">
+        <div className="flex gap-2.5 mb-2 overflow-x-auto pb-2 scrollbar-none">
           {members.map(m => (
-            <button key={m.user_id} onClick={() => setSelectedUserId(m.user_id)}
-              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-sm border transition-colors ${selectedUserId === m.user_id ? 'bg-primary text-white border-primary' : 'border-border text-ink-soft hover:bg-bg'}`}>
-              {m.name}
+            <button 
+              key={m.user_id} 
+              onClick={() => setSelectedUserId(m.user_id)}
+              className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold border-2 transition-all duration-200 active:scale-95 cursor-pointer ${
+                selectedUserId === m.user_id 
+                  ? 'bg-primary border-primary text-white shadow-sm shadow-primary/10' 
+                  : 'border-border bg-white text-ink-soft hover:bg-slate-50'
+              }`}
+            >
+              🧑 {m.name}
             </button>
           ))}
         </div>
       )}
 
-      {loading ? <PageLoader /> : meds.length === 0 ? (
-        <div className="text-center py-12 bg-surface rounded-2xl border border-border">
-          <div className="text-4xl mb-3">💊</div>
-          <p className="text-muted">Chưa có thuốc nào</p>
-        </div>
+      {loading ? (
+        <PageLoader />
+      ) : meds.length === 0 ? (
+        <EmptyState
+          icon="💊"
+          title="Chưa có lịch uống thuốc nào"
+          message="Hãy lên lịch để hệ thống tự động nhắc nhở uống thuốc đúng giờ."
+          action={<Button onClick={() => setShowAdd(true)} size="sm">Thêm lịch thuốc đầu tiên</Button>}
+        />
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="grid gap-4">
           {meds.map(m => (
-            <div key={m.id} className={`bg-surface rounded-2xl border p-4 shadow-card ${!m.is_active ? 'opacity-50' : ''}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1">
-                  <p className="font-medium text-ink">{m.medication_name}</p>
-                  {m.dosage && <p className="text-sm text-muted">{m.dosage}</p>}
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {m.reminder_times.map(t => <Badge key={t} color="blue">⏰ {t}</Badge>)}
+            <div 
+              key={m.id} 
+              className={`bg-white rounded-3xl border border-border/70 p-5 shadow-card transition-all duration-300 flex items-start gap-4 hover-lift ${
+                !m.is_active ? 'opacity-60 bg-slate-50/50' : ''
+              }`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl flex-shrink-0">
+                💊
+              </div>
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="flex items-start justify-between gap-4">
+                  <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
+                  <div className="flex items-center gap-3.5 flex-shrink-0">
+                    <button 
+                      onClick={() => handleToggle(m)} 
+                      className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
+                        m.is_active ? 'bg-success' : 'bg-slate-200'
+                      }`}
+                    >
+                      <div className={`w-4 h-4 rounded-full bg-white shadow absolute transition-transform top-1 left-1 ${
+                        m.is_active ? 'translate-x-5' : 'translate-x-0'
+                      }`} />
+                    </button>
+                    <button 
+                      onClick={() => handleDelete(m.id)} 
+                      className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200"
+                    >
+                      ✕
+                    </button>
                   </div>
-                  {m.notes && <p className="text-xs text-ink-soft mt-1">{m.notes}</p>}
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <button onClick={() => handleToggle(m)} className={`w-10 h-5 rounded-full transition-colors ${m.is_active ? 'bg-success' : 'bg-border'}`}>
-                    <div className={`w-4 h-4 rounded-full bg-white shadow transition-transform mx-0.5 ${m.is_active ? 'translate-x-5' : 'translate-x-0'}`} />
-                  </button>
-                  <button onClick={() => handleDelete(m.id)} className="text-muted hover:text-danger text-sm">✕</button>
+                {m.dosage && <p className="text-sm font-bold text-ink-soft">Liều lượng: {m.dosage}</p>}
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {m.reminder_times.map(t => (
+                    <Badge key={t} color="blue">
+                      ⏰ Nhắc uống lúc {t}
+                    </Badge>
+                  ))}
                 </div>
+                {m.notes && (
+                  <p className="text-xs text-ink-soft bg-slate-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
+                    📝 Ghi chú: {m.notes}
+                  </p>
+                )}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Thêm thuốc mới">
-        <div className="flex flex-col gap-3">
-          <Input label="Tên thuốc *" placeholder="Vitamin D3" value={form.medication_name} onChange={e => setForm(f => ({ ...f, medication_name: e.target.value }))} autoFocus />
-          <Input label="Liều lượng" placeholder="1 viên / lần" value={form.dosage} onChange={e => setForm(f => ({ ...f, dosage: e.target.value }))} />
-          <Input label="Giờ nhắc (cách nhau dấu phẩy)" placeholder="08:00, 20:00" value={form.reminder_times} onChange={e => setForm(f => ({ ...f, reminder_times: e.target.value }))} />
-          <Input label="Ngày bắt đầu" type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))} />
-          <Textarea label="Ghi chú" placeholder="Uống sau bữa ăn..." value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} />
-          <div className="flex gap-3 pt-2">
-            <Button variant="outline" onClick={() => setShowAdd(false)} className="flex-1">Huỷ</Button>
-            <Button onClick={handleAdd} loading={saving} className="flex-1">Thêm</Button>
+      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Thêm lịch uống thuốc mới">
+        <div className="space-y-4 pt-2">
+          <Input 
+            label="Tên loại thuốc *" 
+            placeholder="Ví dụ: Vitamin D3, Thuốc huyết áp..." 
+            value={form.medication_name} 
+            onChange={e => setForm(f => ({ ...f, medication_name: e.target.value }))} 
+            autoFocus 
+          />
+          <Input 
+            label="Liều lượng sử dụng" 
+            placeholder="Ví dụ: 1 viên / lần, 5ml..." 
+            value={form.dosage} 
+            onChange={e => setForm(f => ({ ...f, dosage: e.target.value }))} 
+          />
+          <Input 
+            label="Khung giờ nhắc nhở (cách nhau bằng dấu phẩy)" 
+            placeholder="Ví dụ: 08:00, 20:00" 
+            value={form.reminder_times} 
+            onChange={e => setForm(f => ({ ...f, reminder_times: e.target.value }))} 
+            hint="Nhập định dạng 24h, cách nhau bằng dấu phẩy"
+          />
+          <Input 
+            label="Ngày bắt đầu" 
+            type="date" 
+            value={form.start_date} 
+            onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))} 
+          />
+          <Textarea 
+            label="Ghi chú thêm" 
+            placeholder="Ví dụ: Uống sau khi ăn no, tránh uống chung với trà..." 
+            value={form.notes} 
+            onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} 
+            rows={3} 
+          />
+          
+          <div className="flex gap-4 pt-4">
+            <Button variant="outline" onClick={() => setShowAdd(false)} className="flex-1">
+              Hủy bỏ
+            </Button>
+            <Button onClick={handleAdd} loading={saving} className="flex-1">
+              Lưu lịch thuốc
+            </Button>
           </div>
         </div>
       </Modal>

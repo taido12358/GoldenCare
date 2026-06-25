@@ -1,6 +1,6 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react'
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'danger'
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -11,23 +11,24 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-dark active:bg-primary-dark shadow-sm',
-  outline: 'border border-primary text-primary bg-white hover:bg-primary-light',
-  ghost:   'text-ink-soft hover:bg-border hover:text-ink bg-transparent',
-  danger:  'bg-danger text-white hover:bg-red-600 active:bg-red-700 shadow-sm',
+  primary: 'bg-gradient-to-r from-primary to-primary-mid text-white hover:brightness-105 active:scale-95 shadow-md hover:shadow-premium',
+  secondary: 'bg-gradient-to-r from-secondary to-amber-500 text-white hover:brightness-105 active:scale-95 shadow-md hover:shadow-gold',
+  outline: 'border-2 border-primary text-primary bg-white/50 hover:bg-primary-light active:scale-95',
+  ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary bg-transparent active:scale-95',
+  danger:  'bg-gradient-to-r from-danger to-red-500 text-white hover:brightness-105 active:scale-95 shadow-md',
 }
 
 const sizeStyles: Record<Size, string> = {
-  sm: 'px-3 py-1.5 text-sm rounded-lg',
-  md: 'px-4 py-2.5 text-sm rounded-xl',
-  lg: 'px-6 py-3 text-base rounded-xl',
+  sm: 'px-4 py-2 text-xs font-semibold rounded-xl',
+  md: 'px-5 py-2.5 text-sm font-semibold rounded-2xl',
+  lg: 'px-7 py-3.5 text-base font-bold rounded-2xl',
 }
 
 export function Button({ variant = 'primary', size = 'md', loading, children, disabled, className = '', ...props }: ButtonProps) {
   return (
     <button
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
       {...props}
     >
       {loading && (

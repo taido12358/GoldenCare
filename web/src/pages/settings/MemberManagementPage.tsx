@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { familyService, FamilyMember } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -8,6 +7,7 @@ import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
+import { PageHeader } from '../../components/PageHeader'
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   admin: { label: 'Quản trị', color: 'blue' },
@@ -16,7 +16,6 @@ const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'ye
 }
 
 export default function MemberManagementPage() {
-  const navigate = useNavigate()
   const { currentFamily, setMembers } = useFamilyStore()
   const { user } = useAuthStore()
   const [members, setLocalMembers] = useState<FamilyMember[]>([])
@@ -48,33 +47,35 @@ export default function MemberManagementPage() {
   const isAdmin = currentFamily?.my_role === 'admin'
 
   return (
-    <div className="page-container">
-      <button onClick={() => navigate('/settings')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6">← Quay lại</button>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-ink">Thành viên gia đình</h1>
-        {isAdmin && <Button size="sm" onClick={() => setShowInvite(true)}>Mã mời</Button>}
-      </div>
+    <div className="page-container animate-fade-in space-y-6">
+      <PageHeader
+        icon="👨‍👩‍👧"
+        title="Thành viên gia đình"
+        subtitle={`${members.length} thành viên đang kết nối`}
+        backTo="/settings"
+        actions={isAdmin ? <Button size="sm" onClick={() => setShowInvite(true)}><span>＋</span> Mời thành viên</Button> : undefined}
+      />
 
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3.5">
         {members.map(m => (
-          <div key={m.id} className="bg-surface rounded-2xl border border-border p-4 shadow-card flex items-center gap-3">
-            <Avatar name={m.name} src={m.avatar_url} size="md" />
-            <div className="flex-1 min-w-0">
+          <div key={m.id} className="bg-white rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
+            <Avatar name={m.name} src={m.avatar_url} size="md" ring className="ring-2 ring-primary/10" />
+            <div className="flex-1 min-w-0 space-y-1">
               <div className="flex items-center gap-2">
-                <p className="font-medium text-ink truncate">{m.name}</p>
-                {m.user_id === user?.id && <span className="text-xs text-muted">(bạn)</span>}
+                <p className="font-extrabold text-ink truncate">{m.name}</p>
+                {m.user_id === user?.id && <span className="text-xs font-bold text-muted">(bạn)</span>}
               </div>
               <Badge color={ROLE_LABELS[m.role]?.color ?? 'gray'}>{ROLE_LABELS[m.role]?.label ?? m.role}</Badge>
             </div>
             {isAdmin && m.user_id !== user?.id && (
               <div className="flex items-center gap-2 flex-shrink-0">
                 <select value={m.role} onChange={e => handleRoleChange(m.id, e.target.value)}
-                  className="text-xs border border-border rounded-lg px-2 py-1 bg-white text-ink focus:outline-none focus:ring-1 focus:ring-primary">
+                  className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-white text-ink-soft cursor-pointer transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary">
                   <option value="admin">Quản trị</option>
                   <option value="member">Thành viên</option>
                   <option value="elder">Ông bà</option>
                 </select>
-                <button onClick={() => handleRemove(m.id)} className="text-muted hover:text-danger text-sm">✕</button>
+                <button onClick={() => handleRemove(m.id)} className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all font-bold flex-shrink-0">✕</button>
               </div>
             )}
           </div>

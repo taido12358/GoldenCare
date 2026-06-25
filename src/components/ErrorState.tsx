@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Text, TouchableOpacity, StyleSheet, ViewStyle} from 'react-native';
 import {Colors} from '../theme/colors';
-import {Spacing} from '../theme/spacing';
+import {Spacing, Radius, Elevation} from '../theme/spacing';
 
 interface ErrorStateProps {
   message?: string;
@@ -16,7 +16,9 @@ export default function ErrorState({
 }: ErrorStateProps) {
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.icon}>⚠️</Text>
+      <View style={styles.iconWrap}>
+        <Text style={styles.icon}>⚠️</Text>
+      </View>
       <Text style={styles.title}>Rất tiếc!</Text>
       <Text style={styles.message}>{message}</Text>
       {onRetry && (
@@ -38,15 +40,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: Spacing.xl,
   },
+  iconWrap: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: Colors.dangerLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.lg,
+  },
   icon: {
-    fontSize: 48,
-    marginBottom: Spacing.md,
+    fontSize: 44,
   },
   title: {
     fontSize: 20,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
+    letterSpacing: 0.2,
   },
   message: {
     fontSize: 15,
@@ -57,11 +68,12 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     backgroundColor: Colors.primary,
-    borderRadius: 12,
-    height: 48,
+    borderRadius: Radius.md,
+    height: 52,
     paddingHorizontal: Spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
+    ...Elevation.brand,
   },
   retryText: {
     color: Colors.white,

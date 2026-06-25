@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Card } from '../../components/Card'
 import { healthService } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
+import { PageHeader } from '../../components/PageHeader'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 
 export default function WaterTrackerPage() {
-  const navigate = useNavigate()
   const { user } = useAuthStore()
   const today = new Date().toISOString().split('T')[0]
   const [intake, setIntake] = useState(0)
@@ -36,47 +36,84 @@ export default function WaterTrackerPage() {
   const goalGlasses = Math.round(goal / HEALTH_DEFAULTS.waterPortionMl)
 
   return (
-    <div className="page-container max-w-xl">
-      <button onClick={() => navigate('/health')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6">← Quay lại</button>
-      <h1 className="text-2xl font-bold text-ink mb-6">💧 Nước uống hôm nay</h1>
+    <div className="page-container max-w-xl animate-fade-in space-y-6">
+      <PageHeader
+        icon="💧"
+        title="Nước uống hôm nay"
+        subtitle="Cung cấp đủ nước để duy trì năng lượng và thanh lọc cơ thể"
+        backTo="/health"
+        backLabel="Quay lại Sức khỏe"
+      />
 
-      <div className="bg-surface rounded-2xl border border-border p-6 space-y-5">
-        <div className="text-center">
-          <p className="text-5xl font-bold text-info">{intake}</p>
-          <p className="text-sm text-muted mt-1">/ {goal} ml · {glasses}/{goalGlasses} ly</p>
+      <Card padding="lg" className="bg-white space-y-6">
+        <div className="text-center space-y-1">
+          <p className="text-6xl font-black text-gradient-primary leading-none">{intake}</p>
+          <p className="text-sm font-bold text-muted mt-2 tracking-wide uppercase">
+            Mục tiêu: {goal} ml • {glasses} / {goalGlasses} cốc nước
+          </p>
         </div>
 
-        <div className="w-full bg-border rounded-full h-4 overflow-hidden">
-          <div className="h-full bg-info rounded-full transition-all" style={{ width: `${pct}%` }} />
+        <div className="space-y-2">
+          <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden shadow-inner">
+            <div 
+              className="h-full bg-gradient-to-r from-cyan-400 to-info rounded-full transition-all duration-500" 
+              style={{ width: `${pct}%` }} 
+            />
+          </div>
+          <div className="flex justify-between items-center text-xs font-bold text-muted px-0.5">
+            <span>0%</span>
+            <span>Đã hoàn thành {pct.toFixed(0)}%</span>
+            <span>100%</span>
+          </div>
         </div>
-        <p className="text-sm text-center text-muted">{pct.toFixed(0)}% mục tiêu hàng ngày</p>
 
-        {/* Glass icons */}
-        <div className="flex flex-wrap gap-2 justify-center">
+        {/* Cup visual icons */}
+        <div className="bg-slate-50/50 p-4 rounded-2xl border border-dashed border-border/80 flex flex-wrap gap-2.5 justify-center">
           {Array.from({ length: goalGlasses }).map((_, i) => (
-            <span key={i} className={`text-2xl transition-opacity ${i < glasses ? 'opacity-100' : 'opacity-20'}`}>💧</span>
+            <span 
+              key={i} 
+              className={`text-3xl transition-all duration-300 filter drop-shadow-sm ${
+                i < glasses ? 'opacity-100 scale-105' : 'opacity-15 grayscale'
+              }`}
+            >
+              🥤
+            </span>
           ))}
         </div>
 
         {/* Quick add */}
-        <div>
-          <p className="text-sm font-medium text-ink mb-3">Thêm nhanh</p>
-          <div className="grid grid-cols-4 gap-2">
+        <div className="space-y-3">
+          <label className="text-sm font-bold text-ink-soft block ml-0.5">Thêm nhanh lượng nước uống</label>
+          <div className="grid grid-cols-4 gap-3">
             {[150, 200, 250, 500].map(ml => (
-              <Button key={ml} variant="outline" size="sm" loading={loading} onClick={() => add(ml)}>+{ml}ml</Button>
+              <Button 
+                key={ml} 
+                variant="outline" 
+                size="sm" 
+                loading={loading} 
+                onClick={() => add(ml)}
+                className="hover-lift rounded-xl"
+              >
+                +{ml}ml
+              </Button>
             ))}
           </div>
         </div>
 
         {intake > 0 && (
-          <Button variant="ghost" size="sm" className="w-full text-danger" onClick={async () => {
-            await healthService.upsertRecord(today, { water_intake_ml: Math.max(0, intake - HEALTH_DEFAULTS.waterPortionMl) })
-            setIntake(prev => Math.max(0, prev - HEALTH_DEFAULTS.waterPortionMl))
-          }}>
-            Bỏ ly vừa thêm
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="w-full text-danger border-t border-slate-50 pt-4 hover:bg-danger-light" 
+            onClick={async () => {
+              await healthService.upsertRecord(today, { water_intake_ml: Math.max(0, intake - HEALTH_DEFAULTS.waterPortionMl) })
+              setIntake(prev => Math.max(0, prev - HEALTH_DEFAULTS.waterPortionMl))
+            }}
+          >
+            ↩️ Hoàn tác cốc nước vừa uống
           </Button>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

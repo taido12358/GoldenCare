@@ -9,6 +9,7 @@ import {
   TextStyle,
 } from 'react-native';
 import {Colors} from '../theme/colors';
+import {Radius, Elevation} from '../theme/spacing';
 
 interface ButtonProps {
   title: string;
@@ -56,12 +57,15 @@ export default function Button({
 
   const sizeStyle = sizeStyles[size];
   const variantStyle = variantStyles[variant];
+  const hasGlow = !isDisabled && (variant === 'primary' || variant === 'danger');
+  const glowRadius = size === 'sm' ? Radius.sm : size === 'lg' ? Radius.lg : Radius.md;
 
   return (
     <Animated.View
       style={[
         {transform: [{scale}]},
         fullWidth && styles.fullWidth,
+        hasGlow && {...Elevation.brand, borderRadius: glowRadius},
         style,
       ]}>
       <Pressable
@@ -95,7 +99,7 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 14,
+    borderRadius: Radius.md,
     overflow: 'hidden',
   },
   fullWidth: {
@@ -106,13 +110,13 @@ const styles = StyleSheet.create({
   },
   text: {
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.3,
   },
 });
 
 const sizeStyles = {
   sm: StyleSheet.create({
-    container: {height: 38, paddingHorizontal: 16, borderRadius: 10},
+    container: {height: 40, paddingHorizontal: 18, borderRadius: Radius.sm},
     text: {fontSize: 13},
   }),
   md: StyleSheet.create({
@@ -120,7 +124,7 @@ const sizeStyles = {
     text: {fontSize: 15},
   }),
   lg: StyleSheet.create({
-    container: {height: 60, paddingHorizontal: 28, borderRadius: 16},
+    container: {height: 60, paddingHorizontal: 28, borderRadius: Radius.lg},
     text: {fontSize: 17},
   }),
 };
@@ -131,11 +135,11 @@ const variantStyles = {
     text: {color: Colors.white},
   }),
   outline: StyleSheet.create({
-    container: {backgroundColor: 'transparent', borderWidth: 1.5, borderColor: Colors.primary},
+    container: {backgroundColor: Colors.surface, borderWidth: 1.5, borderColor: Colors.primary},
     text: {color: Colors.primary},
   }),
   ghost: StyleSheet.create({
-    container: {backgroundColor: Colors.tintBlue},
+    container: {backgroundColor: Colors.primarySoft},
     text: {color: Colors.primary},
   }),
   danger: StyleSheet.create({

@@ -30,34 +30,54 @@ export default function ProfileSetupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg p-4">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
+      {/* Decorative Blur Orbs */}
+      <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float-slow -z-10" />
+      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float-slow -z-10" style={{ animationDelay: '2s' }} />
+
+      <div className="w-full max-w-md animate-fade-in relative z-10">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-success-light flex items-center justify-center text-3xl mx-auto mb-4">👤</div>
-          <h1 className="text-2xl font-bold text-ink">Hoàn tất hồ sơ</h1>
-          <p className="text-sm text-muted mt-1">Thông tin này giúp gia đình nhận ra bạn</p>
+          <div className="w-20 h-20 rounded-3xl bg-success-light flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-success/5 animate-pulse-subtle">
+            👤
+          </div>
+          <h1 className="text-3xl font-extrabold text-ink tracking-tight">Thiết lập hồ sơ</h1>
+          <p className="text-sm font-semibold text-muted mt-2">Thông tin này giúp các thành viên nhận ra bạn</p>
         </div>
 
-        <div className="bg-surface rounded-2xl shadow-card border border-border p-6">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <Input label="Họ và tên" placeholder="Nguyễn Văn A" value={name} onChange={e => setName(e.target.value)} error={error} autoFocus />
+        <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 md:p-10">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <Input 
+              label="Họ và tên của bạn" 
+              placeholder="Nguyễn Văn A" 
+              value={name} 
+              onChange={e => setName(e.target.value)} 
+              error={error} 
+              autoFocus 
+            />
 
             <div>
-              <label className="text-sm font-medium text-ink block mb-2">Bạn là</label>
-              <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm font-bold text-ink-soft block mb-3 ml-0.5">Vai trò trong gia đình</label>
+              <div className="grid grid-cols-2 gap-4">
                 {(Object.values(ROLES) as typeof ROLES[keyof typeof ROLES][]).map(r => (
-                  <button key={r.id} type="button" onClick={() => setRole(r.id as 'grandchild' | 'elder')}
-                    className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${role === r.id ? 'border-primary bg-primary-light' : 'border-border bg-white hover:bg-bg'}`}>
-                    <span className="text-3xl">{r.icon}</span>
-                    <span className={`text-sm font-medium ${role === r.id ? 'text-primary' : 'text-ink'}`}>{r.label}</span>
-                    <span className="text-xs text-center text-muted leading-tight">{r.description}</span>
+                  <button 
+                    key={r.id} 
+                    type="button" 
+                    onClick={() => setRole(r.id as 'grandchild' | 'elder')}
+                    className={`flex flex-col items-center gap-2 p-5 rounded-2xl border-2 transition-all duration-300 active:scale-95 text-center
+                      ${role === r.id 
+                        ? 'border-primary bg-primary-light/60 shadow-sm shadow-primary/5 text-primary' 
+                        : 'border-border bg-white hover:border-ink-faint/50 hover:bg-slate-50 text-ink'}`}
+                  >
+                    <span className="text-4xl filter drop-shadow-sm mb-1">{r.icon}</span>
+                    <span className="text-sm font-bold">{r.label}</span>
+                    <span className="text-xs font-medium text-muted mt-1 leading-normal">{r.description}</span>
                   </button>
                 ))}
               </div>
             </div>
 
             <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
-              Tiếp tục
+              Hoàn tất & Tiếp tục
             </Button>
           </form>
         </div>

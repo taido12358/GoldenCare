@@ -4,8 +4,8 @@ import { subscriptionService, Subscription } from '../../services/subscriptionSe
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
-import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
+import { PageHeader } from '../../components/PageHeader'
 import { PLANS } from '../../config/constants'
 
 function formatVnd(n: number) { return n === 0 ? 'Miễn phí' : `${n.toLocaleString('vi-VN')}đ` }
@@ -34,50 +34,99 @@ export default function PlansPage() {
   const currentPlanId = sub?.plan ?? 'free'
 
   return (
-    <div className="page-container">
-      <button onClick={() => navigate('/settings')} className="flex items-center gap-2 text-sm text-muted hover:text-ink mb-6">← Quay lại</button>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-ink">Gói đăng ký</h1>
-        {sub && <p className="text-sm text-muted mt-1">Đang dùng: <strong>{currentPlanId.toUpperCase()}</strong> · {formatBytes(sub.storage_used_bytes)} / {formatBytes(sub.storage_limit_bytes)}</p>}
-      </div>
+    <div className="page-container animate-fade-in space-y-6">
+      <PageHeader
+        variant="hero"
+        tone="gold"
+        icon="💎"
+        eyebrow="Nâng tầm trải nghiệm"
+        title="Gói dịch vụ gia đình"
+        subtitle={sub
+          ? `Gói hiện tại: ${currentPlanId.toUpperCase()} • Đã dùng ${formatBytes(sub.storage_used_bytes)} / ${formatBytes(sub.storage_limit_bytes)}`
+          : 'Chọn gói lưu trữ phù hợp với gia đình bạn'}
+        backTo="/settings"
+        backLabel="Quay lại Cài đặt"
+        actions={
+          <Button size="sm" onClick={() => navigate('/subscription/history')} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
+            🧾 Lịch sử giao dịch
+          </Button>
+        }
+      />
 
-      <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
         {Object.values(PLANS).map(plan => {
           const isCurrent = currentPlanId === plan.id
           const isPopular = plan.id === 'premium'
+          
           return (
-            <div key={plan.id} className={`bg-surface rounded-2xl border-2 p-5 shadow-card relative ${isCurrent ? 'border-primary' : isPopular ? 'border-secondary' : 'border-border'}`}>
-              {isPopular && !isCurrent && <span className="absolute -top-3 left-5 bg-secondary text-white text-xs px-3 py-0.5 rounded-full font-medium">Phổ biến nhất</span>}
-              {isCurrent && <span className="absolute -top-3 right-5 bg-primary text-white text-xs px-3 py-0.5 rounded-full font-medium">Đang dùng</span>}
+            <div 
+              key={plan.id} 
+              className={`bg-white rounded-3xl border-2 p-6 md:p-8 shadow-card flex flex-col justify-between relative transition-all duration-300 hover-lift ${
+                isCurrent 
+                  ? 'border-primary ring-2 ring-primary/5' 
+                  : isPopular 
+                    ? 'border-secondary shadow-premium/5' 
+                    : 'border-border/80'
+              }`}
+            >
+              {isPopular && !isCurrent && (
+                <span className="absolute -top-3.5 left-6 bg-secondary text-white text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-sm">
+                  Phổ biến nhất
+                </span>
+              )}
+              {isCurrent && (
+                <span className="absolute -top-3.5 left-6 bg-primary text-white text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-sm">
+                  Đang hoạt động
+                </span>
+              )}
 
-              <div className="flex items-start justify-between mb-3">
-                <div>
-                  <p className="font-bold text-ink text-lg">{plan.label}</p>
-                  <p className="text-sm text-muted">{plan.description}</p>
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <h3 className="font-extrabold text-ink text-xl">{plan.label}</h3>
+                  <p className="text-xs font-semibold text-muted leading-relaxed">{plan.description}</p>
                 </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-ink">{formatVnd(plan.price)}</p>
-                  {plan.price > 0 && <p className="text-xs text-muted">/tháng</p>}
+
+                <div className="py-2">
+                  <span className="text-3xl font-black text-ink">{formatVnd(plan.price)}</span>
+                  {plan.price > 0 && <span className="text-xs font-bold text-muted ml-1">/ tháng</span>}
                 </div>
+
+                <ul className="space-y-2 pt-2 border-t border-slate-50">
+                  {plan.features.map(f => (
+                    <li key={f} className="flex items-start gap-2.5 text-xs font-bold text-ink-soft">
+                      <span className="text-success text-sm leading-none">✓</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
-              <ul className="space-y-1.5 mb-4">
-                {plan.features.map(f => <li key={f} className="flex items-center gap-2 text-sm text-ink-soft"><span className="text-success text-xs">✓</span>{f}</li>)}
-              </ul>
-
-              {!isCurrent && plan.price > 0 && (
-                <Button onClick={() => navigate('/subscription/payment', { state: { planId: plan.id } })} className="w-full" variant={isPopular ? 'primary' : 'outline'}>
-                  Nâng cấp {plan.label}
-                </Button>
-              )}
-              {isCurrent && <Badge color="blue" className="w-full justify-center py-2">Gói hiện tại</Badge>}
+              <div className="pt-6 mt-6 border-t border-slate-50">
+                {!isCurrent && plan.price > 0 ? (
+                  <Button 
+                    onClick={() => navigate('/subscription/payment', { state: { planId: plan.id } })} 
+                    className="w-full" 
+                    variant={isPopular ? 'secondary' : 'outline'}
+                  >
+                    Nâng cấp ngay
+                  </Button>
+                ) : !isCurrent ? (
+                  <Button 
+                    disabled
+                    className="w-full" 
+                    variant="outline"
+                  >
+                    Mặc định
+                  </Button>
+                ) : (
+                  <div className="w-full text-center py-2.5 bg-primary-light text-primary rounded-2xl text-xs font-extrabold border border-primary-light/50">
+                    Gói hiện tại của bạn
+                  </div>
+                )}
+              </div>
             </div>
           )
         })}
-      </div>
-
-      <div className="mt-4 text-center">
-        <button onClick={() => navigate('/subscription/history')} className="text-sm text-primary hover:underline">Xem lịch sử giao dịch</button>
       </div>
     </div>
   )

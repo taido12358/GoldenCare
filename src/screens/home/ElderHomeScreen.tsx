@@ -11,7 +11,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useWidgetStore} from '../../store/useWidgetStore';
 import {Colors} from '../../theme/colors';
-import {Spacing} from '../../theme/spacing';
+import {Spacing, Radius} from '../../theme/spacing';
 import Card from '../../components/Card';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -119,7 +119,10 @@ export default function ElderHomeScreen() {
 
         {/* ── Header ── */}
         <View style={styles.header}>
-          <View style={styles.headerBg} />
+          <View style={styles.headerBg}>
+            <View style={styles.glowOne} />
+            <View style={styles.glowTwo} />
+          </View>
           <View style={styles.headerContent}>
             <Text style={styles.headerSub}>{timeEmoji} Nhà mình</Text>
             <Text style={styles.headerName}>Chào {firstName}!</Text>
@@ -201,10 +204,21 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
+    overflow: 'hidden',
+  },
+  glowOne: {
+    position: 'absolute', top: -60, right: -40,
+    width: 200, height: 200, borderRadius: 100,
+    backgroundColor: Colors.primaryGlow,
+  },
+  glowTwo: {
+    position: 'absolute', bottom: -70, left: -50,
+    width: 180, height: 180, borderRadius: 90,
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg},
   headerSub: {fontSize: 18, color: Colors.primaryLight, fontWeight: '500'},
-  headerName: {fontSize: 36, fontWeight: '800', color: Colors.white, marginTop: 4},
+  headerName: {fontSize: 36, fontWeight: '800', color: Colors.white, marginTop: 4, letterSpacing: 0.2},
 
   body: {backgroundColor: Colors.background, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md},
 
@@ -212,7 +226,7 @@ const styles = StyleSheet.create({
   reminderCard: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: Colors.secondaryLight,
-    borderRadius: 16, padding: Spacing.md,
+    borderRadius: Radius.lg, padding: Spacing.md,
     marginBottom: Spacing.md,
     borderWidth: 1, borderColor: Colors.secondary,
   },
@@ -245,7 +259,7 @@ const styles = StyleSheet.create({
   stepGoalText: {fontSize: 20, color: Colors.textSecondary, marginLeft: 8},
   stepBar: {marginBottom: Spacing.md, borderRadius: 8},
   stepMsgBox: {
-    backgroundColor: Colors.tintBlue, borderRadius: 12,
+    backgroundColor: Colors.tintBlue, borderRadius: Radius.md,
     padding: Spacing.md,
   },
   stepMsg: {fontSize: 18, color: Colors.textSecondary, lineHeight: 26},
