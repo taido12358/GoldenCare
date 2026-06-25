@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { greetingService, Greeting, SentGreeting, ReactionType } from '../../services/greetingService'
 import { Button } from '../../components/Button'
@@ -9,6 +9,36 @@ import { EmptyState } from '../../components/EmptyState'
 import { REACTIONS } from '../../config/constants'
 
 type Tab = 'received' | 'sent'
+
+type Receiver = SentGreeting['receiver']
+interface GroupRecipient extends Receiver {
+  greetingId: string
+  reaction: ReactionType | null
+  read_at: string | null
+}
+interface SentGroup {
+  key: string
+  content: string
+  occasion: string | null
+  photo_url: string | null
+  created_at: string
+  recipients: GroupRecipient[]
+}
+
+// Gom các lời chúc cùng một lần gửi (cùng nội dung/dịp/ảnh, cùng phút) thành 1 nhóm → tránh trùng lặp thẻ.
+function groupSent(sent: SentGreeting[]): SentGroup[] {
+  const map = new Map<string, SentGroup>()
+  for (const g of sent) {
+    const key = [g.content, g.occasion ?? '', g.photo_url ?? '', (g.created_at ?? '').slice(0, 16)].join('|')
+    let grp = map.get(key)
+    if (!grp) {
+      grp = { key, content: g.content, occasion: g.occasion, photo_url: g.photo_url, created_at: g.created_at, recipients: [] }
+      map.set(key, grp)
+    }
+    grp.recipients.push({ ...g.receiver, greetingId: g.id, reaction: g.reaction, read_at: g.read_at })
+  }
+  return Array.from(map.values()).sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
+}
 
 export default function GreetingsPage() {
   const navigate = useNavigate()
@@ -31,7 +61,7 @@ export default function GreetingsPage() {
     } catch { /* ignore */ }
   }
 
-  const reactedCount = sent.filter(g => g.reaction).length
+  const sentGroups = useMemo(() => groupSent(sent), [sent])
   const elderHearts = sent.filter(g => g.receiver.role === 'elder' && g.reaction === 'heart').length
 
   return (
@@ -52,7 +82,7 @@ export default function GreetingsPage() {
 
       {/* Tabs */}
       <div className="flex bg-slate-100 rounded-2xl p-1 w-full sm:w-auto sm:inline-flex">
-        {([['received', '💌 Đã nhận', received.length], ['sent', '📤 Đã gửi', sent.length]] as [Tab, string, number][]).map(([t, label, count]) => (
+        {([['received', '💌 Đã nhận', received.length], ['sent', '📤 Đã gửi', sentGroups.length]] as [Tab, string, number][]).map(([t, label, count]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -78,7 +108,7 @@ export default function GreetingsPage() {
             {received.map(g => <ReceivedCard key={g.id} g={g} onReact={handleReact} />)}
           </div>
         )
-      ) : sent.length === 0 ? (
+      ) : sentGroups.length === 0 ? (
         <EmptyState
           icon="📤"
           title="Bạn chưa gửi lời chúc nào"
@@ -87,15 +117,15 @@ export default function GreetingsPage() {
         />
       ) : (
         <div className="space-y-6">
-          {/* Tổng quan phản hồi */}
+          {/* Tổng quan */}
           <div className="grid grid-cols-3 gap-3">
-            <SummaryTile icon="📤" label="Đã gửi" value={sent.length} valueClass="text-ink" />
-            <SummaryTile icon="💬" label="Đã phản hồi" value={reactedCount} valueClass="text-success" />
+            <SummaryTile icon="📤" label="Lời chúc" value={sentGroups.length} valueClass="text-ink" />
+            <SummaryTile icon="👥" label="Lượt người nhận" value={sent.length} valueClass="text-primary" />
             <SummaryTile icon="❤️" label="Ông Bà thả tim" value={elderHearts} valueClass="text-rose-500" />
           </div>
 
           <div className="grid gap-6">
-            {sent.map(g => <SentCard key={g.id} g={g} />)}
+            {sentGroups.map(grp => <SentGroupCard key={grp.key} group={grp} />)}
           </div>
         </div>
       )}
@@ -158,90 +188,72 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
   )
 }
 
-/* ── Card: lời chúc ĐÃ GỬI (xem trạng thái phản hồi của người nhận) ── */
-function SentCard({ g }: { g: SentGreeting }) {
-  const isElder = g.receiver.role === 'elder'
+/* ── Card: 1 lần gửi (gộp nhiều người nhận, không trùng lặp nội dung) ── */
+function SentGroupCard({ group }: { group: SentGroup }) {
+  const reactedCount = group.recipients.filter(r => r.reaction).length
   return (
-    <div className="bg-white rounded-3xl border border-border/70 p-6 md:p-8 shadow-card hover:border-primary/20 transition-all space-y-4">
-      <div className="flex items-center gap-4">
-        <Avatar src={g.receiver.avatar_url} name={g.receiver.name} size="md" ring className="ring-2 ring-rose-100" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-muted">Gửi tới</span>
-            <p className="font-extrabold text-ink leading-tight">{g.receiver.name}</p>
-            <RoleBadge role={g.receiver.role} />
-          </div>
-          <p className="text-xs font-bold text-muted mt-1">{new Date(g.created_at).toLocaleString('vi-VN')}</p>
-        </div>
+    <div className="bg-white rounded-3xl border border-border/70 p-6 md:p-8 shadow-card space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        {group.occasion ? (
+          <span className="inline-block px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100/60">
+            🎉 Dịp: {group.occasion}
+          </span>
+        ) : <span />}
+        <span className="text-xs font-bold text-muted">{new Date(group.created_at).toLocaleString('vi-VN')}</span>
       </div>
 
-      {g.occasion && (
-        <span className="inline-block px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100/60">
-          🎉 Dịp: {g.occasion}
-        </span>
-      )}
-
-      {g.photo_url && (
+      {group.photo_url && (
         <div className="overflow-hidden rounded-2xl border border-border/40">
-          <img src={g.photo_url} alt="" className="w-full object-cover max-h-64 md:max-h-80" />
+          <img src={group.photo_url} alt="" className="w-full object-cover max-h-64 md:max-h-80" />
         </div>
       )}
 
       <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-slate-50/50 p-4 rounded-2xl border border-dashed border-border/60">
-        "{g.content}"
+        "{group.content}"
       </p>
 
-      {/* Trạng thái phản hồi của người nhận */}
-      <div className="pt-2 border-t border-slate-50">
-        <ReactionStatus reaction={g.reaction} readAt={g.read_at} isElder={isElder} receiverName={g.receiver.name} />
+      <div className="pt-3 border-t border-slate-50 space-y-2.5">
+        <p className="eyebrow">
+          📬 Đã gửi tới {group.recipients.length} người · {reactedCount} đã phản hồi
+        </p>
+        <div className="grid gap-2">
+          {group.recipients.map(r => <RecipientRow key={r.greetingId} r={r} />)}
+        </div>
       </div>
     </div>
   )
+}
+
+function RecipientRow({ r }: { r: GroupRecipient }) {
+  const isElderHeart = r.role === 'elder' && r.reaction === 'heart'
+  return (
+    <div className={`flex items-center gap-3 p-2.5 rounded-xl border ${isElderHeart ? 'bg-rose-50 border-rose-200' : 'border-border/50 bg-slate-50/40'}`}>
+      <Avatar src={r.avatar_url} name={r.name} size="sm" ring />
+      <div className="flex items-center gap-1.5 flex-1 min-w-0">
+        <p className="font-bold text-ink text-sm truncate">{r.name}</p>
+        <RoleBadge role={r.role} />
+      </div>
+      <StatusPill reaction={r.reaction} readAt={r.read_at} isElderHeart={isElderHeart} />
+    </div>
+  )
+}
+
+function StatusPill({ reaction, readAt, isElderHeart }: { reaction: ReactionType | null; readAt: string | null; isElderHeart: boolean }) {
+  const base = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold flex-shrink-0'
+  if (reaction) {
+    if (isElderHeart) return <span className={`${base} bg-rose-100 text-rose-600 border border-rose-200`}>❤️ Đã thả tim</span>
+    const r = REACTIONS[reaction]
+    return <span className={`${base} bg-success-light text-success border border-success/20`}>{r.icon} {r.label}</span>
+  }
+  if (readAt) return <span className={`${base} bg-amber-50 text-amber-700 border border-amber-100`}>👀 Đã xem</span>
+  return <span className={`${base} bg-slate-100 text-muted border border-border/60`}>🕓 Chưa xem</span>
 }
 
 function RoleBadge({ role }: { role: 'grandchild' | 'elder' }) {
   return role === 'elder' ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-100 text-[11px] font-bold">👵 Ông bà</span>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-100 text-[11px] font-bold flex-shrink-0">👵 Ông bà</span>
   ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold">🧑 Con cháu</span>
-  )
-}
-
-function ReactionStatus({ reaction, readAt, isElder, receiverName }: {
-  reaction: ReactionType | null; readAt: string | null; isElder: boolean; receiverName: string
-}) {
-  if (reaction) {
-    // Nổi bật khi Ông Bà thả tim
-    if (isElder && reaction === 'heart') {
-      return (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200">
-          <span className="text-3xl animate-pulse-subtle">❤️</span>
-          <div className="min-w-0">
-            <p className="text-sm font-extrabold text-rose-600">Ông Bà đã thả tim!</p>
-            <p className="text-xs font-semibold text-rose-400 truncate">{receiverName} rất trân trọng lời chúc của bạn</p>
-          </div>
-        </div>
-      )
-    }
-    const r = REACTIONS[reaction]
-    return (
-      <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-success-light border border-success/20 text-success">
-        <span className="text-base">{r.icon}</span>
-        <span className="text-sm font-bold">{receiverName} đã phản hồi: {r.label}</span>
-      </div>
-    )
-  }
-  if (readAt) {
-    return (
-      <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-100 text-amber-700 text-sm font-bold">
-        👀 Đã xem · đang chờ phản hồi
-      </div>
-    )
-  }
-  return (
-    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-100 border border-border/60 text-muted text-sm font-bold">
-      🕓 Chưa xem
-    </div>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">🧑 Con cháu</span>
   )
 }
 
