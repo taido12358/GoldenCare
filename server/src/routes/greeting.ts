@@ -39,6 +39,25 @@ greetingRouter.get('/received', requireAuth, async (req: Request, res: Response)
   res.json({ success: true, data: { greetings: parsed } })
 })
 
+// GET /v1/greetings/sent — lời chúc do mình gửi, kèm người nhận (có role) + trạng thái phản hồi
+greetingRouter.get('/sent', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const page   = Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1)
+  const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
+  const offset = (page - 1) * limit
+  const greetings = await query(
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
+            JSON_OBJECT('id', r.id, 'name', r.name, 'avatar_url', r.avatar_url, 'role', r.role) AS receiver
+     FROM greetings g INNER JOIN users r ON g.receiver_id = r.id
+     WHERE g.sender_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+    [req.user!.id]
+  )
+  const parsed = greetings.map((g: Record<string, unknown>) => ({
+    ...g,
+    receiver: typeof g.receiver === 'string' ? JSON.parse(g.receiver) : g.receiver,
+  }))
+  res.json({ success: true, data: { greetings: parsed } })
+})
+
 // PUT /v1/greetings/:gid/react
 greetingRouter.put('/:gid/react', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { reaction } = req.body as { reaction?: string }

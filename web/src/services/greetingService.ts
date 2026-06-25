@@ -1,10 +1,18 @@
 import api from './api'
 
 export interface GreetingTemplate { id: number; occasion: string; style: 'formal' | 'warm' | 'humorous' | 'poetry'; content: string }
+export type ReactionType = 'heart' | 'smile' | 'thanks'
+
 export interface Greeting {
   id: string; sender: { id: string; name: string; avatar_url: string | null }
   content: string; photo_url: string | null; occasion: string | null
-  read_at: string | null; reaction: 'heart' | 'smile' | 'thanks' | null; created_at: string
+  read_at: string | null; reaction: ReactionType | null; created_at: string
+}
+
+export interface SentGreeting {
+  id: string; receiver: { id: string; name: string; avatar_url: string | null; role: 'grandchild' | 'elder' }
+  content: string; photo_url: string | null; occasion: string | null
+  read_at: string | null; reaction: ReactionType | null; created_at: string
 }
 
 export const greetingService = {
@@ -17,6 +25,9 @@ export const greetingService = {
   getReceivedGreetings: (page = 1, limit = 20) =>
     api.get<{ success: boolean; data: { greetings: Greeting[] } }>('/greetings/received', { params: { page, limit } }),
 
-  react: (gid: string, reaction: 'heart' | 'smile' | 'thanks') =>
+  getSentGreetings: (page = 1, limit = 20) =>
+    api.get<{ success: boolean; data: { greetings: SentGreeting[] } }>('/greetings/sent', { params: { page, limit } }),
+
+  react: (gid: string, reaction: ReactionType) =>
     api.put<{ success: boolean }>(`/greetings/${gid}/react`, { reaction }),
 }

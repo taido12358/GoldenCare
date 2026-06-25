@@ -1,47 +1,73 @@
 import { useEffect, useState } from 'react'
-import { Card } from '../../components/Card'
 import { useNavigate } from 'react-router-dom'
+import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { Textarea, Select } from '../../components/Input'
 import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/PageHeader'
 import { useFamilyStore } from '../../store/useFamilyStore'
+import { useAuthStore } from '../../store/useAuthStore'
+import { familyService, FamilyMember } from '../../services/familyService'
 import { greetingService, GreetingTemplate } from '../../services/greetingService'
 import { GREETING_OCCASIONS, GREETING_STYLES } from '../../config/constants'
 
 export default function SendGreetingPage() {
   const navigate = useNavigate()
-  const { currentFamily, members } = useFamilyStore()
-  const [receiverId, setReceiverId] = useState('')
+  const { currentFamily, members, setMembers } = useFamilyStore()
+  const me = useAuthStore(s => s.user)
+
+  const [membersLoading, setMembersLoading] = useState(members.length === 0)
+  const [selected, setSelected] = useState<string[]>([])
   const [content, setContent] = useState('')
   const [occasion, setOccasion] = useState('')
   const [templates, setTemplates] = useState<GreetingTemplate[]>([])
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
+  // Tải danh sách thành viên (vào thẳng trang thì store thường rỗng vì members không được persist)
+  useEffect(() => {
+    if (!currentFamily) { setMembersLoading(false); return }
+    if (members.length > 0) { setMembersLoading(false); return }
+    familyService.getMembers(currentFamily.id)
+      .then(r => setMembers(r.data.data.members))
+      .catch(() => {})
+      .finally(() => setMembersLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFamily])
+
   useEffect(() => {
     greetingService.getTemplates().then(r => setTemplates(r.data.data.templates)).catch(() => {})
   }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  // Người nhận khả dụng = mọi thành viên trừ chính mình
+  const recipients = members.filter(m => m.user_id !== me?.id)
+  const allSelected = recipients.length > 0 && selected.length === recipients.length
+
+  const toggle = (uid: string) =>
+    setSelected(prev => prev.includes(uid) ? prev.filter(x => x !== uid) : [...prev, uid])
+
+  const toggleAll = () =>
+    setSelected(allSelected ? [] : recipients.map(m => m.user_id))
+
+  const handleSubmit = async () => {
     const errs: Record<string, string> = {}
-    if (!receiverId) errs.receiver = 'Chọn người nhận'
+    if (selected.length === 0) errs.receiver = 'Chọn ít nhất 1 người nhận'
     if (!content.trim()) errs.content = 'Vui lòng nhập nội dung'
     setErrors(errs)
     if (Object.keys(errs).length > 0 || !currentFamily) return
 
     setLoading(true)
     try {
-      await greetingService.sendGreeting(currentFamily.id, { receiver_id: receiverId, content: content.trim(), occasion: occasion || undefined })
+      await Promise.all(
+        selected.map(rid =>
+          greetingService.sendGreeting(currentFamily.id, { receiver_id: rid, content: content.trim(), occasion: occasion || undefined }),
+        ),
+      )
       navigate('/greetings')
     } catch {
-      setErrors({ form: 'Không thể gửi lời chúc' })
+      setErrors({ form: 'Không thể gửi lời chúc. Vui lòng thử lại.' })
     } finally { setLoading(false) }
   }
-
-  const memberOptions = members.map(m => ({ value: m.user_id, label: m.name }))
-  memberOptions.unshift({ value: '', label: '— Chọn người nhận —' })
 
   const occasionOptions = ['', ...GREETING_OCCASIONS].map(o => ({ value: o, label: o || '— Dịp lễ (tuỳ chọn) —' }))
 
@@ -56,18 +82,65 @@ export default function SendGreetingPage() {
       />
 
       <Card padding="lg" className="bg-white space-y-5">
-        <Select 
-          label="Người nhận *" 
-          value={receiverId} 
-          onChange={e => setReceiverId(e.target.value)} 
-          options={memberOptions} 
-          error={errors.receiver} 
-        />
-        <Select 
-          label="Dịp lễ (tùy chọn)" 
-          value={occasion} 
-          onChange={e => setOccasion(e.target.value)} 
-          options={occasionOptions} 
+        {/* Người nhận — chọn nhiều */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-bold text-ink-soft ml-0.5">
+              Người nhận * {selected.length > 0 && <span className="text-primary">· đã chọn {selected.length}</span>}
+            </label>
+            {recipients.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleAll}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 border ${
+                  allSelected ? 'bg-primary text-white border-primary' : 'bg-primary-light text-primary border-primary/20 hover:bg-primary/10'
+                }`}
+              >
+                {allSelected ? '✓ Cả gia đình' : '👨‍👩‍👧 Cả gia đình'}
+              </button>
+            )}
+          </div>
+
+          {membersLoading ? (
+            <p className="text-sm font-medium text-muted py-3 text-center">Đang tải danh sách thành viên…</p>
+          ) : recipients.length === 0 ? (
+            <p className="text-sm font-medium text-muted bg-slate-50 rounded-2xl py-4 px-4 text-center border border-dashed border-border/60">
+              Chưa có thành viên nào khác trong gia đình để gửi lời chúc.
+            </p>
+          ) : (
+            <div className="grid gap-2">
+              {recipients.map(m => {
+                const on = selected.includes(m.user_id)
+                return (
+                  <button
+                    key={m.user_id}
+                    type="button"
+                    onClick={() => toggle(m.user_id)}
+                    className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-all active:scale-[0.99] text-left ${
+                      on ? 'border-primary bg-primary-light' : 'border-border/70 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-all ${
+                      on ? 'bg-primary border-primary text-white' : 'border-border bg-white'
+                    }`}>
+                      {on && <span className="text-xs font-black">✓</span>}
+                    </span>
+                    <Avatar src={m.avatar_url} name={m.name} size="sm" ring />
+                    <span className="flex-1 min-w-0 font-bold text-ink truncate">{m.name}</span>
+                    <RoleBadge role={m.role} />
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {errors.receiver && <p className="text-xs font-medium text-danger ml-0.5">{errors.receiver}</p>}
+        </div>
+
+        <Select
+          label="Dịp lễ (tùy chọn)"
+          value={occasion}
+          onChange={e => setOccasion(e.target.value)}
+          options={occasionOptions}
         />
 
         {/* Templates */}
@@ -76,9 +149,9 @@ export default function SendGreetingPage() {
             <label className="text-sm font-bold text-ink-soft block ml-0.5">💡 Chọn mẫu lời chúc nhanh</label>
             <div className="flex flex-wrap gap-2">
               {GREETING_STYLES.map(s => (
-                <button 
-                  key={s.id} 
-                  type="button" 
+                <button
+                  key={s.id}
+                  type="button"
                   onClick={() => {
                     const t = templates.find(t => t.style === s.id)
                     if (t) setContent(t.content)
@@ -92,46 +165,50 @@ export default function SendGreetingPage() {
           </div>
         )}
 
-        <Textarea 
-          label="Nội dung lời chúc *" 
-          placeholder="Hãy viết những lời chúc đong đầy yêu thương..." 
-          value={content} 
-          onChange={e => setContent(e.target.value)} 
-          rows={5} 
-          error={errors.content} 
+        <Textarea
+          label="Nội dung lời chúc *"
+          placeholder="Hãy viết những lời chúc đong đầy yêu thương..."
+          value={content}
+          onChange={e => setContent(e.target.value)}
+          rows={5}
+          error={errors.content}
         />
 
-        {/* Preview receiver card */}
-        {receiverId && (
-          <div className="flex items-center gap-3.5 p-4 bg-gradient-to-r from-primary-light/50 to-primary-light/20 rounded-2xl border border-primary/10">
-            <Avatar name={members.find(m => m.user_id === receiverId)?.name} size="sm" />
+        {/* Tóm tắt người nhận */}
+        {selected.length > 0 && (
+          <div className="p-4 bg-gradient-to-r from-primary-light/50 to-primary-light/20 rounded-2xl border border-primary/10 space-y-2">
             <p className="text-sm font-medium text-ink-soft">
-              Lời chúc sẽ được gửi tới <strong>{members.find(m => m.user_id === receiverId)?.name}</strong>
+              Lời chúc sẽ được gửi tới <strong>{selected.length} người</strong>:
             </p>
+            <div className="flex flex-wrap gap-1.5">
+              {recipients.filter(m => selected.includes(m.user_id)).map(m => (
+                <span key={m.user_id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-primary/15 text-xs font-bold text-primary">
+                  {m.name}
+                </span>
+              ))}
+            </div>
           </div>
         )}
 
         {errors.form && <p className="text-sm font-semibold text-danger">{errors.form}</p>}
 
         <div className="flex gap-4 pt-4">
-          <Button 
-            type="button" 
-            variant="outline" 
-            onClick={() => navigate(-1)} 
-            className="flex-1"
-          >
+          <Button type="button" variant="outline" onClick={() => navigate(-1)} className="flex-1">
             Hủy bỏ
           </Button>
-          <Button 
-            type="button" 
-            loading={loading} 
-            className="flex-1" 
-            onClick={handleSubmit}
-          >
-            💌 Gửi lời chúc
+          <Button type="button" loading={loading} className="flex-1" onClick={handleSubmit}>
+            💌 Gửi lời chúc{selected.length > 1 ? ` (${selected.length})` : ''}
           </Button>
         </div>
       </Card>
     </div>
+  )
+}
+
+function RoleBadge({ role }: { role: FamilyMember['role'] }) {
+  return role === 'elder' ? (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-100 text-[11px] font-bold flex-shrink-0">👵 Ông bà</span>
+  ) : (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">🧑 Con cháu</span>
   )
 }
