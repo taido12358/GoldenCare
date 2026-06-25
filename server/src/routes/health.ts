@@ -5,6 +5,21 @@ import { requireAuth } from '../middleware/auth'
 
 const router = Router()
 
+// GET /v1/health/records?user_id&from&to  — lịch sử theo khoảng (cho biểu đồ/xu hướng)
+router.get('/records', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const userId = String(req.query.user_id || req.user!.id)
+  const from = String(req.query.from || '')
+  const to = String(req.query.to || '')
+  if (!from || !to) { res.status(400).json({ success: false, error: 'from & to là bắt buộc' }); return }
+  const records = await query(
+    `SELECT id, user_id, DATE_FORMAT(record_date,'%Y-%m-%d') AS record_date,
+            steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm
+     FROM health_records WHERE user_id=? AND record_date BETWEEN ? AND ? ORDER BY record_date ASC`,
+    [userId, from, to]
+  )
+  res.json({ success: true, data: { records } })
+})
+
 // GET /v1/health/records/:date
 router.get('/records/:date', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
@@ -40,6 +55,35 @@ router.put('/records/:date', requireAuth, async (req: Request, res: Response): P
   }
   const record = await queryOne('SELECT * FROM health_records WHERE user_id=? AND record_date=?', [req.user!.id, req.params.date])
   res.json({ success: true, data: record })
+})
+
+// GET /v1/health/medications/today?user_id&date — sinh (nếu thiếu) + trả lịch uống thuốc hôm nay
+router.get('/medications/today', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const uid = String(req.query.user_id || req.user!.id)
+  const date = String(req.query.date || new Date().toISOString().split('T')[0])
+  // Thuốc đang áp dụng trong ngày
+  const meds = await query<Record<string, unknown>>(
+    `SELECT id, reminder_times FROM medications
+     WHERE user_id=? AND is_active=1 AND start_date<=? AND (end_date IS NULL OR end_date>=?)`,
+    [uid, date, date]
+  )
+  // Sinh log còn thiếu (UNIQUE medication_id+log_date+scheduled_time → INSERT IGNORE)
+  for (const m of meds) {
+    const times: string[] = typeof m.reminder_times === 'string' ? JSON.parse(m.reminder_times) : ((m.reminder_times as string[]) ?? [])
+    for (const t of times) {
+      await query(
+        'INSERT IGNORE INTO medication_logs (id, medication_id, user_id, scheduled_time, log_date, status) VALUES (?, ?, ?, ?, ?, ?)',
+        [uuid(), m.id, uid, t, date, 'pending']
+      )
+    }
+  }
+  const logs = await query(
+    `SELECT l.id, l.medication_id, l.scheduled_time, l.status, l.taken_at, m.medication_name, m.dosage
+     FROM medication_logs l INNER JOIN medications m ON l.medication_id=m.id
+     WHERE l.user_id=? AND l.log_date=? ORDER BY l.scheduled_time ASC`,
+    [uid, date]
+  )
+  res.json({ success: true, data: { logs } })
 })
 
 // GET /v1/health/medications

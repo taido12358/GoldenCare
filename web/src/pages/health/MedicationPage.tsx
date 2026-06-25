@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Card } from '../../components/Card'
-import { healthService, Medication } from '../../services/healthService'
+import { healthService, Medication, TodayMedLog } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { Button } from '../../components/Button'
@@ -20,12 +20,25 @@ export default function MedicationPage() {
   const [form, setForm] = useState({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: new Date().toISOString().split('T')[0], notes: '' })
   const [saving, setSaving] = useState(false)
   const [selectedUserId, setSelectedUserId] = useState(user?.id ?? '')
+  const [todayLogs, setTodayLogs] = useState<TodayMedLog[]>([])
+  const today = new Date().toISOString().split('T')[0]
+
+  const loadToday = useCallback(() => {
+    if (!selectedUserId) return
+    healthService.getMedicationsToday(selectedUserId, today).then(r => setTodayLogs(r.data.data.logs)).catch(() => {})
+  }, [selectedUserId, today])
 
   useEffect(() => {
     if (!selectedUserId) { setLoading(false); return }
     setLoading(true)
     healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).catch(() => {}).finally(() => setLoading(false))
-  }, [selectedUserId])
+    loadToday()
+  }, [selectedUserId, loadToday])
+
+  const handleLog = async (logId: string, status: 'taken' | 'skipped') => {
+    setTodayLogs(prev => prev.map(l => l.id === logId ? { ...l, status } : l))
+    try { await healthService.updateMedicationLog(logId, status) } catch { loadToday() }
+  }
 
   const handleAdd = async () => {
     if (!form.medication_name.trim() || !user) return
@@ -41,6 +54,7 @@ export default function MedicationPage() {
       setMeds(prev => [res.data.data.medication, ...prev])
       setShowAdd(false)
       setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: new Date().toISOString().split('T')[0], notes: '' })
+      loadToday()
     } catch { alert('Không thể thêm thuốc') }
     finally { setSaving(false) }
   }
@@ -89,6 +103,53 @@ export default function MedicationPage() {
           ))}
         </div>
       )}
+
+      {/* ── Lịch uống thuốc HÔM NAY ── */}
+      {todayLogs.length > 0 && (() => {
+        const taken = todayLogs.filter(l => l.status === 'taken').length
+        const pct = Math.round((taken / todayLogs.length) * 100)
+        return (
+          <Card padding="lg" className="bg-white border border-border/60">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="font-extrabold text-ink flex items-center gap-1.5">📅 Hôm nay</p>
+                <p className="text-xs font-bold text-muted mt-0.5">Đã uống {taken}/{todayLogs.length} liều · tuân thủ {pct}%</p>
+              </div>
+              <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-extrabold border ${taken >= todayLogs.length ? 'bg-success-light text-success border-success/20' : 'bg-amber-50 text-amber-700 border-amber-100'}`}>
+                {taken >= todayLogs.length ? '✓ Hoàn thành' : `Còn ${todayLogs.length - taken} liều`}
+              </span>
+            </div>
+            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-4">
+              <div className="h-full bg-success rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="grid gap-2.5">
+              {todayLogs.map(l => (
+                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-slate-50 border-border/50 opacity-70' : 'bg-white border-border/60'}`}>
+                  <span className="w-12 text-center text-sm font-black text-ink-soft flex-shrink-0">{l.scheduled_time}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-ink text-sm truncate">{l.medication_name}</p>
+                    {l.dosage && <p className="text-xs font-semibold text-muted">{l.dosage}</p>}
+                  </div>
+                  <div className="flex gap-2 flex-shrink-0">
+                    <button
+                      onClick={() => handleLog(l.id, 'skipped')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'skipped' ? 'bg-slate-300 text-ink' : 'bg-slate-100 text-muted hover:bg-slate-200'}`}
+                    >
+                      Bỏ qua
+                    </button>
+                    <button
+                      onClick={() => handleLog(l.id, 'taken')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
+                    >
+                      ✓ Đã uống
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )
+      })()}
 
       {loading ? (
         <PageLoader />

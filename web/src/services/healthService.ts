@@ -4,13 +4,22 @@ export interface HealthRecord { id: string; user_id: string; record_date: string
 export interface Medication { id: string; user_id: string; created_by: string; medication_name: string; dosage: string | null; reminder_times: string[]; start_date: string; end_date: string | null; is_active: boolean; notes: string | null }
 export interface MedicationLog { id: string; reminder_id: string; user_id: string; scheduled_time: string; taken_at: string | null; status: 'taken' | 'skipped' | 'pending' }
 export interface BMIResult { bmi: number; bmi_category: string; tdee_kcal: number; friendly_message: string }
+export interface TodayMedLog { id: string; medication_id: string; scheduled_time: string; status: 'taken' | 'skipped' | 'pending'; taken_at: string | null; medication_name: string; dosage: string | null }
 
 export const healthService = {
   getRecord: (date: string, userId?: string) =>
     api.get<{ success: boolean; data: HealthRecord }>(`/health/records/${date}`, { params: userId ? { user_id: userId } : undefined }),
 
+  // Lịch sử theo khoảng (cho biểu đồ/xu hướng)
+  getRecordsRange: (from: string, to: string, userId?: string) =>
+    api.get<{ success: boolean; data: { records: HealthRecord[] } }>('/health/records', { params: { from, to, ...(userId ? { user_id: userId } : {}) } }),
+
   upsertRecord: (date: string, data: Partial<HealthRecord>) =>
     api.put<{ success: boolean; data: HealthRecord }>(`/health/records/${date}`, data),
+
+  // Lịch uống thuốc hôm nay (tự sinh log nếu thiếu)
+  getMedicationsToday: (userId: string, date: string) =>
+    api.get<{ success: boolean; data: { logs: TodayMedLog[] } }>('/health/medications/today', { params: { user_id: userId, date } }),
 
   getMedications: (userId: string) =>
     api.get<{ success: boolean; data: { medications: Medication[] } }>('/health/medications', { params: { user_id: userId } }),

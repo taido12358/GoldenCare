@@ -1,0 +1,86 @@
+/** Biểu đồ nhẹ bằng CSS/SVG thuần — không phụ thuộc thư viện. */
+
+function fmt(n: number) { return n.toLocaleString('vi-VN') }
+
+export interface Bar { label: string; value: number; highlight?: boolean }
+
+interface BarChartProps {
+  data: Bar[]
+  goal?: number
+  unit?: string
+  /** class màu cột (vd 'bg-primary', 'bg-info') */
+  color?: string
+  height?: number
+}
+
+export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140 }: BarChartProps) {
+  const max = Math.max(goal ?? 0, ...data.map(d => d.value), 1)
+  return (
+    <div>
+      <div className="relative flex items-end gap-1.5" style={{ height }}>
+        {goal && goal > 0 && (
+          <div className="absolute left-0 right-0 border-t-2 border-dashed border-amber-300 z-10" style={{ bottom: `${Math.min((goal / max) * 100, 100)}%` }}>
+            <span className="absolute -top-4 right-0 text-[10px] font-bold text-amber-500">🎯 {fmt(goal)}</span>
+          </div>
+        )}
+        {data.map((d, i) => {
+          const h = max > 0 ? (d.value / max) * 100 : 0
+          const reached = goal ? d.value >= goal : false
+          return (
+            <div
+              key={i}
+              className="flex-1 flex flex-col justify-end items-center"
+              title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
+            >
+              <div
+                className={`w-full rounded-t-md transition-all ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
+                style={{ height: `${Math.max(h, d.value > 0 ? 3 : 0)}%` }}
+              />
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex gap-1.5 mt-1.5">
+        {data.map((d, i) => (
+          <div key={i} className={`flex-1 text-center text-[10px] font-bold ${d.highlight ? 'text-primary' : 'text-muted'}`}>{d.label}</div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export interface Point { label: string; value: number }
+
+export function LineChart({ data, height = 120, stroke = '#0d9488' }: { data: Point[]; height?: number; stroke?: string }) {
+  if (data.length === 0) return null
+  const vals = data.map(d => d.value)
+  const min = Math.min(...vals), max = Math.max(...vals)
+  const pad = (max - min) * 0.15 || 1
+  const lo = min - pad, hi = max + pad
+  const W = 320, H = height
+  const x = (i: number) => data.length > 1 ? (i / (data.length - 1)) * W : W / 2
+  const y = (v: number) => H - ((v - lo) / (hi - lo || 1)) * H
+  const pts = data.map((d, i) => `${x(i).toFixed(1)},${y(d.value).toFixed(1)}`).join(' ')
+  const last = data[data.length - 1]
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height }} preserveAspectRatio="none">
+      <polyline points={pts} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={x(data.length - 1)} cy={y(last.value)} r={4} fill={stroke} vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+/** Vòng tròn tiến độ tái sử dụng. */
+export function Ring({ value, max, color, size = 80, children }: { value: number; max: number; color: string; size?: number; children?: React.ReactNode }) {
+  const pct = max > 0 ? Math.min(value / max, 1) : 0
+  const r = 34, c = 2 * Math.PI * r
+  return (
+    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90">
+        <circle cx="40" cy="40" r={r} stroke="#E2E8F0" strokeWidth="7" fill="none" />
+        <circle cx="40" cy="40" r={r} stroke={color} strokeWidth="7" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} strokeLinecap="round" />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  )
+}

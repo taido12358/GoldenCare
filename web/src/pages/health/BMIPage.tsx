@@ -1,19 +1,42 @@
-import { useState } from 'react'
-import { healthService, BMIResult } from '../../services/healthService'
+import { useEffect, useMemo, useState } from 'react'
+import { healthService, BMIResult, HealthRecord } from '../../services/healthService'
 import { Button } from '../../components/Button'
 import { Input, Select } from '../../components/Input'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
+import { LineChart } from '../../components/Charts'
 import { ACTIVITY_LEVELS } from '../../config/constants'
 
+function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
+
 export default function BMIPage() {
+  const today = ymd(new Date())
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
   const [age, setAge] = useState('')
   const [activity, setActivity] = useState('sedentary')
   const [result, setResult] = useState<BMIResult | null>(null)
   const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [history, setHistory] = useState<HealthRecord[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const loadHistory = () => {
+    healthService.getRecordsRange(ymd(addDays(new Date(), -89)), today)
+      .then(r => setHistory(r.data.data.records)).catch(() => {})
+  }
+
+  useEffect(() => {
+    loadHistory()
+    // gợi ý chiều cao từ lần ghi gần nhất
+    healthService.getRecord(today).then(r => {
+      if (r.data.data.height_cm) setHeight(String(r.data.data.height_cm))
+      if (r.data.data.weight_kg) setWeight(String(r.data.data.weight_kg))
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleCalc = async () => {
     const e: Record<string, string> = {}
@@ -30,6 +53,23 @@ export default function BMIPage() {
     } catch { setErrors({ form: 'Không thể tính. Vui lòng thử lại.' }) }
     finally { setLoading(false) }
   }
+
+  const handleSaveWeight = async () => {
+    setSaving(true)
+    try {
+      await healthService.upsertRecord(today, { weight_kg: parseFloat(weight), height_cm: parseFloat(height) })
+      loadHistory()
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2200)
+    } catch { /* ignore */ }
+    finally { setSaving(false) }
+  }
+
+  const weightPoints = useMemo(
+    () => history.filter(r => r.weight_kg != null).map(r => ({ label: (r.record_date ?? '').slice(5, 10), value: Number(r.weight_kg) })),
+    [history],
+  )
+  const weightDelta = weightPoints.length >= 2 ? +(weightPoints[weightPoints.length - 1].value - weightPoints[0].value).toFixed(1) : 0
 
   const bmiColor = result ? result.bmi < 18.5 ? 'text-info' : result.bmi < 25 ? 'text-success' : result.bmi < 30 ? 'text-warning' : 'text-danger' : ''
 
@@ -130,6 +170,36 @@ export default function BMIPage() {
               <span>Thừa cân</span>
               <span>Béo phì</span>
             </div>
+          </div>
+
+          {/* Lưu cân nặng vào hồ sơ để theo dõi xu hướng */}
+          <div className="pt-2 border-t border-border/60 space-y-2">
+            {saved && <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in">✓ Đã lưu cân nặng hôm nay</p>}
+            <Button variant="outline" onClick={handleSaveWeight} loading={saving} className="w-full">
+              💾 Lưu cân nặng hôm nay vào hồ sơ
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Lịch sử cân nặng */}
+      {weightPoints.length >= 2 && (
+        <Card padding="lg" className="bg-white">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="font-extrabold text-ink">📉 Xu hướng cân nặng</p>
+              <p className="text-xs font-bold text-muted mt-0.5">{weightPoints.length} lần ghi · 90 ngày</p>
+            </div>
+            {weightDelta !== 0 && (
+              <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${weightDelta < 0 ? 'bg-success-light text-success border-success/20' : 'bg-warning-light text-warning border-warning/20'}`}>
+                {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg
+              </span>
+            )}
+          </div>
+          <LineChart data={weightPoints} />
+          <div className="flex justify-between text-[10px] font-bold text-muted mt-1">
+            <span>{weightPoints[0].label}</span>
+            <span>{weightPoints[weightPoints.length - 1].label} · {weightPoints[weightPoints.length - 1].value}kg</span>
           </div>
         </Card>
       )}

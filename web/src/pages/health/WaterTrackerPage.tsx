@@ -1,17 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card } from '../../components/Card'
-import { healthService } from '../../services/healthService'
+import { healthService, HealthRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
+import { BarChart } from '../../components/Charts'
 import { HEALTH_DEFAULTS } from '../../config/constants'
+
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
 
 export default function WaterTrackerPage() {
   const { user } = useAuthStore()
-  const today = new Date().toISOString().split('T')[0]
+  const today = ymd(new Date())
   const [intake, setIntake] = useState(0)
   const [goal, setGoal] = useState<number>(HEALTH_DEFAULTS.waterGoalMl)
   const [loading, setLoading] = useState(false)
+  const [history, setHistory] = useState<HealthRecord[]>([])
+
+  const loadHistory = useCallback(() => {
+    if (!user) return
+    healthService.getRecordsRange(ymd(addDays(new Date(), -13)), today, user.id)
+      .then(r => setHistory(r.data.data.records)).catch(() => {})
+  }, [user, today])
 
   useEffect(() => {
     if (!user) return
@@ -19,7 +31,8 @@ export default function WaterTrackerPage() {
       setIntake(r.data.data.water_intake_ml)
       setGoal(r.data.data.water_goal_ml)
     }).catch(() => {})
-  }, [user, today])
+    loadHistory()
+  }, [user, today, loadHistory])
 
   const add = async (ml: number) => {
     const next = Math.min(intake + ml, goal * 1.5)
@@ -27,9 +40,21 @@ export default function WaterTrackerPage() {
     try {
       await healthService.upsertRecord(today, { water_intake_ml: next, water_goal_ml: goal })
       setIntake(next)
+      loadHistory()
     } catch { /* ignore */ }
     finally { setLoading(false) }
   }
+
+  const recMap = useMemo(() => {
+    const m = new Map<string, HealthRecord>()
+    for (const r of history) m.set((r.record_date ?? '').slice(0, 10), r)
+    return m
+  }, [history])
+  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => {
+    const d = addDays(new Date(), -(13 - i)); const key = ymd(d); const r = recMap.get(key)
+    return { label: WD[d.getDay()], value: key === today ? intake : (r?.water_intake_ml ?? 0), highlight: key === today }
+  }), [recMap, today, intake])
+  const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
 
   const pct = Math.min((intake / goal) * 100, 100)
   const glasses = Math.round(intake / HEALTH_DEFAULTS.waterPortionMl)
@@ -113,6 +138,15 @@ export default function WaterTrackerPage() {
             ↩️ Hoàn tác cốc nước vừa uống
           </Button>
         )}
+      </Card>
+
+      {/* Lịch sử 14 ngày */}
+      <Card padding="lg" className="bg-white">
+        <div className="flex items-center justify-between mb-4">
+          <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
+          <span className="px-2.5 py-1 rounded-full bg-slate-100 text-ink-soft text-xs font-bold">TB {avg} ml/ngày</span>
+        </div>
+        <BarChart data={days} goal={goal} unit="ml" color="bg-info" height={150} />
       </Card>
     </div>
   )

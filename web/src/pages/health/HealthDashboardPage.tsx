@@ -1,46 +1,87 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { healthService, HealthRecord } from '../../services/healthService'
+import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
+import { BarChart, LineChart, Ring } from '../../components/Charts'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 
-function ProgressRing({ value, max, color }: { value: number; max: number; color: string }) {
-  const pct = Math.min(value / max, 1)
-  const r = 36, c = 2 * Math.PI * r
-  return (
-    <svg viewBox="0 0 80 80" className="w-20 h-20 -rotate-90">
-      <circle cx="40" cy="40" r={r} stroke="#E2E8F0" strokeWidth="6" fill="none" />
-      <circle cx="40" cy="40" r={r} stroke={color} strokeWidth="6" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} strokeLinecap="round" />
-    </svg>
-  )
-}
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
+function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
 
 export default function HealthDashboardPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const today = new Date().toISOString().split('T')[0]
-  const [record, setRecord] = useState<HealthRecord | null>(null)
+  const today = ymd(new Date())
+
+  const [todayRec, setTodayRec] = useState<HealthRecord | null>(null)
+  const [history, setHistory] = useState<HealthRecord[]>([])
+  const [meds, setMeds] = useState<TodayMedLog[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!user) { setLoading(false); return }
-    healthService.getRecord(today, user.id).then(r => setRecord(r.data.data)).catch(() => setRecord(null)).finally(() => setLoading(false))
+    const from = ymd(addDays(new Date(), -29))
+    Promise.all([
+      healthService.getRecord(today, user.id).then(r => setTodayRec(r.data.data)).catch(() => {}),
+      healthService.getRecordsRange(from, today, user.id).then(r => setHistory(r.data.data.records)).catch(() => {}),
+      healthService.getMedicationsToday(user.id, today).then(r => setMeds(r.data.data.logs)).catch(() => {}),
+    ]).finally(() => setLoading(false))
   }, [user, today])
 
+  const recMap = useMemo(() => {
+    const m = new Map<string, HealthRecord>()
+    for (const r of history) m.set((r.record_date ?? '').slice(0, 10), r)
+    return m
+  }, [history])
+
+  const steps = todayRec?.steps ?? 0
+  const stepGoal = todayRec?.step_goal ?? HEALTH_DEFAULTS.stepGoal
+  const water = todayRec?.water_intake_ml ?? 0
+  const waterGoal = todayRec?.water_goal_ml ?? HEALTH_DEFAULTS.waterGoalMl
+
+  // 7 ngày gần nhất cho biểu đồ
+  const last7 = useMemo(() => Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(new Date(), -(6 - i))
+    const key = ymd(d)
+    const r = recMap.get(key)
+    return { date: key, isToday: key === today, weekday: WD[d.getDay()], steps: r?.steps ?? (key === today ? steps : 0), water: r?.water_intake_ml ?? (key === today ? water : 0) }
+  }), [recMap, today, steps, water])
+
+  const stepsBars = last7.map(d => ({ label: d.weekday, value: d.steps, highlight: d.isToday }))
+  const waterBars = last7.map(d => ({ label: d.weekday, value: d.water, highlight: d.isToday }))
+  const avgSteps = Math.round(last7.reduce((s, d) => s + d.steps, 0) / 7)
+
+  // Chuỗi ngày đạt mục tiêu bước (tính ngược từ hôm nay)
+  const streak = useMemo(() => {
+    let n = 0
+    for (let i = 0; i < 30; i++) {
+      const key = ymd(addDays(new Date(), -i))
+      const r = recMap.get(key)
+      const s = r?.steps ?? (key === today ? steps : 0)
+      const g = r?.step_goal ?? stepGoal
+      if (s >= g && s > 0) n++; else break
+    }
+    return n
+  }, [recMap, today, steps, stepGoal])
+
+  // Xu hướng cân nặng
+  const weightPoints = useMemo(
+    () => history.filter(r => r.weight_kg != null).map(r => ({ label: (r.record_date ?? '').slice(5, 10), value: Number(r.weight_kg) })),
+    [history],
+  )
+  const latestWeight = weightPoints.length ? weightPoints[weightPoints.length - 1].value : (todayRec?.weight_kg ?? null)
+  const weightDelta = weightPoints.length >= 2 ? +(weightPoints[weightPoints.length - 1].value - weightPoints[0].value).toFixed(1) : 0
+  const height = todayRec?.height_cm ?? null
+  const bmi = latestWeight && height ? +(latestWeight / ((height / 100) ** 2)).toFixed(1) : null
+
+  const medsTaken = meds.filter(m => m.status === 'taken').length
+  const medsTotal = meds.length
+
   if (loading) return <PageLoader />
-
-  const steps = record?.steps ?? 0
-  const stepGoal = record?.step_goal ?? HEALTH_DEFAULTS.stepGoal
-  const water = record?.water_intake_ml ?? 0
-  const waterGoal = record?.water_goal_ml ?? HEALTH_DEFAULTS.waterGoalMl
-
-  const tiles = [
-    { label: 'Bước chân', value: steps.toLocaleString(), unit: `/ ${stepGoal.toLocaleString()} bước`, color: '#0d9488', pct: steps / stepGoal, icon: '🚶', to: '/health/steps' },
-    { label: 'Nước uống', value: `${water}`, unit: `/ ${waterGoal} ml`, color: '#0ea5e9', pct: water / waterGoal, icon: '💧', to: '/health/water' },
-  ]
 
   return (
     <div className="page-container space-y-8 animate-fade-in">
@@ -52,82 +93,117 @@ export default function HealthDashboardPage() {
         subtitle={new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
       />
 
-      {/* Progress rings */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        {tiles.map(t => (
-          <Card 
-            key={t.to} 
-            hoverLift 
-            className="cursor-pointer bg-white border border-border/60 hover:border-primary/20 transition-all p-6"
-            onClick={() => navigate(t.to)}
-          >
-            <div className="flex items-center justify-between">
-              <div className="space-y-2">
-                <p className="text-xs font-extrabold text-muted uppercase tracking-wider">{t.label}</p>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black text-ink">{t.value}</span>
-                  <span className="text-xs font-bold text-muted">{t.unit}</span>
-                </div>
-                <p className="text-xs font-bold text-primary">
-                  Đã đạt {Math.min(Math.round(t.pct * 100), 100)}% mục tiêu
-                </p>
+      {/* ── Hôm nay ── */}
+      <div>
+        <p className="eyebrow mb-3">Hôm nay</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <button onClick={() => navigate('/health/steps')} className="text-left">
+            <Card hoverLift className="bg-white border border-border/60 p-5 flex items-center gap-4 h-full">
+              <Ring value={steps} max={stepGoal} color="#0d9488" size={68}><span className="text-lg">🚶</span></Ring>
+              <div className="min-w-0">
+                <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
+                <p className="text-xs font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
               </div>
-              <div className="relative flex items-center justify-center">
-                <ProgressRing value={t.pct * 100} max={100} color={t.color} />
-                <span className="absolute text-2xl filter drop-shadow-sm">{t.icon}</span>
+            </Card>
+          </button>
+
+          <button onClick={() => navigate('/health/water')} className="text-left">
+            <Card hoverLift className="bg-white border border-border/60 p-5 flex items-center gap-4 h-full">
+              <Ring value={water} max={waterGoal} color="#0ea5e9" size={68}><span className="text-lg">💧</span></Ring>
+              <div className="min-w-0">
+                <p className="text-2xl font-black text-ink leading-none">{water}</p>
+                <p className="text-xs font-bold text-muted mt-1">/ {waterGoal} ml</p>
               </div>
-            </div>
-          </Card>
-        ))}
+            </Card>
+          </button>
+
+          <button onClick={() => navigate('/health/bmi')} className="text-left">
+            <Card hoverLift className="bg-white border border-border/60 p-5 flex flex-col justify-center h-full">
+              <p className="text-xs font-extrabold text-muted uppercase tracking-wide">⚖️ Cân nặng</p>
+              <p className="text-2xl font-black text-ink leading-none mt-2">{latestWeight ?? '—'}<span className="text-sm font-bold text-muted"> kg</span></p>
+              <p className="text-xs font-bold mt-1">
+                {bmi ? <span className="text-primary">BMI {bmi}</span> : <span className="text-muted">Chưa có BMI</span>}
+                {weightDelta !== 0 && <span className={weightDelta < 0 ? 'text-success ml-2' : 'text-warning ml-2'}>{weightDelta > 0 ? '▲' : '▼'} {Math.abs(weightDelta)}kg</span>}
+              </p>
+            </Card>
+          </button>
+
+          <button onClick={() => navigate('/health/medications')} className="text-left">
+            <Card hoverLift className="bg-white border border-border/60 p-5 flex flex-col justify-center h-full">
+              <p className="text-xs font-extrabold text-muted uppercase tracking-wide">💊 Uống thuốc</p>
+              <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
+              <p className="text-xs font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success">✓ Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
+            </Card>
+          </button>
+        </div>
       </div>
 
-      {/* Quick links */}
+      {/* ── 7 ngày qua ── */}
+      <div>
+        <p className="eyebrow mb-3">7 ngày qua</p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card padding="lg" className="bg-white border border-border/60">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="font-extrabold text-ink flex items-center gap-1.5">🚶 Bước chân</p>
+                <p className="text-xs font-bold text-muted mt-0.5">TB {avgSteps.toLocaleString('vi-VN')} bước/ngày</p>
+              </div>
+              {streak > 0 && (
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100 text-xs font-extrabold">
+                  🔥 {streak} ngày đạt mục tiêu
+                </span>
+              )}
+            </div>
+            <BarChart data={stepsBars} goal={stepGoal} unit="bước" color="bg-primary" />
+          </Card>
+
+          <Card padding="lg" className="bg-white border border-border/60">
+            <div className="flex items-center justify-between mb-4">
+              <p className="font-extrabold text-ink flex items-center gap-1.5">💧 Nước uống</p>
+              <p className="text-xs font-bold text-muted">TB {Math.round(last7.reduce((s, d) => s + d.water, 0) / 7)} ml/ngày</p>
+            </div>
+            <BarChart data={waterBars} goal={waterGoal} unit="ml" color="bg-info" />
+          </Card>
+        </div>
+      </div>
+
+      {/* ── Xu hướng cân nặng ── */}
+      {weightPoints.length >= 2 && (
+        <div>
+          <p className="eyebrow mb-3">Xu hướng cân nặng</p>
+          <Card padding="lg" className="bg-white border border-border/60">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-2xl font-black text-ink leading-none">{latestWeight} <span className="text-sm font-bold text-muted">kg</span></p>
+                <p className="text-xs font-bold text-muted mt-1">{weightPoints.length} lần ghi · 30 ngày</p>
+              </div>
+              {weightDelta !== 0 && (
+                <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${weightDelta < 0 ? 'bg-success-light text-success border-success/20' : 'bg-warning-light text-warning border-warning/20'}`}>
+                  {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg
+                </span>
+              )}
+            </div>
+            <LineChart data={weightPoints} />
+            <div className="flex justify-between text-[10px] font-bold text-muted mt-1">
+              <span>{weightPoints[0].label}</span>
+              <span>{weightPoints[weightPoints.length - 1].label}</span>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* ── Lối tắt ── */}
       <div className="grid grid-cols-2 gap-4">
         {[
-          { label: 'Quản lý uống thuốc', icon: '💊', to: '/health/medications', color: 'bg-tint-green border-emerald-100 hover:bg-emerald-50/50' },
-          { label: 'Chỉ số cơ thể BMI', icon: '⚖️', to: '/health/bmi', color: 'bg-tint-yellow border-amber-100 hover:bg-amber-50/50' },
+          { label: 'Quản lý uống thuốc', icon: '💊', to: '/health/medications', cls: 'bg-tint-green border-emerald-100 hover:bg-emerald-50/50' },
+          { label: 'Chỉ số cơ thể BMI', icon: '⚖️', to: '/health/bmi', cls: 'bg-tint-yellow border-amber-100 hover:bg-amber-50/50' },
         ].map(item => (
-          <button 
-            key={item.to} 
-            onClick={() => navigate(item.to)}
-            className={`rounded-3xl p-5 flex items-center gap-4 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm active:scale-98 cursor-pointer ${item.color}`}
-          >
-            <span className="text-3xl filter drop-shadow-sm">{item.icon}</span>
+          <button key={item.to} onClick={() => navigate(item.to)} className={`rounded-3xl p-5 flex items-center gap-4 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm active:scale-98 ${item.cls}`}>
+            <span className="text-3xl">{item.icon}</span>
             <span className="text-base font-extrabold text-ink-soft text-left leading-snug">{item.label}</span>
           </button>
         ))}
       </div>
-
-      {/* Weight / height info */}
-      {(record?.weight_kg || record?.height_cm) && (
-        <Card padding="lg" className="bg-white border border-border/60">
-          <h3 className="text-sm font-extrabold text-ink-soft mb-5 flex items-center gap-1.5 uppercase tracking-wider">
-            <span>📊</span> Chỉ số cơ thể gần nhất
-          </h3>
-          <div className="flex justify-around items-center divide-x divide-slate-100">
-            {record?.weight_kg && (
-              <div className="text-center w-full">
-                <p className="text-3xl font-black text-ink">{record.weight_kg}</p>
-                <p className="text-xs font-bold text-muted mt-1 uppercase tracking-wide">Cân nặng (kg)</p>
-              </div>
-            )}
-            {record?.height_cm && (
-              <div className="text-center w-full">
-                <p className="text-3xl font-black text-ink">{record.height_cm}</p>
-                <p className="text-xs font-bold text-muted mt-1 uppercase tracking-wide">Chiều cao (cm)</p>
-              </div>
-            )}
-            {record?.weight_kg && record?.height_cm && (
-              <div className="text-center w-full">
-                <p className="text-3xl font-black text-primary">
-                  {(record.weight_kg / ((record.height_cm / 100) ** 2)).toFixed(1)}
-                </p>
-                <p className="text-xs font-bold text-muted mt-1 uppercase tracking-wide">Chỉ số BMI</p>
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
     </div>
   )
 }

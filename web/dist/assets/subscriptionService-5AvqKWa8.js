@@ -1,1 +1,0 @@
-import{f as t}from"./index-BYLtLkys.js";const e={getPlans:()=>t.get("/subscriptions/plans"),getCurrentSubscription:s=>t.get(`/families/${s}/subscription`),checkout:s=>t.post("/subscriptions/checkout",s),getTransactions:s=>t.get(`/families/${s}/transactions`)};export{e as s};

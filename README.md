@@ -1,145 +1,132 @@
-# GoldenCare App
+# Golden Memories — GoldenCare
 
-App chăm sóc sức khỏe xây dựng bằng React Native 0.76 + TypeScript.
+Ứng dụng **FamilyTech** kết nối gia đình nhiều thế hệ tại Việt Nam: lưu giữ kỷ niệm, lịch Âm & ngày giỗ, lời chúc và theo dõi sức khỏe ông bà.
 
-## Cấu trúc dự án
+Hai vai người dùng:
+- **Con cháu** (`grandchild`) — thiết lập, đăng nội dung, chi trả; giao diện đầy đủ.
+- **Ông bà** (`elder`) — người dùng cuối 55+; giao diện tối giản, chữ to, 1 chạm.
+
+---
+
+## Cấu trúc monorepo
 
 ```
-GoldenCareApp/
-├── android/                  # Android native code
-│   ├── app/
-│   │   ├── src/main/
-│   │   │   ├── AndroidManifest.xml
-│   │   │   ├── java/com/goldencareapp/
-│   │   │   │   ├── MainActivity.kt
-│   │   │   │   └── MainApplication.kt
-│   │   │   └── res/values/
-│   │   └── build.gradle
-│   ├── build.gradle
-│   └── settings.gradle
-├── ios/                      # iOS native code
-│   ├── GoldenCareApp/
-│   │   └── Info.plist
-│   └── Podfile
-├── src/
-│   ├── screens/              # Màn hình chính
-│   │   ├── LoginScreen.tsx
-│   │   ├── HomeScreen.tsx
-│   │   ├── AppointmentScreen.tsx
-│   │   ├── MedicationScreen.tsx
-│   │   └── ProfileScreen.tsx
-│   ├── components/           # Component tái sử dụng
-│   │   ├── Button.tsx
-│   │   └── Card.tsx
-│   ├── navigation/           # Điều hướng
-│   │   └── AppNavigator.tsx
-│   ├── store/                # State management (Zustand)
-│   │   └── useAuthStore.ts
-│   └── theme/                # Màu sắc, font
-│       └── colors.ts
-├── App.tsx                   # Root component
-├── index.js                  # Entry point
-├── package.json
-├── tsconfig.json
-└── babel.config.js
+GoldenCare/
+├── src/          # 📱 App di động  — React Native 0.76 + TypeScript
+├── web/          # 🌐 Web app      — React 18 + Vite + Tailwind
+├── server/       # ⚙️  Backend API — Express + TypeScript + MySQL
+├── Rule/         # 📐 Quy tắc thiết kế & code (màu sắc, conventions, UX)
+├── android/ ios/ # Native projects của app di động
+└── CLAUDE.md     # Hướng dẫn chi tiết cho dự án
 ```
+
+> **Quan trọng — hai nhận diện màu tách biệt:** App di động dùng tông **xanh dương** (`#2563EB`), Web dùng tông **teal + vàng gold** (`#0d9488` / `#d97706`). Không trộn lẫn. Chi tiết tại [`Rule/`](Rule/README.md).
+
+---
 
 ## Yêu cầu môi trường
 
-- Node.js >= 18
-- JDK 17 (Android)
-- Android Studio + Android SDK (Android)
-- Xcode 15+ (iOS - chỉ trên macOS)
-- Ruby + CocoaPods (iOS)
+- **Node.js >= 18**
+- App di động: JDK 17 + Android Studio/SDK (Android); Xcode 15+ + CocoaPods (iOS, chỉ macOS)
+- Backend: **MySQL 8** (local/Docker)
 
-## Cài đặt
+---
+
+## 1) 📱 App di động (`src/`)
+
+React Native 0.76 + TypeScript + React Navigation 6 + Zustand + MMKV.
 
 ```bash
-# 1. Cài dependencies
 npm install
-
-# 2. iOS - cài CocoaPods (chỉ macOS)
-cd ios && pod install && cd ..
+npm start                 # Metro bundler
+npm run android           # chạy Android (cần emulator/thiết bị)
+npm run ios               # chạy iOS (macOS)
+npx tsc --noEmit          # kiểm tra type
 ```
 
-## Chạy ứng dụng
+Cấu trúc `src/`: `screens/` · `components/` · `navigation/` · `store/` (Zustand) · `services/` (axios) · `theme/` (colors/spacing/typography) · `utils/` (lunarCalendar…).
+
+---
+
+## 2) 🌐 Web app (`web/`)
+
+React 18 + Vite + Tailwind CSS + React Router + Zustand.
 
 ```bash
-# Khởi động Metro bundler
-npm start
-
-# Android
-npm run android
-
-# iOS (macOS only)
-npm run ios
+cd web
+npm install
+npm run dev               # http://localhost:5173
+npm run build             # tsc + vite build
+npm run preview           # xem bản build
+npm run lint
 ```
 
-## Tính năng đã có
+**Tính năng đã có:** đăng nhập OTP, tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê**, **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE, thuốc), gói cước & thanh toán, cài đặt.
 
-| Màn hình | Chức năng |
-|----------|-----------|
-| Login | Đăng nhập bằng SĐT + mật khẩu |
-| Home | Tổng quan sức khỏe, lịch hẹn sắp tới, chỉ số sức khỏe |
-| Appointment | Quản lý lịch hẹn khám bệnh |
-| Medication | Danh sách thuốc + nhắc uống thuốc |
-| Profile | Thông tin cá nhân + hồ sơ sức khỏe |
+Component dùng chung: `PageHeader` · `EmptyState` · `Card` · `Button` · `Input` · `Badge` · `Avatar` · `Modal` · `Spinner` · `Layout`.
 
-## Stack công nghệ
+---
 
-### Mobile App
-- **React Native 0.76** - Framework đa nền tảng (Android + iOS)
-- **TypeScript** - Type safety
-- **React Navigation 6** - Điều hướng (Stack + Bottom Tabs)
-- **Zustand** - State management nhẹ
-- **react-native-safe-area-context** - Xử lý notch/safe area
+## 3) ⚙️ Backend API (`server/`)
 
-### Backend & Database
-- **MySQL** - Cơ sở dữ liệu quan hệ chính
-  - Lưu trữ: users, family groups, calendar events, health records, greeting templates
-  - Hosting MVP: **PlanetScale** (serverless MySQL, free tier) hoặc **Railway**
-  - Hosting production: **AWS RDS MySQL** (ap-southeast-1 — Singapore, gần VN)
-- **Node.js + Express** hoặc **NestJS** - REST API server
+Express + TypeScript + MySQL (mysql2). Khớp 1-1 với service phía app & web.
 
-### Lưu trữ ảnh & Media
-- **Cloudflare R2** - Object storage cho ảnh gia đình (không phí egress)
-  - Backup/thay thế: **AWS S3** + **CloudFront CDN** (region Singapore)
-  - Tuỳ chọn tuân thủ NĐ 13/2023: **Viettel IDC** / **FPT Cloud** (data trong lãnh thổ VN)
-- **Sharp** (server-side) - Nén & resize ảnh thông minh trước khi lưu
-  - Lưu 2 bản: thumbnail (hiển thị nhanh) + full quality (xem chi tiết)
-- **Lifecycle policy** - Tự động chuyển ảnh > 1 năm sang cold storage (giảm 80% chi phí)
+```bash
+cd server
+npm install
+cp .env.example .env       # sửa DB_USER / DB_PASSWORD cho khớp MySQL
+npm run migrate            # tạo DB + bảng
+npm run seed               # nạp plans + mẫu lời chúc
+npm run dev                # API tại http://localhost:3000/v1
+npm run build && npm start # production
+```
+
+- **DB:** MySQL (dev local/Docker, prod AWS RDS ap-southeast-1).
+- **Object storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`); dev dùng `local` (`server/uploads`).
+- **SMS/OTP:** ESMS.vn / Twilio; dev dùng `console` → **OTP in ra terminal server**.
+- **Payment:** MoMo; dev dùng `mock` (tự xác nhận).
+- **Cron:** quét sự kiện sắp tới 23:00, cập nhật `widget_state`.
+
+---
+
+## 4) 📐 Quy tắc dự án (`Rule/`)
+
+Đọc trước khi code UI/thêm tính năng:
+
+| File | Nội dung |
+|---|---|
+| [`Rule/01-mau-sac-app.md`](Rule/01-mau-sac-app.md) | Token màu App (RN) — tông xanh |
+| [`Rule/02-mau-sac-web.md`](Rule/02-mau-sac-web.md) | Token màu Web (Tailwind) — tông teal/gold |
+| [`Rule/03-quy-tac-code.md`](Rule/03-quy-tac-code.md) | TypeScript, RN, Web, đặt tên, state, điều hướng |
+| [`Rule/04-components-ui.md`](Rule/04-components-ui.md) | Component dùng chung & pattern UI |
+| [`Rule/05-ux-ong-ba.md`](Rule/05-ux-ong-ba.md) | Luật UX bắt buộc cho chế độ Ông bà |
+
+Nguyên tắc cốt lõi: **không hardcode màu** (luôn dùng token); **không thêm thư viện UI native mới** cho app; **không dùng `any`**; kiểm tra `tsc` trước khi xong (web chạy thêm `npm run build`).
+
+---
+
+## Stack công nghệ (tóm tắt)
+
+| Tầng | Công nghệ |
+|---|---|
+| App di động | React Native 0.76, TypeScript, React Navigation 6, Zustand, MMKV |
+| Web | React 18, Vite, Tailwind CSS, React Router, Zustand, date-fns |
+| Backend | Node.js, Express, TypeScript, MySQL (mysql2) |
+| Lưu trữ ảnh | Cloudflare R2 (+ nén thumbnail 200px / full 1080px) |
+| Bảo mật | JWT, TLS 1.3, AES-256 at-rest; tuân thủ NĐ 13/2023/NĐ-CP |
 
 ### Gói lưu trữ "Family Cloud"
-| Gói | Dung lượng | Mục tiêu |
-|-----|-----------|---------|
-| Free | 1 GB / gia đình | Thu hút người dùng mới |
-| Premium | 10–50 GB / gia đình | Doanh thu chính |
-| Lưu trữ lâu dài | Ảnh cũ → Cold storage | Tối ưu chi phí vận hành |
+| Gói | Dung lượng |
+|---|---|
+| Free | 1 GB / gia đình |
+| Premium | 10 GB |
+| Family+ | 50 GB |
 
-### Real-time & Cache
-- **Supabase Realtime** hoặc **Firebase Realtime Database** - Đồng bộ widget tức thì khi con cháu gửi ảnh/lời chúc mới
-- **Redis (Upstash)** - Cache nội dung widget, tránh query DB liên tục, tiết kiệm pin
+> Khi downgrade: ảnh cũ **không bị xóa**, chỉ khóa upload mới khi đầy.
 
-### Bảo mật & Tuân thủ
-- **AES-256** - Mã hóa at-rest cho ảnh gia đình và chỉ số sức khỏe
-- **TLS 1.3** - Mã hóa in-transit
-- **Mã hóa tầng application** - Áp dụng thêm cho dữ liệu sức khỏe trước khi lưu DB
-- **AWS KMS** hoặc **Cloudflare KV** - Quản lý khóa mã hóa
-- Tuân thủ **Nghị định 13/2023/NĐ-CP** về bảo vệ dữ liệu cá nhân
+---
 
-### Kiến trúc lưu trữ tổng thể
-
-```
-Mobile App (React Native)
-    │
-    ├── Auth + DB ──────────→  MySQL (PlanetScale → AWS RDS)
-    ├── Ảnh / Media ────────→  Cloudflare R2 + CDN
-    ├── Widget real-time ───→  Supabase Realtime / Firebase
-    └── Cache ──────────────→  Redis (Upstash)
-```
-
-### Lộ trình công nghệ theo giai đoạn
-| Giai đoạn | Stack | Lý do |
-|-----------|-------|-------|
-| **MVP / Beta** (tháng 1–6) | PlanetScale + Cloudflare R2 + Supabase | Nhanh, rẻ, ít vận hành |
-| **Post-launch** (sau tháng 6) | AWS RDS MySQL + S3 + ElastiCache Redis | Scale tốt, tuân thủ data residency |
+## Tài liệu liên quan
+- [`CLAUDE.md`](CLAUDE.md) — hướng dẫn chi tiết, business rules, trạng thái dự án.
+- [`Rule/`](Rule/README.md) — quy tắc thiết kế & code.
+- `server/README.md` — chi tiết backend (nếu có).
