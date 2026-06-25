@@ -7,10 +7,11 @@ Mọi quy tắc ở đây **bổ sung** cho `CLAUDE.md` ở thư mục gốc (kh
 
 | File | Nội dung |
 |---|---|
-| [01-mau-sac.md](01-mau-sac.md) | Bảng màu & token màu cho **App (RN)** và **Web** — dùng màu thế nào, cấm gì |
-| [02-quy-tac-code.md](02-quy-tac-code.md) | Quy tắc TypeScript, React Native, Web (React+Tailwind), đặt tên, state, điều hướng |
-| [03-components-ui.md](03-components-ui.md) | Component dùng chung & pattern UI cho cả 2 nền tảng |
-| [04-ux-ong-ba.md](04-ux-ong-ba.md) | Luật UX bắt buộc cho chế độ Ông bà (elder) |
+| [01-mau-sac-app.md](01-mau-sac-app.md) | Bảng màu & token màu **App di động (React Native)** — tông xanh |
+| [02-mau-sac-web.md](02-mau-sac-web.md) | Bảng màu & token màu **Web (Tailwind)** — tông teal/gold |
+| [03-quy-tac-code.md](03-quy-tac-code.md) | Quy tắc TypeScript, React Native, Web (React+Tailwind), đặt tên, state, điều hướng |
+| [04-components-ui.md](04-components-ui.md) | Component dùng chung & pattern UI cho cả 2 nền tảng |
+| [05-ux-ong-ba.md](05-ux-ong-ba.md) | Luật UX bắt buộc cho chế độ Ông bà (elder) |
 
 ## Hai nền tảng — hai nhận diện màu (QUAN TRỌNG)
 

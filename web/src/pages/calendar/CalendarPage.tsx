@@ -1,26 +1,50 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import {
+  addMonths, addWeeks, addYears, eachDayOfInterval, endOfMonth, endOfWeek,
+  format, getYear, isSameMonth, isToday, startOfMonth, startOfWeek,
+} from 'date-fns'
 import { useFamilyStore } from '../../store/useFamilyStore'
-import { calendarService, CalendarEvent } from '../../services/calendarService'
+import { calendarService, CalendarEvent, EventType } from '../../services/calendarService'
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
+import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { EVENT_TYPES } from '../../config/constants'
+
+type ViewMode = 'week' | 'month' | 'year'
+
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+
+// Màu chip theo loại sự kiện
+const TYPE_CHIP: Record<EventType, string> = {
+  death_anniversary: 'bg-slate-100 text-ink-soft',
+  birthday: 'bg-secondary-light text-secondary-dark',
+  anniversary: 'bg-danger-light text-danger',
+  holiday: 'bg-success-light text-success',
+  other: 'bg-primary-light text-primary',
+}
+
+const dayKey = (ev: CalendarEvent) => (ev.solar_date ?? '').slice(0, 10)
+const fmtKey = (d: Date) => format(d, 'yyyy-MM-dd')
 
 export default function CalendarPage() {
   const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7))
+  const [view, setView] = useState<ViewMode>('month')
+  const [anchor, setAnchor] = useState(() => new Date())
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
     setLoading(true)
-    calendarService.getEventsByMonth(currentFamily.id, month).then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily, month])
+    calendarService.getAllEvents(currentFamily.id)
+      .then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
+  }, [currentFamily])
 
   const handleDelete = async (id: string) => {
     if (!currentFamily || !confirm('Xoá sự kiện này?')) return
@@ -28,13 +52,80 @@ export default function CalendarPage() {
     setEvents(prev => prev.filter(e => e.id !== id))
   }
 
-  const changeMonth = (delta: number) => {
-    const d = new Date(month + '-01')
-    d.setMonth(d.getMonth() + delta)
-    setMonth(d.toISOString().slice(0, 7))
+  // Khoảng thời gian đang xem (dạng key 'yyyy-MM-dd')
+  const range = useMemo(() => {
+    if (view === 'week') {
+      return { start: fmtKey(startOfWeek(anchor, { weekStartsOn: 1 })), end: fmtKey(endOfWeek(anchor, { weekStartsOn: 1 })) }
+    }
+    if (view === 'year') {
+      return { start: `${getYear(anchor)}-01-01`, end: `${getYear(anchor)}-12-31` }
+    }
+    return { start: fmtKey(startOfMonth(anchor)), end: fmtKey(endOfMonth(anchor)) }
+  }, [view, anchor])
+
+  const visible = useMemo(
+    () => events.filter(ev => { const k = dayKey(ev); return k >= range.start && k <= range.end })
+      .sort((a, b) => dayKey(a).localeCompare(dayKey(b))),
+    [events, range],
+  )
+
+  const byDay = useMemo(() => {
+    const m = new Map<string, CalendarEvent[]>()
+    for (const ev of visible) {
+      const k = dayKey(ev)
+      const arr = m.get(k)
+      if (arr) arr.push(ev); else m.set(k, [ev])
+    }
+    return m
+  }, [visible])
+
+  const stats = useMemo(() => {
+    const byType = {} as Record<EventType, number>
+    let upcoming = 0, past = 0
+    for (const ev of visible) {
+      byType[ev.event_type] = (byType[ev.event_type] ?? 0) + 1
+      if (ev.days_until >= 0) upcoming++; else past++
+    }
+    return { total: visible.length, byType, upcoming, past }
+  }, [visible])
+
+  // Ngày hiển thị trong lưới
+  const monthWeeks = useMemo(() => {
+    if (view !== 'month') return [] as Date[][]
+    const days = eachDayOfInterval({
+      start: startOfWeek(startOfMonth(anchor), { weekStartsOn: 1 }),
+      end: endOfWeek(endOfMonth(anchor), { weekStartsOn: 1 }),
+    })
+    const weeks: Date[][] = []
+    for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
+    return weeks
+  }, [view, anchor])
+
+  const weekDays = useMemo(
+    () => view === 'week'
+      ? eachDayOfInterval({ start: startOfWeek(anchor, { weekStartsOn: 1 }), end: endOfWeek(anchor, { weekStartsOn: 1 }) })
+      : [],
+    [view, anchor],
+  )
+
+  const yearMonths = useMemo(
+    () => view === 'year' ? Array.from({ length: 12 }, (_, m) => new Date(getYear(anchor), m, 1)) : [],
+    [view, anchor],
+  )
+
+  const step = (dir: number) => {
+    setSelectedKey(null)
+    setAnchor(a => view === 'week' ? addWeeks(a, dir) : view === 'year' ? addYears(a, dir) : addMonths(a, dir))
   }
 
-  const monthLabel = new Date(month + '-01').toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })
+  const periodLabel = view === 'week'
+    ? `${format(startOfWeek(anchor, { weekStartsOn: 1 }), 'dd/MM')} – ${format(endOfWeek(anchor, { weekStartsOn: 1 }), 'dd/MM/yyyy')}`
+    : view === 'year'
+      ? `Năm ${getYear(anchor)}`
+      : `Tháng ${format(anchor, 'M · yyyy')}`
+
+  const periodNoun = view === 'week' ? 'trong tuần' : view === 'month' ? 'trong tháng' : 'trong năm'
+  const listEvents = selectedKey ? (byDay.get(selectedKey) ?? []) : visible
 
   return (
     <div className="page-container space-y-6 animate-fade-in">
@@ -57,79 +148,246 @@ export default function CalendarPage() {
         }
       />
 
-      {/* Month Navigator */}
-      <div className="flex items-center justify-between bg-white rounded-2xl border border-border/70 px-5 py-4 shadow-sm">
-        <button 
-          onClick={() => changeMonth(-1)} 
-          className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors cursor-pointer"
-        >
-          ‹
-        </button>
-        <p className="font-extrabold text-ink capitalize text-lg tracking-tight">{monthLabel}</p>
-        <button 
-          onClick={() => changeMonth(1)} 
-          className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors cursor-pointer"
-        >
-          ›
-        </button>
+      {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem */}
+      <div className="bg-white rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">‹</button>
+          <p className="font-extrabold text-ink capitalize text-base sm:text-lg tracking-tight min-w-[10rem] text-center">{periodLabel}</p>
+          <button onClick={() => step(1)} aria-label="Sau" className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">›</button>
+          <button onClick={() => { setSelectedKey(null); setAnchor(new Date()) }} className="ml-1 px-3 h-10 rounded-xl text-sm font-bold text-primary hover:bg-primary-light transition-colors">
+            Hôm nay
+          </button>
+        </div>
+
+        <div className="flex bg-slate-100 rounded-2xl p-1 self-start sm:self-auto">
+          {([['week', 'Tuần'], ['month', 'Tháng'], ['year', 'Năm']] as [ViewMode, string][]).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => { setSelectedKey(null); setView(v) }}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === v ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
         <PageLoader />
-      ) : events.length === 0 ? (
-        <EmptyState
-          icon="📅"
-          title="Không có sự kiện nào"
-          message={`Chưa có sự kiện trong ${monthLabel}. Thêm ngày giỗ, lễ tết để được nhắc nhở.`}
-          action={<Button onClick={() => navigate('/calendar/add')} size="sm">Thêm sự kiện mới</Button>}
-        />
       ) : (
-        <div className="grid gap-4">
-          {events.map(ev => {
-            const et = EVENT_TYPES[ev.event_type]
-            return (
-              <div 
-                key={ev.id} 
-                className="bg-white rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-3xl flex-shrink-0">
-                  {et.icon}
-                </div>
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="flex items-start justify-between gap-4">
-                    <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{ev.title}</h3>
-                    <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
-                      {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
-                    </Badge>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-muted">
-                    <span className="text-primary">{et.label}</span>
-                    <span>•</span>
-                    <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
-                  </div>
-                  {ev.lunar_month && (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100">
-                      ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}
-                      {ev.is_leap_month ? ' (nhuận)' : ''}
+        <>
+          {/* Thống kê ngày kỉ niệm theo kỳ đang xem */}
+          <Card padding="md" className="bg-white">
+            <p className="eyebrow mb-4">📊 Thống kê {periodNoun}</p>
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              <StatTile icon="📌" label="Tổng sự kiện" value={stats.total} valueClass="text-ink" />
+              <StatTile icon="⏳" label="Sắp tới" value={stats.upcoming} valueClass="text-primary" />
+              <StatTile icon="✓" label="Đã qua" value={stats.past} valueClass="text-muted" />
+            </div>
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-50">
+              {stats.total === 0 ? (
+                <span className="text-sm font-medium text-muted italic">Không có ngày kỉ niệm nào {periodNoun}.</span>
+              ) : (
+                (Object.keys(EVENT_TYPES) as EventType[]).map(t => {
+                  const c = stats.byType[t] ?? 0
+                  if (!c) return null
+                  return (
+                    <span key={t} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold ${TYPE_CHIP[t]}`}>
+                      <span>{EVENT_TYPES[t].icon}</span>{EVENT_TYPES[t].label}
+                      <span className="opacity-60">· {c}</span>
+                    </span>
+                  )
+                })
+              )}
+            </div>
+          </Card>
+
+          {/* ── VIEW: TUẦN ── */}
+          {view === 'week' && (
+            <div className="grid grid-cols-1 sm:grid-cols-7 gap-2.5">
+              {weekDays.map(day => {
+                const k = fmtKey(day)
+                const evs = byDay.get(k) ?? []
+                const today = isToday(day)
+                return (
+                  <div key={k} className={`bg-white rounded-2xl border p-3 min-h-[8rem] ${today ? 'border-primary ring-1 ring-primary/20' : 'border-border/70'}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-muted uppercase">{WEEKDAYS[(day.getDay() + 6) % 7]}</span>
+                      <span className={`text-sm font-extrabold ${today ? 'text-primary' : 'text-ink'}`}>{format(day, 'dd/MM')}</span>
                     </div>
-                  )}
-                  {ev.notes && (
-                    <p className="text-xs text-ink-soft bg-slate-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
-                      {ev.notes}
-                    </p>
-                  )}
-                </div>
-                <button 
-                  onClick={() => handleDelete(ev.id)} 
-                  className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
-                >
-                  ✕
-                </button>
+                    <div className="space-y-1.5">
+                      {evs.length === 0 ? (
+                        <p className="text-xs text-ink-faint/70">—</p>
+                      ) : evs.map(ev => (
+                        <div key={ev.id} className={`text-xs font-bold px-2 py-1.5 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}>
+                          {EVENT_TYPES[ev.event_type].icon} {ev.title}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {/* ── VIEW: THÁNG ── */}
+          {view === 'month' && (
+            <Card padding="sm" className="bg-white">
+              <div className="grid grid-cols-7 mb-1">
+                {WEEKDAYS.map(d => (
+                  <div key={d} className="text-center text-xs font-extrabold text-muted uppercase py-2">{d}</div>
+                ))}
               </div>
-            )
-          })}
-        </div>
+              <div className="space-y-1">
+                {monthWeeks.map((week, wi) => (
+                  <div key={wi} className="grid grid-cols-7 gap-1">
+                    {week.map(day => {
+                      const k = fmtKey(day)
+                      const evs = byDay.get(k) ?? []
+                      const inMonth = isSameMonth(day, anchor)
+                      const today = isToday(day)
+                      const selected = selectedKey === k
+                      return (
+                        <button
+                          key={k}
+                          onClick={() => setSelectedKey(selected ? null : k)}
+                          className={`text-left rounded-xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-all hover:border-primary/40
+                            ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
+                            ${inMonth ? 'bg-white' : 'bg-slate-50/40'}`}
+                        >
+                          <span className={`text-xs font-bold ${today ? 'text-primary' : inMonth ? 'text-ink' : 'text-ink-faint/40'}`}>{format(day, 'd')}</span>
+                          <div className="mt-1 space-y-0.5">
+                            {evs.slice(0, 2).map(ev => (
+                              <div key={ev.id} className={`text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded truncate ${TYPE_CHIP[ev.event_type]}`}>
+                                {EVENT_TYPES[ev.event_type].icon} {ev.title}
+                              </div>
+                            ))}
+                            {evs.length > 2 && <div className="text-[10px] font-bold text-muted pl-1">+{evs.length - 2} nữa</div>}
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {/* ── VIEW: NĂM ── */}
+          {view === 'year' && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {yearMonths.map(mDate => {
+                const mk = format(mDate, 'yyyy-MM')
+                const evs = events.filter(e => dayKey(e).startsWith(mk)).sort((a, b) => dayKey(a).localeCompare(dayKey(b)))
+                return (
+                  <button
+                    key={mk}
+                    onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
+                    className="text-left bg-white rounded-3xl border border-border/70 p-4 shadow-card hover-lift min-h-[8rem] flex flex-col"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
+                      {evs.length > 0 && <Badge color="yellow">{evs.length}</Badge>}
+                    </div>
+                    {evs.length === 0 ? (
+                      <p className="text-xs font-medium text-ink-faint/70 mt-auto">Không có sự kiện</p>
+                    ) : (
+                      <div className="space-y-1">
+                        {evs.slice(0, 3).map(ev => (
+                          <div key={ev.id} className={`text-[11px] font-bold px-2 py-1 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}>
+                            {EVENT_TYPES[ev.event_type].icon} {ev.title}
+                          </div>
+                        ))}
+                        {evs.length > 3 && <p className="text-[11px] font-bold text-muted pl-1">+{evs.length - 3} sự kiện nữa</p>}
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Danh sách chi tiết (tuần & tháng) */}
+          {view !== 'year' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="eyebrow">
+                  {selectedKey ? `Ngày ${format(new Date(selectedKey), 'dd/MM/yyyy')}` : `Sự kiện ${periodNoun}`} · {listEvents.length}
+                </p>
+                {selectedKey && (
+                  <button onClick={() => setSelectedKey(null)} className="text-sm font-bold text-primary hover:text-primary-dark">Xem cả kỳ →</button>
+                )}
+              </div>
+              {listEvents.length === 0 ? (
+                <EmptyState
+                  icon="📅"
+                  title="Không có sự kiện nào"
+                  message={`Chưa có sự kiện ${periodNoun}. Thêm ngày giỗ, lễ tết để được nhắc nhở.`}
+                  action={<Button onClick={() => navigate('/calendar/add')} size="sm">Thêm sự kiện mới</Button>}
+                />
+              ) : (
+                <div className="grid gap-4">
+                  {listEvents.map(ev => <EventCard key={ev.id} ev={ev} onDelete={handleDelete} />)}
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
+    </div>
+  )
+}
+
+function StatTile({ icon, label, value, valueClass }: { icon: string; label: string; value: number; valueClass: string }) {
+  return (
+    <div className="bg-slate-50/70 rounded-2xl border border-border/50 p-3 text-center">
+      <p className={`text-2xl font-black ${valueClass} leading-none`}>{value}</p>
+      <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide">{icon} {label}</p>
+    </div>
+  )
+}
+
+function EventCard({ ev, onDelete }: { ev: CalendarEvent; onDelete: (id: string) => void }) {
+  const et = EVENT_TYPES[ev.event_type]
+  return (
+    <div className="bg-white rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift">
+      <div className="w-14 h-14 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-3xl flex-shrink-0">
+        {et.icon}
+      </div>
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex items-start justify-between gap-4">
+          <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{ev.title}</h3>
+          <Badge color={ev.days_until === 0 ? 'red' : ev.days_until < 0 ? 'gray' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
+            {ev.days_until === 0
+              ? 'Hôm nay'
+              : ev.days_until < 0
+                ? `Đã qua ${Math.abs(ev.days_until)} ngày`
+                : `Còn ${ev.days_until} ngày`}
+          </Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-muted">
+          <span className="text-primary">{et.label}</span>
+          <span>•</span>
+          <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
+        </div>
+        {ev.lunar_month && (
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100">
+            ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}
+            {ev.is_leap_month ? ' (nhuận)' : ''}
+          </div>
+        )}
+        {ev.notes && (
+          <p className="text-xs text-ink-soft bg-slate-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
+            {ev.notes}
+          </p>
+        )}
+      </div>
+      <button
+        onClick={() => onDelete(ev.id)}
+        className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
+      >
+        ✕
+      </button>
     </div>
   )
 }

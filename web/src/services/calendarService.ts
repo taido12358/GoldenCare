@@ -15,6 +15,10 @@ export const calendarService = {
   getEventsByMonth: (fid: string, month: string) =>
     api.get<{ success: boolean; data: { events: CalendarEvent[] } }>(`/families/${fid}/events`, { params: { month } }),
 
+  // Không truyền month → backend trả toàn bộ sự kiện của gia đình (lọc client-side cho các view tuần/tháng/năm).
+  getAllEvents: (fid: string) =>
+    api.get<{ success: boolean; data: { events: CalendarEvent[] } }>(`/families/${fid}/events`),
+
   createEvent: (fid: string, data: Partial<CalendarEvent> & { title: string; event_type: EventType }) =>
     api.post<{ success: boolean; data: { event: CalendarEvent } }>(`/families/${fid}/events`, data),
 
