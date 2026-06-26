@@ -13,10 +13,24 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { EVENT_TYPES } from '../../config/constants'
+import { solarToLunar } from '../../utils/lunarCalendar'
 
 type ViewMode = 'week' | 'month' | 'year'
+type CalMode = 'lunar' | 'solar'
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+
+/** Số ngày hiển thị cho 1 ô theo chế độ Âm/Dương: số chính + số phụ nhỏ. */
+function dayParts(day: Date, mode: CalMode): { primary: string; secondary: string } {
+  const l = solarToLunar(day.getFullYear(), day.getMonth() + 1, day.getDate())
+  if (mode === 'lunar') {
+    return {
+      primary: l.lunarDay === 1 ? `${l.lunarDay}/${l.lunarMonth}` : String(l.lunarDay),
+      secondary: format(day, 'd/M'),
+    }
+  }
+  return { primary: String(day.getDate()), secondary: `${l.lunarDay}/${l.lunarMonth}` }
+}
 
 // Màu chip theo loại sự kiện
 const TYPE_CHIP: Record<EventType, string> = {
@@ -38,6 +52,7 @@ export default function CalendarPage() {
   const [view, setView] = useState<ViewMode>('month')
   const [anchor, setAnchor] = useState(() => new Date())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [calMode, setCalMode] = useState<CalMode>('lunar') // mặc định hiển thị Âm lịch
 
   // Khoảng thời gian đang xem (dạng key 'yyyy-MM-dd')
   const range = useMemo(() => {
@@ -162,16 +177,31 @@ export default function CalendarPage() {
           </button>
         </div>
 
-        <div className="flex bg-slate-100 rounded-2xl p-1 self-start sm:self-auto">
-          {([['week', 'Tuần'], ['month', 'Tháng'], ['year', 'Năm']] as [ViewMode, string][]).map(([v, label]) => (
-            <button
-              key={v}
-              onClick={() => { setSelectedKey(null); setView(v) }}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === v ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {/* Chuyển Âm / Dương lịch (mặc định Âm) */}
+          <div className="flex bg-slate-100 rounded-2xl p-1">
+            {([['lunar', '🌙 Âm'], ['solar', '☀️ Dương']] as [CalMode, string][]).map(([m, label]) => (
+              <button
+                key={m}
+                onClick={() => setCalMode(m)}
+                className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all ${calMode === m ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex bg-slate-100 rounded-2xl p-1">
+            {([['week', 'Tuần'], ['month', 'Tháng'], ['year', 'Năm']] as [ViewMode, string][]).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => { setSelectedKey(null); setView(v) }}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === v ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -216,7 +246,10 @@ export default function CalendarPage() {
                   <div key={k} className={`bg-white rounded-2xl border p-3 min-h-[8rem] ${today ? 'border-primary ring-1 ring-primary/20' : 'border-border/70'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-bold text-muted uppercase">{WEEKDAYS[(day.getDay() + 6) % 7]}</span>
-                      <span className={`text-sm font-extrabold ${today ? 'text-primary' : 'text-ink'}`}>{format(day, 'dd/MM')}</span>
+                      <span className={`text-sm font-extrabold ${today ? 'text-primary' : 'text-ink'}`}>
+                        {dayParts(day, calMode).primary}
+                        <span className="ml-1 text-[10px] font-semibold text-ink-faint/70">{dayParts(day, calMode).secondary}</span>
+                      </span>
                     </div>
                     <div className="space-y-1.5">
                       {evs.length === 0 ? (
@@ -263,7 +296,10 @@ export default function CalendarPage() {
                             ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
                             ${inMonth ? 'bg-white' : 'bg-slate-50/40'}`}
                         >
-                          <span className={`text-xs font-bold ${today ? 'text-primary' : inMonth ? 'text-ink' : 'text-ink-faint/40'}`}>{format(day, 'd')}</span>
+                          <div className="flex items-baseline justify-between gap-1">
+                            <span className={`text-xs font-bold ${today ? 'text-primary' : inMonth ? 'text-ink' : 'text-ink-faint/40'}`}>{dayParts(day, calMode).primary}</span>
+                            <span className={`text-[9px] font-semibold ${inMonth ? 'text-ink-faint/70' : 'text-ink-faint/40'}`}>{dayParts(day, calMode).secondary}</span>
+                          </div>
                           <div className="mt-1 space-y-0.5">
                             {evs.slice(0, 2).map(ev => (
                               <div

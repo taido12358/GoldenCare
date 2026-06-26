@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, EventType, Recurrence, EventCategory } from '../../services/calendarService'
 import { EVENT_TYPES } from '../../config/constants'
+import { isoToLunar, lunarToISO } from '../../utils/lunarCalendar'
 
 const RECURRENCE_OPTIONS: { value: Recurrence; label: string }[] = [
   { value: 'none', label: 'Không lặp lại' },
@@ -22,10 +23,12 @@ export default function AddEventPage() {
   const { currentFamily } = useFamilyStore()
   const [title, setTitle] = useState('')
   const [eventType, setEventType] = useState<EventType>('birthday')
-  const [solarDate, setSolarDate] = useState(new Date().toISOString().split('T')[0])
-  const [lunarMonth, setLunarMonth] = useState('')
-  const [lunarDay, setLunarDay] = useState('')
-  const [isLeap, setIsLeap] = useState(false)
+  const todayIso = new Date().toISOString().split('T')[0]
+  const todayLunar = isoToLunar(todayIso)
+  const [solarDate, setSolarDate] = useState(todayIso)
+  const [lunarMonth, setLunarMonth] = useState(String(todayLunar.lunarMonth))
+  const [lunarDay, setLunarDay] = useState(String(todayLunar.lunarDay))
+  const [isLeap, setIsLeap] = useState(todayLunar.isLeapMonth)
   const [recurrence, setRecurrence] = useState<Recurrence>('yearly')
   const [remindDays, setRemindDays] = useState('3')
   const [notes, setNotes] = useState('')
@@ -45,6 +48,36 @@ export default function AddEventPage() {
     calendarService.getCategories(currentFamily.id)
       .then(r => setCategories(r.data.data.categories)).catch(() => {})
   }, [currentFamily])
+
+  // Tự chuyển đổi Âm ↔ Dương khi nhập.
+  const onSolarChange = (iso: string) => {
+    setSolarDate(iso)
+    if (!iso) return
+    const l = isoToLunar(iso)
+    setLunarMonth(String(l.lunarMonth))
+    setLunarDay(String(l.lunarDay))
+    setIsLeap(l.isLeapMonth)
+  }
+  const applyLunar = (month: number, day: number, leap: boolean) => {
+    if (!month || !day || !solarDate) return
+    const ly = isoToLunar(solarDate).lunarYear
+    const iso = lunarToISO(ly, month, day, leap)
+    if (iso) setSolarDate(iso)
+  }
+  const onLunarMonth = (v: string) => {
+    setLunarMonth(v)
+    const m = parseInt(v)
+    if (m >= 1 && m <= 12) applyLunar(m, parseInt(lunarDay) || 0, isLeap)
+  }
+  const onLunarDay = (v: string) => {
+    setLunarDay(v)
+    const d = parseInt(v)
+    if (d >= 1 && d <= 30) applyLunar(parseInt(lunarMonth) || 0, d, isLeap)
+  }
+  const onLeapChange = (v: boolean) => {
+    setIsLeap(v)
+    applyLunar(parseInt(lunarMonth) || 0, parseInt(lunarDay) || 0, v)
+  }
 
   const [catSaving, setCatSaving] = useState(false)
   const [catError, setCatError] = useState('')
@@ -133,9 +166,14 @@ export default function AddEventPage() {
             <input
               type="date"
               value={solarDate}
-              onChange={e => setSolarDate(e.target.value)}
+              onChange={e => onSolarChange(e.target.value)}
               className="w-full border border-border rounded-2xl py-3 px-4 text-sm bg-white/70 backdrop-blur-sm text-ink transition-all duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm outline-none"
             />
+            {solarDate && (
+              <p className="text-xs text-ink-faint ml-0.5 mt-1.5">
+                ☯️ Tương ứng Âm lịch: <span className="font-bold text-amber-700">{lunarDay}/{lunarMonth}{isLeap ? ' (nhuận)' : ''}</span> — tự động tính
+              </p>
+            )}
           </div>
 
           <div>
@@ -180,14 +218,14 @@ export default function AddEventPage() {
 
           <div className="bg-amber-50/50 p-4 rounded-2xl border border-dashed border-amber-200/80 space-y-4">
             <p className="text-xs font-bold text-amber-800 flex items-center gap-1.5 uppercase tracking-wide">
-              <span>☯️</span> Thiết lập ngày Âm lịch (nếu có)
+              <span>☯️</span> Ngày Âm lịch — sửa ở đây sẽ tự tính lại ngày Dương
             </p>
             <div className="grid grid-cols-2 gap-4">
-              <Input label="Tháng Âm" type="number" min="1" max="12" placeholder="6" value={lunarMonth} onChange={e => setLunarMonth(e.target.value)} />
-              <Input label="Ngày Âm" type="number" min="1" max="30" placeholder="15" value={lunarDay} onChange={e => setLunarDay(e.target.value)} />
+              <Input label="Tháng Âm" type="number" min="1" max="12" placeholder="6" value={lunarMonth} onChange={e => onLunarMonth(e.target.value)} />
+              <Input label="Ngày Âm" type="number" min="1" max="30" placeholder="15" value={lunarDay} onChange={e => onLunarDay(e.target.value)} />
             </div>
             <label className="flex items-center gap-2.5 cursor-pointer ml-0.5">
-              <input type="checkbox" checked={isLeap} onChange={e => setIsLeap(e.target.checked)} className="rounded border-border w-4 h-4 text-primary focus:ring-primary/20" />
+              <input type="checkbox" checked={isLeap} onChange={e => onLeapChange(e.target.checked)} className="rounded border-border w-4 h-4 text-primary focus:ring-primary/20" />
               <span className="text-sm font-bold text-ink-soft">Đây là tháng nhuận</span>
             </label>
           </div>
