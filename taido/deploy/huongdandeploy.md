@@ -189,10 +189,9 @@ cd ~/goldencare/server
 docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
 ```
 
-> Muốn dựng kèm Web/TTS, thêm profile (xem mục 7–8):
-> `--profile web` (kèm web) · `--profile web --profile tts` (kèm cả hai).
+> Muốn kèm TTS (nhắc giọng nói, mục 8): thêm `--profile tts`.
 
-Lệnh này dựng 3 container: `mysql`, `api`, `cloudflared`. `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
+Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
 
 Nạp dữ liệu mẫu (gói cước + mẫu lời chúc) — **chạy 1 lần duy nhất**:
 
@@ -289,39 +288,30 @@ cd android
 
 ## 7. Triển khai Web app (`web/`)
 
-Web là **SPA tĩnh** (React + Vite). Build ra thư mục `web/dist` rồi phục vụ tĩnh. App đọc API qua biến **`VITE_API_BASE_URL`** (mặc định `http://localhost:3000/v1` chỉ dùng cho dev).
+Web là **SPA tĩnh** (React + Vite), build bằng nginx. App đọc API qua biến **`VITE_API_BASE_URL`** — Vite **nội suy lúc build**, nên đổi URL phải `--build` lại.
 
-Build trên **máy dev** (hoặc CI):
+**Cách A — Dựng kèm Docker Compose (đang dùng, web chạy mặc định):**
 
-```bash
-cd web
-echo "VITE_API_BASE_URL=https://api.tenmien.com/v1" > .env.production
-npm install
-npm run build          # chạy tsc + vite build → tạo web/dist
-```
-
-**Cách A — Cloudflare Pages (khuyến nghị, hợp sẵn tài khoản Cloudflare):**
-1. Cloudflare Dashboard → **Workers & Pages → Create → Pages** → kết nối Git repo (hoặc kéo-thả thư mục `web/dist`).
-2. Build settings: **Framework preset** = Vite · **Build command** = `npm run build` · **Build output directory** = `dist` · **Root directory** = `web`.
-3. **Environment variables** → thêm `VITE_API_BASE_URL = https://api.tenmien.com/v1`.
-4. Gán domain tuỳ chỉnh, ví dụ `app.tenmien.com`.
-
-> Pages tự có HTTPS + CDN, miễn phí cho nhu cầu này. Backend đã để CORS `*` nên web gọi API thẳng được.
-
-**Cách B — Dựng kèm qua Docker Compose + Cloudflare Tunnel (cùng server Ubuntu):**
-
-`docker-compose.cloudflared.yml` đã có sẵn service `web` (profile `web`) — build Vite rồi phục vụ bằng nginx (có fallback SPA).
+Service `web` đã nằm **mặc định** trong `docker-compose.cloudflared.yml` (cùng mysql/api/cloudflared), build Vite → phục vụ nginx (có fallback SPA về `index.html`).
 
 1. Đặt URL API web sẽ build vào, trong `server/.env`:
    ```dotenv
-   WEB_API_BASE_URL=https://api.tenmien.com/v1
+   WEB_API_BASE_URL=https://api.taido.fun/v1
    ```
-2. Dựng kèm web:
+2. Dựng (web tự lên cùng stack ở mục 4):
    ```bash
-   docker compose -f docker-compose.cloudflared.yml --profile web --env-file .env up -d --build
+   docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
    ```
-3. Trong Cloudflare Tunnel thêm **Public Hostname**: `app` · domain `tenmien.com` · Service `HTTP` · URL `http://web:80`.
-4. Truy cập `https://app.tenmien.com`.
+3. Trong Cloudflare Tunnel thêm **Public Hostname** thứ hai: `app` · domain `taido.fun` · Service `HTTP` · URL `http://web:80` (lặp lại bước 4–5 mục 2.1).
+4. Truy cập `https://app.taido.fun`.
+
+> Đổi `WEB_API_BASE_URL` thì phải build lại service web: `docker compose ... up -d --build web`.
+
+**Cách B — Cloudflare Pages (thay thế, không cần server cho web):**
+1. Cloudflare Dashboard → **Workers & Pages → Create → Pages** → kết nối Git repo (hoặc kéo-thả `web/dist` sau khi `npm run build`).
+2. Build settings: **Framework preset** = Vite · **Build command** = `npm run build` · **Output** = `dist` · **Root directory** = `web`.
+3. **Environment variables** → `VITE_API_BASE_URL = https://api.taido.fun/v1`.
+4. Gán domain `app.taido.fun`. Pages tự có HTTPS + CDN, miễn phí. (Nếu dùng Pages thì **bỏ** service `web` trong compose để khỏi trùng.)
 
 > Đổi `WEB_API_BASE_URL` thì phải `--build` lại service web (Vite nội suy biến lúc build).
 
@@ -438,8 +428,8 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 - [ ] `curl https://api.tenmien.com/v1/health` → 200.
 - [ ] `.env.production` của app: `API_BASE_URL=https://api.tenmien.com/v1`.
 - [ ] Tạo keystore + `gradlew assembleRelease` → phát APK.
-- [ ] **(Web)** `web/.env.production` đặt `VITE_API_BASE_URL=https://api.tenmien.com/v1` → `npm run build` → deploy `dist` (Cloudflare Pages) tới `app.tenmien.com`.
-- [ ] **(Tuỳ chọn)** Bật nhắc giọng nói: chạy `supertonic/server.mjs` + đặt `TTS_PROVIDER=http` & `TTS_HTTP_URL` trong `server/.env`.
+- [ ] **(Web — chạy mặc định)** Đặt `WEB_API_BASE_URL=https://api.taido.fun/v1` trong `server/.env`; thêm Public Hostname `app.taido.fun → http://web:80`. Web tự lên cùng `docker compose up`.
+- [ ] **(Tuỳ chọn)** Bật nhắc giọng nói: `--profile tts` + đặt `TTS_PROVIDER=http` & `TTS_HTTP_URL=http://tts:7788/v1/audio/speech` trong `server/.env`.
 - [ ] Smoke test trên 4G: OTP → tạo gia đình → **upload + xem ảnh thật** → thêm sự kiện Lịch → lời nhắc.
 
 > Tài liệu liên quan: `Build.md` (build app), `README.md` (tổng quan & chạy), `taido/ChucNang.md` (danh sách chức năng), `supertonic/README.md` (server giọng nói), `CLAUDE.md` mục 8–9 (business rules + trạng thái dự án).

@@ -1,9 +1,7 @@
 # Golden Memories — triển khai qua Cloudflare Tunnel.
-# Mặc định dựng 3 service: mysql + api + cloudflared.
-# Tuỳ chọn thêm web/tts bằng profiles:
-#   docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build                 # core
-#   docker compose -f docker-compose.cloudflared.yml --profile web --env-file .env up -d --build    # + web
-#   docker compose -f docker-compose.cloudflared.yml --profile web --profile tts --env-file .env up -d --build  # + web + tts
+# Mặc định dựng 4 service: mysql + api + cloudflared + web.
+#   docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build                 # mysql+api+cloudflared+web
+#   docker compose -f docker-compose.cloudflared.yml --profile tts --env-file .env up -d --build    # + tts (nhắc giọng nói)
 name: goldencare
 
 services:
@@ -57,16 +55,17 @@ services:
     depends_on:
       - api
 
-  # ── (Tuỳ chọn) Web app — profile "web" ─────────────────────────────────────
-  # Public Hostname Cloudflare: app.tenmien.com → http://web:80
+  # ── Web app (chạy mặc định cùng stack) ─────────────────────────────────────
+  # Public Hostname Cloudflare: app.taido.fun → http://web:80
   web:
-    profiles: ["web"]
     build:
       context: ../web
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.tenmien.com/v1}
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.taido.fun/v1}
     restart: unless-stopped
+    depends_on:
+      - api
     expose:
       - "80"
 
