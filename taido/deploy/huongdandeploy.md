@@ -5,8 +5,11 @@
 > Hạ tầng của bạn: **tên miền riêng** + **server Ubuntu trong mạng LAN** + tài khoản **Cloudflare**.
 > → Dùng **Cloudflare Tunnel**: không cần mở cổng router, không cần IP tĩnh, chạy được cả khi nhà mạng dùng CGNAT, có sẵn HTTPS.
 
+**Phạm vi tài liệu:** Backend API (mục 1–5) → App di động (mục 6) → **Web app** (mục 7) → **Nhắc giọng nói/TTS, tuỳ chọn** (mục 8) → nghiệm thu & vận hành (mục 9–12).
+
 Trong tài liệu này, thay các giá trị mẫu sau bằng của bạn:
 - `api.tenmien.com` → subdomain API thật của bạn (ví dụ `api.goldenmemories.vn`).
+- `app.tenmien.com` → subdomain Web app (ví dụ `app.goldenmemories.vn`).
 - `<UBUNTU_LAN_IP>` → IP nội bộ của server Ubuntu (ví dụ `192.168.1.50`).
 
 ---
@@ -137,6 +140,16 @@ SMS_PROVIDER=console
 
 # --- Thanh toán: mock cho tới khi nối MoMo thật ---
 PAYMENT_PROVIDER=mock
+
+# --- Nhắc bằng giọng nói (TTS Supertonic) — TUỲ CHỌN ---
+# 'none' (mặc định): chỉ hiện văn bản lời nhắc, không có audio.
+# 'http': bật audio — cần chạy server Supertonic (xem mục 8).
+TTS_PROVIDER=none
+# Khi bật, trỏ tới server Supertonic (sửa host cho phù hợp mạng — xem mục 8):
+# TTS_PROVIDER=http
+# TTS_HTTP_URL=http://tts:7788/v1/audio/speech
+# TTS_VOICE=M1
+# TTS_LANG=vi
 ```
 
 Sinh secret ngẫu nhiên nhanh:
@@ -157,7 +170,10 @@ cd ~/goldencare/server
 docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
 ```
 
-Lệnh này dựng 3 container: `mysql`, `api`, `cloudflared`. `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động (tạo DB + bảng).
+> Muốn dựng kèm Web/TTS, thêm profile (xem mục 7–8):
+> `--profile web` (kèm web) · `--profile web --profile tts` (kèm cả hai).
+
+Lệnh này dựng 3 container: `mysql`, `api`, `cloudflared`. `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
 
 Nạp dữ liệu mẫu (gói cước + mẫu lời chúc) — **chạy 1 lần duy nhất**:
 
@@ -252,7 +268,90 @@ cd android
 
 ---
 
-## 7. Nghiệm thu luồng thật (smoke test)
+## 7. Triển khai Web app (`web/`)
+
+Web là **SPA tĩnh** (React + Vite). Build ra thư mục `web/dist` rồi phục vụ tĩnh. App đọc API qua biến **`VITE_API_BASE_URL`** (mặc định `http://localhost:3000/v1` chỉ dùng cho dev).
+
+Build trên **máy dev** (hoặc CI):
+
+```bash
+cd web
+echo "VITE_API_BASE_URL=https://api.tenmien.com/v1" > .env.production
+npm install
+npm run build          # chạy tsc + vite build → tạo web/dist
+```
+
+**Cách A — Cloudflare Pages (khuyến nghị, hợp sẵn tài khoản Cloudflare):**
+1. Cloudflare Dashboard → **Workers & Pages → Create → Pages** → kết nối Git repo (hoặc kéo-thả thư mục `web/dist`).
+2. Build settings: **Framework preset** = Vite · **Build command** = `npm run build` · **Build output directory** = `dist` · **Root directory** = `web`.
+3. **Environment variables** → thêm `VITE_API_BASE_URL = https://api.tenmien.com/v1`.
+4. Gán domain tuỳ chỉnh, ví dụ `app.tenmien.com`.
+
+> Pages tự có HTTPS + CDN, miễn phí cho nhu cầu này. Backend đã để CORS `*` nên web gọi API thẳng được.
+
+**Cách B — Dựng kèm qua Docker Compose + Cloudflare Tunnel (cùng server Ubuntu):**
+
+`docker-compose.cloudflared.yml` đã có sẵn service `web` (profile `web`) — build Vite rồi phục vụ bằng nginx (có fallback SPA).
+
+1. Đặt URL API web sẽ build vào, trong `server/.env`:
+   ```dotenv
+   WEB_API_BASE_URL=https://api.tenmien.com/v1
+   ```
+2. Dựng kèm web:
+   ```bash
+   docker compose -f docker-compose.cloudflared.yml --profile web --env-file .env up -d --build
+   ```
+3. Trong Cloudflare Tunnel thêm **Public Hostname**: `app` · domain `tenmien.com` · Service `HTTP` · URL `http://web:80`.
+4. Truy cập `https://app.tenmien.com`.
+
+> Đổi `WEB_API_BASE_URL` thì phải `--build` lại service web (Vite nội suy biến lúc build).
+
+> SPA cần fallback về `index.html` cho mọi route (React Router). Cloudflare Pages tự xử lý; nếu tự dựng nginx thì thêm `try_files $uri /index.html;`.
+
+---
+
+## 8. (Tuỳ chọn) Server nhắc bằng giọng nói — Supertonic (`supertonic/`)
+
+Bật tính năng **▶ Nghe đọc** cho thẻ "Lời nhắc hôm nay". Nếu bỏ qua, lời nhắc vẫn hiện **văn bản** bình thường (`TTS_PROVIDER=none`).
+
+Yêu cầu: **Node ≥ 16** + repo Supertonic gốc (engine `helper.js` + `node_modules` + model ONNX ~400MB). Tốn RAM/CPU khi tổng hợp.
+
+**Cách A — Service `tts` trong Docker Compose (khuyến nghị):**
+
+`docker-compose.cloudflared.yml` có service `tts` (profile `tts`) dùng **bind-mount** (không bake model 400MB vào image). Chuẩn bị trên server Ubuntu:
+
+```bash
+# 1. Có repo Supertonic gốc cạnh GoldenCare (mặc định ../../supertonic so với server/)
+#    Cài deps engine TRÊN LINUX để onnxruntime-node đúng native binary:
+cd ../../supertonic/nodejs && npm install && cd -
+```
+
+Bật trong `server/.env`:
+```dotenv
+TTS_PROVIDER=http
+TTS_HTTP_URL=http://tts:7788/v1/audio/speech
+TTS_VOICE=M1            # M1–M5 (nam), F1–F5 (nữ)
+TTS_LANG=vi
+# Nếu repo Supertonic ở nơi khác:
+# SUPERTONIC_ENGINE_DIR=/duong/dan/toi/supertonic
+```
+
+Dựng kèm:
+```bash
+docker compose -f docker-compose.cloudflared.yml --profile tts --env-file .env up -d --build
+```
+
+**Cách B — Chạy thẳng trên host (không Docker):**
+```bash
+cd supertonic && node server.mjs     # nghe 7788
+```
+Khi đó `api` (trong Docker) gọi TTS qua **IP gateway Docker** (`http://172.17.0.1:7788/...`) hoặc IP LAN server — **không** dùng `127.0.0.1` (đó là bên trong container).
+
+Backend lưu file WAV vào volume `uploads/`, phục vụ qua `PUBLIC_BASE_URL/static/...` nên web/app phát được audio từ Internet. Cron **08:00** tự dựng sẵn lời nhắc mỗi sáng. Chi tiết: `supertonic/README.md`.
+
+---
+
+## 9. Nghiệm thu luồng thật (smoke test)
 
 Cài APK release lên 1 điện thoại thật **dùng 4G (tắt Wi-Fi)** để chắc chắn đi qua Internet, rồi kiểm tra:
 
@@ -265,12 +364,15 @@ Cài APK release lên 1 điện thoại thật **dùng 4G (tắt Wi-Fi)** để 
 3. **Upload ảnh thật:** vào Dòng thời gian → nút **+** → chọn ảnh → đăng. Ảnh được nén client (thumbnail 200px + full 1080px) rồi upload qua presigned URL.
 4. **Xem lại ảnh:** ảnh hiển thị trong Timeline ⇒ link `/static/...` qua `PUBLIC_BASE_URL` hoạt động ⇒ **upload ảnh thật OK**.
 5. **Đa thiết bị:** đăng nhập tài khoản đó trên máy khác → thấy lại gia đình + ảnh (nhờ `GET /families` khôi phục).
+6. **Lịch & sự kiện:** thêm 1 sự kiện (giỗ Âm lịch, lặp hằng năm) → thấy trên lịch; thử **tìm kiếm "giỗ"**; mở chi tiết → thêm **việc cần làm** + **người mời**. Ngày lễ VN (Tết, Trung Thu…) tự xuất hiện.
+7. **Nhắc giọng nói:** mở trang chủ → thẻ **"Lời nhắc hôm nay"** hiện văn bản; nếu đã bật TTS (mục 8) thì có nút **▶ Nghe đọc** phát audio.
+8. **Web (nếu deploy):** mở `https://app.tenmien.com` trên trình duyệt → đăng nhập OTP → kiểm tra lịch (nút Âm/Dương, thêm sự kiện tự chuyển đổi ngày).
 
-Nếu cả 5 bước chạy → hệ thống đã sẵn sàng cho người dùng thật.
+Nếu các bước trên chạy → hệ thống đã sẵn sàng cho người dùng thật.
 
 ---
 
-## 8. Vận hành
+## 10. Vận hành
 
 ```bash
 # Xem log
@@ -291,7 +393,7 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 
 ---
 
-## 9. Khắc phục sự cố
+## 11. Khắc phục sự cố
 
 | Triệu chứng | Nguyên nhân | Cách xử lý |
 |---|---|---|
@@ -302,10 +404,13 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 | `api` khởi động rồi **tắt ngay** | Sai mật khẩu DB / DB chưa sẵn sàng | `docker compose logs api`; kiểm tra `DB_*` khớp, chờ `mysql` healthy |
 | OTP không tới | Đang ở `SMS_PROVIDER=console` | Đọc OTP trong log API; chỉ có SMS thật khi đổi sang `esms`/`twilio` + key |
 | Người dùng **không cài được APK** | Android chặn nguồn lạ | Bật "Cài ứng dụng không xác định" cho trình duyệt/Zalo; hoặc phát hành qua Google Play |
+| **Web** tải được nhưng gọi API lỗi | Quên set `VITE_API_BASE_URL` lúc build (còn `localhost`) | Set env rồi `npm run build` lại; deploy lại `dist` |
+| **Web** vào route con bị 404 (F5) | Thiếu fallback SPA về `index.html` | Cloudflare Pages tự xử lý; nếu nginx thêm `try_files $uri /index.html;` |
+| Thẻ lời nhắc **không có nút Nghe đọc** | `TTS_PROVIDER=none` hoặc API không tới được server TTS | Bật `TTS_PROVIDER=http`; sửa `TTS_HTTP_URL` (không dùng `127.0.0.1` từ trong container — xem mục 8) |
 
 ---
 
-## 10. Tóm tắt nhanh (checklist)
+## 12. Tóm tắt nhanh (checklist)
 
 - [ ] Cài Docker + Compose trên Ubuntu, đưa thư mục `server/` lên.
 - [ ] Tạo Cloudflare Tunnel → lấy **token** + Public Hostname `api.tenmien.com → http://api:3000`.
@@ -314,6 +419,8 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 - [ ] `curl https://api.tenmien.com/v1/health` → 200.
 - [ ] `.env.production` của app: `API_BASE_URL=https://api.tenmien.com/v1`.
 - [ ] Tạo keystore + `gradlew assembleRelease` → phát APK.
-- [ ] Smoke test trên 4G: OTP → tạo gia đình → **upload + xem ảnh thật**.
+- [ ] **(Web)** `web/.env.production` đặt `VITE_API_BASE_URL=https://api.tenmien.com/v1` → `npm run build` → deploy `dist` (Cloudflare Pages) tới `app.tenmien.com`.
+- [ ] **(Tuỳ chọn)** Bật nhắc giọng nói: chạy `supertonic/server.mjs` + đặt `TTS_PROVIDER=http` & `TTS_HTTP_URL` trong `server/.env`.
+- [ ] Smoke test trên 4G: OTP → tạo gia đình → **upload + xem ảnh thật** → thêm sự kiện Lịch → lời nhắc.
 
-> Tài liệu liên quan: `Build.md` (build app), `CLAUDE.md` mục 8–9 (business rules + trạng thái dự án).
+> Tài liệu liên quan: `Build.md` (build app), `README.md` (tổng quan & chạy), `taido/ChucNang.md` (danh sách chức năng), `supertonic/README.md` (server giọng nói), `CLAUDE.md` mục 8–9 (business rules + trạng thái dự án).

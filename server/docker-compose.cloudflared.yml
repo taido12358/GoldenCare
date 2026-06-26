@@ -1,0 +1,96 @@
+# Golden Memories — triển khai qua Cloudflare Tunnel.
+# Mặc định dựng 3 service: mysql + api + cloudflared.
+# Tuỳ chọn thêm web/tts bằng profiles:
+#   docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build                 # core
+#   docker compose -f docker-compose.cloudflared.yml --profile web --env-file .env up -d --build    # + web
+#   docker compose -f docker-compose.cloudflared.yml --profile web --profile tts --env-file .env up -d --build  # + web + tts
+name: goldencare
+
+services:
+  # ── MySQL ──────────────────────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-golden_memories}
+      MYSQL_USER: ${DB_USER:-goldencare}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ── API (Express + TypeScript) ─────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      UPLOADS_DIR: /app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads      # ảnh thật + audio nhắc (phục vụ qua /static)
+    expose:
+      - "3000"
+
+  # ── Cloudflare Tunnel ──────────────────────────────────────────────────────
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      - api
+
+  # ── (Tuỳ chọn) Web app — profile "web" ─────────────────────────────────────
+  # Public Hostname Cloudflare: app.tenmien.com → http://web:80
+  web:
+    profiles: ["web"]
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.tenmien.com/v1}
+    restart: unless-stopped
+    expose:
+      - "80"
+
+  # ── (Tuỳ chọn) TTS Supertonic — profile "tts" ──────────────────────────────
+  # Dùng bind-mount (không bake model 400MB vào image). Trên server Ubuntu phải:
+  #   - có repo Supertonic gốc tại SUPERTONIC_ENGINE_DIR (mặc định ../../supertonic)
+  #   - đã chạy `npm install` trong <engine>/nodejs TRÊN LINUX (native onnxruntime-node)
+  # Bật TTS trong .env: TTS_PROVIDER=http, TTS_HTTP_URL=http://tts:7788/v1/audio/speech
+  tts:
+    profiles: ["tts"]
+    image: node:20-bookworm-slim       # glibc — onnxruntime-node không chạy trên alpine/musl
+    working_dir: /opt/app
+    command: ["node", "server.mjs"]
+    restart: unless-stopped
+    environment:
+      TTS_HOST: "0.0.0.0"
+      TTS_PORT: "7788"
+      SUPERTONIC_DIR: /opt/engine
+    volumes:
+      - ../supertonic:/opt/app:ro                                  # server.mjs (GoldenCare/supertonic)
+      - ${SUPERTONIC_ENGINE_DIR:-../../supertonic}:/opt/engine:ro  # helper.js + node_modules + assets/onnx
+    expose:
+      - "7788"
+
+volumes:
+  mysql_data:
+  uploads_data:
