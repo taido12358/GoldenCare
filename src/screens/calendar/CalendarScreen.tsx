@@ -49,7 +49,12 @@ interface DayCell {
   date: Date;
   isToday: boolean;
   isCurrentMonth: boolean;
-  eventTypes: EventType[];
+  dotColors: string[];
+}
+
+/** Màu chấm sự kiện: ưu tiên màu phân loại, mặc định theo loại sự kiện. */
+function dotColorOf(event: CalendarEvent): string {
+  return event.category_color || EVENT_DOT_COLORS[event.event_type];
 }
 
 interface CalendarScreenProps {
@@ -92,15 +97,16 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
     fetchEvents();
   }, [fetchEvents]);
 
-  const buildEventMap = useCallback((): Record<string, EventType[]> => {
-    const map: Record<string, EventType[]> = {};
+  const buildEventMap = useCallback((): Record<string, string[]> => {
+    const map: Record<string, string[]> = {};
     for (const event of events) {
       const key = event.solar_date;
       if (!map[key]) {
         map[key] = [];
       }
-      if (!map[key].includes(event.event_type)) {
-        map[key].push(event.event_type);
+      const color = dotColorOf(event);
+      if (map[key].length < 4 && !map[key].includes(color)) {
+        map[key].push(color);
       }
     }
     return map;
@@ -129,7 +135,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
         date,
         isToday: false,
         isCurrentMonth: false,
-        eventTypes: eventMap[key] || [],
+        dotColors: eventMap[key] || [],
       });
     }
 
@@ -148,7 +154,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
           date.getMonth() === today.getMonth() &&
           date.getDate() === today.getDate(),
         isCurrentMonth: true,
-        eventTypes: eventMap[key] || [],
+        dotColors: eventMap[key] || [],
       });
     }
 
@@ -165,7 +171,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
         date,
         isToday: false,
         isCurrentMonth: false,
-        eventTypes: eventMap[key] || [],
+        dotColors: eventMap[key] || [],
       });
     }
 
@@ -246,12 +252,20 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Lịch gia đình</Text>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={handleAddEvent}
-          activeOpacity={0.7}>
-          <Text style={styles.addButtonText}>+ Thêm</Text>
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.searchButton}
+            onPress={() => navigation.navigate('SearchEvents')}
+            activeOpacity={0.7}>
+            <Text style={styles.searchButtonText}>🔍</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={handleAddEvent}
+            activeOpacity={0.7}>
+            <Text style={styles.addButtonText}>+ Thêm</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -302,7 +316,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                   cell.isToday && styles.todayCell,
                   !cell.isCurrentMonth && styles.otherMonthCell,
                 ]}
-                activeOpacity={cell.eventTypes.length > 0 ? 0.6 : 1}
+                activeOpacity={cell.dotColors.length > 0 ? 0.6 : 1}
                 onPress={() => handleDayPress(cell)}>
                 <Text
                   style={[
@@ -321,15 +335,12 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                     ? `${cell.lunarDay}/${cell.lunarMonth}`
                     : cell.lunarDay}
                 </Text>
-                {cell.eventTypes.length > 0 && (
+                {cell.dotColors.length > 0 && (
                   <View style={styles.dotRow}>
-                    {cell.eventTypes.map((type) => (
+                    {cell.dotColors.map((color, i) => (
                       <View
-                        key={type}
-                        style={[
-                          styles.eventDot,
-                          {backgroundColor: EVENT_DOT_COLORS[type]},
-                        ]}
+                        key={`${color}-${i}`}
+                        style={[styles.eventDot, {backgroundColor: color}]}
                       />
                     ))}
                   </View>
@@ -354,29 +365,37 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
           />
         ) : (
           currentMonthEvents.map(event => (
-            <Card key={event.id} style={styles.eventCard}>
-              <View style={styles.eventRow}>
-                <View
-                  style={[
-                    styles.eventDotIndicator,
-                    {backgroundColor: EVENT_DOT_COLORS[event.event_type]},
-                  ]}
-                />
-                <View style={styles.eventInfo}>
-                  <Text style={styles.eventTitle}>{event.title}</Text>
-                  <Text style={styles.eventDate}>
-                    {formatShort(event.solar_date)}
-                    {' '}({event.lunar_day}/{event.lunar_month}
-                    {event.is_leap_month ? ' nhuận' : ''} ÂL)
-                  </Text>
+            <TouchableOpacity
+              key={`${event.id}-${event.solar_date}`}
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
+              }>
+              <Card style={styles.eventCard}>
+                <View style={styles.eventRow}>
+                  <View
+                    style={[styles.eventDotIndicator, {backgroundColor: dotColorOf(event)}]}
+                  />
+                  <View style={styles.eventInfo}>
+                    <Text style={styles.eventTitle}>
+                      {event.category_icon ? `${event.category_icon} ` : ''}
+                      {event.title}
+                      {event.is_private ? ' 🔒' : ''}
+                    </Text>
+                    <Text style={styles.eventDate}>
+                      {formatShort(event.solar_date)}
+                      {' '}({event.lunar_day}/{event.lunar_month}
+                      {event.is_leap_month ? ' nhuận' : ''} ÂL)
+                    </Text>
+                  </View>
+                  <View style={styles.eventTypeBadge}>
+                    <Text style={styles.eventTypeText}>
+                      {event.category_name || EVENT_LABELS[event.event_type]}
+                    </Text>
+                  </View>
                 </View>
-                <View style={styles.eventTypeBadge}>
-                  <Text style={styles.eventTypeText}>
-                    {EVENT_LABELS[event.event_type]}
-                  </Text>
-                </View>
-              </View>
-            </Card>
+              </Card>
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>
@@ -402,6 +421,22 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: Colors.textPrimary,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  searchButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primaryLight,
+  },
+  searchButtonText: {
+    fontSize: 17,
   },
   addButton: {
     backgroundColor: Colors.primary,

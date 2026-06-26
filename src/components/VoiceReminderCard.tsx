@@ -1,0 +1,130 @@
+import React, {useEffect, useState, useCallback} from 'react';
+import {View, Text, StyleSheet, TouchableOpacity, Linking, ActivityIndicator} from 'react-native';
+import {Colors} from '../theme/colors';
+import {Spacing} from '../theme/spacing';
+import {calendarService, VoiceReminder} from '../services/calendarService';
+import {logger} from '../utils/logger';
+import Card from './Card';
+
+interface Props {
+  familyId: string;
+  isElder?: boolean;
+}
+
+/**
+ * Thẻ "Nhắc bằng giọng nói" (Commad.md #8).
+ * Hiển thị câu nhắc của hôm nay; nếu backend đã tạo audio (Supertonic) thì cho phép nghe.
+ * App chưa có thư viện phát audio native → mở audio bằng trình phát hệ thống (Linking).
+ */
+export default function VoiceReminderCard({familyId, isElder = false}: Props) {
+  const [reminder, setReminder] = useState<VoiceReminder | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await calendarService.getVoiceReminderToday(familyId);
+      if (res.data.success) {
+        setReminder(res.data.data.reminder);
+      }
+    } catch (e) {
+      logger.warn('VoiceReminder load failed', e);
+    } finally {
+      setLoading(false);
+    }
+  }, [familyId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handlePlay = useCallback(async () => {
+    if (!reminder?.audio_url) {
+      return;
+    }
+    try {
+      await Linking.openURL(reminder.audio_url);
+    } catch (e) {
+      logger.warn('VoiceReminder play failed', e);
+    }
+  }, [reminder]);
+
+  if (loading) {
+    return (
+      <Card style={styles.card}>
+        <ActivityIndicator color={Colors.primary} />
+      </Card>
+    );
+  }
+
+  if (!reminder) {
+    return null;
+  }
+
+  return (
+    <Card style={styles.card}>
+      <View style={styles.headerRow}>
+        <Text style={styles.icon}>🔊</Text>
+        <Text style={[styles.heading, isElder && styles.headingElder]}>Lời nhắc hôm nay</Text>
+      </View>
+      <Text style={[styles.text, isElder && styles.textElder]}>{reminder.text}</Text>
+      {reminder.audio_url ? (
+        <TouchableOpacity style={styles.playButton} onPress={handlePlay} activeOpacity={0.8}>
+          <Text style={[styles.playText, isElder && styles.playTextElder]}>▶  Nghe đọc</Text>
+        </TouchableOpacity>
+      ) : null}
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.primarySoft,
+    borderWidth: 1,
+    borderColor: Colors.primaryLight,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
+  icon: {
+    fontSize: 20,
+    marginRight: Spacing.sm,
+  },
+  heading: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.primaryDark,
+  },
+  headingElder: {
+    fontSize: 18,
+  },
+  text: {
+    fontSize: 15,
+    color: Colors.textPrimary,
+    lineHeight: 22,
+  },
+  textElder: {
+    fontSize: 20,
+    lineHeight: 30,
+  },
+  playButton: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing.md,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+  },
+  playText: {
+    color: Colors.white,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  playTextElder: {
+    fontSize: 18,
+  },
+});

@@ -16,11 +16,18 @@ async function migrate() {
     charset:            'utf8mb4',
   })
 
-  const sqlFile = path.join(__dirname, '../../migrations/001_init.sql')
-  const sql     = fs.readFileSync(sqlFile, 'utf-8')
+  const migrationsDir = path.join(__dirname, '../../migrations')
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter(f => f.endsWith('.sql'))
+    .sort()   // chạy theo thứ tự 001, 002, ...
 
   console.log('🔄 Đang chạy migration...')
-  await conn.query(sql)
+  for (const file of files) {
+    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8')
+    console.log(`   • ${file}`)
+    await conn.query(sql)
+  }
   await conn.end()
   console.log('✅ Migration hoàn tất — database golden_memories đã sẵn sàng')
 }

@@ -1,0 +1,166 @@
+import React, {useState, useCallback, useRef} from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {Colors} from '../../theme/colors';
+import {Spacing} from '../../theme/spacing';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {calendarService, CalendarEvent} from '../../services/calendarService';
+import {formatShort} from '../../utils/dateFormatter';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import type {CalendarStackParamList} from '../../navigation/AppNavigator';
+
+export default function SearchEventsScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
+  const {familyId} = useFamilyStore();
+
+  const [query, setQuery] = useState<string>('');
+  const [results, setResults] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [searched, setSearched] = useState<boolean>(false);
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const runSearch = useCallback(
+    async (q: string) => {
+      if (!familyId || q.trim().length === 0) {
+        setResults([]);
+        setSearched(false);
+        return;
+      }
+      try {
+        setLoading(true);
+        const res = await calendarService.searchEvents(familyId, q.trim());
+        if (res.data.success) {
+          setResults(res.data.data.events);
+        }
+        setSearched(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [familyId],
+  );
+
+  const onChange = useCallback(
+    (text: string) => {
+      setQuery(text);
+      if (debounce.current) {
+        clearTimeout(debounce.current);
+      }
+      debounce.current = setTimeout(() => runSearch(text), 300);
+    },
+    [runSearch],
+  );
+
+  const formatDaysUntil = (n: number): string => {
+    if (n === 0) {
+      return 'Hôm nay';
+    }
+    if (n === 1) {
+      return 'Ngày mai';
+    }
+    if (n > 0) {
+      return `Còn ${n} ngày`;
+    }
+    return `${-n} ngày trước`;
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
+          <Text style={styles.backText}>‹</Text>
+        </TouchableOpacity>
+        <TextInput
+          style={styles.searchInput}
+          value={query}
+          onChangeText={onChange}
+          placeholder="Tìm sự kiện, vd: giỗ, sinh nhật..."
+          placeholderTextColor={Colors.textLight}
+          autoFocus
+          returnKeyType="search"
+          onSubmitEditing={() => runSearch(query)}
+        />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {loading && <ActivityIndicator color={Colors.primary} style={styles.loader} />}
+
+        {!loading && searched && results.length === 0 && (
+          <EmptyState
+            icon="🔍"
+            title="Không tìm thấy"
+            message={`Không có sự kiện nào khớp "${query}"`}
+            style={styles.empty}
+          />
+        )}
+
+        {!searched && !loading && (
+          <Text style={styles.hint}>Nhập từ khoá để tìm sự kiện trong cả gia đình.</Text>
+        )}
+
+        {results.map(event => (
+          <TouchableOpacity
+            key={event.id}
+            activeOpacity={0.7}
+            onPress={() =>
+              navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
+            }>
+            <Card style={styles.resultCard}>
+              <Text style={styles.resultIcon}>{event.category_icon || '📅'}</Text>
+              <View style={styles.flex1}>
+                <Text style={styles.resultTitle}>{event.title}</Text>
+                <Text style={styles.resultDate}>{formatShort(event.solar_date)}</Text>
+              </View>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{formatDaysUntil(event.days_until)}</Text>
+              </View>
+            </Card>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {flex: 1, backgroundColor: Colors.background},
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    backgroundColor: Colors.white,
+    gap: Spacing.sm,
+  },
+  backText: {fontSize: 26, color: Colors.primary, fontWeight: '700', paddingHorizontal: Spacing.xs},
+  searchInput: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    borderRadius: 10,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: Colors.textPrimary,
+  },
+  scrollContent: {padding: Spacing.md, paddingBottom: Spacing.xxl},
+  loader: {marginTop: Spacing.lg},
+  empty: {marginTop: Spacing.xl},
+  hint: {fontSize: 14, color: Colors.textSecondary, textAlign: 'center', marginTop: Spacing.xl},
+  resultCard: {flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm, padding: Spacing.md},
+  resultIcon: {fontSize: 24, marginRight: Spacing.sm},
+  flex1: {flex: 1},
+  resultTitle: {fontSize: 15, fontWeight: '600', color: Colors.textPrimary},
+  resultDate: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
+  badge: {backgroundColor: Colors.primaryLight, borderRadius: 12, paddingHorizontal: Spacing.sm, paddingVertical: 4},
+  badgeText: {fontSize: 11, color: Colors.primaryDark, fontWeight: '600'},
+});

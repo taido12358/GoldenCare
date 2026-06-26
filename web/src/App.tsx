@@ -19,6 +19,8 @@ const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
 const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'))
 const AddEventPage = lazy(() => import('./pages/calendar/AddEventPage'))
 const UpcomingEventsPage = lazy(() => import('./pages/calendar/UpcomingEventsPage'))
+const EventDetailPage = lazy(() => import('./pages/calendar/EventDetailPage'))
+const SearchEventsPage = lazy(() => import('./pages/calendar/SearchEventsPage'))
 const GreetingsPage = lazy(() => import('./pages/greetings/GreetingsPage'))
 const SendGreetingPage = lazy(() => import('./pages/greetings/SendGreetingPage'))
 const HealthDashboardPage = lazy(() => import('./pages/health/HealthDashboardPage'))
@@ -93,6 +95,8 @@ export default function App() {
                 <Route path="/calendar" element={<CalendarPage />} />
                 <Route path="/calendar/add" element={<AddEventPage />} />
                 <Route path="/calendar/upcoming" element={<UpcomingEventsPage />} />
+                <Route path="/calendar/search" element={<SearchEventsPage />} />
+                <Route path="/calendar/event/:id" element={<EventDetailPage />} />
 
                 {/* Greetings */}
                 <Route path="/greetings" element={<GreetingsPage />} />

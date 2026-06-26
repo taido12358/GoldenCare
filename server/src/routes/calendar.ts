@@ -2,63 +2,281 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
+import { expandOccurrences, Recurrence, RecurringEvent } from '../utils/recurrence'
+import { holidaysInRange } from '../utils/holidays'
+import { todayISO, addDaysISO, daysBetween } from '../utils/dateUtils'
 
 const router = Router()
 
-// GET /v1/families/:fid/events/upcoming
+// Cột chọn ra (định dạng ngày về chuỗi để engine xử lý nhất quán).
+const EVENT_COLS = `
+  e.id, e.family_id, e.title, e.event_type, e.created_by,
+  DATE_FORMAT(e.solar_date,'%Y-%m-%d')          AS solar_date,
+  e.lunar_month, e.lunar_day, e.is_leap_month,
+  e.recurrence, e.recurrence_interval, e.recurrence_weekday,
+  e.recurrence_week_of_month,
+  DATE_FORMAT(e.recurrence_end_date,'%Y-%m-%d')  AS recurrence_end_date,
+  e.category_id, e.is_private, e.remind_days_before, e.remind_morning, e.notes,
+  c.name AS category_name, c.color AS category_color, c.icon AS category_icon`
+
+interface EventRow extends RecurringEvent {
+  id: string
+  family_id: string
+  title: string
+  event_type: string
+  created_by: string
+  is_leap_month: number
+  category_id: string | null
+  is_private: number
+  remind_days_before: number | null
+  remind_morning: number | null
+  notes: string | null
+  category_name: string | null
+  category_color: string | null
+  category_icon: string | null
+}
+
+/** Một lần xảy ra trả về client. `solar_date` = ngày của lần này (để hiển thị/nhóm). */
+function toOccurrence(row: EventRow, occDate: string, today: string) {
+  return {
+    id: row.id,
+    family_id: row.family_id,
+    title: row.title,
+    event_type: row.event_type,
+    solar_date: occDate,
+    anchor_solar_date: row.solar_date,
+    lunar_month: row.lunar_month,
+    lunar_day: row.lunar_day,
+    is_leap_month: !!row.is_leap_month,
+    recurrence: row.recurrence,
+    recurrence_interval: row.recurrence_interval ?? 1,
+    recurrence_weekday: row.recurrence_weekday,
+    recurrence_week_of_month: row.recurrence_week_of_month,
+    recurrence_end_date: row.recurrence_end_date ?? null,
+    category_id: row.category_id,
+    category_name: row.category_name,
+    category_color: row.category_color,
+    category_icon: row.category_icon,
+    is_private: !!row.is_private,
+    remind_days_before: row.remind_days_before ?? 3,
+    remind_morning: row.remind_morning == null ? true : !!row.remind_morning,
+    notes: row.notes,
+    days_until: daysBetween(today, occDate),
+    is_holiday: false,
+  }
+}
+
+/** Lấy + khai triển sự kiện của gia đình trong khoảng [from,to], kèm ngày lễ. */
+export async function getOccurrences(
+  familyId: string,
+  userId: string,
+  from: string,
+  to: string,
+  includeHolidays = true,
+): Promise<ReturnType<typeof toOccurrence>[]> {
+  const rows = await query<EventRow>(
+    `SELECT ${EVENT_COLS} FROM calendar_events e
+     LEFT JOIN event_categories c ON e.category_id = c.id
+     WHERE e.family_id=? AND (e.is_private=0 OR e.created_by=?)`,
+    [familyId, userId],
+  )
+
+  const today = todayISO()
+  const out: ReturnType<typeof toOccurrence>[] = []
+  for (const row of rows) {
+    for (const occ of expandOccurrences(row, from, to)) {
+      out.push(toOccurrence(row, occ, today))
+    }
+  }
+
+  if (includeHolidays) {
+    for (const h of holidaysInRange(from, to)) {
+      out.push({
+        id: h.id,
+        family_id: familyId,
+        title: h.title,
+        event_type: 'holiday',
+        solar_date: h.solar_date,
+        anchor_solar_date: h.solar_date,
+        lunar_month: h.lunar_month,
+        lunar_day: h.lunar_day,
+        is_leap_month: false,
+        recurrence: 'yearly' as Recurrence,
+        recurrence_interval: 1,
+        recurrence_weekday: null,
+        recurrence_week_of_month: null,
+        recurrence_end_date: null,
+        category_id: null,
+        category_name: null,
+        category_color: null,
+        category_icon: null,
+        is_private: false,
+        remind_days_before: 3,
+        remind_morning: true,
+        notes: null,
+        days_until: daysBetween(today, h.solar_date),
+        is_holiday: true,
+      })
+    }
+  }
+
+  out.sort((a, b) => (a.solar_date < b.solar_date ? -1 : a.solar_date > b.solar_date ? 1 : 0))
+  return out
+}
+
+// GET /v1/families/:fid/events/upcoming?days=30
+// Nếu không có sự kiện trong N ngày → trả về sự kiện gần nhất kế tiếp (Commad.md #4).
 router.get('/:fid/events/upcoming', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const days = parseInt(String(req.query.days || 30))
-  const events = await query(
-    `SELECT *, DATEDIFF(solar_date, CURDATE()) AS days_until
-     FROM calendar_events
-     WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY)
-     ORDER BY solar_date ASC`,
-    [req.params.fid, days]
-  )
-  res.json({ success: true, data: { events } })
-})
+  const today = todayISO()
+  let events = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, days))
 
-// GET /v1/families/:fid/events  (lọc theo ?month=YYYY-MM)
-router.get('/:fid/events', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { month } = req.query as { month?: string }
-  const params: unknown[] = [req.params.fid]
-  let where = 'WHERE family_id=?'
-
-  if (month) {
-    where += ' AND DATE_FORMAT(solar_date,"%Y-%m")=?'
-    params.push(month)
+  if (events.length === 0) {
+    // Fallback: tìm sự kiện gần nhất trong 2 năm tới.
+    const far = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, 730))
+    if (far.length > 0) events = [far[0]]
   }
-  const events = await query(
-    `SELECT *, DATEDIFF(solar_date, CURDATE()) AS days_until FROM calendar_events ${where} ORDER BY solar_date ASC`,
-    params
-  )
+
   res.json({ success: true, data: { events } })
 })
+
+// GET /v1/families/:fid/events/search?q=giỗ
+router.get('/:fid/events/search', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const q = String(req.query.q || '').trim().toLowerCase()
+  if (!q) { res.json({ success: true, data: { events: [] } }); return }
+
+  const today = todayISO()
+  // Tìm trong cửa sổ rộng: 1 năm trước → 2 năm sau, lấy 1 lần xảy ra gần nhất mỗi sự kiện.
+  const all = await getOccurrences(req.params.fid, req.user!.id, addDaysISO(today, -365), addDaysISO(today, 730))
+  const matched = all.filter(e => e.title.toLowerCase().includes(q))
+
+  // Gộp về 1 lần xảy ra sắp tới (hoặc gần nhất) cho mỗi id.
+  const byId = new Map<string, typeof matched[number]>()
+  for (const e of matched) {
+    const cur = byId.get(e.id)
+    if (!cur) { byId.set(e.id, e); continue }
+    const eFuture = e.days_until >= 0
+    const curFuture = cur.days_until >= 0
+    if (eFuture && !curFuture) byId.set(e.id, e)
+    else if (eFuture === curFuture && Math.abs(e.days_until) < Math.abs(cur.days_until)) byId.set(e.id, e)
+  }
+  const events = Array.from(byId.values()).sort((a, b) => a.days_until - b.days_until)
+  res.json({ success: true, data: { events } })
+})
+
+// GET /v1/families/:fid/events  (lọc theo ?month=YYYY-MM hoặc ?from=&to=)
+router.get('/:fid/events', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { month, from, to } = req.query as { month?: string; from?: string; to?: string }
+  let rangeFrom: string
+  let rangeTo: string
+  if (month) {
+    rangeFrom = `${month}-01`
+    const [y, m] = month.split('-').map(Number)
+    const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    rangeTo = `${month}-${String(lastDay).padStart(2, '0')}`
+  } else if (from && to) {
+    rangeFrom = from
+    rangeTo = to
+  } else {
+    // Mặc định: từ đầu tháng này → 12 tháng tới (đủ cho khung năm).
+    const today = todayISO()
+    rangeFrom = today.slice(0, 8) + '01'
+    rangeTo = addDaysISO(today, 400)
+  }
+  const events = await getOccurrences(req.params.fid, req.user!.id, rangeFrom, rangeTo)
+  res.json({ success: true, data: { events } })
+})
+
+// GET /v1/families/:fid/events/:eid  (chi tiết — bản gốc đã lưu)
+router.get('/:fid/events/:eid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const row = await queryOne<EventRow>(
+    `SELECT ${EVENT_COLS} FROM calendar_events e
+     LEFT JOIN event_categories c ON e.category_id = c.id
+     WHERE e.id=? AND e.family_id=?`,
+    [req.params.eid, req.params.fid],
+  )
+  if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
+  const today = todayISO()
+  // Lần xảy ra sắp tới gần nhất để hiển thị days_until.
+  const occ = expandOccurrences(row, addDaysISO(today, -1), addDaysISO(today, 800))[0] || row.solar_date || today
+  res.json({ success: true, data: { event: toOccurrence(row, occ, today) } })
+})
+
+interface EventBody {
+  title?: string
+  event_type?: string
+  solar_date?: string | null
+  lunar_month?: number | null
+  lunar_day?: number | null
+  is_leap_month?: boolean
+  recurrence?: Recurrence
+  repeat_yearly?: boolean // tương thích ngược
+  recurrence_interval?: number
+  recurrence_weekday?: number | null
+  recurrence_week_of_month?: number | null
+  recurrence_end_date?: string | null
+  category_id?: string | null
+  is_private?: boolean
+  remind_days_before?: number
+  remind_morning?: boolean
+  notes?: string | null
+}
+
+/** Suy ra recurrence từ payload (hỗ trợ cờ cũ repeat_yearly). */
+function resolveRecurrence(b: EventBody): Recurrence {
+  if (b.recurrence) return b.recurrence
+  if (b.repeat_yearly) {
+    return b.solar_date ? 'yearly' : 'lunar_yearly'
+  }
+  return 'none'
+}
 
 // POST /v1/families/:fid/events
 router.post('/:fid/events', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { title, event_type, solar_date, lunar_month, lunar_day, is_leap_month, recurrence, remind_days_before, remind_morning, notes } = req.body as Record<string, unknown>
-  if (!title) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
+  const b = req.body as EventBody
+  if (!b.title) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
   const eid = uuid()
+  const recurrence = resolveRecurrence(b)
   await query(
-    `INSERT INTO calendar_events (id, family_id, title, event_type, solar_date, lunar_month, lunar_day, is_leap_month, recurrence, remind_days_before, remind_morning, notes, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [eid, req.params.fid, title, event_type ?? 'other', solar_date ?? null, lunar_month ?? null, lunar_day ?? null,
-     is_leap_month ? 1 : 0, recurrence ?? 'none', remind_days_before ?? 3, remind_morning !== false ? 1 : 0, notes ?? null, req.user!.id]
+    `INSERT INTO calendar_events
+      (id, family_id, title, event_type, solar_date, lunar_month, lunar_day, is_leap_month,
+       recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month, recurrence_end_date,
+       category_id, is_private, remind_days_before, remind_morning, notes, created_by)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    [
+      eid, req.params.fid, b.title, b.event_type ?? 'other', b.solar_date ?? null,
+      b.lunar_month ?? null, b.lunar_day ?? null, b.is_leap_month ? 1 : 0,
+      recurrence, b.recurrence_interval ?? 1, b.recurrence_weekday ?? null,
+      b.recurrence_week_of_month ?? null, b.recurrence_end_date ?? null,
+      b.category_id ?? null, b.is_private ? 1 : 0,
+      b.remind_days_before ?? 3, b.remind_morning !== false ? 1 : 0, b.notes ?? null, req.user!.id,
+    ],
   )
-  const event = await queryOne('SELECT *, DATEDIFF(solar_date, CURDATE()) AS days_until FROM calendar_events WHERE id=?', [eid])
-  res.status(201).json({ success: true, data: { event } })
+  const row = await queryOne<EventRow>(
+    `SELECT ${EVENT_COLS} FROM calendar_events e
+     LEFT JOIN event_categories c ON e.category_id = c.id WHERE e.id=?`, [eid],
+  )
+  const today = todayISO()
+  const occ = row ? (expandOccurrences(row, addDaysISO(today, -1), addDaysISO(today, 800))[0] || row.solar_date || today) : today
+  res.status(201).json({ success: true, data: { event: row ? toOccurrence(row, occ, today) : null } })
 })
 
 // PUT /v1/families/:fid/events/:eid
 router.put('/:fid/events/:eid', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { title, event_type, solar_date, lunar_month, lunar_day, is_leap_month, recurrence, remind_days_before, remind_morning, notes } = req.body as Record<string, unknown>
+  const b = req.body as EventBody
+  const recurrence = resolveRecurrence(b)
   await query(
     `UPDATE calendar_events SET title=?, event_type=?, solar_date=?, lunar_month=?, lunar_day=?, is_leap_month=?,
-     recurrence=?, remind_days_before=?, remind_morning=?, notes=?
+      recurrence=?, recurrence_interval=?, recurrence_weekday=?, recurrence_week_of_month=?, recurrence_end_date=?,
+      category_id=?, is_private=?, remind_days_before=?, remind_morning=?, notes=?
      WHERE id=? AND family_id=?`,
-    [title, event_type, solar_date, lunar_month, lunar_day, is_leap_month ? 1 : 0,
-     recurrence, remind_days_before, remind_morning ? 1 : 0, notes, req.params.eid, req.params.fid]
+    [
+      b.title, b.event_type, b.solar_date ?? null, b.lunar_month ?? null, b.lunar_day ?? null, b.is_leap_month ? 1 : 0,
+      recurrence, b.recurrence_interval ?? 1, b.recurrence_weekday ?? null, b.recurrence_week_of_month ?? null,
+      b.recurrence_end_date ?? null, b.category_id ?? null, b.is_private ? 1 : 0,
+      b.remind_days_before ?? 3, b.remind_morning !== false ? 1 : 0, b.notes ?? null,
+      req.params.eid, req.params.fid,
+    ],
   )
   res.json({ success: true, data: { message: 'Đã cập nhật sự kiện' } })
 })

@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useEffect, useMemo} from 'react';
 import {
   View,
   Text,
@@ -14,9 +14,33 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
-import {calendarService, EventType} from '../../services/calendarService';
+import {
+  calendarService,
+  EventType,
+  Recurrence,
+  EventCategory,
+  CreateEventPayload,
+} from '../../services/calendarService';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
+
+interface RecurrenceChip {
+  value: Recurrence;
+  label: string;
+}
+
+const SOLAR_RECURRENCES: RecurrenceChip[] = [
+  {value: 'none', label: 'Không lặp'},
+  {value: 'daily', label: 'Hằng ngày'},
+  {value: 'weekly', label: 'Hằng tuần'},
+  {value: 'monthly', label: 'Hằng tháng'},
+  {value: 'yearly', label: 'Hằng năm'},
+];
+
+const LUNAR_RECURRENCES: RecurrenceChip[] = [
+  {value: 'none', label: 'Không lặp'},
+  {value: 'lunar_yearly', label: 'Hằng năm (Âm)'},
+];
 
 interface EventTypeChip {
   type: EventType;
@@ -52,10 +76,43 @@ export default function AddEventScreen() {
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const [recurrence, setRecurrence] = useState<Recurrence>('yearly');
+  const [categories, setCategories] = useState<EventCategory[]>([]);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [isPrivate, setIsPrivate] = useState<boolean>(false);
+
   const [showMonthPicker, setShowMonthPicker] = useState<boolean>(false);
   const [showDayPicker, setShowDayPicker] = useState<boolean>(false);
 
   const isFormValid = title.trim().length >= 2;
+
+  const recurrenceOptions = useMemo(
+    () => (calendarType === 'lunar' ? LUNAR_RECURRENCES : SOLAR_RECURRENCES),
+    [calendarType],
+  );
+
+  // Khi đổi Dương ↔ Âm, đảm bảo kiểu lặp hợp lệ với loại lịch.
+  useEffect(() => {
+    const valid = recurrenceOptions.some(r => r.value === recurrence);
+    if (!valid) {
+      setRecurrence(calendarType === 'lunar' ? 'lunar_yearly' : 'yearly');
+    }
+  }, [recurrenceOptions, recurrence, calendarType]);
+
+  // Tải danh mục dùng chung của gia đình.
+  useEffect(() => {
+    if (!familyId) {
+      return;
+    }
+    calendarService
+      .getCategories(familyId)
+      .then(res => {
+        if (res.data.success) {
+          setCategories(res.data.data.categories);
+        }
+      })
+      .catch(() => undefined);
+  }, [familyId]);
 
   const formatSolarDate = useCallback((d: Date): string => {
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -74,21 +131,12 @@ export default function AddEventScreen() {
 
     try {
       setIsSubmitting(true);
-      const payload: {
-        title: string;
-        event_type: EventType;
-        solar_date?: string;
-        lunar_month?: number;
-        lunar_day?: number;
-        is_leap_month?: boolean;
-        repeat_yearly: boolean;
-        remind_days_before: number;
-        remind_morning: boolean;
-        notes?: string;
-      } = {
+      const payload: CreateEventPayload = {
         title: title.trim(),
         event_type: eventType,
-        repeat_yearly: true,
+        recurrence,
+        category_id: categoryId,
+        is_private: isPrivate,
         remind_days_before: remindDaysBefore,
         remind_morning: remindMorning,
       };
@@ -127,6 +175,9 @@ export default function AddEventScreen() {
     lunarMonth,
     lunarDay,
     isLeapMonth,
+    recurrence,
+    categoryId,
+    isPrivate,
     remindDaysBefore,
     remindMorning,
     notes,
@@ -320,6 +371,77 @@ export default function AddEventScreen() {
           )}
         </View>
 
+        <Text style={styles.label}>Lặp lại</Text>
+        <View style={styles.chipsWrap}>
+          {recurrenceOptions.map(chip => (
+            <TouchableOpacity
+              key={chip.value}
+              style={[styles.recurChip, recurrence === chip.value && styles.recurChipSelected]}
+              onPress={() => setRecurrence(chip.value)}
+              activeOpacity={0.7}>
+              <Text
+                style={[
+                  styles.recurChipText,
+                  recurrence === chip.value && styles.recurChipTextSelected,
+                ]}>
+                {chip.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Phân loại</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContainer}>
+          <TouchableOpacity
+            style={[styles.chip, categoryId === null && styles.chipSelected]}
+            onPress={() => setCategoryId(null)}
+            activeOpacity={0.7}>
+            <Text style={styles.chipIcon}>🚫</Text>
+            <Text style={[styles.chipLabel, categoryId === null && styles.chipLabelSelected]}>
+              Không
+            </Text>
+          </TouchableOpacity>
+          {categories.map(cat => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[
+                styles.chip,
+                categoryId === cat.id && styles.chipSelected,
+                categoryId === cat.id && {borderColor: cat.color},
+              ]}
+              onPress={() => setCategoryId(cat.id)}
+              activeOpacity={0.7}>
+              <Text style={styles.chipIcon}>{cat.icon}</Text>
+              <Text
+                style={[
+                  styles.chipLabel,
+                  categoryId === cat.id && styles.chipLabelSelected,
+                  categoryId === cat.id && {color: cat.color},
+                ]}>
+                {cat.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <View style={styles.privateCard}>
+          <View style={styles.flex1}>
+            <Text style={styles.switchLabel}>Chỉ riêng tôi thấy</Text>
+            <Text style={styles.privateHint}>
+              Tắt = cả gia đình cùng thấy. Bật = chỉ mình bạn thấy lịch này.
+            </Text>
+          </View>
+          <Switch
+            value={isPrivate}
+            onValueChange={setIsPrivate}
+            trackColor={{false: Colors.border, true: Colors.primaryLight}}
+            thumbColor={isPrivate ? Colors.primary : Colors.textLight}
+          />
+        </View>
+
         <Text style={styles.label}>Nhắc nhở</Text>
         <View style={styles.card}>
           <View style={styles.reminderRow}>
@@ -445,6 +567,51 @@ const styles = StyleSheet.create({
   chipsContainer: {
     flexDirection: 'row',
     gap: Spacing.sm,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  recurChip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  recurChipSelected: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  recurChipText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  recurChipTextSelected: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  privateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    marginTop: Spacing.md,
+  },
+  flex1: {
+    flex: 1,
+    paddingRight: Spacing.md,
+  },
+  privateHint: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
   chip: {
     alignItems: 'center',

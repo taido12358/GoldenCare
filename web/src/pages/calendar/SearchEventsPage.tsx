@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Card } from '../../components/Card'
+import { Badge } from '../../components/Badge'
+import { Input } from '../../components/Input'
+import { PageHeader } from '../../components/PageHeader'
+import { Spinner } from '../../components/Spinner'
+import { EmptyState } from '../../components/EmptyState'
+import { useFamilyStore } from '../../store/useFamilyStore'
+import { calendarService, CalendarEvent } from '../../services/calendarService'
+import { EVENT_TYPES } from '../../config/constants'
+
+function daysLabel(n: number): string {
+  if (n === 0) return 'Hôm nay'
+  if (n === 1) return 'Ngày mai'
+  if (n > 0) return `Còn ${n} ngày`
+  return `${-n} ngày trước`
+}
+
+export default function SearchEventsPage() {
+  const navigate = useNavigate()
+  const { currentFamily } = useFamilyStore()
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState<CalendarEvent[]>([])
+  const [loading, setLoading] = useState(false)
+  const [searched, setSearched] = useState(false)
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const run = (text: string) => {
+    if (!currentFamily || !text.trim()) { setResults([]); setSearched(false); return }
+    setLoading(true)
+    calendarService.searchEvents(currentFamily.id, text.trim())
+      .then(r => { setResults(r.data.data.events); setSearched(true) })
+      .catch(() => {}).finally(() => setLoading(false))
+  }
+
+  useEffect(() => () => { if (debounce.current) clearTimeout(debounce.current) }, [])
+
+  const onChange = (text: string) => {
+    setQ(text)
+    if (debounce.current) clearTimeout(debounce.current)
+    debounce.current = setTimeout(() => run(text), 300)
+  }
+
+  return (
+    <div className="page-container max-w-2xl animate-fade-in space-y-6">
+      <PageHeader
+        icon="🔍"
+        title="Tìm sự kiện"
+        subtitle="Tìm theo tên, ví dụ: giỗ, sinh nhật, họp..."
+        backTo="/calendar"
+        backLabel="Quay lại Lịch"
+      />
+
+      <Input
+        leftIcon="🔍"
+        placeholder='Nhập từ khoá, ví dụ "giỗ"...'
+        value={q}
+        onChange={e => onChange(e.target.value)}
+        autoFocus
+      />
+
+      {loading && <div className="flex justify-center py-8"><Spinner /></div>}
+
+      {!loading && searched && results.length === 0 && (
+        <EmptyState icon="🔍" title="Không tìm thấy" message={`Không có sự kiện nào khớp "${q}".`} />
+      )}
+
+      {!searched && !loading && (
+        <p className="text-center text-muted text-sm py-6">Nhập từ khoá để tìm sự kiện trong cả gia đình.</p>
+      )}
+
+      <div className="grid gap-3">
+        {results.map(ev => {
+          const et = EVENT_TYPES[ev.event_type]
+          return (
+            <button
+              key={ev.id}
+              onClick={() => navigate(`/calendar/event/${ev.id}`)}
+              className="text-left bg-white rounded-2xl border border-border/70 p-4 shadow-card hover-lift flex items-center gap-4"
+            >
+              <span className="text-2xl">{ev.category_icon || et.icon}</span>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-ink truncate">{ev.title}</p>
+                <p className="text-xs text-muted">{new Date(ev.solar_date).toLocaleDateString('vi-VN')}</p>
+              </div>
+              <Badge color={ev.days_until === 0 ? 'red' : ev.days_until < 0 ? 'gray' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
+                {daysLabel(ev.days_until)}
+              </Badge>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

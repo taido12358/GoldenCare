@@ -9,6 +9,8 @@ import authRouter            from './routes/auth'
 import familyRouter          from './routes/family'
 import memoryRouter, { uploadPresignedRouter } from './routes/memory'
 import calendarRouter        from './routes/calendar'
+import eventExtrasRouter     from './routes/eventExtras'
+import voiceReminderRouter, { ensureVoiceReminder } from './routes/voiceReminder'
 import { greetingRouter, familyGreetingRouter } from './routes/greeting'
 import healthRouter          from './routes/health'
 import { subscriptionRouter, familySubRouter } from './routes/subscription'
@@ -34,6 +36,8 @@ app.use('/v1/auth',          authRouter)
 app.use('/v1/families',      familyRouter)
 app.use('/v1/families',      memoryRouter)
 app.use('/v1/families',      calendarRouter)
+app.use('/v1/families',      eventExtrasRouter)
+app.use('/v1/families',      voiceReminderRouter)
 app.use('/v1/greetings',     greetingRouter)
 app.use('/v1/families',      familyGreetingRouter)
 app.use('/v1/health',        healthRouter)
@@ -68,6 +72,22 @@ cron.schedule('0 23 * * *', async () => {
     console.log('[CRON] Xong — đã cập nhật', families.length, 'gia đình')
   } catch (e) {
     console.error('[CRON ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron 08:00 — soạn câu nhắc giọng nói cho hôm nay (Commad.md #8) ──────────
+cron.schedule('0 8 * * *', async () => {
+  console.log('[CRON] Đang soạn nhắc giọng nói buổi sáng...')
+  try {
+    const families = await query<{ id: string }>('SELECT id FROM families')
+    const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10)
+    for (const f of families) {
+      // userId='' → chỉ tính sự kiện dùng chung (không gồm sự kiện riêng tư).
+      await ensureVoiceReminder(f.id, '', today, true)
+    }
+    console.log('[CRON] Xong nhắc giọng nói cho', families.length, 'gia đình')
+  } catch (e) {
+    console.error('[CRON VOICE ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 

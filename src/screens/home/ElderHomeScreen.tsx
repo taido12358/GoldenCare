@@ -10,12 +10,14 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useWidgetStore} from '../../store/useWidgetStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
 import {Colors} from '../../theme/colors';
 import {Spacing, Radius} from '../../theme/spacing';
 import Card from '../../components/Card';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
+import VoiceReminderCard from '../../components/VoiceReminderCard';
 import {widgetService} from '../../services/widgetService';
 import {healthService, HealthRecord} from '../../services/healthService';
 
@@ -28,6 +30,7 @@ interface ElderWidgetData {
 
 export default function ElderHomeScreen() {
   const user = useAuthStore(state => state.user);
+  const familyId = useFamilyStore(s => s.familyId);
   // Chỉ subscribe action persist — tránh re-render/loop khi state widget đổi.
   const persistWidget = useWidgetStore(s => s.setWidgetData);
 
@@ -130,6 +133,9 @@ export default function ElderHomeScreen() {
         </View>
 
         <View style={styles.body}>
+          {/* ── Nhắc bằng giọng nói hôm nay ── */}
+          {familyId ? <VoiceReminderCard familyId={familyId} isElder /> : null}
+
           {/* ── Event reminder ── */}
           {eventReminder ? (
             <View style={styles.reminderCard}>

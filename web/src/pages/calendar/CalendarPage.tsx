@@ -39,19 +39,6 @@ export default function CalendarPage() {
   const [anchor, setAnchor] = useState(() => new Date())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!currentFamily) { setLoading(false); return }
-    setLoading(true)
-    calendarService.getAllEvents(currentFamily.id)
-      .then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily])
-
-  const handleDelete = async (id: string) => {
-    if (!currentFamily || !confirm('Xoá sự kiện này?')) return
-    await calendarService.deleteEvent(currentFamily.id, id)
-    setEvents(prev => prev.filter(e => e.id !== id))
-  }
-
   // Khoảng thời gian đang xem (dạng key 'yyyy-MM-dd')
   const range = useMemo(() => {
     if (view === 'week') {
@@ -62,6 +49,19 @@ export default function CalendarPage() {
     }
     return { start: fmtKey(startOfMonth(anchor)), end: fmtKey(endOfMonth(anchor)) }
   }, [view, anchor])
+
+  useEffect(() => {
+    if (!currentFamily) { setLoading(false); return }
+    setLoading(true)
+    calendarService.getAllEvents(currentFamily.id, range.start, range.end)
+      .then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
+  }, [currentFamily, range.start, range.end])
+
+  const handleDelete = async (id: string) => {
+    if (!currentFamily || !confirm('Xoá sự kiện này?')) return
+    await calendarService.deleteEvent(currentFamily.id, id)
+    setEvents(prev => prev.filter(e => e.id !== id))
+  }
 
   const visible = useMemo(
     () => events.filter(ev => { const k = dayKey(ev); return k >= range.start && k <= range.end })
@@ -138,6 +138,9 @@ export default function CalendarPage() {
         subtitle="Quản lý ngày giỗ, lễ tết và nhắc nhở gia đình"
         actions={
           <>
+            <Button variant="outline" size="sm" onClick={() => navigate('/calendar/search')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
+              🔍 Tìm
+            </Button>
             <Button variant="outline" size="sm" onClick={() => navigate('/calendar/upcoming')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
               Sắp tới
             </Button>
@@ -219,9 +222,14 @@ export default function CalendarPage() {
                       {evs.length === 0 ? (
                         <p className="text-xs text-ink-faint/70">—</p>
                       ) : evs.map(ev => (
-                        <div key={ev.id} className={`text-xs font-bold px-2 py-1.5 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}>
-                          {EVENT_TYPES[ev.event_type].icon} {ev.title}
-                        </div>
+                        <button
+                          key={ev.id}
+                          onClick={() => navigate(`/calendar/event/${ev.id}`)}
+                          className={`block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}
+                          style={ev.category_color ? { backgroundColor: ev.category_color + '22', color: ev.category_color } : undefined}
+                        >
+                          {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}{ev.is_private ? ' 🔒' : ''}
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -258,8 +266,12 @@ export default function CalendarPage() {
                           <span className={`text-xs font-bold ${today ? 'text-primary' : inMonth ? 'text-ink' : 'text-ink-faint/40'}`}>{format(day, 'd')}</span>
                           <div className="mt-1 space-y-0.5">
                             {evs.slice(0, 2).map(ev => (
-                              <div key={ev.id} className={`text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded truncate ${TYPE_CHIP[ev.event_type]}`}>
-                                {EVENT_TYPES[ev.event_type].icon} {ev.title}
+                              <div
+                                key={ev.id}
+                                className={`text-[10px] leading-tight font-bold px-1.5 py-0.5 rounded truncate ${TYPE_CHIP[ev.event_type]}`}
+                                style={ev.category_color ? { backgroundColor: ev.category_color + '22', color: ev.category_color } : undefined}
+                              >
+                                {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}
                               </div>
                             ))}
                             {evs.length > 2 && <div className="text-[10px] font-bold text-muted pl-1">+{evs.length - 2} nữa</div>}
@@ -294,8 +306,12 @@ export default function CalendarPage() {
                     ) : (
                       <div className="space-y-1">
                         {evs.slice(0, 3).map(ev => (
-                          <div key={ev.id} className={`text-[11px] font-bold px-2 py-1 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}>
-                            {EVENT_TYPES[ev.event_type].icon} {ev.title}
+                          <div
+                            key={ev.id}
+                            className={`text-[11px] font-bold px-2 py-1 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}
+                            style={ev.category_color ? { backgroundColor: ev.category_color + '22', color: ev.category_color } : undefined}
+                          >
+                            {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}
                           </div>
                         ))}
                         {evs.length > 3 && <p className="text-[11px] font-bold text-muted pl-1">+{evs.length - 3} sự kiện nữa</p>}
@@ -327,7 +343,14 @@ export default function CalendarPage() {
                 />
               ) : (
                 <div className="grid gap-4">
-                  {listEvents.map(ev => <EventCard key={ev.id} ev={ev} onDelete={handleDelete} />)}
+                  {listEvents.map(ev => (
+                    <EventCard
+                      key={ev.id}
+                      ev={ev}
+                      onDelete={handleDelete}
+                      onOpen={id => navigate(`/calendar/event/${id}`)}
+                    />
+                  ))}
                 </div>
               )}
             </div>
@@ -347,16 +370,22 @@ function StatTile({ icon, label, value, valueClass }: { icon: string; label: str
   )
 }
 
-function EventCard({ ev, onDelete }: { ev: CalendarEvent; onDelete: (id: string) => void }) {
+function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id: string) => void; onOpen: (id: string) => void }) {
   const et = EVENT_TYPES[ev.event_type]
+  const isHoliday = ev.id.startsWith('holiday:')
   return (
-    <div className="bg-white rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift">
+    <div
+      onClick={() => onOpen(ev.id)}
+      className="bg-white rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift cursor-pointer"
+    >
       <div className="w-14 h-14 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-3xl flex-shrink-0">
-        {et.icon}
+        {ev.category_icon || et.icon}
       </div>
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="flex items-start justify-between gap-4">
-          <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{ev.title}</h3>
+          <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">
+            {ev.title}{ev.is_private ? ' 🔒' : ''}
+          </h3>
           <Badge color={ev.days_until === 0 ? 'red' : ev.days_until < 0 ? 'gray' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
             {ev.days_until === 0
               ? 'Hôm nay'
@@ -366,7 +395,7 @@ function EventCard({ ev, onDelete }: { ev: CalendarEvent; onDelete: (id: string)
           </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-muted">
-          <span className="text-primary">{et.label}</span>
+          <span className="text-primary">{ev.category_name || et.label}</span>
           <span>•</span>
           <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
         </div>
@@ -382,12 +411,14 @@ function EventCard({ ev, onDelete }: { ev: CalendarEvent; onDelete: (id: string)
           </p>
         )}
       </div>
-      <button
-        onClick={() => onDelete(ev.id)}
-        className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
-      >
-        ✕
-      </button>
+      {!isHoliday && (
+        <button
+          onClick={e => { e.stopPropagation(); onDelete(ev.id) }}
+          className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
+        >
+          ✕
+        </button>
+      )}
     </div>
   )
 }

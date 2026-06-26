@@ -30,6 +30,8 @@ import MemoryDetailScreen from '../screens/timeline/MemoryDetailScreen';
 import CalendarScreen from '../screens/calendar/CalendarScreen';
 import AddEventScreen from '../screens/calendar/AddEventScreen';
 import UpcomingEventsScreen from '../screens/calendar/UpcomingEventsScreen';
+import EventDetailScreen from '../screens/calendar/EventDetailScreen';
+import SearchEventsScreen from '../screens/calendar/SearchEventsScreen';
 
 // Greeting screens
 import TemplateBrowserScreen from '../screens/greetings/TemplateBrowserScreen';
@@ -120,6 +122,8 @@ export type CalendarStackParamList = {
   Calendar: undefined;
   AddEvent: undefined;
   UpcomingEvents: {days?: number};
+  EventDetail: {eventId: string; title?: string};
+  SearchEvents: undefined;
 };
 
 export type HealthStackParamList = {
@@ -218,6 +222,8 @@ function CalendarStackNavigator() {
       <CalendarStack.Screen name="Calendar" component={CalendarScreen} />
       <CalendarStack.Screen name="AddEvent" component={AddEventScreen} />
       <CalendarStack.Screen name="UpcomingEvents" component={UpcomingEventsScreen} />
+      <CalendarStack.Screen name="EventDetail" component={EventDetailScreen} />
+      <CalendarStack.Screen name="SearchEvents" component={SearchEventsScreen} />
     </CalendarStack.Navigator>
   );
 }

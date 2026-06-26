@@ -1,0 +1,107 @@
+/**
+ * Nhắc bằng giọng nói (Commad.md #8).
+ * Tổng hợp câu nhắc cho hôm nay (vd "Hôm nay là ngày giỗ ông.") + audio qua Supertonic.
+ * Mount dưới /v1/families.
+ */
+import { Router, Request, Response } from 'express'
+import path from 'path'
+import { v4 as uuid } from 'uuid'
+import { query, queryOne } from '../config/db'
+import { requireAuth } from '../middleware/auth'
+import { getOccurrences } from './calendar'
+import { todayISO, addDaysISO, parseISO } from '../utils/dateUtils'
+import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
+
+const router = Router()
+
+const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
+
+interface OccLite {
+  title: string
+  event_type: string
+  solar_date: string
+  days_until: number
+}
+
+/** Soạn câu nhắc giọng nói cho hôm nay từ danh sách sự kiện. */
+export function buildVoiceText(todayEvents: OccLite[], soonEvents: OccLite[]): string {
+  const { day, month } = parseISO(todayISO())
+  const dateStr = `ngày ${day} tháng ${month}`
+
+  if (todayEvents.length > 0) {
+    const parts = todayEvents.map(e => {
+      if (e.event_type === 'death_anniversary') return `ngày giỗ ${stripLead(e.title)}`
+      if (e.event_type === 'birthday') return `sinh nhật ${stripLead(e.title)}`
+      if (e.event_type === 'holiday') return e.title
+      return e.title
+    })
+    return `Chào buổi sáng cả nhà. Hôm nay, ${dateStr}, là ${joinVi(parts)}. Cả nhà mình nhớ chuẩn bị nhé.`
+  }
+
+  if (soonEvents.length > 0) {
+    const e = soonEvents[0]
+    const when = e.days_until === 1 ? 'ngày mai' : `còn ${e.days_until} ngày nữa`
+    return `Chào buổi sáng cả nhà. Hôm nay ${dateStr}. Sắp tới, ${when}, sẽ có ${e.title}. Cả nhà mình chuẩn bị dần nhé.`
+  }
+
+  return `Chào buổi sáng cả nhà. Hôm nay ${dateStr}, gia đình mình không có sự kiện nào đặc biệt. Chúc cả nhà một ngày vui khỏe.`
+}
+
+/** Bỏ tiền tố "Giỗ "/"Sinh nhật " để câu đọc tự nhiên hơn. */
+function stripLead(title: string): string {
+  return title.replace(/^(giỗ|sinh nhật|lễ)\s+/i, '').trim() || title
+}
+
+function joinVi(parts: string[]): string {
+  if (parts.length === 1) return parts[0]
+  return parts.slice(0, -1).join(', ') + ' và ' + parts[parts.length - 1]
+}
+
+function publicUrl(fileName: string): string {
+  const base = (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')
+  return `${base}/static/${fileName}`
+}
+
+/** Soạn (và lưu cache) câu nhắc + audio cho 1 gia đình vào ngày `date`. */
+export async function ensureVoiceReminder(
+  familyId: string,
+  userId: string,
+  date: string,
+  regenerate = false,
+): Promise<{ text: string; audio_url: string | null; date: string }> {
+  const cached = await queryOne<{ id: string; text: string; audio_url: string | null }>(
+    'SELECT id, text, audio_url FROM voice_reminders WHERE family_id=? AND reminder_date=?',
+    [familyId, date],
+  )
+  // Dùng cache nếu đã có; nhưng nếu bật TTS mà cache chưa có audio thì tạo lại audio.
+  if (cached && !regenerate && (cached.audio_url || !isTTSEnabled())) {
+    return { text: cached.text, audio_url: cached.audio_url, date }
+  }
+
+  const todayEvents = (await getOccurrences(familyId, userId, date, date)) as unknown as OccLite[]
+  const soonEvents = (await getOccurrences(familyId, userId, addDaysISO(date, 1), addDaysISO(date, 14))) as unknown as OccLite[]
+  const text = buildVoiceText(todayEvents, soonEvents)
+
+  let audioUrl: string | null = cached?.audio_url ?? null
+  if (isTTSEnabled() && (regenerate || !audioUrl)) {
+    const fileName = await synthesizeToFile(text, uploadsDir, `voice-${familyId}-${date}`)
+    audioUrl = fileName ? publicUrl(fileName) : null
+  }
+
+  await query(
+    `INSERT INTO voice_reminders (id, family_id, reminder_date, text, audio_url)
+     VALUES (?,?,?,?,?)
+     ON DUPLICATE KEY UPDATE text=VALUES(text), audio_url=VALUES(audio_url)`,
+    [uuid(), familyId, date, text, audioUrl],
+  )
+  return { text, audio_url: audioUrl, date }
+}
+
+// GET /v1/families/:fid/voice-reminder/today
+router.get('/:fid/voice-reminder/today', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const regenerate = req.query.refresh === '1'
+  const result = await ensureVoiceReminder(req.params.fid, req.user!.id, todayISO(), regenerate)
+  res.json({ success: true, data: { reminder: result, tts_enabled: isTTSEnabled() } })
+})
+
+export default router

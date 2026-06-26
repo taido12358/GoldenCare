@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
+import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
@@ -75,6 +76,9 @@ export default function GrandchildHomePage() {
           </div>
         </div>
       </div>
+
+      {/* Nhắc bằng giọng nói hôm nay */}
+      {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
 
       {/* Quick actions */}
       <div>

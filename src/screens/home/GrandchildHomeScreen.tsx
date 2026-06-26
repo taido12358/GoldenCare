@@ -24,6 +24,7 @@ import Avatar from '../../components/Avatar';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
+import VoiceReminderCard from '../../components/VoiceReminderCard';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
@@ -236,6 +237,9 @@ export default function GrandchildHomeScreen() {
         </View>
 
         <View style={styles.body}>
+          {/* ── Nhắc bằng giọng nói hôm nay ── */}
+          {familyId ? <VoiceReminderCard familyId={familyId} /> : null}
+
           {/* ── Quick actions ── */}
           <View style={styles.quickRow}>
             {([

@@ -6,6 +6,7 @@ import { greetingService, Greeting } from '../../services/greetingService'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { PageLoader } from '../../components/Spinner'
 import { Avatar } from '../../components/Avatar'
+import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { REACTIONS } from '../../config/constants'
 
 export default function ElderHomePage() {
@@ -44,6 +45,9 @@ export default function ElderHomePage() {
           {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       </div>
+
+      {/* Nhắc bằng giọng nói hôm nay */}
+      {currentFamily && <VoiceReminderCard familyId={currentFamily.id} elder />}
 
       {/* Big Tactile Action Buttons - 1 Touch */}
       <div className="grid grid-cols-2 gap-6">
