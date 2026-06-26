@@ -7,9 +7,9 @@
 
 **Phạm vi tài liệu:** Backend API (mục 1–5) → App di động (mục 6) → **Web app** (mục 7) → **Nhắc giọng nói/TTS, tuỳ chọn** (mục 8) → nghiệm thu & vận hành (mục 9–12).
 
-Trong tài liệu này, thay các giá trị mẫu sau bằng của bạn:
-- `api.tenmien.com` → subdomain API thật của bạn (ví dụ `api.goldenmemories.vn`).
-- `app.tenmien.com` → subdomain Web app (ví dụ `app.goldenmemories.vn`).
+Tài liệu này dùng tên miền thật của bạn: **`taido.fun`**. Quy ước thay giá trị mẫu:
+- `api.tenmien.com` → **`api.taido.fun`** (subdomain API).
+- `app.tenmien.com` → **`app.taido.fun`** (subdomain Web app).
 - `<UBUNTU_LAN_IP>` → IP nội bộ của server Ubuntu (ví dụ `192.168.1.50`).
 
 ---
@@ -63,36 +63,55 @@ cd goldencare/server
 
 ---
 
-## 2. Tạo Cloudflare Tunnel
+## 2. Đưa tên miền vào Cloudflare & tạo Tunnel
 
-Có 2 cách. **Cách A (Dashboard)** dễ nhất, khuyến nghị.
+> Trong mục này dùng tên miền thật của bạn: **`taido.fun`** (API sẽ là `api.taido.fun`, Web là `app.taido.fun`). Ở các mục khác trong tài liệu, chỗ nào ghi `tenmien.com` thì hiểu là `taido.fun`.
 
-### Cách A — Tạo tunnel qua Cloudflare Zero Trust Dashboard
+### 2.0 — Đưa `taido.fun` vào Cloudflare (👈 BẠN ĐANG Ở ĐÂY)
+
+Bạn đang ở màn **DNS records for taido.fun · DNS Setup: Full**. Đây là bước Cloudflare nhận quản lý tên miền — **làm xong trước rồi mới tạo tunnel**.
+
+1. **"Full" nghĩa là** Cloudflare quản lý toàn bộ DNS của `taido.fun` qua nameserver của họ. Cuối quá trình thêm site, Cloudflare cấp cho bạn **2 nameserver** dạng:
+   ```
+   xxxx.ns.cloudflare.com
+   yyyy.ns.cloudflare.com
+   ```
+2. **Đổi nameserver tại nhà cung cấp tên miền** (nơi bạn mua `taido.fun` — ví dụ Namecheap/GoDaddy/Mắt Bão…): xoá nameserver cũ, dán 2 nameserver Cloudflare vào, lưu lại.
+3. Quay lại Cloudflare, đợi trạng thái tên miền chuyển sang **Active** (thường vài phút–vài giờ; có thể bấm *Check nameservers now*). Khi **Active** mới sang bước 2.1.
+
+> ⚠️ **Quan trọng — KHÔNG cần tự thêm bản ghi DNS lúc này.** Trang "DNS records" có thể đang **trống**, hoàn toàn bình thường. Vì dùng **Cloudflare Tunnel**, bản ghi cho `api.taido.fun` / `app.taido.fun` sẽ được **tạo tự động** (dạng CNAME ẩn trỏ vào tunnel) khi bạn thêm *Public Hostname* ở bước 2.1. Đừng tạo bản ghi `A` trỏ về IP nhà bạn — không cần và dễ lộ IP.
+
+Khi tên miền đã **Active**, làm tiếp một trong hai cách dưới. **Cách A (Dashboard)** dễ nhất, khuyến nghị.
+
+### 2.1 Cách A — Tạo tunnel qua Cloudflare Zero Trust Dashboard
 
 1. Vào **Cloudflare Dashboard → Zero Trust → Networks → Tunnels → Create a tunnel**.
-2. Chọn loại **Cloudflared**, đặt tên (ví dụ `goldencare`), bấm **Save**.
-3. Màn hình hiện **Tunnel token** dạng `eyJ...` rất dài → **copy lại**, sẽ dán vào `.env` ở bước 3.
+2. Chọn loại **Cloudflared**, đặt tên (ví dụ `GoldenMemory`), bấm **Save**.
+3. Màn **Install connector** hiện lệnh `cloudflared.exe service install eyJ...` → **chỉ cần copy TOKEN** (chuỗi `eyJ...`, bấm nút copy để lấy đầy đủ; phần `****` chỉ là che hiển thị). Token này = `TUNNEL_TOKEN` dán vào `.env` ở mục 3.
+   - ⚠️ **Bỏ qua phần chọn Operating System / Architecture và lệnh cài đặt** — bạn chạy cloudflared **trong Docker trên server Ubuntu**, không cài lên máy Windows. Chọn OS nào cũng **không đổi token**.
+   - **"Waiting for your Tunnel to connect" là bình thường:** tunnel đã được lưu; trạng thái chỉ chuyển **Connected/Healthy** sau khi container `cloudflared` chạy với token (mục 4). Cứ bấm **Next** để sang Public Hostname.
 4. Sang tab **Public Hostname → Add a public hostname**:
    - **Subdomain:** `api`
-   - **Domain:** chọn `tenmien.com` (tên miền của bạn đã đưa vào Cloudflare)
+   - **Domain:** chọn `taido.fun`
    - **Path:** để trống
    - **Service Type:** `HTTP`
    - **URL:** `api:3000`  ← tên service `api` trong docker compose, cổng 3000
-5. Bấm **Save hostname**.
+5. Bấm **Save hostname**. → Cloudflare **tự tạo bản ghi DNS** cho `api.taido.fun` (lúc này quay lại trang DNS records sẽ thấy 1 dòng CNAME trỏ vào tunnel — bạn không phải gõ tay).
+6. (Nếu deploy Web — mục 7) lặp lại bước 4–5 với **Subdomain:** `app`, **URL:** `web:80` để có `app.taido.fun`.
 
 > Vì `cloudflared` chạy chung mạng Docker với `api`, nó gọi thẳng `http://api:3000` — không cần expose cổng ra ngoài.
 
-### Cách B — Tạo tunnel bằng CLI (tuỳ chọn)
+### 2.2 Cách B — Tạo tunnel bằng CLI (tuỳ chọn)
 
 ```bash
 cloudflared tunnel login
 cloudflared tunnel create goldencare
-cloudflared tunnel route dns goldencare api.tenmien.com
+cloudflared tunnel route dns goldencare api.taido.fun
 # Lấy token để dùng cho Docker:
 cloudflared tunnel token goldencare
 ```
 
-Dù dùng cách nào, kết quả cần có là: **một Tunnel token** + **public hostname `api.tenmien.com` trỏ vào `http://api:3000`**.
+Dù dùng cách nào, kết quả cần có là: **một Tunnel token** + **public hostname `api.taido.fun` trỏ vào `http://api:3000`**.
 
 ---
 
