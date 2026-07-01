@@ -4,6 +4,8 @@
 >
 > Hạ tầng của bạn: **tên miền riêng** + **server Ubuntu trong mạng LAN** + tài khoản **Cloudflare**.
 > → Dùng **Cloudflare Tunnel**: không cần mở cổng router, không cần IP tĩnh, chạy được cả khi nhà mạng dùng CGNAT, có sẵn HTTPS.
+>
+> 🟢 **Tài liệu này dùng Docker.** Không muốn cài Docker (chạy native bằng PM2 trên Windows/Linux) → xem [`huongdandeploy-khong-docker.md`](huongdandeploy-khong-docker.md). Bước Cloudflare (mục 2) dùng chung cho cả hai.
 
 **Phạm vi tài liệu:** Backend API (mục 1–5) → App di động (mục 6) → **Web app** (mục 7) → **Nhắc giọng nói/TTS, tuỳ chọn** (mục 8) → nghiệm thu & vận hành (mục 9–12).
 
