@@ -5,6 +5,7 @@ import { memoryService } from '../../services/memoryService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { resizePhotoForUpload } from '../../utils/imageResize'
+import { calcAge } from '../../utils/age'
 import { Button } from '../../components/Button'
 import { Input, Select } from '../../components/Input'
 import { Card } from '../../components/Card'
@@ -15,17 +16,6 @@ import { ACTIVITY_LEVELS } from '../../config/constants'
 
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
-
-/** Tính tuổi (năm tròn) từ ngày sinh 'YYYY-MM-DD'. Trả `null` nếu chuỗi không hợp lệ. */
-function calcAge(birthDateStr: string): number | null {
-  const bd = new Date(birthDateStr)
-  if (isNaN(bd.getTime())) return null
-  const now = new Date()
-  let years = now.getFullYear() - bd.getFullYear()
-  const beforeBirthdayThisYear = now.getMonth() < bd.getMonth() || (now.getMonth() === bd.getMonth() && now.getDate() < bd.getDate())
-  if (beforeBirthdayThisYear) years--
-  return years >= 0 ? years : null
-}
 
 export default function BMIPage() {
   const today = ymd(new Date())

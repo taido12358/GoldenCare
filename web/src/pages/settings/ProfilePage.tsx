@@ -4,6 +4,7 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
 import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
+import { calcAge } from '../../utils/age'
 import { Button } from '../../components/Button'
 import { Input, Select } from '../../components/Input'
 import { Avatar } from '../../components/Avatar'
@@ -24,6 +25,8 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+
+  const age = birthDate ? calcAge(birthDate) : null
 
   const handleSave = async () => {
     if (!name.trim() || !user?.role) return
@@ -105,7 +108,14 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        <Input label="Ngày sinh" type="date" max={ymdToday()} value={birthDate ?? ''} onChange={e => setBirthDate(e.target.value)} hint="Dùng để tự tính tuổi cho trang BMI/TDEE" />
+        <Input
+          label="Ngày sinh"
+          type="date"
+          max={ymdToday()}
+          value={birthDate ?? ''}
+          onChange={e => setBirthDate(e.target.value)}
+          hint={age !== null ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI/TDEE` : 'Dùng để tự tính tuổi cho trang BMI/TDEE'}
+        />
 
         <Select label="Cỡ chữ hiển thị" value={fontSize} onChange={e => setFontSize(e.target.value as 'normal' | 'large' | 'x-large')} options={fontSizeOptions} />
 
