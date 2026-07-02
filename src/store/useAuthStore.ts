@@ -5,9 +5,10 @@ import {zustandStorage} from './storage';
 interface User {
   id: string;
   name: string | null;
-  phone: string;
+  phone: string | null;
   email?: string | null;
   avatar_url?: string | null;
+  birth_date?: string | null;
   role: 'grandchild' | 'elder' | null;
   font_size: 'normal' | 'large' | 'x-large';
 }

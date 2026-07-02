@@ -12,6 +12,8 @@ import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {healthService, BMITDEEResult} from '../../services/healthService';
+import {authService} from '../../services/authService';
+import {calcAge} from '../../utils/age';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 
@@ -26,25 +28,28 @@ const ACTIVITY_OPTIONS: {value: ActivityLevel; label: string}[] = [
 
 export default function BMITDEEScreen() {
   const user = useAuthStore(s => s.user);
+  const setUser = useAuthStore(s => s.setUser);
   const {weightKg, heightCm, setBodyMetrics, setBMITDEE} = useHealthStore();
   const isElder = user?.role === 'elder';
 
   const [weight, setWeight] = useState(weightKg?.toString() ?? '');
   const [height, setHeight] = useState(heightCm?.toString() ?? '');
-  const [age, setAge] = useState('70');
+  const [birthDate, setBirthDate] = useState(user?.birth_date ?? '');
   const [activityLevel, setActivityLevel] =
     useState<ActivityLevel>('light');
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<BMITDEEResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Tuổi tự tính từ ngày sinh (không nhập tay như trước).
+  const age = birthDate ? calcAge(birthDate) : null;
+
   const handleCalculate = useCallback(async () => {
     const w = parseFloat(weight);
     const h = parseFloat(height);
-    const a = parseInt(age, 10);
 
-    if (!w || !h || !a) {
-      setError('Vui lòng nhập đầy đủ cân nặng, chiều cao và tuổi');
+    if (!w || !h || age === null) {
+      setError('Vui lòng nhập cân nặng, chiều cao và ngày sinh hợp lệ');
       return;
     }
 
@@ -55,7 +60,7 @@ export default function BMITDEEScreen() {
       const res = await healthService.calculateBMI({
         weight_kg: w,
         height_cm: h,
-        age: a,
+        age,
         activity_level: activityLevel,
       });
 
@@ -67,6 +72,21 @@ export default function BMITDEEScreen() {
 
         const today = new Date().toISOString().slice(0, 10);
         await healthService.upsertRecord(today, {weight_kg: w, height_cm: h});
+
+        // Lưu ngày sinh vào hồ sơ để lần sau tự điền + màn khác dùng chung.
+        if (user && birthDate && birthDate !== user.birth_date) {
+          try {
+            const pr = await authService.updateProfile({
+              name: user.name ?? '',
+              role: (user.role ?? 'grandchild') as 'grandchild' | 'elder',
+              font_size: user.font_size,
+              birth_date: birthDate,
+            });
+            setUser(pr.data.data.user);
+          } catch {
+            /* lưu hồ sơ lỗi — vẫn hiển thị kết quả, không chặn người dùng */
+          }
+        }
       }
     } catch (err: unknown) {
       const message =
@@ -75,7 +95,7 @@ export default function BMITDEEScreen() {
     } finally {
       setCalculating(false);
     }
-  }, [weight, height, age, activityLevel, setBodyMetrics, setBMITDEE]);
+  }, [weight, height, age, birthDate, activityLevel, user, setUser, setBodyMetrics, setBMITDEE]);
 
   const bmiCategoryColor = result
     ? getBMIColor(result.bmi_category)
@@ -120,15 +140,18 @@ export default function BMITDEEScreen() {
             placeholderTextColor={Colors.textLight}
           />
 
-          <Text style={styles.inputLabel}>Tuổi</Text>
+          <Text style={styles.inputLabel}>Ngày sinh (YYYY-MM-DD)</Text>
           <TextInput
             style={[styles.input, isElder && styles.elderInput]}
-            value={age}
-            onChangeText={setAge}
-            keyboardType="number-pad"
-            placeholder="Ví dụ: 70"
+            value={birthDate ?? ''}
+            onChangeText={setBirthDate}
+            placeholder="Ví dụ: 1955-03-20"
             placeholderTextColor={Colors.textLight}
+            autoCapitalize="none"
           />
+          {age !== null && (
+            <Text style={[styles.ageHint, isElder && styles.elderAgeHint]}>{age} tuổi</Text>
+          )}
 
           <Text style={styles.inputLabel}>Mức vận động</Text>
           {ACTIVITY_OPTIONS.map(option => (
@@ -163,7 +186,7 @@ export default function BMITDEEScreen() {
           onPress={handleCalculate}
           loading={calculating}
           disabled={
-            calculating || !weight || !height || !age
+            calculating || !weight || !height || age === null
           }
           style={styles.calculateButton}
         />
@@ -322,6 +345,15 @@ const styles = StyleSheet.create({
     fontSize: 20,
     padding: Spacing.lg,
     borderRadius: 16,
+  },
+  ageHint: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+    marginTop: Spacing.xs,
+  },
+  elderAgeHint: {
+    fontSize: 18,
   },
   radioRow: {
     flexDirection: 'row',

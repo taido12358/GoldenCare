@@ -144,6 +144,12 @@ export default function PhoneInputScreen() {
               />
             </View>
 
+            <TouchableOpacity
+              style={styles.emailLinkButton}
+              onPress={() => navigation.navigate('EmailInput')}>
+              <Text style={styles.emailLinkText}>✉️  Đăng nhập bằng email</Text>
+            </TouchableOpacity>
+
             <Text style={styles.termsText}>
               Bằng cách tiếp tục, bạn đồng ý với{' '}
               <Text style={styles.termsLink}>Điều khoản & Chính sách bảo mật</Text>
@@ -243,7 +249,17 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     marginTop: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  emailLinkButton: {
+    alignItems: 'center',
+    paddingVertical: Spacing.sm,
     marginBottom: Spacing.lg,
+  },
+  emailLinkText: {
+    fontSize: 15,
+    color: Colors.primary,
+    fontWeight: '600',
   },
   termsText: {
     fontSize: 13,

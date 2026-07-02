@@ -11,8 +11,11 @@ export interface VerifyOtpResponse {
   is_new_user: boolean;
   user: {
     id: string;
-    phone: string;
+    phone: string | null;
     name: string | null;
+    email?: string | null;
+    avatar_url?: string | null;
+    birth_date?: string | null;
     role: 'grandchild' | 'elder' | null;
   };
 }
@@ -21,9 +24,10 @@ export interface ProfileResponse {
   user: {
     id: string;
     name: string;
-    phone: string;
+    phone: string | null;
     email: string | null;
     avatar_url: string | null;
+    birth_date: string | null;
     role: 'grandchild' | 'elder';
     font_size: 'normal' | 'large' | 'x-large';
   };
@@ -39,11 +43,32 @@ export const authService = {
       otp_code,
     }),
 
+  // Đăng nhập bằng OTP qua email (song song SĐT+OTP). Trên mobile chỉ dùng nhập mã,
+  // không dùng magic link.
+  requestEmailOtp: (email: string) =>
+    apiClient.post<{success: boolean; data: RequestOtpResponse}>('/auth/email/request', {
+      email,
+    }),
+
+  verifyEmailOtp: (email: string, otp_code: string) =>
+    apiClient.post<{success: boolean; data: VerifyOtpResponse}>('/auth/email/verify', {
+      email,
+      otp_code,
+    }),
+
+  // Đăng nhập Google: `idToken` lấy từ @react-native-google-signin/google-signin
+  // (GoogleSignin.signIn()). Backend xác minh tại POST /auth/google (field `credential`).
+  loginWithGoogle: (idToken: string) =>
+    apiClient.post<{success: boolean; data: VerifyOtpResponse}>('/auth/google', {
+      credential: idToken,
+    }),
+
   updateProfile: (data: {
     name: string;
     role: 'grandchild' | 'elder';
     font_size: string;
     avatar_url?: string;
+    birth_date?: string | null;
   }) => apiClient.put<{success: boolean; data: ProfileResponse}>('/auth/profile', data),
 
   getMe: () => apiClient.get<{success: boolean; data: ProfileResponse}>('/auth/me'),

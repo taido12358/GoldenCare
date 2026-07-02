@@ -49,11 +49,24 @@ export const healthService = {
       params: userId ? {user_id: userId} : undefined,
     }),
 
+  // Lịch sử theo khoảng (cho biểu đồ/xu hướng bước chân, nước, cân nặng).
+  getRecords: (from: string, to: string, userId?: string) =>
+    apiClient.get<{success: boolean; data: {records: HealthRecord[]}}>('/health/records', {
+      params: {from, to, ...(userId ? {user_id: userId} : {})},
+    }),
+
   upsertRecord: (date: string, data: Partial<HealthRecord>) =>
     apiClient.put<{success: boolean; data: HealthRecord}>(`/health/records/${date}`, data),
 
   syncSteps: (date: string, steps: number) =>
     apiClient.post<{success: boolean}>(`/health/records/${date}/steps`, {steps}),
+
+  // Sinh (nếu thiếu) + trả lịch uống thuốc hôm nay cho 1 người.
+  getMedicationsToday: (userId?: string, date?: string) =>
+    apiClient.get<{success: boolean; data: {logs: MedicationLog[]}}>(
+      '/health/medications/today',
+      {params: {...(userId ? {user_id: userId} : {}), ...(date ? {date} : {})}},
+    ),
 
   getMedications: (userId: string) =>
     apiClient.get<{success: boolean; data: {medications: Medication[]}}>('/health/medications', {

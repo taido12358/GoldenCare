@@ -11,6 +11,8 @@ import SplashScreen from '../screens/SplashScreen';
 import RoleSelectionScreen from '../screens/onboarding/RoleSelectionScreen';
 import PhoneInputScreen from '../screens/onboarding/PhoneInputScreen';
 import OTPVerifyScreen from '../screens/onboarding/OTPVerifyScreen';
+import EmailInputScreen from '../screens/onboarding/EmailInputScreen';
+import EmailOTPVerifyScreen from '../screens/onboarding/EmailOTPVerifyScreen';
 import CompleteProfileScreen from '../screens/onboarding/CompleteProfileScreen';
 import CreateFamilyScreen from '../screens/onboarding/CreateFamilyScreen';
 import JoinFamilyScreen from '../screens/onboarding/JoinFamilyScreen';
@@ -83,6 +85,8 @@ export type AuthStackParamList = {
   RoleSelection: undefined;
   PhoneInput: undefined;
   OTPVerify: {phone: string; expiresInSeconds?: number};
+  EmailInput: undefined;
+  EmailOTPVerify: {email: string; expiresInSeconds?: number};
   CompleteProfile: {role: 'grandchild' | 'elder'; fontSize: string};
   CreateFamily: undefined;
   JoinFamily: undefined;
@@ -168,6 +172,8 @@ function AuthNavigator() {
       <AuthStack.Screen name="RoleSelection" component={RoleSelectionScreen} />
       <AuthStack.Screen name="PhoneInput" component={PhoneInputScreen} />
       <AuthStack.Screen name="OTPVerify" component={OTPVerifyScreen} />
+      <AuthStack.Screen name="EmailInput" component={EmailInputScreen} />
+      <AuthStack.Screen name="EmailOTPVerify" component={EmailOTPVerifyScreen} />
       <AuthStack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
       <AuthStack.Screen name="CreateFamily" component={CreateFamilyScreen} />
       <AuthStack.Screen name="JoinFamily" component={JoinFamilyScreen} />

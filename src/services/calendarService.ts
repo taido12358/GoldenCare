@@ -131,6 +131,16 @@ export const calendarService = {
       data,
     ),
 
+  updateCategory: (
+    familyId: string,
+    categoryId: string,
+    data: {name?: string; color?: string; icon?: string},
+  ) =>
+    apiClient.put<{success: boolean}>(
+      `/families/${familyId}/categories/${categoryId}`,
+      data,
+    ),
+
   deleteCategory: (familyId: string, categoryId: string) =>
     apiClient.delete<{success: boolean}>(`/families/${familyId}/categories/${categoryId}`),
 

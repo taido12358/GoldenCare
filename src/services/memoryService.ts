@@ -36,12 +36,20 @@ export interface PresignedUrlResponse {
   expires_in_seconds: number;
 }
 
+export type MemorySort = 'newest' | 'oldest';
+
 export const memoryService = {
-  getMemories: (familyId: string, page = 1, limit = 20, month?: string) =>
+  getMemories: (
+    familyId: string,
+    page = 1,
+    limit = 20,
+    month?: string,
+    sort: MemorySort = 'newest',
+  ) =>
     apiClient.get<{
       success: boolean;
       data: {memories: Memory[]; pagination: {page: number; limit: number; total: number}};
-    }>(`/families/${familyId}/memories`, {params: {page, limit, month}}),
+    }>(`/families/${familyId}/memories`, {params: {page, limit, month, sort}}),
 
   createMemory: (familyId: string, data: {title: string; event_date: string; description?: string}) =>
     apiClient.post<{success: boolean; data: {memory: Memory}}>(
@@ -76,4 +84,7 @@ export const memoryService = {
     apiClient.delete<{success: boolean}>(
       `/families/${familyId}/memories/${memoryId}/photos/${photoId}`,
     ),
+
+  deleteMemory: (familyId: string, memoryId: string) =>
+    apiClient.delete<{success: boolean}>(`/families/${familyId}/memories/${memoryId}`),
 };

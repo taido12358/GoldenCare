@@ -25,6 +25,8 @@ const MONTH_NAMES = [
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
+type CalMode = 'lunar' | 'solar';
+
 const EVENT_DOT_COLORS: Record<EventType, string> = {
   death_anniversary: Colors.danger,
   birthday: Colors.secondary,
@@ -70,6 +72,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [calMode, setCalMode] = useState<CalMode>('lunar'); // mặc định hiển thị Âm lịch
 
   const scrollRef = useRef<ScrollView>(null);
 
@@ -293,6 +296,24 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             </TouchableOpacity>
           </View>
 
+          {/* Chuyển Âm / Dương lịch — chỉ hiện số của lịch đang chọn */}
+          <View style={styles.calModeToggle}>
+            {([['lunar', '🌙 Âm'], ['solar', '☀️ Dương']] as [CalMode, string][]).map(
+              ([m, label]) => (
+                <TouchableOpacity
+                  key={m}
+                  style={[styles.calModeOption, calMode === m && styles.calModeOptionActive]}
+                  onPress={() => setCalMode(m)}
+                  activeOpacity={0.7}>
+                  <Text
+                    style={[styles.calModeText, calMode === m && styles.calModeTextActive]}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              ),
+            )}
+          </View>
+
           <View style={styles.weekdayRow}>
             {WEEKDAYS.map((day, i) => (
               <View key={day} style={styles.weekdayCell}>
@@ -324,16 +345,11 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                     cell.isToday && styles.todayText,
                     !cell.isCurrentMonth && styles.otherMonthText,
                   ]}>
-                  {cell.solarDay}
-                </Text>
-                <Text
-                  style={[
-                    styles.lunarDay,
-                    !cell.isCurrentMonth && styles.otherMonthText,
-                  ]}>
-                  {cell.lunarDay === 1
-                    ? `${cell.lunarDay}/${cell.lunarMonth}`
-                    : cell.lunarDay}
+                  {calMode === 'lunar'
+                    ? cell.lunarDay === 1
+                      ? `${cell.lunarDay}/${cell.lunarMonth}`
+                      : cell.lunarDay
+                    : cell.solarDay}
                 </Text>
                 {cell.dotColors.length > 0 && (
                   <View style={styles.dotRow}>
@@ -481,6 +497,30 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
     color: Colors.textPrimary,
+  },
+  calModeToggle: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 12,
+    padding: 3,
+    marginTop: Spacing.xs,
+  },
+  calModeOption: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  calModeOptionActive: {
+    backgroundColor: Colors.white,
+  },
+  calModeText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  calModeTextActive: {
+    color: Colors.primary,
   },
   weekdayRow: {
     flexDirection: 'row',

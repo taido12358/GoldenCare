@@ -22,7 +22,7 @@ import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
-import {memoryService, Memory} from '../../services/memoryService';
+import {memoryService, Memory, MemorySort} from '../../services/memoryService';
 import {formatMedium} from '../../utils/dateFormatter';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
@@ -56,6 +56,7 @@ export default function TimelineScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [sort, setSort] = useState<MemorySort>('newest');
 
   const isElderMode = user?.role === 'elder';
 
@@ -72,6 +73,7 @@ export default function TimelineScreen() {
           pageNum,
           PAGE_SIZE,
           month,
+          sort,
         );
         const rawMemories: Memory[] = res.data?.data?.memories ?? [];
         const pagination = res.data?.data?.pagination;
@@ -101,7 +103,7 @@ export default function TimelineScreen() {
         setError(message);
       }
     },
-    [familyId],
+    [familyId, sort],
   );
 
   useEffect(() => {
@@ -261,6 +263,15 @@ export default function TimelineScreen() {
         <Text style={styles.headerTitle}>Dòng thời gian</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity
+            style={[styles.sortButton, isElderMode && styles.sortButtonElder]}
+            onPress={() => setSort(s => (s === 'newest' ? 'oldest' : 'newest'))}
+            activeOpacity={0.7}
+            accessibilityLabel="Đổi thứ tự sắp xếp theo thời gian">
+            <Text style={[styles.sortButtonText, isElderMode && styles.sortButtonTextElder]}>
+              {sort === 'newest' ? '↓ Mới nhất' : '↑ Cũ nhất'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={[styles.headerButton, isElderMode && styles.headerButtonElder]}
             onPress={() => setShowMonthPicker(!showMonthPicker)}
             activeOpacity={0.7}
@@ -400,7 +411,31 @@ const styles = StyleSheet.create({
   },
   headerActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.sm,
+  },
+  sortButton: {
+    paddingHorizontal: Spacing.md,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sortButtonElder: {
+    height: 56,
+    borderRadius: 28,
+    paddingHorizontal: Spacing.lg,
+  },
+  sortButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  sortButtonTextElder: {
+    fontSize: 17,
   },
   headerButton: {
     width: 40,

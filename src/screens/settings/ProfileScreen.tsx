@@ -17,6 +17,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {authService} from '../../services/authService';
 import {pickFromLibrary, takePhoto, uploadAvatar} from '../../services/photoService';
 import {logger} from '../../utils/logger';
+import {calcAge} from '../../utils/age';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 
@@ -29,10 +30,12 @@ export default function ProfileScreen() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
     user?.avatar_url ?? null,
   );
+  const [birthDate, setBirthDate] = useState(user?.birth_date ?? '');
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const isElder = user?.role === 'elder';
+  const age = birthDate ? calcAge(birthDate) : null;
 
   const doUploadAvatar = useCallback(
     async (pick: () => Promise<{uri: string; fileName: string; fileSize: number; id: string} | null>) => {
@@ -94,12 +97,13 @@ export default function ProfileScreen() {
 
     setSaving(true);
     try {
-      await authService.updateProfile({
+      const pr = await authService.updateProfile({
         name: name.trim(),
         role: user.role,
         font_size: user.font_size,
+        birth_date: birthDate || null,
       });
-      setUser({name: name.trim()});
+      setUser(pr.data.data.user);
       Alert.alert('Thành công!', 'Đã cập nhật hồ sơ cá nhân', [{text: 'OK'}]);
     } catch (err: unknown) {
       logger.warn('ProfileScreen: lưu hồ sơ thất bại', err);
@@ -107,7 +111,7 @@ export default function ProfileScreen() {
     } finally {
       setSaving(false);
     }
-  }, [name, user?.role, user?.font_size, setUser]);
+  }, [name, birthDate, user?.role, user?.font_size, setUser]);
 
   const roleLabel =
     user?.role === 'grandchild'
@@ -197,6 +201,24 @@ export default function ProfileScreen() {
           <Text style={styles.lockIcon}>🔒</Text>
         </View>
 
+        <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
+          Ngày sinh (YYYY-MM-DD)
+        </Text>
+        <TextInput
+          style={[styles.input, isElder && styles.elderInput]}
+          value={birthDate ?? ''}
+          onChangeText={setBirthDate}
+          placeholder="Ví dụ: 1955-03-20"
+          placeholderTextColor={Colors.textLight}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Text style={styles.birthHint}>
+          {age !== null
+            ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI/TDEE`
+            : 'Dùng để tự tính tuổi cho trang BMI/TDEE'}
+        </Text>
+
         <Button
           title="LƯU THAY ĐỔI"
           variant="primary"
@@ -282,6 +304,11 @@ const styles = StyleSheet.create({
     right: Spacing.md,
     top: Spacing.md,
     fontSize: 18,
+  },
+  birthHint: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: Spacing.xs,
   },
   saveButton: {
     marginTop: Spacing.xl,
