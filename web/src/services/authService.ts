@@ -23,6 +23,22 @@ export const authService = {
       '/auth/google', { credential },
     ),
 
+  /** Gửi mã OTP + link xác nhận tới email. */
+  requestEmailOtp: (email: string) =>
+    api.post<{ success: boolean; data: { expires_in_seconds: number; message: string } }>('/auth/email/request', { email }),
+
+  /** Xác thực email bằng mã OTP người dùng nhập. */
+  verifyEmailOtp: (email: string, otp_code: string) =>
+    api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
+      '/auth/email/verify', { email, otp_code },
+    ),
+
+  /** Xác thực email bằng token trong magic link (không cần nhập mã). */
+  verifyEmailLink: (token: string) =>
+    api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
+      '/auth/email/verify-link', { token },
+    ),
+
   updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
 

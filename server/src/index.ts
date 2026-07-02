@@ -1,5 +1,8 @@
 import 'dotenv/config'
 import express from 'express'
+// Express 4 không tự bắt Promise reject trong route handler async — thiếu dòng này,
+// 1 lỗi DB trong bất kỳ route nào cũng sập toàn bộ process thay vì trả lỗi 500.
+import 'express-async-errors'
 import cors from 'cors'
 import path from 'path'
 import fs from 'fs'

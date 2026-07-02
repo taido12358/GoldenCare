@@ -50,7 +50,7 @@ npx tsc --noEmit
 cd ../server
 npm install
 cp .env.example .env      # sửa DB_USER / DB_PASSWORD cho khớp MySQL
-npm run migrate           # tạo DB golden_memories + bảng (idempotent, hiện file 001–004)
+npm run migrate           # tạo DB golden_memories + bảng (idempotent, hiện file 001–006)
 npm run seed              # nạp plans + mẫu lời chúc
 npm run dev               # API chạy ở http://localhost:3000/v1
 ```
@@ -96,7 +96,7 @@ npx tsc --noEmit && npm run build   # kiểm tra trước khi coi là xong
 - **Database:** MySQL (mysql2). Dev: local; production: theo hạ tầng đã chọn (mini PC + Cloudflare Tunnel — xem mục 9).
 - **Migration:** idempotent, chạy `npm run migrate`. Hiện có 001 (schema gốc) → 002 (lịch/sự kiện mở rộng) → 003 (`birth_date` cho BMI) → 004 (`google_id`/`email`, `phone` thành nullable — đăng nhập Google).
 - **Object Storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`) — dev dùng `local` (lưu `server/uploads`, serve `/static`).
-- **SMS/OTP:** ESMS.vn / Twilio — dev dùng `console` (in OTP ra terminal). **Google Sign-In** là phương thức đăng nhập thứ 2 (không thay SĐT+OTP) — cần `GOOGLE_CLIENT_ID`.
+- **SMS/OTP:** ESMS.vn / Twilio — dev dùng `console` (in OTP ra terminal). **Google Sign-In** (cần `GOOGLE_CLIENT_ID`) và **OTP qua email** (`EMAIL_PROVIDER=console|smtp`, nodemailer — gửi cả mã lẫn magic link) là 2 phương thức đăng nhập bổ sung, song song SĐT+OTP.
 - **Payment:** MoMo (`PAYMENT_PROVIDER=momo`) — dev dùng `mock` (tự xác nhận giao dịch).
 - **Cron:** quét sự kiện sắp tới lúc 23:00, cập nhật `widget_state`; 08:00 soạn nhắc giọng nói (Supertonic).
 - **Chưa nối:** Realtime (Supabase/Firebase), Cache (Redis), Push thật (FCM/APNs).
@@ -217,7 +217,8 @@ RootStack
 > - **Sửa 1 bug layout hiếm gặp**: Chromium vỡ khung ảnh khi kết hợp CSS Grid `auto-rows-fr` + `border-image` + 2 lớp `div` bọc lồng nhau (ảnh tỉ lệ cực đoan phá khung). Fix: gộp còn 1 lớp `div` (thêm `children` prop cho `LazyImage`).
 > - **Ảnh đại diện đổi được thật** (trước đó toàn app chỉ hiển thị, không đổi được) — nén+upload ở trang Hồ sơ và trang BMI. **Ngày sinh** lưu vào hồ sơ (`birth_date`), BMI/TDEE tự tính tuổi thay vì nhập tay.
 > - **Đăng nhập Google** (Google Identity Services — KHÔNG phải Gmail API) song song SĐT+OTP, cần người dùng tự tạo `GOOGLE_CLIENT_ID` trên Google Cloud Console rồi điền `server/.env` + `web/.env`.
-> - **Migration mới**: 002 (đã có từ trước) → **003** (`birth_date`) → **004** (`google_id`, `email`, `phone` thành nullable). Tất cả idempotent, `npm run migrate` áp lại an toàn.
+> - **Đăng nhập OTP qua email** (web) song song SĐT+OTP và Google — màn Đăng nhập có tab SĐT/Email; server gửi 1 email chứa **cả mã 6 số lẫn magic link**, xác thực bằng 1 trong 2 (`/email-otp` nhập mã hoặc `/verify-email?token=` bấm link). Dev `EMAIL_PROVIDER=console` (in mã+link ra terminal), prod `smtp` (nodemailer). Bảng riêng `email_otp_codes`.
+> - **Migration mới**: 002 (đã có từ trước) → **003** (`birth_date`) → **004** (`google_id`, `email`, `phone` thành nullable) → **005** (UNIQUE `greeting_templates`) → **006** (`email_otp_codes`). Tất cả idempotent, `npm run migrate` áp lại an toàn.
 > - Tài liệu vận hành cho hạ tầng thật (mini PC + Cloudflare Tunnel, tên miền `taido.fun`) đã chuyển hẳn sang **`taido/deploy/`** (`huongdandeploy.md` bản Docker, `huongdandeploy-khong-docker.md` bản PM2) — **thay thế** các đường dẫn `D:\GOLDENCARE\DEPLOY*.md`/`SETUP-DEV.md` còn nhắc ở phần lịch sử bên dưới (đã lỗi thời, giữ lại chỉ để tham khảo bối cảnh). `taido/deploy/tunnel.md` + `pm2_reboot.md` cho thấy người dùng **đã từng triển khai thật** trên mini PC (domain `goldenmemory.taido.fun`, PM2 `gc-api`/`gc-web`/`gc-tts`) — kiểm tra thực tế trước khi coi phần "chưa deploy" bên dưới là đúng hiện tại.
 > - Danh sách chức năng đầy đủ, cập nhật thường xuyên hơn mục này: **`taido/ChucNang.md`**.
 

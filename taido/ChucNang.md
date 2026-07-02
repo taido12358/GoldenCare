@@ -28,6 +28,7 @@
 - ✅ Đăng nhập bằng **số điện thoại + OTP** (luồng: nhập SĐT → nhập OTP → hoàn tất hồ sơ).
 - ⚙️ Gửi OTP qua SMS (ESMS.vn/Twilio); dev dùng `console` → **OTP in ra terminal server**.
 - ⚙️ **Đăng nhập Google** (web) — song song SĐT+OTP, không thay thế. Dùng Google Identity Services (ID token), tự tạo tài khoản mới hoặc liên kết vào tài khoản có sẵn cùng email. Cần điền `GOOGLE_CLIENT_ID` (server) + `VITE_GOOGLE_CLIENT_ID` (web) từ Google Cloud Console — nút tự ẩn nếu chưa cấu hình.
+- ⚙️ **Đăng nhập OTP qua email** (web) — song song SĐT+OTP và Google. Màn Đăng nhập có tab **SĐT / Email**; nhập email → server gửi **1 email chứa cả mã 6 số lẫn link đăng nhập (magic link)**. Xác thực bằng 1 trong 2: nhập mã (trang `/email-otp`) hoặc bấm link (trang `/verify-email?token=`). Tự tạo/khớp user theo email (dùng chung tài khoản với đăng nhập Google cùng email). Dev dùng `EMAIL_PROVIDER=console` → **mã + link in ra terminal server**; prod dùng `smtp` (nodemailer, vd Gmail App Password). Bảng riêng `email_otp_codes` (mã + token, dùng 1 lần, hết hạn 10 phút).
 - ✅ Chọn vai trò khi đăng ký: Con cháu / Ông bà.
 - ✅ Hồ sơ người dùng: tên, **ảnh đại diện** (web: đổi ảnh thật — nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc trang BMI), **ngày sinh** (`birth_date`, dùng tự tính tuổi cho BMI/TDEE), cỡ chữ (normal/large/x-large cho ông bà).
 - ✅ Phiên đăng nhập bền vững (JWT access + refresh token; app lưu qua MMKV, web qua localStorage; tự refresh khi 401).
@@ -125,7 +126,7 @@ Khu vực chức năng được mở rộng đầy đủ trên cả **app, web, 
 
 ## 11. Hạ tầng kỹ thuật
 
-- ✅ **Database MySQL**: schema đầy đủ (users + `birth_date`/`google_id`/`email`, families, members, memories/photos, calendar_events + recurrence/category/private, event_categories/todos/invitees, voice_reminders, greetings, health, medications, subscriptions, transactions, widget_state). Migration **idempotent** (`npm run migrate`, file 001–004; 003 thêm `birth_date`, 004 thêm `google_id`/`email` + `phone` thành nullable cho đăng nhập Google).
+- ✅ **Database MySQL**: schema đầy đủ (users + `birth_date`/`google_id`/`email`, families, members, memories/photos, calendar_events + recurrence/category/private, event_categories/todos/invitees, voice_reminders, greetings, health, medications, subscriptions, transactions, widget_state). Migration **idempotent** (`npm run migrate`, file 001–006; 003 thêm `birth_date`, 004 thêm `google_id`/`email` + `phone` thành nullable cho đăng nhập Google, 005 thêm UNIQUE cho `greeting_templates` — tránh nhân đôi mẫu lời chúc nếu chạy `npm run seed` nhiều lần, 006 thêm bảng `email_otp_codes` cho đăng nhập OTP qua email).
 - ✅ **API service layer** đồng bộ giữa app & web (axios + interceptor refresh token).
 - ⚙️ **Lưu trữ ảnh**: dev `local` (`server/uploads`, serve `/static`); prod Cloudflare R2 (đổi `.env`). Web: nén/resize ảnh phía client (Canvas) trước khi upload — kỷ niệm 2 cỡ (thumbnail ~400px + full ~1600px), avatar 1 cỡ (~400px).
 - ✅ **Cron**: 23:00 cập nhật `widget_state`; 08:00 soạn nhắc giọng nói.

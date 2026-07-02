@@ -168,6 +168,18 @@ PAYMENT_PROVIDER=mock
 # Bỏ trống thì nút đăng nhập Google tự ẩn, không ảnh hưởng luồng SĐT+OTP.
 GOOGLE_CLIENT_ID=
 
+# --- Đăng nhập OTP qua email — TUỲ CHỌN (song song SĐT+OTP) ---
+# console = in mã + link ra log (dev); smtp = gửi email thật (nodemailer).
+# WEB_BASE_URL = domain web thật, dùng dựng magic link trong email.
+EMAIL_PROVIDER=console
+WEB_BASE_URL=https://app.taido.fun
+# Khi EMAIL_PROVIDER=smtp (vd Gmail — bật 2FA rồi tạo App Password 16 ký tự):
+# SMTP_HOST=smtp.gmail.com
+# SMTP_PORT=587
+# SMTP_USER=you@gmail.com
+# SMTP_PASS=app-password-16-ky-tu
+# SMTP_FROM=Golden Memories <you@gmail.com>
+
 # --- Nhắc bằng giọng nói (TTS Supertonic) — TUỲ CHỌN ---
 # 'none' (mặc định): chỉ hiện văn bản lời nhắc, không có audio.
 # 'http': bật audio — cần chạy server Supertonic (xem mục 8).
@@ -199,7 +211,7 @@ docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
 
 > Muốn kèm TTS (nhắc giọng nói, mục 8): thêm `--profile tts`.
 
-Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói + `003_user_profile`: thêm `birth_date` cho `users` + `004_google_auth`: `google_id`/`email`, `phone` thành nullable — cho đăng nhập Google). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
+Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói + `003_user_profile`: thêm `birth_date` cho `users` + `004_google_auth`: `google_id`/`email`, `phone` thành nullable — cho đăng nhập Google + `005_greeting_templates_unique`: sửa lỗi nhân đôi mẫu lời chúc nếu seed chạy nhiều lần + `006_email_otp`: bảng `email_otp_codes` cho đăng nhập OTP qua email). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
 
 Nạp dữ liệu mẫu (gói cước + mẫu lời chúc) — **chạy 1 lần duy nhất**:
 
@@ -224,8 +236,10 @@ docker compose -f docker-compose.cloudflared.yml logs -f cloudflared  # log đư
 Từ **máy bất kỳ** (không cần chung LAN), gọi health check:
 
 ```bash
-curl -i https://api.tenmien.com/v1/health
+curl -i https://api.tenmien.com/health
 ```
+
+> Lưu ý: health check nằm ở `/health` (không có `/v1`) — `/v1/health` là API sức khỏe cá nhân (BMI/bước chân/thuốc), sẽ trả 404 nếu gọi không kèm route con.
 
 Mong đợi: `HTTP/2 200`. Nếu thấy 200 → Cloudflare Tunnel + API + DB đã chạy. Nếu lỗi 502/1033 → xem mục **Khắc phục sự cố** ở cuối.
 
@@ -417,7 +431,7 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 
 | Triệu chứng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| `curl https://api.tenmien.com/v1/health` lỗi **1033 / 502** | `cloudflared` chưa kết nối hoặc sai service URL | `docker compose logs cloudflared`; kiểm tra Public Hostname trỏ đúng `http://api:3000` |
+| `curl https://api.tenmien.com/health` lỗi **1033 / 502** | `cloudflared` chưa kết nối hoặc sai service URL | `docker compose logs cloudflared`; kiểm tra Public Hostname trỏ đúng `http://api:3000` |
 | Ảnh upload xong nhưng **không hiển thị** | `PUBLIC_BASE_URL` sai (còn `localhost`/IP LAN) | Sửa `.env` thành `https://api.tenmien.com`, `up -d` lại |
 | App **không gọi được API** (timeout) | `API_BASE_URL` trong `.env.production` sai, hoặc quên rebuild | Đúng `https://api.tenmien.com/v1`, build lại release |
 | App gọi API nhưng **vẫn vào URL cũ** | APK debug cũ, hoặc cache build | `gradlew clean` rồi `assembleRelease` lại |
@@ -436,12 +450,13 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 - [ ] Tạo Cloudflare Tunnel → lấy **token** + Public Hostname `api.tenmien.com → http://api:3000`.
 - [ ] `server/.env`: đặt `PUBLIC_BASE_URL=https://api.tenmien.com`, `TUNNEL_TOKEN`, mật khẩu DB, `JWT_SECRET`, `STORAGE_PROVIDER=local`.
 - [ ] `docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build` + `seed:prod` (1 lần).
-- [ ] `curl https://api.tenmien.com/v1/health` → 200.
+- [ ] `curl https://api.tenmien.com/health` → 200.
 - [ ] `.env.production` của app: `API_BASE_URL=https://api.tenmien.com/v1`.
 - [ ] Tạo keystore + `gradlew assembleRelease` → phát APK.
 - [ ] **(Web — chạy mặc định)** Đặt `WEB_API_BASE_URL=https://api.taido.fun/v1` trong `server/.env`; thêm Public Hostname `app.taido.fun → http://web:80`. Web tự lên cùng `docker compose up`.
 - [ ] **(Tuỳ chọn)** Bật nhắc giọng nói: `--profile tts` + đặt `TTS_PROVIDER=http` & `TTS_HTTP_URL=http://tts:7788/v1/audio/speech` trong `server/.env`.
 - [ ] **(Tuỳ chọn)** Bật đăng nhập Google: `GOOGLE_CLIENT_ID` trong `server/.env` + `VITE_GOOGLE_CLIENT_ID` khi build web (xem mục 3 & 7 — bản Docker cần sửa thêm `web/Dockerfile`).
+- [ ] **(Tuỳ chọn)** Bật đăng nhập OTP qua email: đặt `EMAIL_PROVIDER=smtp` + `SMTP_*` + `WEB_BASE_URL` (domain web thật) trong `server/.env`. Để `console` thì mã/link chỉ in ra log (dev). Không cần build lại web (UI email luôn có sẵn).
 - [ ] Smoke test trên 4G: OTP → tạo gia đình → **upload + xem ảnh thật** → thêm sự kiện Lịch → lời nhắc.
 
 > Tài liệu liên quan: `Build.md` (build app), `README.md` (tổng quan & chạy), `taido/ChucNang.md` (danh sách chức năng), `supertonic/README.md` (server giọng nói), `CLAUDE.md` mục 8–9 (business rules + trạng thái dự án).

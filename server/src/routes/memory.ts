@@ -24,7 +24,7 @@ router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): P
 
   // Subquery for photo_count avoids GROUP BY so MySQL can use (family_id, event_date) index for sort+limit
   const memories = await query(
-    `SELECT m.id, m.title, m.description, m.event_date, m.location, m.cover_photo_url, m.created_at,
+    `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date, m.location, m.cover_photo_url, m.created_at,
             (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m
@@ -119,7 +119,9 @@ router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, async (req: Reques
 
 async function _memoryRow(mid: string) {
   return queryOne(
-    `SELECT m.*, u.id AS creator_id, u.name AS creator_name
+    `SELECT m.id, m.family_id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
+            m.location, m.cover_photo_url, m.created_by, m.created_at, m.updated_at,
+            u.id AS creator_id, u.name AS creator_name
      FROM memories m LEFT JOIN users u ON m.created_by=u.id WHERE m.id=?`, [mid]
   )
 }

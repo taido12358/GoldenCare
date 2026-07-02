@@ -8,6 +8,8 @@ import { PageLoader } from './components/Spinner'
 // Lazy-load pages for code splitting
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
 const OTPPage = lazy(() => import('./pages/auth/OTPPage'))
+const EmailOTPPage = lazy(() => import('./pages/auth/EmailOTPPage'))
+const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage'))
 const ProfileSetupPage = lazy(() => import('./pages/auth/ProfileSetupPage'))
 const CreateFamilyPage = lazy(() => import('./pages/auth/CreateFamilyPage'))
 const JoinFamilyPage = lazy(() => import('./pages/auth/JoinFamilyPage'))
@@ -72,6 +74,8 @@ export default function App() {
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/otp" element={<OTPPage />} />
+          <Route path="/email-otp" element={<EmailOTPPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/profile-setup" element={<ProfileSetupPage />} />
           <Route path="/create-family" element={<CreateFamilyPage />} />
           <Route path="/join-family" element={<JoinFamilyPage />} />

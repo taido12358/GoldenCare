@@ -70,6 +70,15 @@ PAYMENT_PROVIDER=mock
 # Đăng nhập Google (tuỳ chọn, song song SĐT+OTP) — Client ID từ Google Cloud Console
 GOOGLE_CLIENT_ID=
 
+# Đăng nhập OTP qua email (tuỳ chọn) — console = in ra log; smtp = gửi thật (nodemailer)
+EMAIL_PROVIDER=console
+WEB_BASE_URL=https://app.taido.fun
+# SMTP_HOST=smtp.gmail.com
+# SMTP_PORT=587
+# SMTP_USER=you@gmail.com
+# SMTP_PASS=app-password-16-ky-tu
+# SMTP_FROM=Golden Memories <you@gmail.com>
+
 # Nhắc giọng nói (tuỳ chọn — mục 4)
 TTS_PROVIDER=none
 ```
@@ -78,7 +87,7 @@ Build + tạo DB + nạp dữ liệu mẫu, rồi chạy bằng PM2:
 
 ```bash
 npm run build                 # tsc → dist/
-npm run migrate:prod          # tạo DB + bảng (001–004; 003 thêm birth_date, 004 thêm google_id/email)
+npm run migrate:prod          # tạo DB + bảng (001–006; 003 birth_date, 004 google_id/email, 005 sửa trùng mẫu lời chúc, 006 email_otp_codes)
 npm run seed:prod             # nạp gói cước + mẫu lời chúc (1 lần)
 
 pm2 start dist/index.js --name gc-api
@@ -187,7 +196,7 @@ pm2 save                      # lưu danh sách tiến trình hiện tại (gc-a
 
 ```bash
 # Từ máy bất kỳ (không cần chung LAN):
-curl -i https://api.taido.fun/v1/health      # mong đợi 200
+curl -i https://api.taido.fun/health          # mong đợi 200 (health check ở /health, KHÔNG có /v1 — /v1/health là API sức khỏe cá nhân, khác endpoint)
 # Mở trình duyệt: https://app.taido.fun
 
 pm2 status                    # xem 3 tiến trình
@@ -229,8 +238,9 @@ mysqldump -u root -p golden_memories > backup_$(date +%F).sql   # DB
 - [ ] `web`: set `VITE_API_BASE_URL` → `npm run build` → `pm2 start "serve -s dist -l 8082" --name gc-web`.
 - [ ] *(tuỳ chọn)* `pm2 start supertonic/server.mjs --name gc-tts` + bật `TTS_PROVIDER=http`.
 - [ ] *(tuỳ chọn)* Đăng nhập Google: `GOOGLE_CLIENT_ID` trong `server/.env` + `VITE_GOOGLE_CLIENT_ID` trong `web/.env.production` trước khi build.
+- [ ] *(tuỳ chọn)* Đăng nhập OTP qua email: `EMAIL_PROVIDER=smtp` + `SMTP_*` + `WEB_BASE_URL` trong `server/.env` (để `console` thì mã/link chỉ in ra log `pm2 logs gc-api`).
 - [ ] `cloudflared service install <token>` + Public Hostname `api→localhost:3000`, `app→localhost:8082`.
 - [ ] `pm2 save` + cấu hình tự khởi động (mục 6).
-- [ ] `curl https://api.taido.fun/v1/health` → 200; mở `https://app.taido.fun`.
+- [ ] `curl https://api.taido.fun/health` → 200; mở `https://app.taido.fun`.
 
 > Liên quan: `huongdandeploy.md` (bản Docker + bước Cloudflare đầy đủ), `Build.md` (build APK), `supertonic/README.md`.

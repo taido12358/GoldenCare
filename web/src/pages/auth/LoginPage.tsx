@@ -4,24 +4,26 @@ import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { GoogleSignInButton } from '../../components/GoogleSignInButton'
 import { authService } from '../../services/authService'
-import { familyService } from '../../services/familyService'
-import { useAuthStore } from '../../store/useAuthStore'
-import { useFamilyStore } from '../../store/useFamilyStore'
+import { usePostLogin } from '../../hooks/usePostLogin'
 import { APP_NAME, APP_TAGLINE } from '../../config/constants'
 
 const hasGoogleAuth = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+type Method = 'phone' | 'email'
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { login } = useAuthStore()
-  const { setCurrentFamily } = useFamilyStore()
+  const postLogin = usePostLogin()
+  const [method, setMethod] = useState<Method>('phone')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [googleError, setGoogleError] = useState('')
   const [error, setError] = useState('')
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const cleaned = phone.replace(/\D/g, '')
     if (cleaned.length < 9 || cleaned.length > 11) { setError('Số điện thoại không hợp lệ'); return }
@@ -37,34 +39,36 @@ export default function LoginPage() {
     }
   }
 
-  // Cùng luồng hậu-đăng nhập với OTPPage: lưu phiên → vào hồ sơ nếu tài khoản mới,
-  // hoặc khôi phục gia đình đã có / đưa sang tạo gia đình.
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleaned = email.trim().toLowerCase()
+    if (!EMAIL_RE.test(cleaned)) { setError('Email không hợp lệ'); return }
+    setError('')
+    setLoading(true)
+    try {
+      await authService.requestEmailOtp(cleaned)
+      navigate('/email-otp', { state: { email: cleaned } })
+    } catch {
+      setError('Không thể gửi email. Vui lòng thử lại.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleGoogleCredential = async (credential: string) => {
     setGoogleError('')
     setGoogleLoading(true)
     try {
       const res = await authService.loginWithGoogle(credential)
-      const { user, access_token, refresh_token, is_new_user } = res.data.data
-      login(user, access_token, refresh_token)
-      if (is_new_user) { navigate('/profile-setup'); return }
-      try {
-        const famRes = await familyService.getMyFamilies()
-        const fams = famRes.data.data.families
-        if (fams.length > 0) {
-          setCurrentFamily(fams[0])
-          navigate(user.role === 'elder' ? '/elder-home' : '/home')
-        } else {
-          navigate('/create-family')
-        }
-      } catch {
-        navigate('/create-family')
-      }
+      await postLogin(res.data.data)
     } catch {
       setGoogleError('Không thể đăng nhập bằng Google. Vui lòng thử lại.')
     } finally {
       setGoogleLoading(false)
     }
   }
+
+  const switchMethod = (m: Method) => { setMethod(m); setError('') }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-wood p-4 relative overflow-hidden">
@@ -86,23 +90,61 @@ export default function LoginPage() {
 
         <div className="bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 md:p-10">
           <h2 className="text-2xl font-extrabold text-ink tracking-tight mb-2">Xin chào! 👋</h2>
-          <p className="text-sm font-medium text-ink-soft mb-6">Nhập số điện thoại để kết nối cùng gia đình</p>
+          <p className="text-sm font-medium text-ink-soft mb-6">
+            {method === 'phone' ? 'Nhập số điện thoại để kết nối cùng gia đình' : 'Nhập email để nhận mã đăng nhập'}
+          </p>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-            <Input
-              label="Số điện thoại"
-              type="tel"
-              placeholder="0912 345 678"
-              value={phone}
-              onChange={e => setPhone(e.target.value)}
-              error={error}
-              leftIcon={<span className="text-base font-semibold mr-1">🇻🇳</span>}
-              autoFocus
-            />
-            <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
-              Gửi mã xác thực OTP
-            </Button>
-          </form>
+          {/* Toggle SĐT / Email */}
+          <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl mb-6 border border-border/60">
+            <button
+              type="button"
+              onClick={() => switchMethod('phone')}
+              className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'phone' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+            >
+              📱 Số điện thoại
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMethod('email')}
+              className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'email' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+            >
+              ✉️ Email
+            </button>
+          </div>
+
+          {method === 'phone' ? (
+            <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-5">
+              <Input
+                label="Số điện thoại"
+                type="tel"
+                placeholder="0912 345 678"
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
+                error={error}
+                leftIcon={<span className="text-base font-semibold mr-1">🇻🇳</span>}
+                autoFocus
+              />
+              <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
+                Gửi mã xác thực OTP
+              </Button>
+            </form>
+          ) : (
+            <form onSubmit={handleEmailSubmit} className="flex flex-col gap-5">
+              <Input
+                label="Email"
+                type="email"
+                placeholder="ban@example.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                error={error}
+                leftIcon={<span className="text-base mr-1">✉️</span>}
+                autoFocus
+              />
+              <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
+                Gửi mã qua email
+              </Button>
+            </form>
+          )}
 
           {hasGoogleAuth && (
             <>

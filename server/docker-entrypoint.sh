@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tự chạy migration (idempotent: 001 + 002) rồi khởi động API.
+# Tự chạy toàn bộ migration trong migrations/ (idempotent, chạy lại an toàn) rồi khởi động API.
 # Có vòng lặp chờ MySQL sẵn sàng để không phụ thuộc hoàn toàn vào healthcheck.
 set -e
 

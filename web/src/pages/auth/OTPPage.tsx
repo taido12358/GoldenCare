@@ -2,9 +2,7 @@ import { useState, useRef, useEffect, KeyboardEvent } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { authService } from '../../services/authService'
-import { useAuthStore } from '../../store/useAuthStore'
-import { familyService } from '../../services/familyService'
-import { useFamilyStore } from '../../store/useFamilyStore'
+import { usePostLogin } from '../../hooks/usePostLogin'
 import { LIMITS } from '../../config/constants'
 
 const OTP_LENGTH = LIMITS.otpLengthDigits
@@ -13,8 +11,7 @@ export default function OTPPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const phone = (location.state as { phone?: string })?.phone ?? ''
-  const { login } = useAuthStore()
-  const { setCurrentFamily } = useFamilyStore()
+  const postLogin = usePostLogin()
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''))
   const [loading, setLoading] = useState(false)
@@ -50,22 +47,7 @@ export default function OTPPage() {
     setError('')
     try {
       const res = await authService.verifyOtp(phone, code)
-      const { user, access_token, refresh_token, is_new_user } = res.data.data
-      login(user, access_token, refresh_token)
-      if (is_new_user) { navigate('/profile-setup'); return }
-      // Load gia đình
-      try {
-        const famRes = await familyService.getMyFamilies()
-        const fams = famRes.data.data.families
-        if (fams.length > 0) {
-          setCurrentFamily(fams[0])
-          navigate(user.role === 'elder' ? '/elder-home' : '/home')
-        } else {
-          navigate('/create-family')
-        }
-      } catch {
-        navigate('/create-family')
-      }
+      await postLogin(res.data.data)
     } catch {
       setError('Mã OTP không đúng hoặc đã hết hạn')
       setDigits(Array(OTP_LENGTH).fill(''))

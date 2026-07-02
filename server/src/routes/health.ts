@@ -24,7 +24,9 @@ router.get('/records', requireAuth, async (req: Request, res: Response): Promise
 router.get('/records/:date', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
   let record = await queryOne<Record<string, unknown>>(
-    'SELECT * FROM health_records WHERE user_id=? AND record_date=?', [userId, req.params.date]
+    `SELECT id, user_id, DATE_FORMAT(record_date,'%Y-%m-%d') AS record_date,
+            steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm
+     FROM health_records WHERE user_id=? AND record_date=?`, [userId, req.params.date]
   )
   if (!record) {
     record = { id: null, user_id: userId, record_date: req.params.date, steps: 0, step_goal: 8000, water_intake_ml: 0, water_goal_ml: 2000, weight_kg: null, height_cm: null }
@@ -53,7 +55,11 @@ router.put('/records/:date', requireAuth, async (req: Request, res: Response): P
       [uuid(), req.user!.id, req.params.date, steps ?? 0, step_goal ?? 8000, water_intake_ml ?? 0, water_goal_ml ?? 2000, weight_kg ?? null, height_cm ?? null]
     )
   }
-  const record = await queryOne('SELECT * FROM health_records WHERE user_id=? AND record_date=?', [req.user!.id, req.params.date])
+  const record = await queryOne(
+    `SELECT id, user_id, DATE_FORMAT(record_date,'%Y-%m-%d') AS record_date,
+            steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm
+     FROM health_records WHERE user_id=? AND record_date=?`, [req.user!.id, req.params.date]
+  )
   res.json({ success: true, data: record })
 })
 
@@ -89,7 +95,12 @@ router.get('/medications/today', requireAuth, async (req: Request, res: Response
 // GET /v1/health/medications
 router.get('/medications', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
-  const meds = await query<Record<string, unknown>>('SELECT * FROM medications WHERE user_id=? ORDER BY created_at ASC', [userId])
+  const meds = await query<Record<string, unknown>>(
+    `SELECT id, user_id, created_by, medication_name, dosage, reminder_times,
+            DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date,
+            is_active, notes, created_at
+     FROM medications WHERE user_id=? ORDER BY created_at ASC`, [userId]
+  )
   const parsed = meds.map(m => ({
     ...m,
     reminder_times: typeof m.reminder_times === 'string' ? JSON.parse(m.reminder_times) : (m.reminder_times ?? []),
@@ -112,7 +123,12 @@ router.post('/medications', requireAuth, async (req: Request, res: Response): Pr
     'INSERT INTO medications (id, user_id, created_by, medication_name, dosage, reminder_times, start_date, end_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [mid, targetUser, req.user!.id, medication_name.trim(), dosage ?? null, JSON.stringify(reminder_times ?? []), start_date, end_date ?? null, notes ?? null]
   )
-  const med = await queryOne<Record<string, unknown>>('SELECT * FROM medications WHERE id=?', [mid])
+  const med = await queryOne<Record<string, unknown>>(
+    `SELECT id, user_id, created_by, medication_name, dosage, reminder_times,
+            DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date,
+            is_active, notes, created_at
+     FROM medications WHERE id=?`, [mid]
+  )
   if (med) med.reminder_times = typeof med.reminder_times === 'string' ? JSON.parse(med.reminder_times) : (med.reminder_times ?? [])
   res.status(201).json({ success: true, data: { medication: med } })
 })
@@ -147,7 +163,8 @@ router.get('/medications/logs', requireAuth, async (req: Request, res: Response)
   const { user_id, date } = req.query as { user_id?: string; date?: string }
   const uid = user_id || req.user!.id
   const logs = await query(
-    'SELECT * FROM medication_logs WHERE user_id=? AND log_date=? ORDER BY scheduled_time ASC',
+    `SELECT id, medication_id, user_id, scheduled_time, DATE_FORMAT(log_date,'%Y-%m-%d') AS log_date, taken_at, status, created_at
+     FROM medication_logs WHERE user_id=? AND log_date=? ORDER BY scheduled_time ASC`,
     [uid, date || new Date().toISOString().split('T')[0]]
   )
   res.json({ success: true, data: { logs } })

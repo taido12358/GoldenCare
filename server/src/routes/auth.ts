@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
+import { randomBytes } from 'crypto'
 import jwt from 'jsonwebtoken'
 import { OAuth2Client } from 'google-auth-library'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
+import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
 
 const router = Router()
 const JWT_SECRET  = process.env.JWT_SECRET  || 'change-me-in-production'
@@ -11,6 +13,8 @@ const JWT_EXPIRES = (process.env.JWT_EXPIRES_IN || '7d') as jwt.SignOptions['exp
 const REFRESH_DAYS = parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30')
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
+const WEB_BASE_URL = process.env.WEB_BASE_URL || 'http://localhost:5175'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
@@ -30,6 +34,29 @@ function safeUser(u: UserRow) {
   return {
     id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url,
     font_size: u.font_size, birth_date: u.birth_date, email: u.email,
+  }
+}
+
+// Phát hành phiên đăng nhập (access + refresh token) và lưu refresh token — dùng chung
+// cho mọi phương thức đăng nhập (SĐT, Google, email) để tránh lặp và lệch logic.
+async function issueSession(user: UserRow, isNewUser: boolean) {
+  const accessToken  = signAccess(user)
+  const refreshToken = signRefresh(user.id)
+  const rfExpires    = new Date(Date.now() + REFRESH_DAYS * 86400000)
+  await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, refreshToken, rfExpires])
+  return { user: safeUser(user), access_token: accessToken, refresh_token: refreshToken, is_new_user: isNewUser }
+}
+
+// Tìm user theo email, tạo mới nếu chưa có. Dùng cho đăng nhập bằng email OTP —
+// nếu email đã gắn với tài khoản (vd đăng nhập Google cùng email) thì liên kết vào đó.
+async function findOrCreateUserByEmail(email: string): Promise<{ user: UserRow; isNewUser: boolean }> {
+  const existing = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE email=?`, [email])
+  if (existing) return { user: existing, isNewUser: false }
+  const id = uuid()
+  await query('INSERT INTO users (id, email) VALUES (?, ?)', [id, email])
+  return {
+    user: { id, phone: null, name: null, role: 'grandchild', avatar_url: null, birth_date: null, font_size: 'normal', google_id: null, email },
+    isNewUser: true,
   }
 }
 
@@ -73,12 +100,63 @@ router.post('/otp/verify', async (req: Request, res: Response): Promise<void> =>
     user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal', birth_date: null, google_id: null, email: null }
   }
 
-  const accessToken  = signAccess(user)
-  const refreshToken = signRefresh(user.id)
-  const rfExpires    = new Date(Date.now() + REFRESH_DAYS * 86400000)
-  await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, refreshToken, rfExpires])
+  res.json({ success: true, data: await issueSession(user, isNewUser) })
+})
 
-  res.json({ success: true, data: { user: safeUser(user), access_token: accessToken, refresh_token: refreshToken, is_new_user: isNewUser } })
+// ── Đăng nhập bằng OTP qua email (song song SĐT+OTP và Google) ────────────────
+// POST /v1/auth/email/request — sinh mã 6 số + token cho magic link, gửi cả hai qua email.
+router.post('/email/request', async (req: Request, res: Response): Promise<void> => {
+  const raw = (req.body as { email?: string }).email
+  const email = raw?.trim().toLowerCase()
+  if (!email || !EMAIL_RE.test(email)) { res.status(400).json({ success: false, error: 'Email không hợp lệ' }); return }
+  if (!isEmailEnabled()) { res.status(500).json({ success: false, error: 'Server chưa cấu hình gửi email' }); return }
+
+  const code      = String(Math.floor(100000 + Math.random() * 900000))
+  const token     = randomBytes(32).toString('hex')
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
+  await query('INSERT INTO email_otp_codes (email, code, token, expires_at) VALUES (?, ?, ?, ?)', [email, code, token, expiresAt])
+
+  const magicLink = `${WEB_BASE_URL}/verify-email?token=${token}`
+  try {
+    await sendOtpEmail(email, code, magicLink)
+  } catch (e) {
+    console.error('[EMAIL SEND ERROR]', e)
+    res.status(502).json({ success: false, error: 'Không gửi được email. Vui lòng thử lại sau.' }); return
+  }
+  res.json({ success: true, data: { message: 'Đã gửi email', expires_in_seconds: 600 } })
+})
+
+// POST /v1/auth/email/verify — xác thực bằng mã OTP người dùng nhập.
+router.post('/email/verify', async (req: Request, res: Response): Promise<void> => {
+  const b = req.body as { email?: string; otp_code?: string }
+  const email = b.email?.trim().toLowerCase()
+  if (!email || !b.otp_code) { res.status(400).json({ success: false, error: 'email và otp_code là bắt buộc' }); return }
+
+  const row = await queryOne<{ id: number }>(
+    'SELECT id FROM email_otp_codes WHERE email=? AND code=? AND used=0 AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
+    [email, b.otp_code]
+  )
+  if (!row) { res.status(400).json({ success: false, error: 'Mã không đúng hoặc đã hết hạn' }); return }
+
+  await query('UPDATE email_otp_codes SET used=1 WHERE id=?', [row.id])
+  const { user, isNewUser } = await findOrCreateUserByEmail(email)
+  res.json({ success: true, data: await issueSession(user, isNewUser) })
+})
+
+// POST /v1/auth/email/verify-link — xác thực bằng token trong magic link (không cần nhập mã).
+router.post('/email/verify-link', async (req: Request, res: Response): Promise<void> => {
+  const { token } = req.body as { token?: string }
+  if (!token) { res.status(400).json({ success: false, error: 'token là bắt buộc' }); return }
+
+  const row = await queryOne<{ id: number; email: string }>(
+    'SELECT id, email FROM email_otp_codes WHERE token=? AND used=0 AND expires_at > NOW() LIMIT 1',
+    [token]
+  )
+  if (!row) { res.status(400).json({ success: false, error: 'Liên kết không hợp lệ hoặc đã hết hạn' }); return }
+
+  await query('UPDATE email_otp_codes SET used=1 WHERE id=?', [row.id])
+  const { user, isNewUser } = await findOrCreateUserByEmail(row.email)
+  res.json({ success: true, data: await issueSession(user, isNewUser) })
 })
 
 // POST /v1/auth/google — đăng nhập bằng Google Identity Services (ID token, không phải Gmail API).
@@ -126,12 +204,7 @@ router.post('/google', async (req: Request, res: Response): Promise<void> => {
     }
   }
 
-  const accessToken  = signAccess(user)
-  const refreshToken = signRefresh(user.id)
-  const rfExpires    = new Date(Date.now() + REFRESH_DAYS * 86400000)
-  await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, refreshToken, rfExpires])
-
-  res.json({ success: true, data: { user: safeUser(user), access_token: accessToken, refresh_token: refreshToken, is_new_user: isNewUser } })
+  res.json({ success: true, data: await issueSession(user, isNewUser) })
 })
 
 // POST /v1/auth/token/refresh
