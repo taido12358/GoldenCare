@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import jwt from 'jsonwebtoken'
+import { OAuth2Client } from 'google-auth-library'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
 
@@ -8,10 +9,16 @@ const router = Router()
 const JWT_SECRET  = process.env.JWT_SECRET  || 'change-me-in-production'
 const JWT_EXPIRES = (process.env.JWT_EXPIRES_IN || '7d') as jwt.SignOptions['expiresIn']
 const REFRESH_DAYS = parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30')
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
 
-interface UserRow { id: string; phone: string; name: string | null; role: string; avatar_url: string | null; font_size: string; birth_date: string | null }
+interface UserRow {
+  id: string; phone: string | null; name: string | null; role: string
+  avatar_url: string | null; font_size: string; birth_date: string | null
+  google_id: string | null; email: string | null
+}
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email"
 
 function signAccess(u: UserRow) {
   return jwt.sign({ id: u.id, phone: u.phone, role: u.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES })
@@ -20,7 +27,10 @@ function signRefresh(userId: string) {
   return jwt.sign({ sub: userId }, JWT_SECRET + '_refresh', { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
 }
 function safeUser(u: UserRow) {
-  return { id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url, font_size: u.font_size, birth_date: u.birth_date }
+  return {
+    id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url,
+    font_size: u.font_size, birth_date: u.birth_date, email: u.email,
+  }
 }
 
 // POST /v1/auth/otp/request
@@ -60,7 +70,60 @@ router.post('/otp/verify', async (req: Request, res: Response): Promise<void> =>
   if (!user) {
     const id = uuid()
     await query('INSERT INTO users (id, phone) VALUES (?, ?)', [id, phone])
-    user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal', birth_date: null }
+    user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal', birth_date: null, google_id: null, email: null }
+  }
+
+  const accessToken  = signAccess(user)
+  const refreshToken = signRefresh(user.id)
+  const rfExpires    = new Date(Date.now() + REFRESH_DAYS * 86400000)
+  await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, refreshToken, rfExpires])
+
+  res.json({ success: true, data: { user: safeUser(user), access_token: accessToken, refresh_token: refreshToken, is_new_user: isNewUser } })
+})
+
+// POST /v1/auth/google — đăng nhập bằng Google Identity Services (ID token, không phải Gmail API).
+// Frontend lấy `credential` (ID token JWT) từ nút "Sign in with Google" rồi gửi lên đây để xác minh.
+router.post('/google', async (req: Request, res: Response): Promise<void> => {
+  const { credential } = req.body as { credential?: string }
+  if (!credential) { res.status(400).json({ success: false, error: 'credential là bắt buộc' }); return }
+  if (!GOOGLE_CLIENT_ID) { res.status(500).json({ success: false, error: 'Server chưa cấu hình GOOGLE_CLIENT_ID' }); return }
+
+  let payload: { sub: string; email?: string; name?: string; picture?: string } | undefined
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID })
+    payload = ticket.getPayload()
+  } catch {
+    res.status(401).json({ success: false, error: 'Token Google không hợp lệ' }); return
+  }
+  if (!payload?.sub) { res.status(401).json({ success: false, error: 'Token Google không hợp lệ' }); return }
+
+  const googleId = payload.sub
+  const email = payload.email ?? null
+
+  // Ưu tiên khớp theo google_id (đã từng đăng nhập Google); nếu chưa, thử khớp theo email
+  // để liên kết vào tài khoản đã có sẵn (vd trước đó đăng ký bằng SĐT, cùng email).
+  let user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE google_id=?`, [googleId])
+  let isNewUser = false
+
+  if (!user && email) {
+    user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE email=?`, [email])
+    if (user) {
+      await query('UPDATE users SET google_id=? WHERE id=?', [googleId, user.id])
+      user.google_id = googleId
+    }
+  }
+
+  if (!user) {
+    isNewUser = true
+    const id = uuid()
+    await query(
+      'INSERT INTO users (id, google_id, email, name, avatar_url) VALUES (?, ?, ?, ?, ?)',
+      [id, googleId, email, payload.name ?? null, payload.picture ?? null],
+    )
+    user = {
+      id, phone: null, name: payload.name ?? null, role: 'grandchild', avatar_url: payload.picture ?? null,
+      font_size: 'normal', birth_date: null, google_id: googleId, email,
+    }
   }
 
   const accessToken  = signAccess(user)

@@ -67,6 +67,9 @@ UPLOADS_DIR=./uploads
 SMS_PROVIDER=console
 PAYMENT_PROVIDER=mock
 
+# Đăng nhập Google (tuỳ chọn, song song SĐT+OTP) — Client ID từ Google Cloud Console
+GOOGLE_CLIENT_ID=
+
 # Nhắc giọng nói (tuỳ chọn — mục 4)
 TTS_PROVIDER=none
 ```
@@ -75,7 +78,7 @@ Build + tạo DB + nạp dữ liệu mẫu, rồi chạy bằng PM2:
 
 ```bash
 npm run build                 # tsc → dist/
-npm run migrate:prod          # tạo DB + bảng (001–003; 003 thêm birth_date cho users)
+npm run migrate:prod          # tạo DB + bảng (001–004; 003 thêm birth_date, 004 thêm google_id/email)
 npm run seed:prod             # nạp gói cước + mẫu lời chúc (1 lần)
 
 pm2 start dist/index.js --name gc-api
@@ -91,8 +94,11 @@ pm2 logs gc-api               # xem log (OTP in ở đây khi SMS_PROVIDER=conso
 
 ```bash
 cd web
-# Vite nội suy biến này LÚC BUILD:
-echo "VITE_API_BASE_URL=https://api.taido.fun/v1" > .env.production
+# Vite nội suy các biến này LÚC BUILD:
+cat > .env.production <<'EOF'
+VITE_API_BASE_URL=https://api.taido.fun/v1
+VITE_GOOGLE_CLIENT_ID=
+EOF
 npm install
 npm run build                 # tsc + vite build → web/dist
 ```
@@ -222,6 +228,7 @@ mysqldump -u root -p golden_memories > backup_$(date +%F).sql   # DB
 - [ ] `server`: `npm install && npm run build && npm run migrate:prod && npm run seed:prod` → `pm2 start dist/index.js --name gc-api`.
 - [ ] `web`: set `VITE_API_BASE_URL` → `npm run build` → `pm2 start "serve -s dist -l 8082" --name gc-web`.
 - [ ] *(tuỳ chọn)* `pm2 start supertonic/server.mjs --name gc-tts` + bật `TTS_PROVIDER=http`.
+- [ ] *(tuỳ chọn)* Đăng nhập Google: `GOOGLE_CLIENT_ID` trong `server/.env` + `VITE_GOOGLE_CLIENT_ID` trong `web/.env.production` trước khi build.
 - [ ] `cloudflared service install <token>` + Public Hostname `api→localhost:3000`, `app→localhost:8082`.
 - [ ] `pm2 save` + cấu hình tự khởi động (mục 6).
 - [ ] `curl https://api.taido.fun/v1/health` → 200; mở `https://app.taido.fun`.

@@ -50,11 +50,21 @@ npx tsc --noEmit
 cd ../server
 npm install
 cp .env.example .env      # sửa DB_USER / DB_PASSWORD cho khớp MySQL
-npm run migrate           # tạo DB golden_memories + bảng
+npm run migrate           # tạo DB golden_memories + bảng (idempotent, hiện file 001–004)
 npm run seed              # nạp plans + mẫu lời chúc
 npm run dev               # API chạy ở http://localhost:3000/v1
 ```
 > Ở chế độ dev (`SMS_PROVIDER=console`), mã OTP **in ra terminal của server** thay vì gửi SMS.
+> Đăng nhập Google (migration 004) cần thêm `GOOGLE_CLIENT_ID` trong `.env` — xem mục 9.
+
+### Web app (thư mục `../web`)
+```bash
+cd ../web
+npm install
+cp .env.example .env       # điền VITE_GOOGLE_CLIENT_ID nếu dùng đăng nhập Google
+npm run dev                # http://localhost:5173 (hoặc 5175+ nếu port bận)
+npx tsc --noEmit && npm run build   # kiểm tra trước khi coi là xong
+```
 
 ### Xử lý lỗi port thường gặp
 - `EADDRINUSE :::8081` — Metro bundler (port 8081) đã có tiến trình khác giữ, thường là phiên Metro cũ chưa tắt. Đây là xung đột port, **không phải lỗi code**.
@@ -77,76 +87,32 @@ npm run dev               # API chạy ở http://localhost:3000/v1
 | Zustand | latest | State management |
 | react-native-safe-area-context | latest | Xử lý notch/safe area |
 
-### Cần cài thêm khi phát triển tính năng mới
-| Thư viện | Dùng cho |
-|---|---|
-| `axios` | HTTP client gọi API |
-| `react-native-image-picker` | Chọn ảnh từ thư viện / chụp mới |
-| `react-native-image-resizer` | Nén ảnh client-side trước khi upload |
-| `@notifee/react-native` | Push notification nâng cao |
-| `react-native-health` (iOS) / `react-native-google-fit` (Android) | Đếm bước chân |
-| `react-native-widget-extension` | Widget màn hình chính |
-| `react-native-mmkv` | Lưu trữ local nhanh (thay AsyncStorage) |
-| `dayjs` + plugin lunar | Tính toán Âm lịch |
+### Đã cài thêm (app di động — trước đây ghi "cần cài", nay đã có)
+`axios` · `react-native-image-picker` · `@bam.tech/react-native-image-resizer` · `react-native-mmkv` · util Âm lịch tự viết (không dùng thư viện ngoài).
+**Chưa cài** (còn TODO thật sự): `@notifee/react-native` (push nâng cao), `react-native-health`/`react-native-google-fit` (bước chân từ cảm biến), `react-native-widget-extension` (widget native).
 
 ### Backend (thư mục `../server` — ĐÃ DỰNG)
-> Backend thật đã có tại `D:\GOLDENCARE\server` (Express + TypeScript + MySQL), khớp 1-1 với APISpec và các service phía app. Xem `server/README.md`.
-- **Database:** MySQL (mysql2). Dev: local/Docker; production: AWS RDS ap-southeast-1.
+> Express + TypeScript + MySQL, khớp 1-1 với service phía app & web. Không có `server/README.md` riêng — xem `README.md` gốc mục 3 + `taido/ChucNang.md`.
+- **Database:** MySQL (mysql2). Dev: local; production: theo hạ tầng đã chọn (mini PC + Cloudflare Tunnel — xem mục 9).
+- **Migration:** idempotent, chạy `npm run migrate`. Hiện có 001 (schema gốc) → 002 (lịch/sự kiện mở rộng) → 003 (`birth_date` cho BMI) → 004 (`google_id`/`email`, `phone` thành nullable — đăng nhập Google).
 - **Object Storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`) — dev dùng `local` (lưu `server/uploads`, serve `/static`).
-- **SMS/OTP:** ESMS.vn / Twilio — dev dùng `console` (in OTP ra terminal).
+- **SMS/OTP:** ESMS.vn / Twilio — dev dùng `console` (in OTP ra terminal). **Google Sign-In** là phương thức đăng nhập thứ 2 (không thay SĐT+OTP) — cần `GOOGLE_CLIENT_ID`.
 - **Payment:** MoMo (`PAYMENT_PROVIDER=momo`) — dev dùng `mock` (tự xác nhận giao dịch).
-- **Cron:** quét sự kiện sắp tới lúc 23:00, cập nhật `widget_state`.
+- **Cron:** quét sự kiện sắp tới lúc 23:00, cập nhật `widget_state`; 08:00 soạn nhắc giọng nói (Supertonic).
 - **Chưa nối:** Realtime (Supabase/Firebase), Cache (Redis), Push thật (FCM/APNs).
+
+### Web app (thư mục `../web` — ĐÃ DỰNG, xem thêm `Rule/02-mau-sac-web.md`)
+React 18 + Vite + Tailwind + React Router + Zustand — frontend đầy đủ tính năng thứ hai (song song app di động), nhận diện màu **"Ấm Gia Đình"** (cam đào/vàng đồng/sage, nền vân gỗ thật) — **khác hoàn toàn** tông xanh dương của `src/`, không trộn lẫn hai hệ.
 
 ---
 
 ## 4. CẤU TRÚC THƯ MỤC
 
-```
-src/
-├── screens/          # Mỗi file = 1 màn hình, đặt tên PascalCase + "Screen"
-│   ├── auth/         # LoginScreen, OtpScreen, RoleSelectScreen
-│   ├── family/       # FamilySetupScreen, InviteScreen, MemberScreen
-│   ├── memory/       # TimelineScreen, MemoryDetailScreen, AddMemoryScreen
-│   ├── calendar/     # CalendarScreen, AddEventScreen
-│   ├── greeting/     # GreetingScreen, SendGreetingScreen, TemplatesScreen
-│   ├── health/       # HealthScreen, MedicationScreen, StepsScreen
-│   ├── widget/       # WidgetSetupScreen
-│   └── profile/      # ProfileScreen, SettingsScreen, SubscriptionScreen
-│
-├── components/       # Component tái sử dụng, không chứa logic nghiệp vụ
-│   ├── Button.tsx    # Đã có — 3 variants: primary / outline / ghost
-│   ├── Card.tsx      # Đã có — wrapper có shadow
-│   ├── ElderText.tsx # TODO: Text với font size tự động to hơn cho chế độ Ông bà
-│   └── Avatar.tsx    # TODO: Ảnh đại diện thành viên
-│
-├── navigation/
-│   └── AppNavigator.tsx  # RootStack → Auth/Main, MainTab (4 tabs)
-│
-├── store/            # Zustand stores — mỗi domain 1 file
-│   ├── useAuthStore.ts   # Đã có: user, isAuthenticated, login, logout
-│   ├── useFamilyStore.ts # TODO: family, members, inviteCode
-│   ├── useMemoryStore.ts # TODO: memories, photos
-│   └── useHealthStore.ts # TODO: steps, medications
-│
-├── services/         # Gọi API — mỗi domain 1 file
-│   ├── api.ts        # TODO: axios instance với base URL + interceptor
-│   ├── authService.ts
-│   ├── familyService.ts
-│   ├── memoryService.ts
-│   └── healthService.ts
-│
-├── hooks/            # Custom hooks
-│   └── useElderMode.ts  # TODO: trả về isElderMode, fontSize scale
-│
-├── utils/            # Hàm tiện ích thuần túy
-│   └── lunarCalendar.ts # TODO: chuyển đổi Âm-Dương lịch
-│
-└── theme/
-    ├── colors.ts     # Đã có — xem ComponentGuide.md để biết tên màu
-    ├── typography.ts # TODO: fontSize scale (normal / large / x-large cho ông bà)
-    └── spacing.ts    # TODO: padding/margin chuẩn
-```
+> Mục này trước đây liệt kê từng file `src/` kèm trạng thái TODO — đã **lỗi thời toàn bộ** (mọi mục từng đánh TODO đều đã code xong: `Avatar.tsx`, `ElderText.tsx`, `useFamilyStore`/`useMemoryStore`/`useHealthStore`, `services/api.ts`, `useElderMode`, `theme/typography.ts`/`spacing.ts`...). Xem cấu trúc & trạng thái thật tại root [`README.md`](README.md) mục "Cấu trúc monorepo" và `taido/ChucNang.md` (danh sách chức năng đã code, cập nhật thường xuyên hơn file này).
+
+Tóm tắt 2 frontend (không trộn quy ước/màu sắc giữa hai bên — xem `Rule/`):
+- **`src/`** — app di động (React Native): `screens/` (theo domain) · `components/` · `navigation/` · `store/` (Zustand) · `services/` (axios) · `theme/` · `utils/`.
+- **`web/`** — web app (React+Vite): `pages/` (theo domain, tương đương `screens/`) · `components/` · `store/` · `services/` · `utils/` · `styles/index.css` + `tailwind.config.ts` (token màu/shadow/font).
 
 ---
 
@@ -245,6 +211,19 @@ RootStack
 
 ## 9. TRẠNG THÁI HIỆN TẠI CỦA PROJECT
 
+> **Cập nhật 2026-07-02 (phiên gần nhất — tập trung `web/` + backend dùng chung):**
+> - **Redesign toàn bộ `web/`** theo nhận diện **"Ấm Gia Đình"** (cam đào `#C2410C` + vàng đồng `#A66A00` + sage, thay hẳn bảng teal/gold trước đó) — nền/sidebar/header/card đều có **vân gỗ thật** (ảnh trong `web/public/wood/`, xem `Rule/02-mau-sac-web.md`). Khung ảnh gỗ (`border-image`) cho ảnh kỷ niệm nổi bật. Đổ bóng nâu đậm cho mọi card.
+> - **Tối ưu tốc độ tải ảnh**: `LazyImage` (lazy-load + shimmer + fallback lỗi êm), resize/nén ảnh **phía client bằng Canvas** trước khi upload (`web/src/utils/imageResize.ts` — kỷ niệm 2 cỡ, avatar 1 cỡ), thay `slate-*`→token màu ấm toàn bộ.
+> - **Sửa 1 bug layout hiếm gặp**: Chromium vỡ khung ảnh khi kết hợp CSS Grid `auto-rows-fr` + `border-image` + 2 lớp `div` bọc lồng nhau (ảnh tỉ lệ cực đoan phá khung). Fix: gộp còn 1 lớp `div` (thêm `children` prop cho `LazyImage`).
+> - **Ảnh đại diện đổi được thật** (trước đó toàn app chỉ hiển thị, không đổi được) — nén+upload ở trang Hồ sơ và trang BMI. **Ngày sinh** lưu vào hồ sơ (`birth_date`), BMI/TDEE tự tính tuổi thay vì nhập tay.
+> - **Đăng nhập Google** (Google Identity Services — KHÔNG phải Gmail API) song song SĐT+OTP, cần người dùng tự tạo `GOOGLE_CLIENT_ID` trên Google Cloud Console rồi điền `server/.env` + `web/.env`.
+> - **Migration mới**: 002 (đã có từ trước) → **003** (`birth_date`) → **004** (`google_id`, `email`, `phone` thành nullable). Tất cả idempotent, `npm run migrate` áp lại an toàn.
+> - Tài liệu vận hành cho hạ tầng thật (mini PC + Cloudflare Tunnel, tên miền `taido.fun`) đã chuyển hẳn sang **`taido/deploy/`** (`huongdandeploy.md` bản Docker, `huongdandeploy-khong-docker.md` bản PM2) — **thay thế** các đường dẫn `D:\GOLDENCARE\DEPLOY*.md`/`SETUP-DEV.md` còn nhắc ở phần lịch sử bên dưới (đã lỗi thời, giữ lại chỉ để tham khảo bối cảnh). `taido/deploy/tunnel.md` + `pm2_reboot.md` cho thấy người dùng **đã từng triển khai thật** trên mini PC (domain `goldenmemory.taido.fun`, PM2 `gc-api`/`gc-web`/`gc-tts`) — kiểm tra thực tế trước khi coi phần "chưa deploy" bên dưới là đúng hiện tại.
+> - Danh sách chức năng đầy đủ, cập nhật thường xuyên hơn mục này: **`taido/ChucNang.md`**.
+
+<details>
+<summary>Lịch sử trước 2026-07-02 (giữ để tham khảo bối cảnh — nhiều mục đã lỗi thời, xem cập nhật ở trên)</summary>
+
 > Cập nhật: 2026-06-05 — Hoàn tất GĐ0 (đấu nối local) + GĐ1 (upload ảnh thật) + sửa nhiều lỗi UI/điều hướng + sửa luồng end-to-end + chuẩn bị xong hạ tầng GĐ2. **Hướng deploy đã chốt: mini PC tại nhà (Ubuntu Server) + Cloudflare Tunnel.** Code đã sẵn; chỉ còn việc cần hạ tầng/tài khoản của người dùng (MySQL dev để test local, và chạy deploy trên mini PC).
 
 ### Đã có
@@ -300,6 +279,8 @@ RootStack
 - Sau khi pull: `npm install` cả `server/` và `GoldenCareApp/`; app cần **build native lại** vì có thêm `react-native-config` + thư viện ảnh.
 - Kiểm tra nhanh không vỡ: `cd GoldenCareApp && npx tsc --noEmit` và `cd server && npx tsc --noEmit` (cả hai hiện **0 lỗi**).
 - Quy ước nối màn hình: dùng `useNavigation`/`useRoute` hooks, KHÔNG inject navigation/route qua props (xung đột type với React Navigation).
+
+</details>
 
 ---
 

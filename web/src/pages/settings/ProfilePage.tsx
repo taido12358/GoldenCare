@@ -100,7 +100,7 @@ export default function ProfilePage() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Số điện thoại</label>
-            <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone}</p>
+            <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone ?? 'Chưa liên kết'}</p>
           </div>
           <div>
             <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Vai trò</label>

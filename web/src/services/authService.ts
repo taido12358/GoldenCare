@@ -1,7 +1,7 @@
 import api from './api'
 
 export interface User {
-  id: string; name: string | null; phone: string
+  id: string; name: string | null; phone: string | null
   email?: string | null; avatar_url?: string | null
   birth_date?: string | null
   role: 'grandchild' | 'elder' | null
@@ -15,6 +15,12 @@ export const authService = {
   verifyOtp: (phone: string, otp_code: string) =>
     api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
       '/auth/otp/verify', { phone, otp_code },
+    ),
+
+  /** Đăng nhập Google — `credential` là ID token JWT lấy từ nút Google Identity Services. */
+  loginWithGoogle: (credential: string) =>
+    api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
+      '/auth/google', { credential },
     ),
 
   updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>

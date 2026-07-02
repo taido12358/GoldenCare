@@ -59,7 +59,9 @@ export default function SettingsPage() {
         <Avatar src={user?.avatar_url} name={user?.name} size="lg" className="ring-4 ring-primary/10" />
         <div className="space-y-1">
           <h3 className="text-xl font-extrabold text-ink leading-tight">{user?.name}</h3>
-          <p className="text-sm font-bold text-ink-soft">📞 {user?.phone}</p>
+          {(user?.phone || user?.email) && (
+            <p className="text-sm font-bold text-ink-soft">{user?.phone ? `📞 ${user.phone}` : `✉️ ${user?.email}`}</p>
+          )}
           <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
             user?.role === 'elder' ? 'bg-secondary-light text-secondary-dark border border-secondary/20' : 'bg-primary-light text-primary border border-primary-light/50'
           }`}>

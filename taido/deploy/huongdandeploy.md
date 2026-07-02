@@ -162,6 +162,12 @@ SMS_PROVIDER=console
 # --- Thanh toán: mock cho tới khi nối MoMo thật ---
 PAYMENT_PROVIDER=mock
 
+# --- Đăng nhập Google — TUỲ CHỌN (song song SĐT+OTP, không bắt buộc) ---
+# Tạo tại https://console.cloud.google.com/apis/credentials (OAuth client ID, Web
+# application), Authorized JavaScript origins = domain web thật (vd https://app.taido.fun).
+# Bỏ trống thì nút đăng nhập Google tự ẩn, không ảnh hưởng luồng SĐT+OTP.
+GOOGLE_CLIENT_ID=
+
 # --- Nhắc bằng giọng nói (TTS Supertonic) — TUỲ CHỌN ---
 # 'none' (mặc định): chỉ hiện văn bản lời nhắc, không có audio.
 # 'http': bật audio — cần chạy server Supertonic (xem mục 8).
@@ -193,7 +199,7 @@ docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
 
 > Muốn kèm TTS (nhắc giọng nói, mục 8): thêm `--profile tts`.
 
-Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói + `003_user_profile`: thêm `birth_date` cho `users`, dùng tự tính tuổi ở trang BMI/TDEE). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
+Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói + `003_user_profile`: thêm `birth_date` cho `users` + `004_google_auth`: `google_id`/`email`, `phone` thành nullable — cho đăng nhập Google). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
 
 Nạp dữ liệu mẫu (gói cước + mẫu lời chúc) — **chạy 1 lần duy nhất**:
 
@@ -309,10 +315,12 @@ Service `web` đã nằm **mặc định** trong `docker-compose.cloudflared.yml
 
 > Đổi `WEB_API_BASE_URL` thì phải build lại service web: `docker compose ... up -d --build web`.
 
+> ⚠️ **Đăng nhập Google trên bản Docker (Cách A):** `web/Dockerfile` hiện mới có build-arg `VITE_API_BASE_URL`, **chưa có** `VITE_GOOGLE_CLIENT_ID`. Muốn bật đăng nhập Google khi deploy bằng Cách A, cần tự thêm `ARG VITE_GOOGLE_CLIENT_ID` + `ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID` vào `web/Dockerfile`, và truyền build-arg tương ứng trong `docker-compose.cloudflared.yml` (giống cách `WEB_API_BASE_URL` đang làm). Nếu bỏ qua, nút đăng nhập Google tự ẩn trên web (không lỗi) — SĐT+OTP vẫn hoạt động bình thường. Cách B (Cloudflare Pages) không có giới hạn này vì set env trực tiếp trên dashboard.
+
 **Cách B — Cloudflare Pages (thay thế, không cần server cho web):**
 1. Cloudflare Dashboard → **Workers & Pages → Create → Pages** → kết nối Git repo (hoặc kéo-thả `web/dist` sau khi `npm run build`).
 2. Build settings: **Framework preset** = Vite · **Build command** = `npm run build` · **Output** = `dist` · **Root directory** = `web`.
-3. **Environment variables** → `VITE_API_BASE_URL = https://api.taido.fun/v1`.
+3. **Environment variables** → `VITE_API_BASE_URL = https://api.taido.fun/v1` (+ `VITE_GOOGLE_CLIENT_ID = <client-id>` nếu bật đăng nhập Google).
 4. Gán domain `app.taido.fun`. Pages tự có HTTPS + CDN, miễn phí. (Nếu dùng Pages thì **bỏ** service `web` trong compose để khỏi trùng.)
 
 > Đổi `WEB_API_BASE_URL` thì phải `--build` lại service web (Vite nội suy biến lúc build).
@@ -433,6 +441,7 @@ docker compose -f docker-compose.cloudflared.yml exec mysql \
 - [ ] Tạo keystore + `gradlew assembleRelease` → phát APK.
 - [ ] **(Web — chạy mặc định)** Đặt `WEB_API_BASE_URL=https://api.taido.fun/v1` trong `server/.env`; thêm Public Hostname `app.taido.fun → http://web:80`. Web tự lên cùng `docker compose up`.
 - [ ] **(Tuỳ chọn)** Bật nhắc giọng nói: `--profile tts` + đặt `TTS_PROVIDER=http` & `TTS_HTTP_URL=http://tts:7788/v1/audio/speech` trong `server/.env`.
+- [ ] **(Tuỳ chọn)** Bật đăng nhập Google: `GOOGLE_CLIENT_ID` trong `server/.env` + `VITE_GOOGLE_CLIENT_ID` khi build web (xem mục 3 & 7 — bản Docker cần sửa thêm `web/Dockerfile`).
 - [ ] Smoke test trên 4G: OTP → tạo gia đình → **upload + xem ảnh thật** → thêm sự kiện Lịch → lời nhắc.
 
 > Tài liệu liên quan: `Build.md` (build app), `README.md` (tổng quan & chạy), `taido/ChucNang.md` (danh sách chức năng), `supertonic/README.md` (server giọng nói), `CLAUDE.md` mục 8–9 (business rules + trạng thái dự án).

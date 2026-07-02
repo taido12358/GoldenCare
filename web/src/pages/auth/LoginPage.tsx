@@ -2,13 +2,23 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
+import { GoogleSignInButton } from '../../components/GoogleSignInButton'
 import { authService } from '../../services/authService'
+import { familyService } from '../../services/familyService'
+import { useAuthStore } from '../../store/useAuthStore'
+import { useFamilyStore } from '../../store/useFamilyStore'
 import { APP_NAME, APP_TAGLINE } from '../../config/constants'
+
+const hasGoogleAuth = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const { login } = useAuthStore()
+  const { setCurrentFamily } = useFamilyStore()
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleError, setGoogleError] = useState('')
   const [error, setError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -24,6 +34,35 @@ export default function LoginPage() {
       setError('Không thể gửi OTP. Vui lòng thử lại.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  // Cùng luồng hậu-đăng nhập với OTPPage: lưu phiên → vào hồ sơ nếu tài khoản mới,
+  // hoặc khôi phục gia đình đã có / đưa sang tạo gia đình.
+  const handleGoogleCredential = async (credential: string) => {
+    setGoogleError('')
+    setGoogleLoading(true)
+    try {
+      const res = await authService.loginWithGoogle(credential)
+      const { user, access_token, refresh_token, is_new_user } = res.data.data
+      login(user, access_token, refresh_token)
+      if (is_new_user) { navigate('/profile-setup'); return }
+      try {
+        const famRes = await familyService.getMyFamilies()
+        const fams = famRes.data.data.families
+        if (fams.length > 0) {
+          setCurrentFamily(fams[0])
+          navigate(user.role === 'elder' ? '/elder-home' : '/home')
+        } else {
+          navigate('/create-family')
+        }
+      } catch {
+        navigate('/create-family')
+      }
+    } catch {
+      setGoogleError('Không thể đăng nhập bằng Google. Vui lòng thử lại.')
+    } finally {
+      setGoogleLoading(false)
     }
   }
 
@@ -64,6 +103,26 @@ export default function LoginPage() {
               Gửi mã xác thực OTP
             </Button>
           </form>
+
+          {hasGoogleAuth && (
+            <>
+              <div className="flex items-center gap-3 my-6">
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-xs font-bold text-ink-faint uppercase tracking-wider">hoặc</span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+
+              <div className="relative">
+                {googleLoading && (
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 rounded-full">
+                    <span className="text-xs font-bold text-ink-soft">Đang đăng nhập...</span>
+                  </div>
+                )}
+                <GoogleSignInButton onCredential={handleGoogleCredential} />
+              </div>
+              {googleError && <p className="text-xs font-medium text-danger text-center mt-3">{googleError}</p>}
+            </>
+          )}
 
           <p className="text-xs text-center text-ink-faint font-medium mt-6 leading-relaxed">
             Bằng cách tiếp tục, bạn đồng ý với{' '}
