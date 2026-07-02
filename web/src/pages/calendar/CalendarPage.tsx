@@ -20,16 +20,14 @@ type CalMode = 'lunar' | 'solar'
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
-/** Số ngày hiển thị cho 1 ô theo chế độ Âm/Dương: số chính + số phụ nhỏ. */
-function dayParts(day: Date, mode: CalMode): { primary: string; secondary: string } {
-  const l = solarToLunar(day.getFullYear(), day.getMonth() + 1, day.getDate())
+/** Số ngày hiển thị cho 1 ô theo chế độ Âm/Dương — CHỈ số của lịch đang chọn, không kèm lịch kia.
+ *  Ở chế độ Âm, ngày mùng 1 hiện dạng `1/<tháng>` để đánh dấu đầu tháng Âm. */
+function dayLabel(day: Date, mode: CalMode): string {
   if (mode === 'lunar') {
-    return {
-      primary: l.lunarDay === 1 ? `${l.lunarDay}/${l.lunarMonth}` : String(l.lunarDay),
-      secondary: format(day, 'd/M'),
-    }
+    const l = solarToLunar(day.getFullYear(), day.getMonth() + 1, day.getDate())
+    return l.lunarDay === 1 ? `${l.lunarDay}/${l.lunarMonth}` : String(l.lunarDay)
   }
-  return { primary: String(day.getDate()), secondary: `${l.lunarDay}/${l.lunarMonth}` }
+  return String(day.getDate())
 }
 
 // Màu chip theo loại sự kiện — Giỗ=nâu/xám, Sinh nhật=hồng/cam, Lễ=vàng đồng, Kỷ niệm=sage
@@ -247,8 +245,7 @@ export default function CalendarPage() {
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-bold text-muted uppercase">{WEEKDAYS[(day.getDay() + 6) % 7]}</span>
                       <span className={`text-sm font-extrabold ${today ? 'text-primary' : 'text-ink'}`}>
-                        {dayParts(day, calMode).primary}
-                        <span className="ml-1 text-[10px] font-semibold text-ink-faint/70">{dayParts(day, calMode).secondary}</span>
+                        {dayLabel(day, calMode)}
                       </span>
                     </div>
                     <div className="space-y-1.5">
@@ -298,15 +295,14 @@ export default function CalendarPage() {
                             ${inMonth ? 'bg-white' : 'bg-warm-50/40'}`}
                         >
                           {hasHoliday && <span className="absolute top-1 right-1.5 text-[11px]">🎉</span>}
-                          <div className="flex items-baseline justify-between gap-1">
+                          <div className="flex items-baseline gap-1">
                             <span
                               className={`inline-flex items-center justify-center text-sm font-extrabold rounded-full transition-colors ${
                                 today ? 'bg-primary text-white w-6 h-6' : inMonth ? 'text-ink' : 'text-ink-faint/40'
                               }`}
                             >
-                              {dayParts(day, calMode).primary}
+                              {dayLabel(day, calMode)}
                             </span>
-                            <span className={`text-[9px] font-semibold ${inMonth ? 'text-ink-faint/70' : 'text-ink-faint/40'}`}>{dayParts(day, calMode).secondary}</span>
                           </div>
                           <div className="mt-1 space-y-0.5">
                             {evs.slice(0, 2).map(ev => (
