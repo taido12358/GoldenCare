@@ -1,0 +1,44 @@
+@startuml
+' GM-WF-01 — Lunar Event Reminder Daily Flow
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-WF-01 — Lunar Event Reminder Daily Flow (Giỗ / Lễ)
+
+skinparam activity {
+  BackgroundColor #FFF7ED
+  BorderColor #C2410C
+}
+
+|#FFE8D6|Con cháu (Grandchild)|
+start
+:Tạo sự kiện (vd "Giỗ ông")\nnhập ngày Dương HOẶC Âm;
+:Client tự chuyển đổi 2 chiều\n(thuật toán Hồ Ngọc Đức, nhuận đúng);
+:Lưu CẢ HAI: solar_date +\nlunar_month/lunar_day/is_leap_month\n+ lặp "hằng năm Âm lịch"\n+ nhắc trước N ngày + phân loại;
+:Thêm to-do (mẫu gợi ý theo loại)\n+ danh sách khách mời;
+
+|#F5F5F4|Hệ thống (Server)|
+:Tự sinh ngày lễ Việt Nam mỗi năm\n(Tết, Rằm T.Giêng, Giỗ Tổ, Vu Lan,\nTrung Thu, 30/4, 1/5, 2/9, Noel...);
+:Cron 23:00 — khai triển occurrence:\nÂm → Dương cho năm hiện tại,\ntính sự kiện sắp tới trong N ngày\n(fallback sự kiện gần nhất kế tiếp);
+:Cập nhật widget_state từng gia đình;
+:Cron 08:00 — soạn câu nhắc hôm nay\n("Hôm nay là ngày giỗ ông.");
+if (TTS_PROVIDER = http?) then (có)
+  :Gọi Supertonic TTS\n→ WAV 16-bit, lưu /static;
+else (không)
+  :Chỉ hiển thị văn bản;
+endif
+:Hiện thẻ "Lời nhắc hôm nay" + widget\n"Sắp diễn ra" trên app & web;
+
+|#FDE9E3|Ông bà (Elder)|
+:Mở app — thấy lời nhắc chữ to;
+:Bấm ▶ 1 chạm — nghe giọng đọc tiếng Việt;
+
+|#FFE8D6|Con cháu (Grandchild)|
+:Chuẩn bị sự kiện: tick to-do\n(mua hoa, trái cây, đặt gà, mời họ hàng);
+:Cập nhật trạng thái khách mời\n(chưa mời / đã mời / sẽ đến / không đến);
+
+|#F5F5F4|Hệ thống (Server)|
+:Ngày diễn ra: nhắc buổi sáng nêu tên sự kiện,\nwidget hiện "hôm nay";
+:Sau ngày đó: tự tính occurrence\nnăm Âm lịch kế tiếp;
+note right: quay lại chu trình cron 23:00
+stop
+@enduml

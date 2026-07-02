@@ -1,0 +1,34 @@
+@startuml
+' GM-SF-02 — Screens Flow for Elder (Mobile App)
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-SF-02 — Screens Flow — Ông bà (Elder Mode, tối đa 2 cấp)
+
+skinparam state {
+  BackgroundColor #FDF2E9
+  BorderColor #C2410C
+  FontSize 14
+}
+
+[*] --> ElderHome : mở app\n(phiên đã lưu MMKV)
+
+state "ElderHome — Trang chủ Ông bà\n(ảnh gia đình, lời chúc mới nhất,\nbước chân hôm nay, lời nhắc)" as ElderHome
+
+ElderHome --> MemoryView : chạm ảnh\n(xem kỷ niệm)
+ElderHome --> GreetingView : chạm lời chúc
+GreetingView --> GreetingView : thả tim (1 chạm,\nkhông đổi màn)
+ElderHome --> VoicePlay : ▶ nghe lời nhắc\n(trình phát hệ thống)
+ElderHome --> MedicationReminder : thẻ nhắc thuốc
+MedicationReminder --> ElderHome : Đã uống / Bỏ qua\n(1 chạm về trang chủ)
+ElderHome --> HealthLog : ghi bước chân / nước
+HealthLog --> ElderHome : nút Quay lại rõ ràng
+MemoryView --> ElderHome : nút Quay lại rõ ràng
+GreetingView --> ElderHome : nút Quay lại rõ ràng
+
+note bottom of ElderHome
+  Luật UX: 1 thao tác = 1 hành động; chữ >= 18sp;
+  nút >= 56x56dp; KHÔNG menu nhiều tầng (<= 2 cấp);
+  luôn có nút Quay lại; ngôn ngữ ấm áp;
+  KHÔNG hiện thanh toán / dung lượng.
+end note
+@enduml

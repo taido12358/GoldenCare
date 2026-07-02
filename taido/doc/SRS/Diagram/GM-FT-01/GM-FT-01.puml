@@ -1,0 +1,68 @@
+@startmindmap
+' GM-FT-01 — Features Tree — Golden Memories
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-FT-01 — Golden Memories Features Tree
+
+* Golden Memories
+** MF-01 Authentication & Account
+*** Phone + OTP sign-in
+*** Google Sign-In (GIS)
+*** Email OTP + Magic link
+*** Role selection (grandchild / elder)
+*** Profile (name, avatar, birth date, font size)
+*** JWT session (access + refresh)
+** MF-02 Family Group
+*** Create family (invite code)
+*** Join by invite code
+*** Multi-family membership
+*** Member list & roles (admin/member/elder)
+*** Family restore (GET /families)
+** MF-03 Memory Timeline
+*** Create memory (title, date, location)
+*** Photo upload (client compress, presigned)
+*** Timeline by event / month filter
+*** Memory detail & photo viewer
+** MF-04 Smart Lunar Calendar
+*** Dual solar/lunar display
+*** Week / Month / Year views (web)
+*** Solar<->Lunar 2-way conversion (leap month)
+*** Recurrence (daily/weekly/monthly/solar & lunar yearly)
+*** Auto Vietnamese holidays
+*** Categories (color/icon, shared)
+*** Reminders (N days before + morning)
+*** Event to-dos (suggested templates)
+*** Invitee list & status
+*** Search & private flag
+** MF-05 Greetings
+*** Send to one / many / whole family
+*** Template library (occasion x style)
+*** Inbox received / sent
+*** Elder heart reaction
+** MF-06 Health Tracking
+*** Steps (goal + progress)
+*** Water intake
+*** BMI / TDEE (age from birth date)
+*** Medication schedule + intake log
+** MF-07 Voice Reminder (TTS)
+*** 08:00 compose sentence
+*** Supertonic Vietnamese WAV
+*** Play button on reminder card
+** MF-08 Home Widget & Upcoming
+*** Upcoming events (N days + fallback)
+*** widget_state (23:00 cron)
+*** Native widget (planned)
+** MF-09 Elder Mode UX
+*** >=18sp fonts, >=56dp targets
+*** 1 tap = 1 action, max 2 levels
+*** Warm language, WCAG AA
+** MF-10 Subscription & Payment
+*** Plans Free 1GB / Premium 10GB / Family+ 50GB
+*** MoMo + webhook (mock in dev)
+*** Storage usage & history
+*** Downgrade never deletes photos
+** MF-11 Settings & Permissions
+*** Elder Setup flow
+*** Permission explainers
+*** Privacy policy (ND 13/2023)
+@endmindmap

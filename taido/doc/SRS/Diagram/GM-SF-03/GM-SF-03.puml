@@ -1,0 +1,50 @@
+@startuml
+' GM-SF-03 — Screens Flow for Web App
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-SF-03 — Screens Flow — Web App (React + Vite, "Ấm Gia Đình")
+
+skinparam state {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+[*] --> LoginPage
+
+state "LoginPage (/login)\ntab SĐT | tab Email | nút Google" as LoginPage
+LoginPage --> OtpPage : tab SĐT → gửi OTP
+LoginPage --> EmailOtpPage : tab Email → gửi mail\n(/email-otp)
+LoginPage --> Dashboard : Google Sign-In\nthành công
+EmailOtpPage --> Dashboard : nhập mã 6 số đúng
+state "VerifyEmailPage\n(/verify-email?token=)" as VerifyEmail
+VerifyEmail --> Dashboard : magic link hợp lệ
+OtpPage --> ProfileSetup : lần đầu
+OtpPage --> Dashboard
+ProfileSetup --> FamilySetup : tạo / tham gia gia đình
+FamilySetup --> Dashboard
+
+state "Layout (sidebar vân gỗ)" as L {
+  state "Dashboard (Trang chủ)\nwidget Sắp diễn ra + Lời nhắc hôm nay ▶" as Dashboard
+  state "Memories (Kỷ niệm)\nupload nén Canvas, khung ảnh gỗ, LazyImage" as Memories
+  state "Calendar (Lịch)\nTuần / Tháng / Năm + toggle Âm-Dương\n+ thống kê theo kỳ" as Calendar
+  state "Greetings (Lời chúc)\nđã nhận / đã gửi, mẫu theo dịp" as Greetings
+  state "Health (Sức khỏe)\nbước chân, nước, BMI/TDEE, thuốc" as Health
+  state "Plans (Gói cước)\nchọn gói, MoMo, lịch sử" as Plans
+  state "Settings / Profile\nhồ sơ, đổi avatar, ngày sinh, thành viên" as Settings
+}
+
+Dashboard --> Memories
+Dashboard --> Calendar
+Dashboard --> Greetings
+Dashboard --> Health
+Dashboard --> Plans
+Dashboard --> Settings
+
+Memories --> MemoryDetail : chạm kỷ niệm
+Memories --> CreateMemory : nút +
+Calendar --> EventModal : chạm ô ngày / sự kiện\n(tạo & xem, tự chuyển đổi Âm-Dương)
+Greetings --> ComposeGreeting : Gửi lời chúc
+Health --> BMIPage : đổi avatar được tại đây
+Plans --> PaymentResult
+Settings --> LoginPage : Đăng xuất
+@enduml

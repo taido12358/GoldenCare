@@ -1,0 +1,58 @@
+@startuml
+' GM-ARC-01 — Technology Architecture Diagram
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-ARC-01 — Technology Architecture — Golden Memories
+
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+skinparam node {
+  BackgroundColor #FAFAF9
+  BorderColor #78716C
+}
+
+node "Thiết bị người dùng" {
+  component "Mobile App\nReact Native 0.76 + TS\nReact Navigation 6, Zustand, MMKV" as APP
+  component "Web App (SPA)\nReact 18 + Vite + Tailwind\nReact Router, Zustand" as WEB
+}
+
+cloud "Cloudflare" {
+  component "Cloudflare Tunnel\n(HTTPS, domain taido.fun,\nkhông mở cổng router)" as CF
+  database "Cloudflare R2\nObject Storage (prod)\n[ảnh thumbnail + full]" as R2
+}
+
+node "Mini PC (Ubuntu Server)\nPM2: gc-api / gc-web / gc-tts\n(hoặc Docker Compose)" {
+  component "Backend API — gc-api\nExpress + TypeScript (/v1)\nJWT, provider adapters,\ncron 23:00 & 08:00" as API
+  component "Web static — gc-web\n(Vite build)" as WEBSRV
+  component "TTS Service — gc-tts\nSupertonic ONNX Runtime\nHTTP :7788, WAV tiếng Việt" as TTS
+  database "MySQL 8\nmigrations 001–006\n(idempotent)" as DB
+  folder "uploads/ (dev)\nserve /static" as LOCAL
+}
+
+node "SaaS bên ngoài" {
+  component "ESMS.vn / Twilio\n(SMS OTP)" as SMS
+  component "SMTP (nodemailer)\nemail OTP + magic link" as MAIL
+  component "Google Identity\nServices" as GIS
+  component "MoMo Gateway\n+ webhook" as MOMO
+  component "FCM / APNs\n[planned]" as PUSH
+}
+
+APP -down-> CF : HTTPS REST /v1
+WEB -down-> CF : HTTPS REST /v1
+CF --> API
+CF --> WEBSRV
+API --> DB : mysql2 pool
+API --> TTS : HTTP :7788
+API --> R2 : presigned (prod)
+API --> LOCAL : lưu file (dev)
+API --> SMS
+API --> MAIL
+API --> GIS : verify ID token
+API <--> MOMO : init / webhook
+API ..> PUSH : token đã lưu,\ngửi push (kế hoạch)
+APP -right-> R2 : upload trực tiếp\nbằng presigned URL
+WEB -right-> R2 : upload trực tiếp\nbằng presigned URL
+@enduml

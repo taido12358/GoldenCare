@@ -1,0 +1,76 @@
+@startuml
+' GM-PKG-01 — Backend Package Diagram (server/)
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-PKG-01 — Backend Package Diagram (Express + TypeScript + MySQL)
+
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+package "server/src" {
+  package "routes" {
+    [auth] as r_auth
+    [families] as r_fam
+    [memories / uploads] as r_mem
+    [calendar] as r_cal
+    [greetings] as r_greet
+    [health] as r_health
+    [subscriptions] as r_sub
+    [widget] as r_widget
+  }
+  package "middlewares" {
+    [jwtAuth]
+    [errorHandler]
+    [webhookVerify]
+  }
+  package "services" {
+    [authService\n(OTP SMS/email, Google verify)] as s_auth
+    [familyService] as s_fam
+    [memoryService\n(presigned, quota)] as s_mem
+    [calendarService\n(recurrence, holidays)] as s_cal
+    [greetingService] as s_greet
+    [healthService] as s_health
+    [subscriptionService] as s_sub
+    [widgetService] as s_widget
+  }
+  package "providers (.env)" {
+    [storage: local | r2] as p_stor
+    [sms: console | esms | twilio] as p_sms
+    [email: console | smtp] as p_mail
+    [payment: mock | momo] as p_pay
+    [tts: none | http] as p_tts
+  }
+  package "cron" {
+    [23:00 widgetStateJob] as c_widget
+    [08:00 voiceReminderJob] as c_voice
+  }
+  package "db" {
+    [pool (mysql2)]
+    [migrate (001–006, idempotent)]
+    [seed (plans, templates)]
+  }
+  package "utils" {
+    [lunarCalendar] as u_lunar
+    [reminderComposer] as u_rem
+  }
+  package "config" {
+    [env settings]
+  }
+}
+
+routes --> middlewares
+routes --> services
+s_auth --> p_sms
+s_auth --> p_mail
+s_mem --> p_stor
+s_sub --> p_pay
+s_cal --> u_lunar
+c_widget --> s_widget
+c_widget --> s_cal
+c_voice --> u_rem
+c_voice --> p_tts
+services --> db
+@enduml

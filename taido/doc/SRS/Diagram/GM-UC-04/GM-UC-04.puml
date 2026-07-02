@@ -1,0 +1,42 @@
+@startuml
+' GM-UC-04 — Guest Use Cases
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-UC-04 — Use Cases for Guest (chưa đăng nhập)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Guest" as G
+
+rectangle "Golden Memories — Màn Đăng nhập" {
+  usecase "UC-04.1 Yêu cầu OTP qua SĐT" as UC1
+  usecase "UC-04.2 Xác thực mã OTP SMS" as UC2
+  usecase "UC-04.3 Đăng nhập bằng Google\n(GIS ID token)" as UC3
+  usecase "UC-04.4 Yêu cầu OTP qua Email" as UC4
+  usecase "UC-04.5 Nhập mã 6 số (/email-otp)" as UC5
+  usecase "UC-04.6 Bấm magic link\n(/verify-email?token=)" as UC6
+  usecase "UC-04.7 Xem chính sách bảo mật" as UC7
+}
+
+G --> UC1
+G --> UC3
+G --> UC4
+G --> UC7
+
+UC1 ..> UC2 : <<include>>
+UC4 ..> UC5 : <<include>>\n(cách 1)
+UC4 ..> UC6 : <<include>>\n(cách 2)
+
+note bottom of UC4
+  Server gửi MỘT email chứa cả mã 6 số
+  lẫn magic link; xác thực bằng 1 trong 2.
+  Mã/token dùng 1 lần, hết hạn 10 phút.
+end note
+
+note bottom of UC3
+  Tự tạo tài khoản mới hoặc liên kết
+  tài khoản có sẵn cùng email.
+  Nút tự ẩn nếu chưa cấu hình GOOGLE_CLIENT_ID.
+end note
+@enduml

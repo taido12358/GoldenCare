@@ -1,0 +1,47 @@
+@startuml
+' GM-SEQ-02 — Create Lunar Event & Daily Reminder — Sequence Diagram
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-SEQ-02 — Lunar Event & Daily Reminder — Sequence
+
+actor "Con cháu" as GC
+participant "CreateEventScreen\n(app/web)" as SCR
+participant "lunarCalendar\n(client)" as LC
+participant "Backend /v1" as API
+database "MySQL" as DB
+participant "Cron 23:00\nWidgetStateJob" as C23
+participant "Cron 08:00\nVoiceReminderJob" as C08
+participant "Supertonic TTS\n:7788" as TTS
+actor "Ông bà" as E
+
+== Tạo sự kiện ==
+GC -> SCR : nhập "Giỗ ông"\nngày Âm 15/7 (hoặc Dương)
+SCR -> LC : lunarToSolar / solarToLunar
+LC --> SCR : ngày còn lại (nhuận đúng)
+GC -> SCR : lặp "hằng năm Âm lịch",\nnhắc trước 3 ngày + buổi sáng
+SCR -> API : POST /calendar/events
+API -> DB : INSERT calendar_events\n(solar_date + lunar_m/d + is_leap_month\n+ recurrence + category + is_private)
+API --> SCR : 201 created
+
+== Đêm hàng ngày (23:00) ==
+C23 -> DB : đọc events + recurrence
+C23 -> C23 : expand Âm → Dương năm nay,\nsinh ngày lễ VN, tính upcoming N ngày\n(fallback sự kiện gần nhất)
+C23 -> DB : UPDATE widget_state (per family)
+
+== Sáng hàng ngày (08:00) ==
+C08 -> DB : sự kiện của hôm nay
+C08 -> C08 : soạn câu "Hôm nay là ngày giỗ ông."
+alt TTS_PROVIDER = http
+  C08 -> TTS : POST text + voice (M1)
+  TTS --> C08 : WAV 16-bit
+  C08 -> DB : INSERT voice_reminders\n(sentence + audio_url)
+else TTS off
+  C08 -> DB : INSERT voice_reminders\n(sentence, audio_url = NULL)
+end
+
+== Người dùng ==
+E -> API : mở app → GET /widget + reminder
+API --> E : thẻ "Lời nhắc hôm nay"\n+ widget "Sắp diễn ra"
+E -> E : bấm ▶ (1 chạm)\nnghe giọng tiếng Việt
+GC -> API : mở sự kiện → tick to-do,\ncập nhật khách mời
+@enduml

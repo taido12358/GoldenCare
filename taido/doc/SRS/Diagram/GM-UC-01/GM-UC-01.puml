@@ -1,0 +1,33 @@
+@startuml
+' GM-UC-01 — Grandchild (Admin) Use Cases
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-UC-01 — Use Cases for Grandchild (Admin)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Grandchild\nAdmin" as A
+actor "Grandchild\nMember" as M
+
+rectangle "Golden Memories — Quản trị gia đình" {
+  usecase "UC-01.1 Xem & chia sẻ mã mời" as UC1
+  usecase "UC-01.2 Xem danh sách thành viên\n(tên, SĐT, ảnh, vai trò, ngày tham gia)" as UC2
+  usecase "UC-01.3 Đổi vai trò thành viên\n(admin / member / elder)" as UC3
+  usecase "UC-01.4 Xoá thành viên" as UC4
+  usecase "UC-01.5 Thiết lập thiết bị Ông bà\n(Elder Setup)" as UC5
+}
+
+A --> UC1
+A --> UC2
+A --> UC3
+A --> UC4
+A --> UC5
+
+M <|-- A : kế thừa toàn bộ\nUC của Member\n(xem GM-UC-02)
+
+note bottom of UC3
+  BR: chỉ admin/member thấy giao diện đầy đủ;
+  elder thấy giao diện tối giản
+end note
+@enduml
