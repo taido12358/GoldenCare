@@ -91,7 +91,7 @@ export default function PlansPage() {
                   {plan.price > 0 && <span className="text-xs font-bold text-muted ml-1">/ tháng</span>}
                 </div>
 
-                <ul className="space-y-2 pt-2 border-t border-slate-50">
+                <ul className="space-y-2 pt-2 border-t border-warm-100">
                   {plan.features.map(f => (
                     <li key={f} className="flex items-start gap-2.5 text-xs font-bold text-ink-soft">
                       <span className="text-success text-sm leading-none">✓</span>
@@ -101,7 +101,7 @@ export default function PlansPage() {
                 </ul>
               </div>
 
-              <div className="pt-6 mt-6 border-t border-slate-50">
+              <div className="pt-6 mt-6 border-t border-warm-100">
                 {!isCurrent && plan.price > 0 ? (
                   <Button 
                     onClick={() => navigate('/subscription/payment', { state: { planId: plan.id } })} 

@@ -121,7 +121,7 @@ export default function ElderHomePage() {
                   </div>
                 )}
                 
-                <p className="text-lg md:text-xl font-medium text-ink-soft leading-relaxed bg-slate-50/50 p-4 rounded-2xl border border-dashed border-border">
+                <p className="text-lg md:text-xl font-medium text-ink-soft leading-relaxed bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border">
                   "{g.content}"
                 </p>
                 
@@ -133,7 +133,7 @@ export default function ElderHomePage() {
                       className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-base font-bold border-2 transition-all active:scale-95 cursor-pointer ${
                         g.reaction === key 
                           ? 'bg-primary-light border-primary text-primary' 
-                          : 'border-border bg-white hover:bg-slate-50 text-ink-soft'
+                          : 'border-border bg-white hover:bg-warm-50 text-ink-soft'
                       }`}
                     >
                       <span className="text-xl">{r.icon}</span>

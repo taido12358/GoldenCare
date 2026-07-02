@@ -15,7 +15,7 @@
 |---|---|---|
 | Chạy tiến trình | container | PM2 (node) + dịch vụ cloudflared |
 | Public Hostname → API | `http://api:3000` | **`http://localhost:3000`** |
-| Public Hostname → Web | `http://web:80` | **`http://localhost:8080`** |
+| Public Hostname → Web | `http://web:80` | **`http://localhost:8082`** |
 | `DB_HOST` | `mysql` | **`127.0.0.1`** |
 | `TTS_HTTP_URL` | `http://tts:7788/...` | **`http://localhost:7788/...`** |
 
@@ -100,7 +100,7 @@ npm run build                 # tsc + vite build → web/dist
 Phục vụ thư mục `dist` (cờ `-s` = fallback SPA về index.html cho React Router):
 
 ```bash
-pm2 start "serve -s dist -l 8080" --name gc-web
+pm2 start "serve -s dist -l 8082" --name gc-web
 ```
 
 > Web tĩnh nên không cần DB/secret. Đổi `VITE_API_BASE_URL` thì phải `npm run build` lại rồi `pm2 restart gc-web`.
@@ -155,7 +155,7 @@ sudo cloudflared service install <TUNNEL_TOKEN>
 | Subdomain | Domain | Service | URL |
 |---|---|---|---|
 | `api` | `taido.fun` | HTTP | `http://localhost:3000` |
-| `app` | `taido.fun` | HTTP | `http://localhost:8080` |
+| `app` | `taido.fun` | HTTP | `http://localhost:8082` |
 
 Sau bước này, ở dashboard tunnel sẽ chuyển **Connected/Healthy**.
 
@@ -220,9 +220,9 @@ mysqldump -u root -p golden_memories > backup_$(date +%F).sql   # DB
 - [ ] Cài Node + MySQL + `pm2` + `serve`.
 - [ ] `server/.env`: `PUBLIC_BASE_URL=https://api.taido.fun`, `DB_HOST=127.0.0.1`, secret mạnh.
 - [ ] `server`: `npm install && npm run build && npm run migrate:prod && npm run seed:prod` → `pm2 start dist/index.js --name gc-api`.
-- [ ] `web`: set `VITE_API_BASE_URL` → `npm run build` → `pm2 start "serve -s dist -l 8080" --name gc-web`.
+- [ ] `web`: set `VITE_API_BASE_URL` → `npm run build` → `pm2 start "serve -s dist -l 8082" --name gc-web`.
 - [ ] *(tuỳ chọn)* `pm2 start supertonic/server.mjs --name gc-tts` + bật `TTS_PROVIDER=http`.
-- [ ] `cloudflared service install <token>` + Public Hostname `api→localhost:3000`, `app→localhost:8080`.
+- [ ] `cloudflared service install <token>` + Public Hostname `api→localhost:3000`, `app→localhost:8082`.
 - [ ] `pm2 save` + cấu hình tự khởi động (mục 6).
 - [ ] `curl https://api.taido.fun/v1/health` → 200; mở `https://app.taido.fun`.
 

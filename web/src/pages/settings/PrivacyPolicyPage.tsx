@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
 
       <Card padding="lg" className="bg-white space-y-5">
         {sections.map((sec, i) => (
-          <div key={sec.title} className={i > 0 ? 'pt-5 border-t border-slate-50' : ''}>
+          <div key={sec.title} className={i > 0 ? 'pt-5 border-t border-warm-100' : ''}>
             <h3 className="font-extrabold text-ink mb-1.5 tracking-tight">{sec.title}</h3>
             <p className="text-sm text-ink-soft leading-relaxed">{sec.content}</p>
           </div>

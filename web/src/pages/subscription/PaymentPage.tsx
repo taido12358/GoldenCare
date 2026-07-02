@@ -60,7 +60,7 @@ export default function PaymentPage() {
       <Card padding="md" className="bg-white space-y-3">
         <p className="font-bold text-ink ml-0.5">Phương thức thanh toán</p>
         {PAYMENT_METHODS.map(pm => (
-          <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-all active:scale-98 ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-slate-50'}`}>
+          <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-all active:scale-98 ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-warm-50'}`}>
             <input type="radio" name="payment" value={pm.id} checked={method === pm.id} onChange={() => setMethod(pm.id)} className="sr-only" />
             <span className="text-2xl">{pm.icon}</span>
             <span className="font-bold text-ink-soft">{pm.label}</span>

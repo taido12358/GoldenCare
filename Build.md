@@ -298,7 +298,7 @@ npm install
 
 # 4. Khởi động dev server
 npm run dev
-# → Truy cập http://localhost:5173
+# → Truy cập http://localhost:5175
 ```
 
 > Backend cần chạy trước (`cd server && npm run dev`). Xem `SETUP-DEV.md` để cài MySQL + backend.
@@ -347,4 +347,4 @@ npm run preview
 |-----|-----|
 | `Failed to fetch` khi gọi API | Kiểm tra backend đang chạy ở `:3000` và `.env` trỏ đúng |
 | PostCSS ESM warning | `package.json` đã có `"type": "module"` — đúng rồi |
-| Port 5173 bị chiếm | `npm run dev -- --port 5174` |
+| Port 5175 bị chiếm | `npm run dev -- --port 5176` |

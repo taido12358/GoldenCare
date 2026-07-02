@@ -8,9 +8,9 @@
   body {
     @apply font-sans bg-bg text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
-    background-image: 
-      radial-gradient(circle at 10% 20%, rgba(13, 148, 136, 0.03) 0%, transparent 40%),
-      radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.03) 0%, transparent 45%);
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(31, 111, 82, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(193, 145, 43, 0.05) 0%, transparent 45%);
     background-attachment: fixed;
   }
 
@@ -63,7 +63,7 @@
 
   /* Hover Animations */
   .hover-lift {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-primary/20 active:translate-y-0;
+    @apply transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-soft hover:border-primary/20 active:translate-y-0;
   }
 
   /* Soft section heading eyebrow */
@@ -76,11 +76,26 @@
     @apply rounded-2xl shimmer;
   }
 
-  /* Shimmer Loading */
+  /* Shimmer Loading — warm-toned sweep, used for image placeholders */
   .shimmer {
-    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+    background: linear-gradient(90deg, #f3ecdd 25%, #e9dfc9 50%, #f3ecdd 75%);
     background-size: 200% 100%;
     animation: loading-shimmer 1.5s infinite;
+  }
+
+  /* Sidebar nav item — vertical teal→gold light sweep on hover/active */
+  .nav-sweep {
+    @apply relative overflow-hidden;
+  }
+  .nav-sweep::before {
+    content: '';
+    @apply absolute left-0 top-1/2 w-1 rounded-full bg-gradient-to-b from-primary-mid to-secondary transition-all duration-300 ease-out;
+    height: 0;
+    transform: translateY(-50%);
+  }
+  .nav-sweep:hover::before,
+  .nav-sweep.is-active::before {
+    height: 1.5rem;
   }
 }
 

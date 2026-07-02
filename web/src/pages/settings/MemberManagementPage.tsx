@@ -75,7 +75,7 @@ export default function MemberManagementPage() {
                   <option value="member">Thành viên</option>
                   <option value="elder">Ông bà</option>
                 </select>
-                <button onClick={() => handleRemove(m.id)} className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all font-bold flex-shrink-0">✕</button>
+                <button onClick={() => handleRemove(m.id)} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all font-bold flex-shrink-0">✕</button>
               </div>
             )}
           </div>

@@ -198,7 +198,7 @@ export default function AddEventPage() {
             </div>
             <Select value={categoryId} onChange={e => setCategoryId(e.target.value)} options={categoryOptions} />
             {showCatForm && (
-              <div className="mt-3 p-3 rounded-2xl bg-slate-50 border border-border/70 flex flex-col gap-3">
+              <div className="mt-3 p-3 rounded-2xl bg-warm-50 border border-border/70 flex flex-col gap-3">
                 <div className="grid grid-cols-3 gap-3">
                   <Input label="Tên" placeholder="Họp mặt" value={catName} onChange={e => setCatName(e.target.value)} />
                   <Input label="Icon" placeholder="🎉" value={catIcon} onChange={e => setCatIcon(e.target.value)} />

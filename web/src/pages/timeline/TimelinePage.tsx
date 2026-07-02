@@ -15,6 +15,7 @@ export default function TimelinePage() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({})
   const PER_PAGE = 12
 
   useEffect(() => {
@@ -52,48 +53,58 @@ export default function TimelinePage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {memories.map(m => (
-              <Card 
-                key={m.id} 
-                padding="none" 
-                hoverLift 
-                className="overflow-hidden bg-white border border-border/60 group cursor-pointer"
-                onClick={() => navigate(`/memories/${m.id}`)}
-              >
-                <div className="aspect-[16/10] bg-slate-50 relative overflow-hidden">
-                  {m.cover_photo_url ? (
-                    <img 
-                      src={m.cover_photo_url} 
-                      alt={m.title} 
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-5xl bg-gradient-to-tr from-slate-100 to-slate-50 text-slate-300">
-                      📷
-                    </div>
-                  )}
-                  {m.photo_count > 0 && (
-                    <div className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full border border-white/10">
-                      {m.photo_count} ảnh
-                    </div>
-                  )}
-                </div>
-                <div className="p-5 space-y-2">
-                  <h3 className="font-extrabold text-ink group-hover:text-primary transition-colors text-base truncate leading-snug">
-                    {m.title}
-                  </h3>
-                  <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-slate-50">
-                    <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
-                    <span className="text-ink-soft">✍️ {m.created_by.name}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr pb-2">
+            {memories.map(m => {
+              const showPhoto = m.cover_photo_url && !brokenImages[m.id]
+              return (
+                <Card
+                  key={m.id}
+                  padding="none"
+                  hoverLift
+                  className="overflow-hidden bg-white border border-border/60 group cursor-pointer flex flex-col"
+                  onClick={() => navigate(`/memories/${m.id}`)}
+                >
+                  <div className="aspect-[16/10] relative overflow-hidden flex-shrink-0">
+                    {showPhoto ? (
+                      <img
+                        src={m.cover_photo_url}
+                        alt={m.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        onError={() => setBrokenImages(prev => ({ ...prev, [m.id]: true }))}
+                      />
+                    ) : (
+                      <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary-light via-warm-50 to-secondary-light/50">
+                        <div className="absolute inset-0 shimmer opacity-50" />
+                        <svg className="relative z-10 w-14 h-14 text-primary/25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                          <rect x="3" y="5" width="18" height="14" rx="3" />
+                          <circle cx="9" cy="10" r="1.6" fill="currentColor" stroke="none" />
+                          <path d="M3 16l5-4 4 3 4-3.5 5 4.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <span className="absolute top-3 right-3 z-10 text-secondary/80 text-sm animate-pulse-subtle">✨</span>
+                      </div>
+                    )}
+                    {m.photo_count > 0 && (
+                      <div className="absolute bottom-3 right-3 bg-ink/70 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full border border-white/10">
+                        {m.photo_count} ảnh
+                      </div>
+                    )}
                   </div>
-                </div>
-              </Card>
-            ))}
+                  <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                    <h3 className="font-extrabold text-ink group-hover:text-primary transition-colors text-base truncate leading-snug">
+                      {m.title}
+                    </h3>
+                    <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-warm-100">
+                      <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
+                      <span className="text-ink-soft">✍️ {m.created_by.name}</span>
+                    </div>
+                  </div>
+                </Card>
+              )
+            })}
           </div>
 
           {total > PER_PAGE && (
-            <div className="flex items-center justify-center gap-4 mt-10">
+            <div className="flex items-center justify-center gap-4 mt-10 pb-4">
               <Button 
                 variant="outline" 
                 size="sm" 

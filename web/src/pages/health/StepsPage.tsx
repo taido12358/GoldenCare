@@ -78,7 +78,7 @@ export default function StepsPage() {
         </div>
 
         <div className="space-y-2">
-          <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden shadow-inner">
+          <div className="w-full bg-warm-100 rounded-full h-4 overflow-hidden shadow-inner">
             <div className="h-full bg-gradient-to-r from-primary to-primary-mid rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
           </div>
           <div className="flex justify-between items-center text-xs font-bold text-muted px-0.5">
@@ -86,7 +86,7 @@ export default function StepsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 border-t border-slate-50 pt-5">
+        <div className="grid grid-cols-2 gap-4 border-t border-warm-100 pt-5">
           <Input label="Số bước đi hôm nay" type="number" min="0" value={steps} onChange={e => setSteps(e.target.value)} />
           <Input label="Mục tiêu bước đi" type="number" min="1000" step="500" value={goal} onChange={e => setGoal(e.target.value)} />
         </div>
@@ -100,7 +100,7 @@ export default function StepsPage() {
         <div className="flex items-center justify-between mb-4">
           <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
           <div className="flex gap-2">
-            <span className="px-2.5 py-1 rounded-full bg-slate-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
+            <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
             <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">🔥 {daysReached}/14 đạt</span>
           </div>
         </div>

@@ -16,8 +16,8 @@ interface PageHeaderProps {
 }
 
 const tones: Record<Tone, string> = {
-  teal: 'from-teal-700 via-primary to-emerald-600',
-  gold: 'from-amber-600 via-secondary to-amber-500',
+  teal: 'from-primary-dark via-primary to-primary-mid',
+  gold: 'from-secondary-dark via-secondary to-amber-500',
   sky:  'from-sky-600 via-info to-cyan-500',
   rose: 'from-rose-600 via-danger to-pink-500',
 }
@@ -42,14 +42,15 @@ export function PageHeader({
     return (
       <div className="space-y-4">
         {back}
-        <div className={`relative overflow-hidden bg-gradient-to-r ${tones[tone]} rounded-3xl p-6 md:p-8 text-white shadow-premium animate-fade-in`}>
+        <div className={`relative overflow-hidden bg-gradient-to-r ${tones[tone]} rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in`}>
           <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               {icon && (
-                <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/15 flex items-center justify-center text-3xl flex-shrink-0 shadow-sm">
+                <div className="relative w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/15 flex items-center justify-center text-3xl flex-shrink-0 shadow-sm">
                   {icon}
+                  <span className="absolute -top-1.5 -right-1.5 text-secondary text-xs drop-shadow-sm animate-pulse-subtle">✨</span>
                 </div>
               )}
               <div>

@@ -95,7 +95,7 @@ export default function MedicationPage() {
               className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold border-2 transition-all duration-200 active:scale-95 cursor-pointer ${
                 selectedUserId === m.user_id 
                   ? 'bg-primary border-primary text-white shadow-sm shadow-primary/10' 
-                  : 'border-border bg-white text-ink-soft hover:bg-slate-50'
+                  : 'border-border bg-white text-ink-soft hover:bg-warm-50'
               }`}
             >
               🧑 {m.name}
@@ -119,12 +119,12 @@ export default function MedicationPage() {
                 {taken >= todayLogs.length ? '✓ Hoàn thành' : `Còn ${todayLogs.length - taken} liều`}
               </span>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-4">
+            <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden mb-4">
               <div className="h-full bg-success rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
             </div>
             <div className="grid gap-2.5">
               {todayLogs.map(l => (
-                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-slate-50 border-border/50 opacity-70' : 'bg-white border-border/60'}`}>
+                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : 'bg-white border-border/60'}`}>
                   <span className="w-12 text-center text-sm font-black text-ink-soft flex-shrink-0">{l.scheduled_time}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-ink text-sm truncate">{l.medication_name}</p>
@@ -133,7 +133,7 @@ export default function MedicationPage() {
                   <div className="flex gap-2 flex-shrink-0">
                     <button
                       onClick={() => handleLog(l.id, 'skipped')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'skipped' ? 'bg-slate-300 text-ink' : 'bg-slate-100 text-muted hover:bg-slate-200'}`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
                     >
                       Bỏ qua
                     </button>
@@ -166,7 +166,7 @@ export default function MedicationPage() {
             <div 
               key={m.id} 
               className={`bg-white rounded-3xl border border-border/70 p-5 shadow-card transition-all duration-300 flex items-start gap-4 hover-lift ${
-                !m.is_active ? 'opacity-60 bg-slate-50/50' : ''
+                !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
               }`}
             >
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl flex-shrink-0">
@@ -179,7 +179,7 @@ export default function MedicationPage() {
                     <button 
                       onClick={() => handleToggle(m)} 
                       className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
-                        m.is_active ? 'bg-success' : 'bg-slate-200'
+                        m.is_active ? 'bg-success' : 'bg-warm-200'
                       }`}
                     >
                       <div className={`w-4 h-4 rounded-full bg-white shadow absolute transition-transform top-1 left-1 ${
@@ -188,7 +188,7 @@ export default function MedicationPage() {
                     </button>
                     <button 
                       onClick={() => handleDelete(m.id)} 
-                      className="w-7 h-7 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200"
+                      className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200"
                     >
                       ✕
                     </button>
@@ -203,7 +203,7 @@ export default function MedicationPage() {
                   ))}
                 </div>
                 {m.notes && (
-                  <p className="text-xs text-ink-soft bg-slate-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
+                  <p className="text-xs text-ink-soft bg-warm-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
                     📝 Ghi chú: {m.notes}
                   </p>
                 )}

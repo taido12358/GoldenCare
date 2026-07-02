@@ -8,15 +8,15 @@ export default {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#0d9488', // Warm Emerald Teal for health and growth
-          dark: '#0f766e',
-          light: '#f0fdfa',
-          mid: '#14b8a6',
+          DEFAULT: '#1f6f52', // Deep forest green — GoldenCare brand
+          dark: '#154f3a',
+          light: '#eaf7ef', // Warm mint-tinted light
+          mid: '#2fbf85', // Mint accent
         },
         secondary: {
-          DEFAULT: '#d97706', // Warm Amber Gold for Golden Memories
-          light: '#fef3c7',
-          dark: '#b45309',
+          DEFAULT: '#c1912b', // Antique gold — "Golden" in GoldenCare
+          light: '#fbf1d9',
+          dark: '#96700f',
         },
         success: {
           DEFAULT: '#10b981',
@@ -34,14 +34,25 @@ export default {
           DEFAULT: '#0ea5e9',
           light: '#f0f9ff',
         },
-        surface: '#ffffff',
-        bg: '#f8fafc', // Clean slate-50 background
-        border: '#e2e8f0',
-        muted: '#64748b',
+        surface: '#fffdf9', // Warm off-white for cards
+        bg: '#faf6ee', // Warm cream/ivory page background
+        border: '#e9dfc9', // Warm border
+        muted: '#8a7d68', // Warm muted text
         ink: {
-          DEFAULT: '#0f172a', // Deep slate-900
-          soft: '#334155', // Slate-700
-          faint: '#94a3b8', // Slate-400
+          DEFAULT: '#241d15', // Warm near-black
+          soft: '#4a3f30', // Warm dark brown
+          faint: '#a89a86', // Warm faint text
+        },
+        // Warm neutral scale — replaces cool slate/gray across the web app
+        warm: {
+          50: '#faf6ee',
+          100: '#f3ecdd',
+          200: '#e9dfc9',
+          300: '#d8c9a8',
+          400: '#b9a687',
+          500: '#9c8768',
+          900: '#3a2f22',
+          950: '#241d15',
         },
         tint: {
           blue: '#eff6ff',
@@ -56,16 +67,17 @@ export default {
         sans: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
-        '2xl': '1rem',
-        '3xl': '1.5rem',
-        '4xl': '2rem',
+        '2xl': '1.125rem',
+        '3xl': '1.75rem',
+        '4xl': '2.25rem',
       },
       boxShadow: {
-        card: '0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 8px -1px rgba(15, 23, 42, 0.03)',
-        md: '0 6px 24px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04)',
-        lg: '0 20px 32px -8px rgba(15, 23, 42, 0.12), 0 8px 16px -4px rgba(15, 23, 42, 0.06)',
-        premium: '0 10px 40px -10px rgba(13, 148, 136, 0.15)',
-        gold: '0 10px 40px -10px rgba(217, 119, 6, 0.15)',
+        card: '0 1px 2px rgba(58, 47, 34, 0.04), 0 10px 24px -8px rgba(58, 47, 34, 0.08)',
+        soft: '0 1px 2px rgba(58, 47, 34, 0.04), 0 10px 24px -6px rgba(58, 47, 34, 0.08), 0 24px 48px -16px rgba(31, 111, 82, 0.10)',
+        md: '0 6px 24px -4px rgba(58, 47, 34, 0.10), 0 4px 12px -2px rgba(58, 47, 34, 0.05)',
+        lg: '0 20px 40px -10px rgba(58, 47, 34, 0.14), 0 8px 16px -4px rgba(58, 47, 34, 0.06)',
+        premium: '0 10px 40px -10px rgba(31, 111, 82, 0.20)',
+        gold: '0 10px 40px -10px rgba(193, 145, 43, 0.22)',
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out forwards',

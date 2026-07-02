@@ -79,7 +79,7 @@ export default function WaterTrackerPage() {
         </div>
 
         <div className="space-y-2">
-          <div className="w-full bg-slate-100 rounded-full h-4 overflow-hidden shadow-inner">
+          <div className="w-full bg-warm-100 rounded-full h-4 overflow-hidden shadow-inner">
             <div 
               className="h-full bg-gradient-to-r from-cyan-400 to-info rounded-full transition-all duration-500" 
               style={{ width: `${pct}%` }} 
@@ -93,7 +93,7 @@ export default function WaterTrackerPage() {
         </div>
 
         {/* Cup visual icons */}
-        <div className="bg-slate-50/50 p-4 rounded-2xl border border-dashed border-border/80 flex flex-wrap gap-2.5 justify-center">
+        <div className="bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/80 flex flex-wrap gap-2.5 justify-center">
           {Array.from({ length: goalGlasses }).map((_, i) => (
             <span 
               key={i} 
@@ -129,7 +129,7 @@ export default function WaterTrackerPage() {
           <Button 
             variant="ghost" 
             size="sm" 
-            className="w-full text-danger border-t border-slate-50 pt-4 hover:bg-danger-light" 
+            className="w-full text-danger border-t border-warm-100 pt-4 hover:bg-danger-light" 
             onClick={async () => {
               await healthService.upsertRecord(today, { water_intake_ml: Math.max(0, intake - HEALTH_DEFAULTS.waterPortionMl) })
               setIntake(prev => Math.max(0, prev - HEALTH_DEFAULTS.waterPortionMl))
@@ -144,7 +144,7 @@ export default function WaterTrackerPage() {
       <Card padding="lg" className="bg-white">
         <div className="flex items-center justify-between mb-4">
           <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
-          <span className="px-2.5 py-1 rounded-full bg-slate-100 text-ink-soft text-xs font-bold">TB {avg} ml/ngày</span>
+          <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg} ml/ngày</span>
         </div>
         <BarChart data={days} goal={goal} unit="ml" color="bg-info" height={150} />
       </Card>

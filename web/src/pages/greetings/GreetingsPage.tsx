@@ -81,7 +81,7 @@ export default function GreetingsPage() {
       />
 
       {/* Tabs */}
-      <div className="flex bg-slate-100 rounded-2xl p-1 w-full sm:w-auto sm:inline-flex">
+      <div className="flex bg-warm-100 rounded-2xl p-1 w-full sm:w-auto sm:inline-flex">
         {([['received', '💌 Đã nhận', received.length], ['sent', '📤 Đã gửi', sentGroups.length]] as [Tab, string, number][]).map(([t, label, count]) => (
           <button
             key={t}
@@ -164,11 +164,11 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
         </div>
       )}
 
-      <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-slate-50/50 p-4 rounded-2xl border border-dashed border-border/60">
+      <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/60">
         "{g.content}"
       </p>
 
-      <div className="flex flex-wrap gap-2.5 pt-2 border-t border-slate-50">
+      <div className="flex flex-wrap gap-2.5 pt-2 border-t border-warm-100">
         {(Object.keys(REACTIONS) as ReactionType[]).map(key => (
           <button
             key={key}
@@ -176,7 +176,7 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border-2 transition-all active:scale-95 cursor-pointer ${
               g.reaction === key
                 ? 'bg-primary-light border-primary text-primary'
-                : 'border-border/80 bg-white hover:bg-slate-50 text-ink-soft'
+                : 'border-border/80 bg-white hover:bg-warm-50 text-ink-soft'
             }`}
           >
             <span className="text-sm">{REACTIONS[key].icon}</span>
@@ -208,11 +208,11 @@ function SentGroupCard({ group }: { group: SentGroup }) {
         </div>
       )}
 
-      <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-slate-50/50 p-4 rounded-2xl border border-dashed border-border/60">
+      <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/60">
         "{group.content}"
       </p>
 
-      <div className="pt-3 border-t border-slate-50 space-y-2.5">
+      <div className="pt-3 border-t border-warm-100 space-y-2.5">
         <p className="eyebrow">
           📬 Đã gửi tới {group.recipients.length} người · {reactedCount} đã phản hồi
         </p>
@@ -227,7 +227,7 @@ function SentGroupCard({ group }: { group: SentGroup }) {
 function RecipientRow({ r }: { r: GroupRecipient }) {
   const isElderHeart = r.role === 'elder' && r.reaction === 'heart'
   return (
-    <div className={`flex items-center gap-3 p-2.5 rounded-xl border ${isElderHeart ? 'bg-rose-50 border-rose-200' : 'border-border/50 bg-slate-50/40'}`}>
+    <div className={`flex items-center gap-3 p-2.5 rounded-xl border ${isElderHeart ? 'bg-rose-50 border-rose-200' : 'border-border/50 bg-warm-50/40'}`}>
       <Avatar src={r.avatar_url} name={r.name} size="sm" ring />
       <div className="flex items-center gap-1.5 flex-1 min-w-0">
         <p className="font-bold text-ink text-sm truncate">{r.name}</p>
@@ -246,7 +246,7 @@ function StatusPill({ reaction, readAt, isElderHeart }: { reaction: ReactionType
     return <span className={`${base} bg-success-light text-success border border-success/20`}>{r.icon} {r.label}</span>
   }
   if (readAt) return <span className={`${base} bg-amber-50 text-amber-700 border border-amber-100`}>👀 Đã xem</span>
-  return <span className={`${base} bg-slate-100 text-muted border border-border/60`}>🕓 Chưa xem</span>
+  return <span className={`${base} bg-warm-100 text-muted border border-border/60`}>🕓 Chưa xem</span>
 }
 
 function RoleBadge({ role }: { role: 'grandchild' | 'elder' }) {

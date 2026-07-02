@@ -77,7 +77,7 @@ export default function MemoryDetailPage() {
       {/* Upload and Title */}
       <div className="flex items-center justify-between pt-2">
         <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-          <span>📸</span> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-slate-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
+          <span>📸</span> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
         </h2>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
@@ -115,7 +115,7 @@ export default function MemoryDetailPage() {
                 alt="" 
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
               />
-              <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+              <div className="absolute inset-0 bg-ink/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
             </div>
           ))}
         </div>
@@ -125,7 +125,7 @@ export default function MemoryDetailPage() {
       <Modal open={!!viewPhoto} onClose={() => setViewPhoto(null)} size="lg" title="Chi tiết hình ảnh">
         {viewPhoto && (
           <div className="space-y-5">
-            <div className="overflow-hidden rounded-2xl border border-border bg-slate-950 flex items-center justify-center max-h-[60vh]">
+            <div className="overflow-hidden rounded-2xl border border-border bg-ink flex items-center justify-center max-h-[60vh]">
               <img 
                 src={viewPhoto.original_url} 
                 alt="" 

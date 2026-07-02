@@ -112,7 +112,7 @@ export default function EventDetailPage() {
           )}
           <Badge color="blue">🔁 {RECURRENCE_LABELS[event.recurrence || 'none']}</Badge>
           {event.is_private && <Badge color="yellow">🔒 Riêng tư</Badge>}
-          {event.notes && <p className="w-full text-sm text-ink-soft bg-slate-50 p-3 rounded-xl mt-2">{event.notes}</p>}
+          {event.notes && <p className="w-full text-sm text-ink-soft bg-warm-50 p-3 rounded-xl mt-2">{event.notes}</p>}
         </Card>
       )}
 
@@ -133,7 +133,7 @@ export default function EventDetailPage() {
             <div className="space-y-2">
               {todos.length === 0 && <p className="text-sm text-muted">Chưa có việc nào. Thêm mới hoặc dùng danh sách mẫu gợi ý.</p>}
               {todos.map(t => (
-                <div key={t.id} className="flex items-center gap-3 py-2 border-b border-slate-50 last:border-0">
+                <div key={t.id} className="flex items-center gap-3 py-2 border-b border-warm-100 last:border-0">
                   <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)}
                     className="rounded border-border w-5 h-5 text-success focus:ring-success/20 cursor-pointer" />
                   <span className={`flex-1 text-sm font-medium ${isDone(t) ? 'line-through text-ink-faint' : 'text-ink'}`}>{t.title}</span>
@@ -155,7 +155,7 @@ export default function EventDetailPage() {
             <div className="space-y-2">
               {invitees.length === 0 && <p className="text-sm text-muted">Chưa có ai trong danh sách mời.</p>}
               {invitees.map(inv => (
-                <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-slate-50 last:border-0">
+                <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-warm-100 last:border-0">
                   <div className="flex-1">
                     <p className="text-sm font-bold text-ink">{inv.name}</p>
                     {inv.phone && <p className="text-xs text-muted">{inv.phone}</p>}

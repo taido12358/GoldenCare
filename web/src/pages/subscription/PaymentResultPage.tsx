@@ -26,7 +26,7 @@ export default function PaymentResultPage() {
         ) : (
           <p className="text-sm font-medium text-muted mb-6">Giao dịch không thành công. Vui lòng thử lại.</p>
         )}
-        {state?.transactionId && <p className="text-xs font-semibold text-ink-faint mb-4 bg-slate-50 rounded-xl py-2">Mã giao dịch: {state.transactionId}</p>}
+        {state?.transactionId && <p className="text-xs font-semibold text-ink-faint mb-4 bg-warm-50 rounded-xl py-2">Mã giao dịch: {state.transactionId}</p>}
         <div className="flex flex-col gap-3">
           <Button onClick={() => navigate('/home')} size="lg" className="w-full">Về trang chủ</Button>
           {!success && <Button variant="outline" onClick={() => navigate(-1)} className="w-full">Thử lại</Button>}

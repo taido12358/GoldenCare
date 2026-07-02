@@ -51,16 +51,16 @@ export default function GrandchildHomePage() {
   return (
     <div className="page-container space-y-8">
       {/* Greeting Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-teal-700 via-primary to-emerald-600 rounded-3xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
+      <div className="relative overflow-hidden bg-gradient-to-r from-primary-dark via-primary to-primary-mid rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
         {/* Glow effects inside banner */}
         <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl -z-0" />
-        <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-emerald-500/20 rounded-full blur-xl -z-0" />
+        <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-secondary/20 rounded-full blur-xl -z-0" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-100/90 mb-1">Chào ngày mới</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-primary-light/90 mb-1">Chào ngày mới</p>
             <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Xin chào, {user?.name ?? 'bạn'} 👋</h1>
-            <p className="text-sm font-medium text-emerald-50 mt-1.5 opacity-90">
+            <p className="text-sm font-medium text-primary-light mt-1.5 opacity-90">
               {currentFamily?.name} • {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}
             </p>
           </div>
@@ -69,7 +69,7 @@ export default function GrandchildHomePage() {
               🌟 Thành viên
             </span>
             {planId !== 'free' && (
-              <span className="px-3.5 py-1.5 bg-amber-500 text-ink text-xs font-extrabold rounded-full shadow-sm">
+              <span className="px-3.5 py-1.5 bg-secondary text-white text-xs font-extrabold rounded-full shadow-sm">
                 👑 Premium
               </span>
             )}
@@ -87,15 +87,16 @@ export default function GrandchildHomePage() {
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {QUICK_ACTIONS.map((a, i) => (
-            <button 
-              key={a.to} 
+            <button
+              key={a.to}
               onClick={() => navigate(a.to)}
-              className="group bg-white hover:bg-slate-50 rounded-3xl p-5 flex flex-col items-center gap-3.5 hover-lift border border-border/80 cursor-pointer text-center relative overflow-hidden"
+              className="group bg-white hover:bg-warm-50 rounded-4xl p-5 flex flex-col items-center gap-3.5 hover-lift border border-border/80 cursor-pointer text-center relative overflow-hidden"
             >
               {/* Subtle background decoration */}
-              <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-slate-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
-              
-              <div className="w-14 h-14 rounded-2xl bg-slate-50 group-hover:bg-primary-light flex items-center justify-center text-3xl transition-all duration-300 shadow-sm">
+              <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-warm-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
+              <span className="absolute top-2.5 right-2.5 text-secondary text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-300">✨</span>
+
+              <div className="w-14 h-14 rounded-2xl bg-warm-50 group-hover:bg-primary-light flex items-center justify-center text-3xl transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 shadow-sm">
                 {a.icon}
               </div>
               <span className="text-sm font-bold text-ink-soft group-hover:text-ink transition-colors">{a.label}</span>
@@ -195,7 +196,7 @@ export default function GrandchildHomePage() {
                 </button>
               </div>
               <div>
-                <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div className="w-full bg-warm-100 rounded-full h-2.5 overflow-hidden">
                   <div 
                     className={`h-2.5 rounded-full transition-all duration-500 ${
                       storagePercent > 80 ? 'bg-danger' : storagePercent > 50 ? 'bg-warning' : 'bg-primary'

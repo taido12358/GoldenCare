@@ -10,11 +10,11 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const paddings = { none: '', sm: 'p-3', md: 'p-5', lg: 'p-7' }
 
 export function Card({ children, padding = 'md', variant = 'white', hoverLift = false, className = '', ...props }: CardProps) {
-  const cardClass = variant === 'glass' ? 'glass-card' : 'bg-surface shadow-card border border-border'
+  const cardClass = variant === 'glass' ? 'glass-card' : 'bg-surface shadow-card border border-border/70'
   const hoverClass = hoverLift ? 'hover-lift' : ''
   return (
-    <div 
-      className={`rounded-3xl ${cardClass} ${hoverClass} ${paddings[padding]} ${className}`} 
+    <div
+      className={`rounded-4xl ${cardClass} ${hoverClass} ${paddings[padding]} ${className}`}
       {...props}
     >
       {children}

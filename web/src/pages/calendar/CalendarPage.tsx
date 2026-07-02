@@ -34,7 +34,7 @@ function dayParts(day: Date, mode: CalMode): { primary: string; secondary: strin
 
 // Màu chip theo loại sự kiện
 const TYPE_CHIP: Record<EventType, string> = {
-  death_anniversary: 'bg-slate-100 text-ink-soft',
+  death_anniversary: 'bg-warm-100 text-ink-soft',
   birthday: 'bg-secondary-light text-secondary-dark',
   anniversary: 'bg-danger-light text-danger',
   holiday: 'bg-success-light text-success',
@@ -169,9 +169,9 @@ export default function CalendarPage() {
       {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem */}
       <div className="bg-white rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">‹</button>
+          <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">‹</button>
           <p className="font-extrabold text-ink capitalize text-base sm:text-lg tracking-tight min-w-[10rem] text-center">{periodLabel}</p>
-          <button onClick={() => step(1)} aria-label="Sau" className="w-10 h-10 rounded-xl bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">›</button>
+          <button onClick={() => step(1)} aria-label="Sau" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">›</button>
           <button onClick={() => { setSelectedKey(null); setAnchor(new Date()) }} className="ml-1 px-3 h-10 rounded-xl text-sm font-bold text-primary hover:bg-primary-light transition-colors">
             Hôm nay
           </button>
@@ -179,7 +179,7 @@ export default function CalendarPage() {
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {/* Chuyển Âm / Dương lịch (mặc định Âm) */}
-          <div className="flex bg-slate-100 rounded-2xl p-1">
+          <div className="flex bg-warm-100 rounded-2xl p-1">
             {([['lunar', '🌙 Âm'], ['solar', '☀️ Dương']] as [CalMode, string][]).map(([m, label]) => (
               <button
                 key={m}
@@ -191,7 +191,7 @@ export default function CalendarPage() {
             ))}
           </div>
 
-          <div className="flex bg-slate-100 rounded-2xl p-1">
+          <div className="flex bg-warm-100 rounded-2xl p-1">
             {([['week', 'Tuần'], ['month', 'Tháng'], ['year', 'Năm']] as [ViewMode, string][]).map(([v, label]) => (
               <button
                 key={v}
@@ -217,7 +217,7 @@ export default function CalendarPage() {
               <StatTile icon="⏳" label="Sắp tới" value={stats.upcoming} valueClass="text-primary" />
               <StatTile icon="✓" label="Đã qua" value={stats.past} valueClass="text-muted" />
             </div>
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-slate-50">
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-warm-100">
               {stats.total === 0 ? (
                 <span className="text-sm font-medium text-muted italic">Không có ngày kỉ niệm nào {periodNoun}.</span>
               ) : (
@@ -294,7 +294,7 @@ export default function CalendarPage() {
                           onClick={() => setSelectedKey(selected ? null : k)}
                           className={`text-left rounded-xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-all hover:border-primary/40
                             ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
-                            ${inMonth ? 'bg-white' : 'bg-slate-50/40'}`}
+                            ${inMonth ? 'bg-white' : 'bg-warm-50/40'}`}
                         >
                           <div className="flex items-baseline justify-between gap-1">
                             <span className={`text-xs font-bold ${today ? 'text-primary' : inMonth ? 'text-ink' : 'text-ink-faint/40'}`}>{dayParts(day, calMode).primary}</span>
@@ -399,7 +399,7 @@ export default function CalendarPage() {
 
 function StatTile({ icon, label, value, valueClass }: { icon: string; label: string; value: number; valueClass: string }) {
   return (
-    <div className="bg-slate-50/70 rounded-2xl border border-border/50 p-3 text-center">
+    <div className="bg-warm-50/70 rounded-2xl border border-border/50 p-3 text-center">
       <p className={`text-2xl font-black ${valueClass} leading-none`}>{value}</p>
       <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide">{icon} {label}</p>
     </div>
@@ -442,7 +442,7 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
           </div>
         )}
         {ev.notes && (
-          <p className="text-xs text-ink-soft bg-slate-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
+          <p className="text-xs text-ink-soft bg-warm-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
             {ev.notes}
           </p>
         )}
@@ -450,7 +450,7 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
       {!isHoliday && (
         <button
           onClick={e => { e.stopPropagation(); onDelete(ev.id) }}
-          className="w-8 h-8 rounded-lg bg-slate-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
+          className="w-8 h-8 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
         >
           ✕
         </button>

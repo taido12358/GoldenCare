@@ -104,7 +104,7 @@ export default function SendGreetingPage() {
           {membersLoading ? (
             <p className="text-sm font-medium text-muted py-3 text-center">Đang tải danh sách thành viên…</p>
           ) : recipients.length === 0 ? (
-            <p className="text-sm font-medium text-muted bg-slate-50 rounded-2xl py-4 px-4 text-center border border-dashed border-border/60">
+            <p className="text-sm font-medium text-muted bg-warm-50 rounded-2xl py-4 px-4 text-center border border-dashed border-border/60">
               Chưa có thành viên nào khác trong gia đình để gửi lời chúc.
             </p>
           ) : (
@@ -117,7 +117,7 @@ export default function SendGreetingPage() {
                     type="button"
                     onClick={() => toggle(m.user_id)}
                     className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-all active:scale-[0.99] text-left ${
-                      on ? 'border-primary bg-primary-light' : 'border-border/70 bg-white hover:bg-slate-50'
+                      on ? 'border-primary bg-primary-light' : 'border-border/70 bg-white hover:bg-warm-50'
                     }`}
                   >
                     <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-all ${
@@ -156,7 +156,7 @@ export default function SendGreetingPage() {
                     const t = templates.find(t => t.style === s.id)
                     if (t) setContent(t.content)
                   }}
-                  className="px-3.5 py-2 rounded-xl border border-border/80 text-xs font-bold text-ink-soft bg-slate-50 hover:bg-primary-light hover:border-primary hover:text-primary transition-all active:scale-95 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-border/80 text-xs font-bold text-ink-soft bg-warm-50 hover:bg-primary-light hover:border-primary hover:text-primary transition-all active:scale-95 cursor-pointer"
                 >
                   {s.label}
                 </button>
