@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { greetingService, Greeting, SentGreeting, ReactionType } from '../../services/greetingService'
 import { Button } from '../../components/Button'
 import { Avatar } from '../../components/Avatar'
+import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
@@ -74,7 +75,7 @@ export default function GreetingsPage() {
         title="Hộp thư lời chúc"
         subtitle="Nơi lưu giữ tình cảm, sự kính trọng và yêu thương của các thành viên"
         actions={
-          <Button size="md" onClick={() => navigate('/greetings/send')} className="!bg-white !text-rose-600 hover:!bg-white hover:!brightness-100">
+          <Button size="md" onClick={() => navigate('/greetings/send')} className="!bg-white !text-rose-800 hover:!bg-white hover:!brightness-100">
             <span>💌</span> Gửi lời chúc mới
           </Button>
         }
@@ -153,15 +154,17 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
       </div>
 
       {g.occasion && (
-        <span className="inline-block px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100/60">
+        <span className="inline-block px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
           🎉 Dịp: {g.occasion}
         </span>
       )}
 
       {g.photo_url && (
-        <div className="overflow-hidden rounded-2xl border border-border/40">
-          <img src={g.photo_url} alt="" className="w-full object-cover max-h-64 md:max-h-80 hover:scale-101 transition-transform duration-300" />
-        </div>
+        <LazyImage
+          src={g.photo_url}
+          wrapperClassName="rounded-2xl border border-border/40 h-64 md:h-80"
+          imgClassName="object-cover hover:scale-101 transition-transform duration-300"
+        />
       )}
 
       <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/60">
@@ -195,7 +198,7 @@ function SentGroupCard({ group }: { group: SentGroup }) {
     <div className="bg-white rounded-3xl border border-border/70 p-6 md:p-8 shadow-card space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {group.occasion ? (
-          <span className="inline-block px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100/60">
+          <span className="inline-block px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
             🎉 Dịp: {group.occasion}
           </span>
         ) : <span />}
@@ -203,9 +206,11 @@ function SentGroupCard({ group }: { group: SentGroup }) {
       </div>
 
       {group.photo_url && (
-        <div className="overflow-hidden rounded-2xl border border-border/40">
-          <img src={group.photo_url} alt="" className="w-full object-cover max-h-64 md:max-h-80" />
-        </div>
+        <LazyImage
+          src={group.photo_url}
+          wrapperClassName="rounded-2xl border border-border/40 h-64 md:h-80"
+          imgClassName="object-cover"
+        />
       )}
 
       <p className="text-base md:text-lg text-ink-soft leading-relaxed bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/60">
@@ -245,13 +250,13 @@ function StatusPill({ reaction, readAt, isElderHeart }: { reaction: ReactionType
     const r = REACTIONS[reaction]
     return <span className={`${base} bg-success-light text-success border border-success/20`}>{r.icon} {r.label}</span>
   }
-  if (readAt) return <span className={`${base} bg-amber-50 text-amber-700 border border-amber-100`}>👀 Đã xem</span>
+  if (readAt) return <span className={`${base} bg-secondary-light text-secondary-dark border border-secondary/20`}>👀 Đã xem</span>
   return <span className={`${base} bg-warm-100 text-muted border border-border/60`}>🕓 Chưa xem</span>
 }
 
 function RoleBadge({ role }: { role: 'grandchild' | 'elder' }) {
   return role === 'elder' ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-100 text-[11px] font-bold flex-shrink-0">👵 Ông bà</span>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-[11px] font-bold flex-shrink-0">👵 Ông bà</span>
   ) : (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">🧑 Con cháu</span>
   )

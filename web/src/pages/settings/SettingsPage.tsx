@@ -61,7 +61,7 @@ export default function SettingsPage() {
           <h3 className="text-xl font-extrabold text-ink leading-tight">{user?.name}</h3>
           <p className="text-sm font-bold text-ink-soft">📞 {user?.phone}</p>
           <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
-            user?.role === 'elder' ? 'bg-amber-50 text-amber-800 border border-amber-100' : 'bg-primary-light text-primary border border-primary-light/50'
+            user?.role === 'elder' ? 'bg-secondary-light text-secondary-dark border border-secondary/20' : 'bg-primary-light text-primary border border-primary-light/50'
           }`}>
             {user?.role === 'elder' ? '👵 Chế độ Ông bà' : '🧑 Chế độ Con cháu'}
           </span>

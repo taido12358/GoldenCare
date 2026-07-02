@@ -149,7 +149,7 @@ export default function HealthDashboardPage() {
                 <p className="text-xs font-bold text-muted mt-0.5">TB {avgSteps.toLocaleString('vi-VN')} bước/ngày</p>
               </div>
               {streak > 0 && (
-                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100 text-xs font-extrabold">
+                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-xs font-extrabold">
                   🔥 {streak} ngày đạt mục tiêu
                 </span>
               )}
@@ -195,8 +195,8 @@ export default function HealthDashboardPage() {
       {/* ── Lối tắt ── */}
       <div className="grid grid-cols-2 gap-4">
         {[
-          { label: 'Quản lý uống thuốc', icon: '💊', to: '/health/medications', cls: 'bg-tint-green border-emerald-100 hover:bg-emerald-50/50' },
-          { label: 'Chỉ số cơ thể BMI', icon: '⚖️', to: '/health/bmi', cls: 'bg-tint-yellow border-amber-100 hover:bg-amber-50/50' },
+          { label: 'Quản lý uống thuốc', icon: '💊', to: '/health/medications', cls: 'bg-tint-green border-success/20 hover:bg-success-light/50' },
+          { label: 'Chỉ số cơ thể BMI', icon: '⚖️', to: '/health/bmi', cls: 'bg-tint-yellow border-secondary/20 hover:bg-secondary-light/50' },
         ].map(item => (
           <button key={item.to} onClick={() => navigate(item.to)} className={`rounded-3xl p-5 flex items-center gap-4 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm active:scale-98 ${item.cls}`}>
             <span className="text-3xl">{item.icon}</span>

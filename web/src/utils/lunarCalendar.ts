@@ -116,7 +116,7 @@ export interface SolarToLunarResult {
   isLeapMonth: boolean
 }
 
-export function solarToLunar(year: number, month: number, day: number): SolarToLunarResult {
+function computeSolarToLunar(year: number, month: number, day: number): SolarToLunarResult {
   const dayNumber = jdFromDate(day, month, year)
   const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853)
   let monthStart = getNewMoonDay(k + 1, TIMEZONE)
@@ -153,6 +153,20 @@ export function solarToLunar(year: number, month: number, day: number): SolarToL
     lunarYear -= 1
   }
   return { lunarYear, lunarMonth, lunarDay, isLeapMonth: isLeap }
+}
+
+// Phép chuyển Dương→Âm dùng lượng giác/thiên văn, không rẻ — lịch tháng/năm gọi lại
+// hàm này cho hàng chục/hàng trăm ô mỗi lần render (đổi tháng, toggle Âm/Dương...).
+// Cache theo ngày để tránh tính lại cùng một kết quả nhiều lần.
+const solarToLunarCache = new Map<string, SolarToLunarResult>()
+
+export function solarToLunar(year: number, month: number, day: number): SolarToLunarResult {
+  const key = `${year}-${month}-${day}`
+  const cached = solarToLunarCache.get(key)
+  if (cached) return cached
+  const result = computeSolarToLunar(year, month, day)
+  solarToLunarCache.set(key, result)
+  return result
 }
 
 /** Đổi Âm → Dương. Trả {0,0,0} nếu tháng nhuận không hợp lệ. */

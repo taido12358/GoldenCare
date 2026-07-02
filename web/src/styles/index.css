@@ -9,8 +9,8 @@
     @apply font-sans bg-bg text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
     background-image:
-      radial-gradient(circle at 10% 20%, rgba(31, 111, 82, 0.05) 0%, transparent 40%),
-      radial-gradient(circle at 90% 80%, rgba(193, 145, 43, 0.05) 0%, transparent 45%);
+      radial-gradient(circle at 10% 20%, rgba(194, 65, 12, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(47, 107, 68, 0.05) 0%, transparent 45%);
     background-attachment: fixed;
   }
 
@@ -78,18 +78,18 @@
 
   /* Shimmer Loading — warm-toned sweep, used for image placeholders */
   .shimmer {
-    background: linear-gradient(90deg, #f3ecdd 25%, #e9dfc9 50%, #f3ecdd 75%);
+    background: linear-gradient(90deg, #FBEDE0 25%, #F0E2D3 50%, #FBEDE0 75%);
     background-size: 200% 100%;
     animation: loading-shimmer 1.5s infinite;
   }
 
-  /* Sidebar nav item — vertical teal→gold light sweep on hover/active */
+  /* Sidebar nav item — vertical sage→gold light sweep on hover/active */
   .nav-sweep {
     @apply relative overflow-hidden;
   }
   .nav-sweep::before {
     content: '';
-    @apply absolute left-0 top-1/2 w-1 rounded-full bg-gradient-to-b from-primary-mid to-secondary transition-all duration-300 ease-out;
+    @apply absolute left-0 top-1/2 w-1 rounded-full bg-gradient-to-b from-sage to-secondary transition-all duration-300 ease-out;
     height: 0;
     transform: translateY(-50%);
   }

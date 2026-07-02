@@ -7,16 +7,24 @@ export default {
   theme: {
     extend: {
       colors: {
+        // "Ấm Gia Đình" — cam đào (CTA/thương hiệu chính), vàng đồng (lễ/celebratory),
+        // xanh lá sage (sức khoẻ/tin cậy). Nguồn: Rule/02-mau-sac-web.md.
         primary: {
-          DEFAULT: '#1f6f52', // Deep forest green — GoldenCare brand
-          dark: '#154f3a',
-          light: '#eaf7ef', // Warm mint-tinted light
-          mid: '#2fbf85', // Mint accent
+          DEFAULT: '#C2410C', // Cam đào đậm — nút chính, link, nav active
+          dark: '#9A3412',
+          light: '#FFE4D2', // Cam đào pastel — nền/badge
+          mid: '#EA580C', // Điểm sáng gradient
         },
         secondary: {
-          DEFAULT: '#c1912b', // Antique gold — "Golden" in GoldenCare
-          light: '#fbf1d9',
-          dark: '#96700f',
+          DEFAULT: '#A66A00', // Vàng đồng — lễ tết, lời chúc, Premium
+          light: '#FFEFC2',
+          dark: '#7A4E00',
+        },
+        // Xanh lá sage — sức khoẻ, tin cậy, "kỷ niệm" trong Lịch Âm Dương
+        sage: {
+          DEFAULT: '#2F6B44',
+          light: '#DCEEDF',
+          dark: '#1F4E30',
         },
         success: {
           DEFAULT: '#10b981',
@@ -34,25 +42,25 @@ export default {
           DEFAULT: '#0ea5e9',
           light: '#f0f9ff',
         },
-        surface: '#fffdf9', // Warm off-white for cards
-        bg: '#faf6ee', // Warm cream/ivory page background
-        border: '#e9dfc9', // Warm border
-        muted: '#8a7d68', // Warm muted text
+        surface: '#ffffff', // Trắng sạch cho card, nổi trên nền kem đào
+        bg: '#FFF8F2', // Kem đào ấm — nền trang
+        border: '#F0E2D3', // Viền ấm
+        muted: '#8A7A68', // Chữ phụ ấm
         ink: {
-          DEFAULT: '#241d15', // Warm near-black
-          soft: '#4a3f30', // Warm dark brown
-          faint: '#a89a86', // Warm faint text
+          DEFAULT: '#2B2118', // Đen ấm — đạt AAA trên nền kem/trắng
+          soft: '#5B4A3A',
+          faint: '#8A7A68',
         },
-        // Warm neutral scale — replaces cool slate/gray across the web app
+        // Thang trung tính ấm — thay slate/gray trong toàn bộ web
         warm: {
-          50: '#faf6ee',
-          100: '#f3ecdd',
-          200: '#e9dfc9',
-          300: '#d8c9a8',
-          400: '#b9a687',
-          500: '#9c8768',
-          900: '#3a2f22',
-          950: '#241d15',
+          50: '#FFF8F2',
+          100: '#FBEDE0',
+          200: '#F0E2D3',
+          300: '#DFC9AE',
+          400: '#C2A688',
+          500: '#A88B6C',
+          900: '#3A2F22',
+          950: '#2B2118',
         },
         tint: {
           blue: '#eff6ff',
@@ -64,7 +72,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Baloo 2"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         '2xl': '1.125rem',
@@ -72,12 +81,13 @@ export default {
         '4xl': '2.25rem',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(58, 47, 34, 0.04), 0 10px 24px -8px rgba(58, 47, 34, 0.08)',
-        soft: '0 1px 2px rgba(58, 47, 34, 0.04), 0 10px 24px -6px rgba(58, 47, 34, 0.08), 0 24px 48px -16px rgba(31, 111, 82, 0.10)',
-        md: '0 6px 24px -4px rgba(58, 47, 34, 0.10), 0 4px 12px -2px rgba(58, 47, 34, 0.05)',
-        lg: '0 20px 40px -10px rgba(58, 47, 34, 0.14), 0 8px 16px -4px rgba(58, 47, 34, 0.06)',
-        premium: '0 10px 40px -10px rgba(31, 111, 82, 0.20)',
-        gold: '0 10px 40px -10px rgba(193, 145, 43, 0.22)',
+        card: '0 1px 2px rgba(43, 33, 24, 0.05), 0 10px 24px -8px rgba(43, 33, 24, 0.09)',
+        soft: '0 1px 2px rgba(43, 33, 24, 0.05), 0 10px 24px -6px rgba(43, 33, 24, 0.09), 0 24px 48px -16px rgba(194, 65, 12, 0.12)',
+        md: '0 6px 24px -4px rgba(43, 33, 24, 0.11), 0 4px 12px -2px rgba(43, 33, 24, 0.06)',
+        lg: '0 20px 40px -10px rgba(43, 33, 24, 0.15), 0 8px 16px -4px rgba(43, 33, 24, 0.07)',
+        premium: '0 10px 40px -10px rgba(194, 65, 12, 0.22)',
+        gold: '0 10px 40px -10px rgba(166, 106, 0, 0.24)',
+        sage: '0 10px 40px -10px rgba(47, 107, 68, 0.22)',
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out forwards',

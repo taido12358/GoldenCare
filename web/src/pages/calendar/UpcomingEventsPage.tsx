@@ -78,7 +78,7 @@ export default function UpcomingEventsPage() {
                     <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
                   </p>
                   {ev.lunar_month && (
-                    <p className="text-[11px] font-extrabold text-amber-700">
+                    <p className="text-[11px] font-extrabold text-secondary-dark">
                       ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}{ev.is_leap_month ? ' (nhuận)' : ''}
                     </p>
                   )}

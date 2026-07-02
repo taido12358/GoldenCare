@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
+import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -9,6 +10,7 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
 import { familyService } from '../../services/familyService'
+import { memoryService, Memory } from '../../services/memoryService'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -24,6 +26,7 @@ export default function GrandchildHomePage() {
   const { currentFamily, members, setMembers } = useFamilyStore()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [sub, setSub] = useState<Subscription | null>(null)
+  const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -32,6 +35,7 @@ export default function GrandchildHomePage() {
       calendarService.getUpcomingEvents(currentFamily.id, 14).then(r => setEvents(r.data.data.events)),
       subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)),
       familyService.getMembers(currentFamily.id).then(r => setMembers(r.data.data.members)),
+      memoryService.getMemories(currentFamily.id, 1, 1).then(r => setLatestMemory(r.data.data.memories[0] ?? null)),
     ]).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, setMembers])
 
@@ -59,7 +63,7 @@ export default function GrandchildHomePage() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-primary-light/90 mb-1">Chào ngày mới</p>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Xin chào, {user?.name ?? 'bạn'} 👋</h1>
+            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight">Xin chào, {user?.name ?? 'bạn'} 👋</h1>
             <p className="text-sm font-medium text-primary-light mt-1.5 opacity-90">
               {currentFamily?.name} • {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}
             </p>
@@ -104,6 +108,27 @@ export default function GrandchildHomePage() {
           ))}
         </div>
       </div>
+
+      {/* Kỷ niệm mới nhất */}
+      {latestMemory && (
+        <button
+          onClick={() => navigate(`/memories/${latestMemory.id}`)}
+          className="group w-full flex items-center gap-5 bg-white rounded-4xl border border-border/70 p-4 shadow-card hover-lift text-left"
+        >
+          <LazyImage
+            src={latestMemory.cover_photo_url}
+            wrapperClassName="w-24 h-24 rounded-3xl flex-shrink-0"
+            imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
+            fallback={<div className="w-24 h-24 rounded-3xl bg-primary-light flex items-center justify-center text-3xl">📸</div>}
+          />
+          <div className="flex-1 min-w-0">
+            <p className="eyebrow mb-1">Kỷ niệm mới nhất</p>
+            <p className="font-extrabold text-ink text-base md:text-lg truncate group-hover:text-primary transition-colors">{latestMemory.title}</p>
+            <p className="text-xs font-semibold text-muted mt-1">{new Date(latestMemory.event_date).toLocaleDateString('vi-VN')} · {latestMemory.photo_count} ảnh</p>
+          </div>
+          <span className="text-primary font-bold text-sm flex-shrink-0 pr-2">Xem →</span>
+        </button>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Upcoming events (Col 1-2) */}

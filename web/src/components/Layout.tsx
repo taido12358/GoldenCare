@@ -42,10 +42,10 @@ export function Layout({ children }: LayoutProps) {
         <div className="px-6 py-6 border-b border-border/60">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-base font-extrabold shadow-md shadow-primary/20 animate-pulse-subtle">
-              🌿
+              🏡
             </div>
             <div>
-              <p className="font-bold text-ink text-base tracking-tight leading-none text-gradient-primary">GoldenMemory</p>
+              <p className="font-display font-bold text-ink text-base tracking-tight leading-none text-gradient-primary">GoldenMemory</p>
               <p className="text-xs font-medium text-muted mt-1 truncate max-w-[150px]">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
             </div>
           </div>
@@ -99,8 +99,8 @@ export function Layout({ children }: LayoutProps) {
           >
             <div className="px-6 py-6 border-b border-border/60 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-sm font-bold">🌿</div>
-                <p className="font-bold text-ink text-gradient-primary">GoldenMemory</p>
+                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-sm font-bold">🏡</div>
+                <p className="font-display font-bold text-ink text-gradient-primary">GoldenMemory</p>
               </div>
               <button onClick={() => setMobileOpen(false)} className="text-muted hover:text-ink p-1 bg-warm-100 rounded-xl transition-colors">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -144,7 +144,7 @@ export function Layout({ children }: LayoutProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <p className="font-bold text-ink text-base tracking-tight text-gradient-primary">GoldenMemory</p>
+          <p className="font-display font-bold text-ink text-base tracking-tight text-gradient-primary">GoldenMemory</p>
           <NavLink to="/settings/profile">
             <Avatar src={user?.avatar_url} name={user?.name} size="sm" className="hover:ring-2 hover:ring-primary/20 transition-all" />
           </NavLink>

@@ -32,12 +32,12 @@ function dayParts(day: Date, mode: CalMode): { primary: string; secondary: strin
   return { primary: String(day.getDate()), secondary: `${l.lunarDay}/${l.lunarMonth}` }
 }
 
-// Màu chip theo loại sự kiện
+// Màu chip theo loại sự kiện — Giỗ=nâu/xám, Sinh nhật=hồng/cam, Lễ=vàng đồng, Kỷ niệm=sage
 const TYPE_CHIP: Record<EventType, string> = {
   death_anniversary: 'bg-warm-100 text-ink-soft',
-  birthday: 'bg-secondary-light text-secondary-dark',
-  anniversary: 'bg-danger-light text-danger',
-  holiday: 'bg-success-light text-success',
+  birthday: 'bg-danger-light text-danger',
+  anniversary: 'bg-sage-light text-sage',
+  holiday: 'bg-secondary-light text-secondary-dark',
   other: 'bg-primary-light text-primary',
 }
 
@@ -288,16 +288,24 @@ export default function CalendarPage() {
                       const inMonth = isSameMonth(day, anchor)
                       const today = isToday(day)
                       const selected = selectedKey === k
+                      const hasHoliday = evs.some(ev => ev.event_type === 'holiday')
                       return (
                         <button
                           key={k}
                           onClick={() => setSelectedKey(selected ? null : k)}
-                          className={`text-left rounded-xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-all hover:border-primary/40
+                          className={`relative text-left rounded-2xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-all hover:border-primary/40
                             ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
                             ${inMonth ? 'bg-white' : 'bg-warm-50/40'}`}
                         >
+                          {hasHoliday && <span className="absolute top-1 right-1.5 text-[11px]">🎉</span>}
                           <div className="flex items-baseline justify-between gap-1">
-                            <span className={`text-xs font-bold ${today ? 'text-primary' : inMonth ? 'text-ink' : 'text-ink-faint/40'}`}>{dayParts(day, calMode).primary}</span>
+                            <span
+                              className={`inline-flex items-center justify-center text-sm font-extrabold rounded-full transition-colors ${
+                                today ? 'bg-primary text-white w-6 h-6' : inMonth ? 'text-ink' : 'text-ink-faint/40'
+                              }`}
+                            >
+                              {dayParts(day, calMode).primary}
+                            </span>
                             <span className={`text-[9px] font-semibold ${inMonth ? 'text-ink-faint/70' : 'text-ink-faint/40'}`}>{dayParts(day, calMode).secondary}</span>
                           </div>
                           <div className="mt-1 space-y-0.5">
@@ -436,7 +444,7 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
           <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
         </div>
         {ev.lunar_month && (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-800 text-xs font-bold rounded-lg border border-amber-100">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/20">
             ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}
             {ev.is_leap_month ? ' (nhuận)' : ''}
           </div>

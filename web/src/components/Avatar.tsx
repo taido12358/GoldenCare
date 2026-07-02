@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 interface AvatarProps {
   src?: string | null
   name?: string | null
@@ -14,12 +16,15 @@ function initials(name?: string | null) {
 }
 
 export function Avatar({ src, name, size = 'md', ring = false, className = '' }: AvatarProps) {
+  const [broken, setBroken] = useState(false)
   const ringClass = ring ? 'ring-2 ring-white shadow-sm' : ''
   return (
     <div
       className={`${sizes[size]} ${ringClass} rounded-full overflow-hidden flex items-center justify-center bg-gradient-to-tr from-primary/15 to-primary-mid/15 text-primary font-bold flex-shrink-0 ${className}`}
     >
-      {src ? <img src={src} alt={name ?? ''} className="w-full h-full object-cover" /> : initials(name)}
+      {src && !broken
+        ? <img src={src} alt={name ?? ''} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={() => setBroken(true)} />
+        : initials(name)}
     </div>
   )
 }

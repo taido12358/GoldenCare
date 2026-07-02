@@ -7,7 +7,14 @@ import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { LazyImage } from '../../components/LazyImage'
 import { LIMITS } from '../../config/constants'
+import { resizePhotoForUpload } from '../../utils/imageResize'
+
+async function putToStorage(uploadUrl: string, blob: Blob): Promise<void> {
+  const res = await fetch(uploadUrl, { method: 'PUT', body: blob, headers: { 'Content-Type': 'image/jpeg' } })
+  if (!res.ok) throw new Error(`Tải ảnh lên thất bại (HTTP ${res.status})`)
+}
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -32,10 +39,29 @@ export default function MemoryDetailPage() {
     try {
       for (const file of Array.from(files)) {
         if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { alert(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); continue }
-        const presigned = await memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: file.name, file_size_bytes: file.size, content_type: file.type })
-        const { upload_url, public_url } = presigned.data.data
-        await fetch(upload_url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } })
-        const res = await memoryService.savePhotoMetadata(currentFamily.id, id, { original_url: public_url, thumbnail_url: public_url, file_size_bytes: file.size })
+
+        // Nén thành 2 cỡ (thumbnail cho lưới, full cho xem chi tiết) trước khi upload —
+        // tránh phục vụ ảnh gốc cho mọi kích thước hiển thị (chậm, tốn băng thông).
+        const { thumbnail, full } = await resizePhotoForUpload(file)
+        const baseName = file.name.replace(/\.[^.]+$/, '')
+
+        const [thumbPre, fullPre] = await Promise.all([
+          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_thumb.jpg`, file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg' }),
+          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_full.jpg`, file_size_bytes: full.blob.size, content_type: 'image/jpeg' }),
+        ])
+        const { upload_url: thumbUploadUrl, public_url: thumbPublicUrl } = thumbPre.data.data
+        const { upload_url: fullUploadUrl, public_url: fullPublicUrl } = fullPre.data.data
+
+        await Promise.all([
+          putToStorage(thumbUploadUrl, thumbnail.blob),
+          putToStorage(fullUploadUrl, full.blob),
+        ])
+
+        const res = await memoryService.savePhotoMetadata(currentFamily.id, id, {
+          original_url: fullPublicUrl,
+          thumbnail_url: thumbPublicUrl,
+          file_size_bytes: thumbnail.blob.size + full.blob.size,
+        })
         setMemory(prev => prev ? { ...prev, photos: [...prev.photos, res.data.data.photo] } : prev)
       }
     } catch { alert('Tải lên thất bại') }
@@ -105,18 +131,13 @@ export default function MemoryDetailPage() {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {memory.photos.map(p => (
-            <div 
-              key={p.id} 
-              className="aspect-square rounded-2xl overflow-hidden cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 relative group transition-all duration-300 hover:-translate-y-0.5" 
+            <LazyImage
+              key={p.id}
+              src={p.thumbnail_url}
+              wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-all duration-300 hover:-translate-y-0.5"
+              imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
               onClick={() => setViewPhoto(p)}
-            >
-              <img 
-                src={p.thumbnail_url} 
-                alt="" 
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-              />
-              <div className="absolute inset-0 bg-ink/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-            </div>
+            />
           ))}
         </div>
       )}
@@ -125,11 +146,12 @@ export default function MemoryDetailPage() {
       <Modal open={!!viewPhoto} onClose={() => setViewPhoto(null)} size="lg" title="Chi tiết hình ảnh">
         {viewPhoto && (
           <div className="space-y-5">
-            <div className="overflow-hidden rounded-2xl border border-border bg-ink flex items-center justify-center max-h-[60vh]">
-              <img 
-                src={viewPhoto.original_url} 
-                alt="" 
-                className="max-w-full max-h-[60vh] object-contain" 
+            <div className="overflow-hidden rounded-2xl border border-border bg-ink h-[60vh]">
+              <LazyImage
+                src={viewPhoto.original_url}
+                eager
+                wrapperClassName="w-full h-full"
+                imgClassName="object-contain"
               />
             </div>
             <div className="flex items-center justify-between text-sm font-bold text-muted border-t border-border pt-4">

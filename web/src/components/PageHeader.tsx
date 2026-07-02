@@ -55,7 +55,7 @@ export function PageHeader({
               )}
               <div>
                 {eyebrow && <p className="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">{eyebrow}</p>}
-                <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{title}</h1>
+                <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight">{title}</h1>
                 {subtitle && <p className="text-sm font-medium text-white/90 mt-1.5">{subtitle}</p>}
               </div>
             </div>
@@ -78,7 +78,7 @@ export function PageHeader({
           )}
           <div>
             {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-            <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">{title}</h1>
+            <h1 className="font-display text-2xl md:text-3xl font-bold text-ink tracking-tight">{title}</h1>
             {subtitle && <p className="text-sm font-semibold text-muted mt-1">{subtitle}</p>}
           </div>
         </div>

@@ -171,7 +171,7 @@ export default function AddEventPage() {
             />
             {solarDate && (
               <p className="text-xs text-ink-faint ml-0.5 mt-1.5">
-                ☯️ Tương ứng Âm lịch: <span className="font-bold text-amber-700">{lunarDay}/{lunarMonth}{isLeap ? ' (nhuận)' : ''}</span> — tự động tính
+                ☯️ Tương ứng Âm lịch: <span className="font-bold text-secondary-dark">{lunarDay}/{lunarMonth}{isLeap ? ' (nhuận)' : ''}</span> — tự động tính
               </p>
             )}
           </div>
@@ -216,8 +216,8 @@ export default function AddEventPage() {
             )}
           </div>
 
-          <div className="bg-amber-50/50 p-4 rounded-2xl border border-dashed border-amber-200/80 space-y-4">
-            <p className="text-xs font-bold text-amber-800 flex items-center gap-1.5 uppercase tracking-wide">
+          <div className="bg-secondary-light/50 p-4 rounded-2xl border border-dashed border-secondary/40 space-y-4">
+            <p className="text-xs font-bold text-secondary-dark flex items-center gap-1.5 uppercase tracking-wide">
               <span>☯️</span> Ngày Âm lịch — sửa ở đây sẽ tự tính lại ngày Dương
             </p>
             <div className="grid grid-cols-2 gap-4">

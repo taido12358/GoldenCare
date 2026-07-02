@@ -151,7 +151,7 @@ export default function BMIPage() {
             </div>
           </div>
 
-          <p className="text-sm font-medium text-emerald-800 leading-relaxed text-center bg-emerald-50/50 rounded-2xl p-4 border border-emerald-100/60 italic">
+          <p className="text-sm font-medium text-success leading-relaxed text-center bg-success-light/50 rounded-2xl p-4 border border-success/20 italic">
             "{result.friendly_message}"
           </p>
 

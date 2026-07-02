@@ -115,7 +115,7 @@ export default function MedicationPage() {
                 <p className="font-extrabold text-ink flex items-center gap-1.5">📅 Hôm nay</p>
                 <p className="text-xs font-bold text-muted mt-0.5">Đã uống {taken}/{todayLogs.length} liều · tuân thủ {pct}%</p>
               </div>
-              <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-extrabold border ${taken >= todayLogs.length ? 'bg-success-light text-success border-success/20' : 'bg-amber-50 text-amber-700 border-amber-100'}`}>
+              <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-extrabold border ${taken >= todayLogs.length ? 'bg-success-light text-success border-success/20' : 'bg-secondary-light text-secondary-dark border-secondary/20'}`}>
                 {taken >= todayLogs.length ? '✓ Hoàn thành' : `Còn ${todayLogs.length - taken} liều`}
               </span>
             </div>
@@ -169,7 +169,7 @@ export default function MedicationPage() {
                 !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
               }`}
             >
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl flex-shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center text-2xl flex-shrink-0">
                 💊
               </div>
               <div className="flex-1 min-w-0 space-y-1.5">

@@ -19,7 +19,15 @@ const RECURRENCE_LABELS: Record<Recurrence, string> = {
 const STATUS_LABELS: Record<EventInvitee['status'], string> = {
   pending: 'Chưa mời', invited: 'Đã mời', confirmed: 'Sẽ đến', declined: 'Không đến',
 }
+// Vòng tròn trạng thái theo màu: xanh sage = sẽ đến, xám = không đến, vàng đồng nét đứt = chưa/đã mời
+const STATUS_RING: Record<EventInvitee['status'], string> = {
+  pending: 'border-2 border-dashed border-secondary/50 bg-secondary-light text-secondary-dark',
+  invited: 'border-2 border-dashed border-secondary bg-secondary-light text-secondary-dark',
+  confirmed: 'border-2 border-sage bg-sage-light text-sage',
+  declined: 'border-2 border-warm-300 bg-warm-100 text-ink-faint',
+}
 const STATUS_ORDER: EventInvitee['status'][] = ['pending', 'invited', 'confirmed', 'declined']
+const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?'
 const isDone = (t: EventTodo) => t.is_done === 1 || t.is_done === true
 
 export default function EventDetailPage() {
@@ -156,14 +164,17 @@ export default function EventDetailPage() {
               {invitees.length === 0 && <p className="text-sm text-muted">Chưa có ai trong danh sách mời.</p>}
               {invitees.map(inv => (
                 <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-warm-100 last:border-0">
-                  <div className="flex-1">
-                    <p className="text-sm font-bold text-ink">{inv.name}</p>
+                  <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0 ${STATUS_RING[inv.status]}`}>
+                    {initial(inv.name)}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-ink truncate">{inv.name}</p>
                     {inv.phone && <p className="text-xs text-muted">{inv.phone}</p>}
                   </div>
-                  <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95">
+                  <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 flex-shrink-0">
                     {STATUS_LABELS[inv.status]}
                   </button>
-                  <button onClick={() => removeInvitee(inv.id)} className="text-muted hover:text-danger font-bold">✕</button>
+                  <button onClick={() => removeInvitee(inv.id)} className="text-muted hover:text-danger font-bold flex-shrink-0">✕</button>
                 </div>
               ))}
             </div>

@@ -1,25 +1,31 @@
 # 02 — Màu sắc: WEB (React + Vite + Tailwind)
 
-Nhận diện **XANH RỪNG SÂU (forest green) + MINT + VÀNG ĐỒNG (gold)**, nền kem ấm.
+Nhận diện **"Ấm Gia Đình"**: CAM ĐÀO (primary, CTA) + VÀNG ĐỒNG (secondary, lễ/celebratory) + XANH LÁ SAGE (accent, sức khoẻ/tin cậy), nền kem đào ấm.
 Nguồn chân lý: `web/tailwind.config.ts`.
 Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã hex tuỳ ý** — dùng thang `warm-*` thay cho `slate-*`/`gray-*`.
 
 > App di động có hệ màu riêng (xanh dương) — xem [01-mau-sac-app.md](01-mau-sac-app.md). Không trộn lẫn hai hệ.
 >
-> Cập nhật 2026-07-02: đổi nền từ xám lạnh (`slate-50`) sang kem ấm, làm sâu `primary` thành xanh rừng + mint, làm sang `secondary` thành vàng đồng, bo góc lớn hơn (`3xl`/`4xl`), bóng đổ nhiều lớp (`shadow-soft`) cho card, thêm hiệu ứng "sweep" vàng/mint khi hover sidebar. Xem `web/src/styles/index.css` (`.hover-lift`, `.nav-sweep`, `.shimmer`).
+> Cập nhật 2026-07-02 (v2 — "Ấm Gia Đình"): đổi `primary` từ xanh rừng sang **cam đào**, thêm nhóm màu mới `sage` (xanh lá — sức khoẻ/tin cậy/nav-sweep), giữ `secondary` là vàng đồng (chỉ retune hex). Thêm font `Baloo 2` (display/headline) + `Be Vietnam Pro` (body — hỗ trợ dấu tiếng Việt tốt). Lý do đổi: dự án đã tự đánh giá lại theo brief thiết kế "gia đình ấm áp" — xem phiên bản v1 (xanh rừng+mint) trong lịch sử git nếu cần đối chiếu.
 
 ---
 
 ## Thương hiệu
+
 | Class gốc | Hex | Dùng cho |
 |---|---|---|
-| `primary` (DEFAULT) | `#1f6f52` | Xanh rừng sâu — màu chủ đạo: nút, link, nav active |
-| `primary-dark` | `#154f3a` | Hover/nhấn |
-| `primary-mid` | `#2fbf85` | Mint — điểm sáng gradient |
-| `primary-light` | `#eaf7ef` | Nền mint nhạt |
-| `secondary` (DEFAULT) | `#c1912b` | Vàng đồng (gold) — nhấn "Golden" trong GoldenCare |
-| `secondary-dark` | `#96700f` | Hover/nhấn |
-| `secondary-light` | `#fbf1d9` | Nền vàng nhạt |
+| `primary` (DEFAULT) | `#C2410C` | Cam đào đậm — màu chủ đạo: nút chính, link, nav active |
+| `primary-dark` | `#9A3412` | Hover/nhấn |
+| `primary-mid` | `#EA580C` | Điểm sáng gradient |
+| `primary-light` | `#FFE4D2` | Nền cam đào pastel (badge, nav active bg) |
+| `secondary` (DEFAULT) | `#A66A00` | Vàng đồng (gold) — lễ tết, lời chúc, Premium |
+| `secondary-dark` | `#7A4E00` | Hover/nhấn |
+| `secondary-light` | `#FFEFC2` | Nền vàng nhạt |
+| `sage` (DEFAULT) | `#2F6B44` | Xanh lá sage — sức khoẻ/tin cậy, danh mục "kỷ niệm" trong Lịch Âm Dương, `.nav-sweep` |
+| `sage-dark` | `#1F4E30` | Hover/nhấn |
+| `sage-light` | `#DCEEDF` | Nền sage nhạt |
+
+**Quy tắc phối 3 màu:** `primary` (cam đào) luôn là điểm nhấn hành động chính (CTA, link, nav active) — không dùng `sage`/`secondary` cho nút hành động chính. `secondary` (vàng đồng) chỉ dùng cho ngữ cảnh lễ/celebratory (Premium, ngày lễ, lời chúc). `sage` dùng cho sức khoẻ/tin cậy và làm điểm nhấn phụ (không thay thế `primary`).
 
 ## Trạng thái (semantic)
 | Class | Hex | Class nền nhạt | Hex |
@@ -32,35 +38,37 @@ Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã 
 ## Nền & chữ
 | Class | Hex | Dùng cho |
 |---|---|---|
-| `bg` | `#faf6ee` | Nền trang — kem ấm (không dùng xám lạnh) |
-| `surface` | `#fffdf9` | Nền card — trắng ấm |
-| `border` | `#e9dfc9` | Viền — ấm |
-| `ink` (DEFAULT) | `#241d15` | Chữ chính — đen ấm |
-| `ink-soft` | `#4a3f30` | Chữ phụ đậm |
-| `ink-faint` | `#a89a86` | Chữ mờ |
-| `muted` | `#8a7d68` | Chữ phụ |
+| `bg` | `#FFF8F2` | Nền trang — kem đào ấm |
+| `surface` | `#ffffff` | Nền card — trắng sạch, nổi rõ trên nền kem |
+| `border` | `#F0E2D3` | Viền — ấm |
+| `ink` (DEFAULT) | `#2B2118` | Chữ chính — đen ấm, đạt AAA trên `bg`/`surface` |
+| `ink-soft` | `#5B4A3A` | Chữ phụ đậm |
+| `ink-faint` | `#8A7A68` | Chữ mờ |
+| `muted` | `#8A7A68` | Chữ phụ |
+
+**Elder mode (Ông bà):** chỉ dùng `ink` (không dùng `ink-faint`/`muted`) cho mọi văn bản đọc — đảm bảo AAA 7:1. Màu `*-light` (pastel) chỉ làm nền khối, không bao giờ làm màu chữ.
 
 ## Thang trung tính ấm (thay `slate`/`gray`)
-`warm-50 #faf6ee` · `warm-100 #f3ecdd` · `warm-200 #e9dfc9` · `warm-300 #d8c9a8` · `warm-400 #b9a687` · `warm-500 #9c8768` · `warm-900 #3a2f22` · `warm-950 #241d15`.
+`warm-50 #FFF8F2` · `warm-100 #FBEDE0` · `warm-200 #F0E2D3` · `warm-300 #DFC9AE` · `warm-400 #C2A688` · `warm-500 #A88B6C` · `warm-900 #3A2F22` · `warm-950 #2B2118`.
 Dùng `bg-warm-50/100/…`, `border-warm-100/200` thay cho `bg-slate-50` v.v. — **không dùng `slate-*`/`gray-*` trực tiếp trong `web/`**.
 
 ## Tint nền icon/badge
 `tint-blue #eff6ff` · `tint-green #f0fdf4` · `tint-yellow #fffbeb` · `tint-red #fff1f2` · `tint-purple #faf5ff` · `tint-cyan #ecfeff`
 
-## Bóng & font
-- Bóng: `shadow-card` (viền nhẹ, mặc định thẻ) · `shadow-soft` (nhiều lớp, mềm — dùng cho card nổi bật/hover) · `shadow-md` · `shadow-lg` · `shadow-premium` (glow xanh rừng) · `shadow-gold` (glow vàng đồng).
+## Bóng, bo góc & font
+- Bóng: `shadow-card` (viền nhẹ, mặc định thẻ) · `shadow-soft` (nhiều lớp, mềm — card nổi bật/hover) · `shadow-md` · `shadow-lg` · `shadow-premium` (glow cam đào) · `shadow-gold` (glow vàng đồng) · `shadow-sage` (glow sage).
 - Bo góc mở rộng: `rounded-2xl 1.125rem` · `rounded-3xl 1.75rem` · `rounded-4xl 2.25rem` (Card dùng mặc định `rounded-4xl`).
-- Font: `font-sans` = **Outfit** (fallback Inter, system-ui) — đã preload trong `web/index.html`.
-- Hiệu ứng: `.hover-lift` (nâng nhẹ + đổ bóng mềm khi hover), `.nav-sweep` (dải sáng mint→vàng chạy dọc khi hover/active mục sidebar), `.shimmer` (hiệu ứng ánh sáng chạy qua cho khung ảnh chờ/skeleton).
+- Font: `font-sans` = **Be Vietnam Pro** (fallback Outfit, Inter, system-ui) cho toàn bộ body/UI text — chọn vì xử lý dấu chồng tiếng Việt tốt hơn font hình học ở cỡ nhỏ. `font-display` = **Baloo 2** (fallback Be Vietnam Pro) — dùng cho tiêu đề lớn/hero/lời chào (bo tròn, ấm, thân thiện). Cả hai preload trong `web/index.html`.
+- Hiệu ứng: `.hover-lift` (nâng nhẹ + đổ bóng mềm khi hover), `.nav-sweep` (dải sáng **sage→vàng đồng** chạy dọc khi hover/active mục sidebar), `.shimmer` (hiệu ứng ánh sáng chạy qua cho khung ảnh chờ/skeleton, dùng nền `warm-100`/`warm-200`).
 
 ## Gradient hero (PageHeader tone)
-`teal` → `from-primary-dark via-primary to-primary-mid` · `gold` → `from-secondary-dark via-secondary to-amber-500` · `sky` → `from-sky-600 via-info to-cyan-500` · `rose` → `from-rose-600 via-danger to-pink-500`.
+`teal` → `from-primary-dark via-primary to-primary-mid` (dùng tên `teal` giữ tương thích code cũ — nay là gradient **cam đào**) · `gold` → `from-secondary-dark via-secondary to-amber-500` · `sky` → `from-sky-600 via-info to-cyan-500` · `rose` → `from-rose-600 via-danger to-pink-500`.
 
 ---
 
 ## Quy tắc dùng màu (web)
 1. **Cấm hardcode** màu tuỳ ý — dùng class token. Ngoại lệ: stop trung gian của gradient trang trí (Tailwind không có token cho stop giữa).
-2. **Tương phản ≥ WCAG AA 4.5:1**.
-3. **Đúng ngữ nghĩa:** `danger` = lỗi/xoá, `success` = hoàn tất, `warning` = cảnh báo nhẹ.
+2. **Tương phản ≥ WCAG AA 4.5:1** (màn hình chuẩn) · **≥ AAA 7:1 cho văn bản chính ở chế độ Ông bà** — xem quy tắc elder mode ở mục "Nền & chữ".
+3. **Đúng ngữ nghĩa:** `danger` = lỗi/xoá, `success` = hoàn tất, `warning` = cảnh báo nhẹ, `secondary` (vàng đồng) = lễ/celebratory, `sage` = sức khoẻ/tin cậy.
 4. **Một trang chỉ 1 nút primary nổi bật**; nút phụ/phá huỷ dùng `outline`/`danger`.
 5. **Chữ trên nền brand/gradient** dùng `text-white` — không dùng chữ tối.

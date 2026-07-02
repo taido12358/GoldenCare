@@ -37,9 +37,9 @@ export default function LoginPage() {
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-primary/20 animate-float-slow">
-            🌿
+            🏡
           </div>
-          <h1 className="text-3xl font-extrabold text-ink tracking-tight">
+          <h1 className="font-display text-3xl font-bold text-ink tracking-tight">
             <span className="text-gradient-primary">{APP_NAME}</span>
           </h1>
           <p className="text-sm font-semibold text-muted mt-2 tracking-wide uppercase">{APP_TAGLINE}</p>

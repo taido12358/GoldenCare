@@ -101,7 +101,7 @@ export default function StepsPage() {
           <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
           <div className="flex gap-2">
             <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
-            <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">🔥 {daysReached}/14 đạt</span>
+            <span className="px-2.5 py-1 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold">🔥 {daysReached}/14 đạt</span>
           </div>
         </div>
         <BarChart data={days} goal={goalNum} unit="bước" color="bg-primary" height={150} />
