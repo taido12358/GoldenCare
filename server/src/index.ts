@@ -107,4 +107,13 @@ app.listen(PORT, async () => {
   console.log(`🚀 Server chạy tại http://localhost:${PORT}`)
   console.log(`   API: http://localhost:${PORT}/v1`)
   console.log(`   Ảnh: http://localhost:${PORT}/static/<tên-file>`)
+
+  // Cảnh báo cấu hình dễ gây lỗi "upload thất bại / ảnh không hiện" trên thiết bị khác:
+  // upload_url và public_url được dựng từ PUBLIC_BASE_URL — nếu còn localhost khi chạy
+  // production thì mọi thiết bị KHÁC máy chủ sẽ không PUT/tải được ảnh.
+  const publicBase = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
+  if (process.env.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(publicBase)) {
+    console.warn(`⚠️  PUBLIC_BASE_URL=${publicBase} — upload ảnh & hiển thị ảnh sẽ HỎNG trên thiết bị khác máy chủ.`)
+    console.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.taido.fun) trong .env rồi khởi động lại.')
+  }
 })

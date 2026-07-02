@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
-import { memoryService, Memory } from '../../services/memoryService'
+import { memoryService, Memory, MemorySort } from '../../services/memoryService'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
@@ -31,16 +31,24 @@ export default function TimelinePage() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
+  const [sort, setSort] = useState<MemorySort>('newest')
   const PER_PAGE = 12
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
     setLoading(true)
-    memoryService.getMemories(currentFamily.id, page, PER_PAGE).then(r => {
+    memoryService.getMemories(currentFamily.id, page, PER_PAGE, undefined, sort).then(r => {
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
     }).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily, page])
+  }, [currentFamily, page, sort])
+
+  // Đổi cách sắp xếp → quay về trang 1 để không lệch phân trang.
+  const changeSort = (next: MemorySort) => {
+    if (next === sort) return
+    setPage(1)
+    setSort(next)
+  }
 
   if (loading) return <PageLoader />
 
@@ -68,6 +76,27 @@ export default function TimelinePage() {
         />
       ) : (
         <>
+          {/* Sắp xếp theo thời gian */}
+          <div className="flex items-center justify-end gap-3">
+            <span className="text-sm font-bold text-ink-soft">Sắp xếp:</span>
+            <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl border border-border/60">
+              <button
+                type="button"
+                onClick={() => changeSort('newest')}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'newest' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+              >
+                Mới nhất
+              </button>
+              <button
+                type="button"
+                onClick={() => changeSort('oldest')}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'oldest' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+              >
+                Cũ nhất
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr pb-2">
             {memories.map((m, i) => (
               <Card

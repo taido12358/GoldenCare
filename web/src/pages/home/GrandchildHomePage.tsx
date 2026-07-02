@@ -192,9 +192,9 @@ export default function GrandchildHomePage() {
                 {members.map(m => (
                   <div key={m.id} className="flex flex-col items-center gap-1.5 group cursor-pointer">
                     <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary/10 to-primary-mid/10 text-primary group-hover:scale-105 transition-transform duration-200 border border-primary/10 flex items-center justify-center font-bold text-sm">
-                      {m.name.charAt(0).toUpperCase()}
+                      {(m.name || '?').charAt(0).toUpperCase()}
                     </div>
-                    <p className="text-xs font-bold text-ink-soft truncate max-w-[56px] text-center">{m.name}</p>
+                    <p className="text-xs font-bold text-ink-soft truncate max-w-[56px] text-center">{m.name || 'Thành viên'}</p>
                   </div>
                 ))}
               </div>

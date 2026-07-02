@@ -14,6 +14,10 @@ router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): P
   const offset   = (pageNum - 1) * limitNum
   const { month } = req.query as { month?: string }
 
+  // Sắp xếp theo thời gian: 'oldest' = cũ→mới (ASC), mặc định 'newest' = mới→cũ (DESC).
+  // Chỉ nhận đúng 2 giá trị → an toàn để nội suy trực tiếp vào ORDER BY (không SQL injection).
+  const sortDir = req.query.sort === 'oldest' ? 'ASC' : 'DESC'
+
   const params: unknown[] = [req.params.fid]
   let where = 'WHERE m.family_id=?'
 
@@ -30,7 +34,7 @@ router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): P
      FROM memories m
      LEFT JOIN users u ON m.created_by = u.id
      ${where}
-     ORDER BY m.event_date DESC, m.created_at DESC
+     ORDER BY m.event_date ${sortDir}, m.created_at ${sortDir}
      LIMIT ${limitNum} OFFSET ${offset}`,
     params
   )

@@ -4,10 +4,12 @@ export interface Memory { id: string; title: string; event_date: string; cover_p
 export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
 export interface MemoryDetail extends Memory { description: string | null; photos: Photo[] }
 
+export type MemorySort = 'newest' | 'oldest'
+
 export const memoryService = {
-  getMemories: (fid: string, page = 1, limit = 20, month?: string) =>
+  getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest') =>
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
-      `/families/${fid}/memories`, { params: { page, limit, month } }),
+      `/families/${fid}/memories`, { params: { page, limit, month, sort } }),
 
   createMemory: (fid: string, data: { title: string; event_date: string; description?: string }) =>
     api.post<{ success: boolean; data: { memory: Memory } }>(`/families/${fid}/memories`, data),
