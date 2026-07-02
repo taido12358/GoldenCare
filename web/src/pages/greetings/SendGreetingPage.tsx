@@ -81,7 +81,7 @@ export default function SendGreetingPage() {
         backLabel="Quay lại Lời chúc"
       />
 
-      <Card padding="lg" className="bg-white space-y-5">
+      <Card padding="lg" className="bg-wood-soft space-y-5">
         {/* Người nhận — chọn nhiều */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">

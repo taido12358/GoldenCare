@@ -10,6 +10,13 @@ interface LazyImageProps {
   /** Hiện khi chưa có src hoặc ảnh lỗi. Mặc định: khung shimmer trung tính. */
   fallback?: ReactNode
   onClick?: () => void
+  /**
+   * Nội dung phủ lên trên ảnh (badge, nhãn...). Đặt `wrapperClassName` mang
+   * chính khung kích thước (aspect-ratio/wood-frame) thay vì bọc thêm 1 div
+   * ngoài — gộp làm 1 cấp để tránh lỗi layout khi khung nằm trong CSS Grid
+   * `auto-rows-fr` kèm `border-image` (ảnh tỉ lệ quá khổ có thể phá vỡ khung).
+   */
+  children?: ReactNode
 }
 
 /**
@@ -17,7 +24,7 @@ interface LazyImageProps {
  * (thay vì để trình duyệt hiện icon ảnh vỡ). Dùng ở mọi nơi hiển thị ảnh người
  * dùng tải lên (Timeline, thư viện ảnh, avatar, lời chúc...).
  */
-export function LazyImage({ src, alt = '', eager = false, wrapperClassName = '', imgClassName = '', fallback, onClick }: LazyImageProps) {
+export function LazyImage({ src, alt = '', eager = false, wrapperClassName = '', imgClassName = '', fallback, onClick, children }: LazyImageProps) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading')
   const showFallback = !src || status === 'error'
 
@@ -39,6 +46,7 @@ export function LazyImage({ src, alt = '', eager = false, wrapperClassName = '',
             />
           </>
         )}
+      {children}
     </div>
   )
 }

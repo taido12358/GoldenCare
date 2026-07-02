@@ -167,7 +167,7 @@ export default function CalendarPage() {
       />
 
       {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem */}
-      <div className="bg-white rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-wood-soft rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">‹</button>
           <p className="font-extrabold text-ink capitalize text-base sm:text-lg tracking-tight min-w-[10rem] text-center">{periodLabel}</p>
@@ -210,7 +210,7 @@ export default function CalendarPage() {
       ) : (
         <>
           {/* Thống kê ngày kỉ niệm theo kỳ đang xem */}
-          <Card padding="md" className="bg-white">
+          <Card padding="md" className="bg-wood-soft">
             <p className="eyebrow mb-4">📊 Thống kê {periodNoun}</p>
             <div className="grid grid-cols-3 gap-3 mb-4">
               <StatTile icon="📌" label="Tổng sự kiện" value={stats.total} valueClass="text-ink" />
@@ -243,7 +243,7 @@ export default function CalendarPage() {
                 const evs = byDay.get(k) ?? []
                 const today = isToday(day)
                 return (
-                  <div key={k} className={`bg-white rounded-2xl border p-3 min-h-[8rem] ${today ? 'border-primary ring-1 ring-primary/20' : 'border-border/70'}`}>
+                  <div key={k} className={`bg-wood-soft rounded-2xl border p-3 min-h-[8rem] ${today ? 'border-primary ring-1 ring-primary/20' : 'border-border/70'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-bold text-muted uppercase">{WEEKDAYS[(day.getDay() + 6) % 7]}</span>
                       <span className={`text-sm font-extrabold ${today ? 'text-primary' : 'text-ink'}`}>
@@ -273,7 +273,7 @@ export default function CalendarPage() {
 
           {/* ── VIEW: THÁNG ── */}
           {view === 'month' && (
-            <Card padding="sm" className="bg-white">
+            <Card padding="sm" className="bg-wood-soft">
               <div className="grid grid-cols-7 mb-1">
                 {WEEKDAYS.map(d => (
                   <div key={d} className="text-center text-xs font-extrabold text-muted uppercase py-2">{d}</div>
@@ -339,7 +339,7 @@ export default function CalendarPage() {
                   <button
                     key={mk}
                     onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
-                    className="text-left bg-white rounded-3xl border border-border/70 p-4 shadow-card hover-lift min-h-[8rem] flex flex-col"
+                    className="text-left bg-wood-soft rounded-3xl border border-border/70 p-4 shadow-card hover-lift min-h-[8rem] flex flex-col"
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
@@ -420,7 +420,7 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
   return (
     <div
       onClick={() => onOpen(ev.id)}
-      className="bg-white rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift cursor-pointer"
+      className="bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift cursor-pointer"
     >
       <div className="w-14 h-14 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-3xl flex-shrink-0">
         {ev.category_icon || et.icon}

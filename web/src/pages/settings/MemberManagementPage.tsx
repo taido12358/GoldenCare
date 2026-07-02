@@ -58,7 +58,7 @@ export default function MemberManagementPage() {
 
       <div className="grid gap-3.5">
         {members.map(m => (
-          <div key={m.id} className="bg-white rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
+          <div key={m.id} className="bg-wood-soft rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
             <Avatar name={m.name} src={m.avatar_url} size="md" ring className="ring-2 ring-primary/10" />
             <div className="flex-1 min-w-0 space-y-1">
               <div className="flex items-center gap-2">

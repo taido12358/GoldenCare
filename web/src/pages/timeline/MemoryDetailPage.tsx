@@ -95,7 +95,7 @@ export default function MemoryDetailPage() {
       />
 
       {memory.description && (
-        <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-white rounded-r-2xl border-y border-r border-border/50 shadow-card">
+        <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-wood-soft rounded-r-2xl border-y border-r border-border/50 shadow-card">
           {memory.description}
         </p>
       )}

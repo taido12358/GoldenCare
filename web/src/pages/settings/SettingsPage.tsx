@@ -55,7 +55,7 @@ export default function SettingsPage() {
       />
 
       {/* Profile Card */}
-      <Card padding="lg" className="bg-white flex items-center gap-5 border border-border/60 hover-lift">
+      <Card padding="lg" className="bg-wood-soft flex items-center gap-5 border border-border/60 hover-lift">
         <Avatar src={user?.avatar_url} name={user?.name} size="lg" className="ring-4 ring-primary/10" />
         <div className="space-y-1">
           <h3 className="text-xl font-extrabold text-ink leading-tight">{user?.name}</h3>
@@ -73,7 +73,7 @@ export default function SettingsPage() {
         {sections.map(sec => (
           <div key={sec.title} className="space-y-2.5">
             <h2 className="text-xs font-bold text-muted uppercase tracking-wider ml-1">{sec.title}</h2>
-            <Card padding="none" className="bg-white overflow-hidden border border-border/60">
+            <Card padding="none" className="bg-wood-soft overflow-hidden border border-border/60">
               {sec.items.map((item, i) => (
                 <button 
                   key={item.label} 

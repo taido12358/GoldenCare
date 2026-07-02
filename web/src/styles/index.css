@@ -97,6 +97,52 @@
   .nav-sweep.is-active::before {
     height: 1.5rem;
   }
+
+  /* Khung ảnh gỗ — dùng cho ảnh "kỷ niệm" nổi bật (hero, cover), không dùng cho
+     nút bấm/ô nhập liệu. Bo góc bị bỏ qua có chủ đích: viền border-image vuông
+     góc giống khung tranh thật treo tường. */
+  .wood-frame {
+    border-style: solid;
+    border-image-source: url('/wood/frame-oak.png');
+    border-image-slice: 82;
+    border-image-width: 1;
+    border-image-repeat: stretch;
+    box-shadow: 0 10px 24px -6px rgba(43, 33, 24, 0.35), 0 3px 8px rgba(43, 33, 24, 0.22);
+  }
+  .wood-frame-thick { border-width: 16px; }
+  .wood-frame-thin { border-width: 9px; }
+
+  /* Nền vân gỗ — dùng khắp trang (khung app, sidebar, header, màn xác thực) thay
+     cho `bg-bg`/`bg-surface` phẳng. Card/nút/input vẫn giữ nền trắng đặc riêng
+     (không đổi) để chữ luôn đọc rõ — chỉ "khung" quanh nội dung là gỗ. */
+  .bg-wood {
+    background-color: theme('colors.bg');
+    background-image:
+      linear-gradient(rgba(255, 248, 242, 0.32), rgba(255, 248, 242, 0.32)),
+      url('/wood/bg-oak.jpg');
+    background-repeat: repeat;
+    background-size: 380px 380px;
+  }
+
+  /* Biến thể cho card/box nội dung (chữ nằm trực tiếp trên nền, không có lớp
+     trắng che bên dưới) — đủ phủ kem để chữ đọc rõ nhưng vẫn thấy rõ vân gỗ. */
+  .bg-wood-soft {
+    background-color: theme('colors.surface');
+    background-image:
+      linear-gradient(rgba(255, 253, 249, 0.50), rgba(255, 253, 249, 0.50)),
+      url('/wood/bg-oak.jpg');
+    background-repeat: repeat;
+    background-size: 380px 380px;
+  }
+
+  /* Ảnh nền gỗ ván sậm màu cho box header nội dung (PageHeader hero) — phủ
+     thêm lớp gradient theo `tone` (xem PageHeader.tsx) để vẫn giữ mã màu
+     từng trang, chữ trắng đọc rõ trên nền gỗ tối. */
+  .header-wood {
+    background-image: url('/wood/header-wood.jpg');
+    background-size: cover;
+    background-position: center;
+  }
 }
 
 @keyframes loading-shimmer {

@@ -35,9 +35,9 @@ export function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-bg overflow-hidden">
+    <div className="flex h-screen bg-wood overflow-hidden">
       {/* Sidebar — desktop */}
-      <aside className="hidden md:flex flex-col w-64 bg-surface border-r border-border/80 flex-shrink-0 shadow-sm relative z-20">
+      <aside className="hidden md:flex flex-col w-64 bg-wood-soft border-r border-border/80 flex-shrink-0 shadow-sm relative z-20">
         {/* Logo */}
         <div className="px-6 py-6 border-b border-border/60">
           <div className="flex items-center gap-3">
@@ -94,7 +94,7 @@ export function Layout({ children }: LayoutProps) {
         <div className="fixed inset-0 z-50 md:hidden" onClick={() => setMobileOpen(false)}>
           <div className="absolute inset-0 bg-ink/60 backdrop-blur-sm animate-fade-in" />
           <aside
-            className="absolute left-0 top-0 bottom-0 w-72 bg-surface flex flex-col shadow-lg border-r border-border/50 animate-slide-right"
+            className="absolute left-0 top-0 bottom-0 w-72 bg-wood-soft flex flex-col shadow-lg border-r border-border/50 animate-slide-right"
             onClick={e => e.stopPropagation()}
           >
             <div className="px-6 py-6 border-b border-border/60 flex items-center justify-between">

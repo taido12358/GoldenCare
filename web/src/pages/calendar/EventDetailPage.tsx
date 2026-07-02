@@ -111,7 +111,7 @@ export default function EventDetailPage() {
       />
 
       {event && (
-        <Card padding="md" className="bg-white flex flex-wrap items-center gap-2">
+        <Card padding="md" className="bg-wood-soft flex flex-wrap items-center gap-2">
           {event.category_name && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold"
               style={{ backgroundColor: (event.category_color || '#0d9488') + '22', color: event.category_color || '#0d9488' }}>
@@ -125,13 +125,13 @@ export default function EventDetailPage() {
       )}
 
       {isHoliday ? (
-        <Card padding="lg" className="bg-white">
+        <Card padding="lg" className="bg-wood-soft">
           <p className="text-sm text-muted italic">Đây là ngày lễ truyền thống được thêm tự động — không thể chỉnh sửa.</p>
         </Card>
       ) : (
         <>
           {/* Việc cần làm */}
-          <Card padding="lg" className="bg-white space-y-4">
+          <Card padding="lg" className="bg-wood-soft space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="section-title !mb-0">✅ Việc cần làm {todos.length > 0 && <span className="text-muted font-bold">({doneCount}/{todos.length})</span>}</h3>
               {todos.length === 0 && (
@@ -158,7 +158,7 @@ export default function EventDetailPage() {
           </Card>
 
           {/* Người cần mời */}
-          <Card padding="lg" className="bg-white space-y-4">
+          <Card padding="lg" className="bg-wood-soft space-y-4">
             <h3 className="section-title !mb-0">👥 Người cần mời ({invitees.length})</h3>
             <div className="space-y-2">
               {invitees.length === 0 && <p className="text-sm text-muted">Chưa có ai trong danh sách mời.</p>}

@@ -98,7 +98,7 @@ export default function HealthDashboardPage() {
         <p className="eyebrow mb-3">Hôm nay</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <button onClick={() => navigate('/health/steps')} className="text-left">
-            <Card hoverLift className="bg-white border border-border/60 p-5 flex items-center gap-4 h-full">
+            <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
               <Ring value={steps} max={stepGoal} color="#0d9488" size={68}><span className="text-lg">🚶</span></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
@@ -108,7 +108,7 @@ export default function HealthDashboardPage() {
           </button>
 
           <button onClick={() => navigate('/health/water')} className="text-left">
-            <Card hoverLift className="bg-white border border-border/60 p-5 flex items-center gap-4 h-full">
+            <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
               <Ring value={water} max={waterGoal} color="#0ea5e9" size={68}><span className="text-lg">💧</span></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{water}</p>
@@ -118,7 +118,7 @@ export default function HealthDashboardPage() {
           </button>
 
           <button onClick={() => navigate('/health/bmi')} className="text-left">
-            <Card hoverLift className="bg-white border border-border/60 p-5 flex flex-col justify-center h-full">
+            <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
               <p className="text-xs font-extrabold text-muted uppercase tracking-wide">⚖️ Cân nặng</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{latestWeight ?? '—'}<span className="text-sm font-bold text-muted"> kg</span></p>
               <p className="text-xs font-bold mt-1">
@@ -129,7 +129,7 @@ export default function HealthDashboardPage() {
           </button>
 
           <button onClick={() => navigate('/health/medications')} className="text-left">
-            <Card hoverLift className="bg-white border border-border/60 p-5 flex flex-col justify-center h-full">
+            <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
               <p className="text-xs font-extrabold text-muted uppercase tracking-wide">💊 Uống thuốc</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
               <p className="text-xs font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success">✓ Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
@@ -142,7 +142,7 @@ export default function HealthDashboardPage() {
       <div>
         <p className="eyebrow mb-3">7 ngày qua</p>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card padding="lg" className="bg-white border border-border/60">
+          <Card padding="lg" className="bg-wood-soft border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="font-extrabold text-ink flex items-center gap-1.5">🚶 Bước chân</p>
@@ -157,7 +157,7 @@ export default function HealthDashboardPage() {
             <BarChart data={stepsBars} goal={stepGoal} unit="bước" color="bg-primary" />
           </Card>
 
-          <Card padding="lg" className="bg-white border border-border/60">
+          <Card padding="lg" className="bg-wood-soft border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <p className="font-extrabold text-ink flex items-center gap-1.5">💧 Nước uống</p>
               <p className="text-xs font-bold text-muted">TB {Math.round(last7.reduce((s, d) => s + d.water, 0) / 7)} ml/ngày</p>
@@ -171,7 +171,7 @@ export default function HealthDashboardPage() {
       {weightPoints.length >= 2 && (
         <div>
           <p className="eyebrow mb-3">Xu hướng cân nặng</p>
-          <Card padding="lg" className="bg-white border border-border/60">
+          <Card padding="lg" className="bg-wood-soft border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-2xl font-black text-ink leading-none">{latestWeight} <span className="text-sm font-bold text-muted">kg</span></p>

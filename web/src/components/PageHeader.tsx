@@ -21,6 +21,8 @@ const tones: Record<Tone, string> = {
   sky:  'from-sky-600 via-info to-cyan-500',
   rose: 'from-rose-600 via-danger to-pink-500',
 }
+// Độ đục lớp gradient phủ lên ảnh gỗ — đủ để giữ mã màu từng trang, vẫn hở vân gỗ.
+const TONE_OVERLAY_OPACITY = 'opacity-80'
 
 export function PageHeader({
   title, subtitle, eyebrow, icon,
@@ -42,7 +44,8 @@ export function PageHeader({
     return (
       <div className="space-y-4">
         {back}
-        <div className={`relative overflow-hidden bg-gradient-to-r ${tones[tone]} rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in`}>
+        <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
+          <div className={`absolute inset-0 bg-gradient-to-r ${tones[tone]} ${TONE_OVERLAY_OPACITY}`} />
           <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">

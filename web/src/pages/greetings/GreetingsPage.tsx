@@ -137,7 +137,7 @@ export default function GreetingsPage() {
 /* ── Card: lời chúc ĐÃ NHẬN (có nút phản hồi) ── */
 function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: ReactionType) => void }) {
   return (
-    <div className={`bg-white rounded-3xl border p-6 md:p-8 shadow-card hover:border-primary/20 transition-all space-y-4 relative ${
+    <div className={`bg-wood-soft rounded-3xl border p-6 md:p-8 shadow-card hover:border-primary/20 transition-all space-y-4 relative ${
       !g.read_at ? 'border-primary/30 bg-primary-light/10 ring-1 ring-primary/10' : 'border-border/70'
     }`}>
       <div className="flex items-center gap-4">
@@ -195,7 +195,7 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
 function SentGroupCard({ group }: { group: SentGroup }) {
   const reactedCount = group.recipients.filter(r => r.reaction).length
   return (
-    <div className="bg-white rounded-3xl border border-border/70 p-6 md:p-8 shadow-card space-y-4">
+    <div className="bg-wood-soft rounded-3xl border border-border/70 p-6 md:p-8 shadow-card space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {group.occasion ? (
           <span className="inline-block px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
@@ -264,7 +264,7 @@ function RoleBadge({ role }: { role: 'grandchild' | 'elder' }) {
 
 function SummaryTile({ icon, label, value, valueClass }: { icon: string; label: string; value: number; valueClass: string }) {
   return (
-    <div className="bg-white rounded-2xl border border-border/60 shadow-card p-3 text-center">
+    <div className="bg-wood-soft rounded-2xl border border-border/60 shadow-card p-3 text-center">
       <p className={`text-2xl font-black ${valueClass} leading-none`}>{value}</p>
       <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide">{icon} {label}</p>
     </div>

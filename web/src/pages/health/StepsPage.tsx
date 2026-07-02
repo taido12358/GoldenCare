@@ -71,7 +71,7 @@ export default function StepsPage() {
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader icon="🚶" title="Bước chân hôm nay" subtitle="Đếm bước chân để rèn luyện tim mạch và tăng cường sức dẻo dai" backTo="/health" backLabel="Quay lại Sức khỏe" />
 
-      <Card padding="lg" className="bg-white space-y-6">
+      <Card padding="lg" className="bg-wood-soft space-y-6">
         <div className="text-center space-y-1">
           <p className="text-6xl font-black text-gradient-primary leading-none">{(record?.steps ?? 0).toLocaleString('vi-VN')}</p>
           <p className="text-sm font-bold text-muted mt-2 tracking-wide uppercase">Mục tiêu: {(record?.step_goal ?? HEALTH_DEFAULTS.stepGoal).toLocaleString('vi-VN')} bước</p>
@@ -96,7 +96,7 @@ export default function StepsPage() {
       </Card>
 
       {/* Lịch sử 14 ngày */}
-      <Card padding="lg" className="bg-white">
+      <Card padding="lg" className="bg-wood-soft">
         <div className="flex items-center justify-between mb-4">
           <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
           <div className="flex gap-2">

@@ -57,7 +57,7 @@ export default function PaymentPage() {
       </div>
 
       {/* Payment methods */}
-      <Card padding="md" className="bg-white space-y-3">
+      <Card padding="md" className="bg-wood-soft space-y-3">
         <p className="font-bold text-ink ml-0.5">Phương thức thanh toán</p>
         {PAYMENT_METHODS.map(pm => (
           <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-all active:scale-98 ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-warm-50'}`}>

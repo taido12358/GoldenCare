@@ -109,7 +109,7 @@ export default function MedicationPage() {
         const taken = todayLogs.filter(l => l.status === 'taken').length
         const pct = Math.round((taken / todayLogs.length) * 100)
         return (
-          <Card padding="lg" className="bg-white border border-border/60">
+          <Card padding="lg" className="bg-wood-soft border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="font-extrabold text-ink flex items-center gap-1.5">📅 Hôm nay</p>
@@ -124,7 +124,7 @@ export default function MedicationPage() {
             </div>
             <div className="grid gap-2.5">
               {todayLogs.map(l => (
-                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : 'bg-white border-border/60'}`}>
+                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : 'bg-wood-soft border-border/60'}`}>
                   <span className="w-12 text-center text-sm font-black text-ink-soft flex-shrink-0">{l.scheduled_time}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-ink text-sm truncate">{l.medication_name}</p>
@@ -165,7 +165,7 @@ export default function MedicationPage() {
           {meds.map(m => (
             <div 
               key={m.id} 
-              className={`bg-white rounded-3xl border border-border/70 p-5 shadow-card transition-all duration-300 flex items-start gap-4 hover-lift ${
+              className={`bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card transition-all duration-300 flex items-start gap-4 hover-lift ${
                 !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
               }`}
             >

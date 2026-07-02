@@ -77,7 +77,7 @@ export default function SearchEventsPage() {
             <button
               key={ev.id}
               onClick={() => navigate(`/calendar/event/${ev.id}`)}
-              className="text-left bg-white rounded-2xl border border-border/70 p-4 shadow-card hover-lift flex items-center gap-4"
+              className="text-left bg-wood-soft rounded-2xl border border-border/70 p-4 shadow-card hover-lift flex items-center gap-4"
             >
               <span className="text-2xl">{ev.category_icon || et.icon}</span>
               <div className="flex-1 min-w-0">

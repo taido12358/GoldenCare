@@ -74,24 +74,23 @@ export default function TimelinePage() {
                 key={m.id}
                 padding="none"
                 hoverLift
-                className="overflow-hidden bg-white border border-border/60 group cursor-pointer flex flex-col"
+                className="!rounded-none overflow-hidden bg-wood-soft border border-border/60 group cursor-pointer flex flex-col"
                 onClick={() => navigate(`/memories/${m.id}`)}
               >
-                <div className="aspect-[16/10] relative flex-shrink-0">
-                  <LazyImage
-                    src={m.cover_photo_url}
-                    alt={m.title}
-                    eager={i < 3} // 3 thẻ đầu nằm trong màn hình đầu tiên — tải ngay, không chờ lazy
-                    wrapperClassName="w-full h-full"
-                    imgClassName="object-cover group-hover:scale-105 transition-transform duration-500"
-                    fallback={<CoverPlaceholder />}
-                  />
+                <LazyImage
+                  src={m.cover_photo_url}
+                  alt={m.title}
+                  eager={i < 3} // 3 thẻ đầu nằm trong màn hình đầu tiên — tải ngay, không chờ lazy
+                  wrapperClassName="wood-frame wood-frame-thin aspect-[16/10] flex-shrink-0"
+                  imgClassName="object-cover group-hover:scale-105 transition-transform duration-500"
+                  fallback={<CoverPlaceholder />}
+                >
                   {m.photo_count > 0 && (
                     <div className="absolute bottom-3 right-3 z-10 bg-ink/70 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full border border-white/10">
                       {m.photo_count} ảnh
                     </div>
                   )}
-                </div>
+                </LazyImage>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                   <h3 className="font-extrabold text-ink group-hover:text-primary transition-colors text-base truncate leading-snug">
                     {m.title}

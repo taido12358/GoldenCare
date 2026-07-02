@@ -39,7 +39,7 @@ export default function ProfilePage() {
         backTo="/settings"
       />
 
-      <Card padding="lg" className="bg-white space-y-5">
+      <Card padding="lg" className="bg-wood-soft space-y-5">
         <div className="flex flex-col items-center gap-3 pb-2">
           <Avatar src={user?.avatar_url} name={user?.name} size="xl" ring className="ring-4 ring-primary/10" />
           <p className="text-base font-extrabold text-ink">{user?.name}</p>

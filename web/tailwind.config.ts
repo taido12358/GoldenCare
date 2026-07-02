@@ -42,7 +42,7 @@ export default {
           DEFAULT: '#0ea5e9',
           light: '#f0f9ff',
         },
-        surface: '#ffffff', // Trắng sạch cho card, nổi trên nền kem đào
+        surface: '#FFFCF8', // Trắng ấm rất nhẹ — vẫn AAA, nhưng hoà cùng tông gỗ/kem thay vì trắng lạnh
         bg: '#FFF8F2', // Kem đào ấm — nền trang
         border: '#F0E2D3', // Viền ấm
         muted: '#8A7A68', // Chữ phụ ấm

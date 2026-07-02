@@ -83,7 +83,7 @@ export default function BMIPage() {
         backLabel="Quay lại Sức khỏe"
       />
 
-      <Card padding="lg" className="bg-white space-y-5">
+      <Card padding="lg" className="bg-wood-soft space-y-5">
         <div className="grid grid-cols-2 gap-4">
           <Input 
             label="Cân nặng (kg) *" 
@@ -129,7 +129,7 @@ export default function BMIPage() {
       </Card>
 
       {result && (
-        <Card padding="lg" className="bg-white space-y-6 animate-slide-up">
+        <Card padding="lg" className="bg-wood-soft space-y-6 animate-slide-up">
           <div className="text-center space-y-2">
             <p className="text-xs font-bold text-muted uppercase tracking-wider">Chỉ số BMI của bạn</p>
             <p className={`text-6xl font-black ${bmiColor} leading-none`}>
@@ -184,7 +184,7 @@ export default function BMIPage() {
 
       {/* Lịch sử cân nặng */}
       {weightPoints.length >= 2 && (
-        <Card padding="lg" className="bg-white">
+        <Card padding="lg" className="bg-wood-soft">
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="font-extrabold text-ink">📉 Xu hướng cân nặng</p>

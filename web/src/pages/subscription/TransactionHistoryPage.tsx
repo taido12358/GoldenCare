@@ -40,7 +40,7 @@ export default function TransactionHistoryPage() {
           {txns.map(t => {
             const s = STATUS_CONFIG[t.status] ?? { label: t.status, color: 'gray' as const }
             return (
-              <div key={t.id} className="bg-white rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
+              <div key={t.id} className="bg-wood-soft rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
                 <div className="w-12 h-12 rounded-2xl bg-primary-light flex items-center justify-center text-xl flex-shrink-0">💳</div>
                 <div className="flex-1 min-w-0">
                   <p className="font-extrabold text-ink">Gói {t.plan.toUpperCase()}</p>

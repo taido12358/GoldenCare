@@ -80,21 +80,18 @@ export default function ElderHomePage() {
       {currentFamily && <VoiceReminderCard familyId={currentFamily.id} elder />}
 
       {/* ── Nửa trên: ảnh gia đình hôm nay + lời chúc mới nhất ── */}
-      <button
+      <LazyImage
+        src={heroPhoto}
+        eager
         onClick={() => navigate(latestGreeting ? '/greetings' : '/memories')}
-        className="relative w-full aspect-[4/3] md:aspect-[16/9] rounded-4xl overflow-hidden shadow-lg border border-white/40 block text-left"
+        wrapperClassName="wood-frame wood-frame-thick w-full aspect-[4/3] md:aspect-[16/9] cursor-pointer"
+        imgClassName="object-cover"
+        fallback={
+          <div className="absolute inset-0 bg-gradient-to-br from-primary-dark via-primary to-primary-mid flex items-center justify-center text-7xl">
+            🏡
+          </div>
+        }
       >
-        <LazyImage
-          src={heroPhoto}
-          eager
-          wrapperClassName="absolute inset-0"
-          imgClassName="object-cover"
-          fallback={
-            <div className="absolute inset-0 bg-gradient-to-br from-primary-dark via-primary to-primary-mid flex items-center justify-center text-7xl">
-              🏡
-            </div>
-          }
-        />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/30 to-transparent p-5 md:p-6 pt-14">
           {latestGreeting ? (
             <p className="text-white text-lg md:text-xl font-bold leading-snug">
@@ -106,7 +103,7 @@ export default function ElderHomePage() {
             </p>
           )}
         </div>
-      </button>
+      </LazyImage>
 
       {/* Nút bấm to — 1 chạm */}
       <div className="grid grid-cols-2 gap-6">
@@ -130,7 +127,7 @@ export default function ElderHomePage() {
       {/* ── Nửa dưới: nhắc thuốc + sự kiện gần nhất, ngôn ngữ đọc-to ── */}
       <div className="grid gap-5">
         {medLogs.length > 0 && (
-          <div className="bg-white rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
+          <div className="bg-wood-soft rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
             <div className={`w-16 h-16 rounded-3xl flex items-center justify-center text-4xl flex-shrink-0 ${allMedsTaken ? 'bg-success-light' : 'bg-secondary-light'}`}>
               💊
             </div>
@@ -157,7 +154,7 @@ export default function ElderHomePage() {
         )}
 
         {nearestEvent && (
-          <div className="bg-white rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
+          <div className="bg-wood-soft rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
             <div className="w-16 h-16 rounded-3xl bg-secondary-light flex items-center justify-center text-4xl flex-shrink-0">
               🗓️
             </div>
@@ -176,7 +173,7 @@ export default function ElderHomePage() {
             {events.slice(1).map(ev => (
               <div
                 key={ev.id}
-                className="bg-white rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-all"
+                className="bg-wood-soft rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-all"
               >
                 <div className="w-14 h-14 rounded-2xl bg-secondary-light flex items-center justify-center text-3xl flex-shrink-0">
                   🗓️
@@ -203,7 +200,7 @@ export default function ElderHomePage() {
             {greetings.map(g => (
               <div
                 key={g.id}
-                className="bg-white rounded-4xl border border-border/80 p-6 md:p-8 shadow-card space-y-5"
+                className="bg-wood-soft rounded-4xl border border-border/80 p-6 md:p-8 shadow-card space-y-5"
               >
                 <div className="flex items-center gap-4">
                   <Avatar src={g.sender.avatar_url} name={g.sender.name} size="md" className="ring-2 ring-primary/10" />
