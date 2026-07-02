@@ -34,9 +34,9 @@ const SUPERTONIC_DIR = process.env.SUPERTONIC_DIR
   : path.resolve(__dirname, '..', '..', 'supertonic')
 const PORT = parseInt(process.env.TTS_PORT || '7788')
 const HOST = process.env.TTS_HOST || '127.0.0.1'
-const DEFAULT_VOICE = process.env.TTS_VOICE || 'M1'
-const TOTAL_STEP = parseInt(process.env.TTS_TOTAL_STEP || '8')
-const DEFAULT_SPEED = parseFloat(process.env.TTS_SPEED || '1.05')
+const DEFAULT_VOICE = process.env.TTS_VOICE || 'F1'
+const TOTAL_STEP = parseInt(process.env.TTS_TOTAL_STEP || '10')
+const DEFAULT_SPEED = parseFloat(process.env.TTS_SPEED || '1.25')
 
 const ONNX_DIR = path.join(SUPERTONIC_DIR, 'assets', 'onnx')
 const VOICE_DIR = path.join(SUPERTONIC_DIR, 'assets', 'voice_styles')

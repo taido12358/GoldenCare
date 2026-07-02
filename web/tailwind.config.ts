@@ -81,10 +81,11 @@ export default {
         '4xl': '2.25rem',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(43, 33, 24, 0.05), 0 10px 24px -8px rgba(43, 33, 24, 0.09)',
-        soft: '0 1px 2px rgba(43, 33, 24, 0.05), 0 10px 24px -6px rgba(43, 33, 24, 0.09), 0 24px 48px -16px rgba(194, 65, 12, 0.12)',
-        md: '0 6px 24px -4px rgba(43, 33, 24, 0.11), 0 4px 12px -2px rgba(43, 33, 24, 0.06)',
-        lg: '0 20px 40px -10px rgba(43, 33, 24, 0.15), 0 8px 16px -4px rgba(43, 33, 24, 0.07)',
+        // Đổ bóng nâu đậm (tông `ink` #2B2118) — làm các box nội dung nổi bật hẳn khỏi nền gỗ phía sau.
+        card: '0 2px 6px rgba(43, 33, 24, 0.16), 0 16px 36px -10px rgba(43, 33, 24, 0.30)',
+        soft: '0 2px 6px rgba(43, 33, 24, 0.16), 0 22px 44px -12px rgba(43, 33, 24, 0.34), 0 32px 64px -18px rgba(194, 65, 12, 0.18)',
+        md: '0 8px 28px -6px rgba(43, 33, 24, 0.22), 0 4px 14px -2px rgba(43, 33, 24, 0.12)',
+        lg: '0 24px 48px -12px rgba(43, 33, 24, 0.28), 0 10px 20px -4px rgba(43, 33, 24, 0.14)',
         premium: '0 10px 40px -10px rgba(194, 65, 12, 0.22)',
         gold: '0 10px 40px -10px rgba(166, 106, 0, 0.24)',
         sage: '0 10px 40px -10px rgba(47, 107, 68, 0.22)',
