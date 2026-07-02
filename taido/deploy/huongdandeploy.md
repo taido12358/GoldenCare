@@ -193,7 +193,7 @@ docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
 
 > Muốn kèm TTS (nhắc giọng nói, mục 8): thêm `--profile tts`.
 
-Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
+Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói + `003_user_profile`: thêm `birth_date` cho `users`, dùng tự tính tuổi ở trang BMI/TDEE). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
 
 Nạp dữ liệu mẫu (gói cước + mẫu lời chúc) — **chạy 1 lần duy nhất**:
 
@@ -378,6 +378,7 @@ Cài APK release lên 1 điện thoại thật **dùng 4G (tắt Wi-Fi)** để 
 6. **Lịch & sự kiện:** thêm 1 sự kiện (giỗ Âm lịch, lặp hằng năm) → thấy trên lịch; thử **tìm kiếm "giỗ"**; mở chi tiết → thêm **việc cần làm** + **người mời**. Ngày lễ VN (Tết, Trung Thu…) tự xuất hiện.
 7. **Nhắc giọng nói:** mở trang chủ → thẻ **"Lời nhắc hôm nay"** hiện văn bản; nếu đã bật TTS (mục 8) thì có nút **▶ Nghe đọc** phát audio.
 8. **Web (nếu deploy):** mở `https://app.tenmien.com` trên trình duyệt → đăng nhập OTP → kiểm tra lịch (nút Âm/Dương, thêm sự kiện tự chuyển đổi ngày).
+9. **Ảnh đại diện + BMI (web):** vào **Hồ sơ cá nhân** hoặc **Sức khỏe → BMI** → chạm avatar → chọn ảnh mới → ảnh cập nhật ngay (xác nhận thêm lần nữa link `/static/...` hoạt động cho ảnh nén ~400px). Chọn **ngày sinh** → tuổi tự hiện, tính BMI/TDEE không cần nhập tuổi tay.
 
 Nếu các bước trên chạy → hệ thống đã sẵn sàng cho người dùng thật.
 

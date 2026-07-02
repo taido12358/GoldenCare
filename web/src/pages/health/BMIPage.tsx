@@ -1,8 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { healthService, BMIResult, HealthRecord } from '../../services/healthService'
+import { authService } from '../../services/authService'
+import { memoryService } from '../../services/memoryService'
+import { useAuthStore } from '../../store/useAuthStore'
+import { useFamilyStore } from '../../store/useFamilyStore'
+import { resizePhotoForUpload } from '../../utils/imageResize'
 import { Button } from '../../components/Button'
 import { Input, Select } from '../../components/Input'
 import { Card } from '../../components/Card'
+import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/PageHeader'
 import { LineChart } from '../../components/Charts'
 import { ACTIVITY_LEVELS } from '../../config/constants'
@@ -10,11 +16,26 @@ import { ACTIVITY_LEVELS } from '../../config/constants'
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
 
+/** Tính tuổi (năm tròn) từ ngày sinh 'YYYY-MM-DD'. Trả `null` nếu chuỗi không hợp lệ. */
+function calcAge(birthDateStr: string): number | null {
+  const bd = new Date(birthDateStr)
+  if (isNaN(bd.getTime())) return null
+  const now = new Date()
+  let years = now.getFullYear() - bd.getFullYear()
+  const beforeBirthdayThisYear = now.getMonth() < bd.getMonth() || (now.getMonth() === bd.getMonth() && now.getDate() < bd.getDate())
+  if (beforeBirthdayThisYear) years--
+  return years >= 0 ? years : null
+}
+
 export default function BMIPage() {
   const today = ymd(new Date())
+  const { user, setUser } = useAuthStore()
+  const { currentFamily } = useFamilyStore()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [avatarUploading, setAvatarUploading] = useState(false)
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
-  const [age, setAge] = useState('')
+  const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
   const [activity, setActivity] = useState('sedentary')
   const [result, setResult] = useState<BMIResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -22,6 +43,8 @@ export default function BMIPage() {
   const [saved, setSaved] = useState(false)
   const [history, setHistory] = useState<HealthRecord[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const age = birthDate ? calcAge(birthDate) : null
 
   const loadHistory = () => {
     healthService.getRecordsRange(ymd(addDays(new Date(), -89)), today)
@@ -38,17 +61,46 @@ export default function BMIPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const handleBirthDateChange = async (value: string) => {
+    setBirthDate(value)
+    if (!value || !user) return
+    try {
+      const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, birth_date: value })
+      setUser(res.data.data.user)
+    } catch { /* lưu hồ sơ thất bại — vẫn dùng giá trị tại chỗ để tính, không chặn người dùng */ }
+  }
+
+  const handleAvatarChange = async (file: File | undefined) => {
+    if (!file || !currentFamily || !user) return
+    setAvatarUploading(true)
+    try {
+      const { thumbnail } = await resizePhotoForUpload(file)
+      const presigned = await memoryService.getPresignedUrl({
+        family_id: currentFamily.id,
+        file_name: 'avatar.jpg',
+        file_size_bytes: thumbnail.blob.size,
+        content_type: 'image/jpeg',
+      })
+      const { upload_url, public_url } = presigned.data.data
+      const putRes = await fetch(upload_url, { method: 'PUT', body: thumbnail.blob, headers: { 'Content-Type': 'image/jpeg' } })
+      if (!putRes.ok) throw new Error('upload failed')
+      const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, avatar_url: public_url })
+      setUser(res.data.data.user)
+    } catch { alert('Không thể cập nhật ảnh đại diện. Vui lòng thử lại.') }
+    finally { setAvatarUploading(false) }
+  }
+
   const handleCalc = async () => {
     const e: Record<string, string> = {}
     if (!weight || parseFloat(weight) <= 0) e.weight = 'Nhập cân nặng hợp lệ'
     if (!height || parseFloat(height) <= 0) e.height = 'Nhập chiều cao hợp lệ'
-    if (!age || parseInt(age) <= 0) e.age = 'Nhập tuổi hợp lệ'
+    if (!birthDate || age === null) e.birthDate = 'Chọn ngày sinh hợp lệ'
     setErrors(e)
-    if (Object.keys(e).length > 0) return
+    if (Object.keys(e).length > 0 || age === null) return
 
     setLoading(true)
     try {
-      const res = await healthService.calculateBMI({ weight_kg: parseFloat(weight), height_cm: parseFloat(height), age: parseInt(age), activity_level: activity })
+      const res = await healthService.calculateBMI({ weight_kg: parseFloat(weight), height_cm: parseFloat(height), age, activity_level: activity })
       setResult(res.data.data)
     } catch { setErrors({ form: 'Không thể tính. Vui lòng thử lại.' }) }
     finally { setLoading(false) }
@@ -84,9 +136,36 @@ export default function BMIPage() {
       />
 
       <Card padding="lg" className="bg-wood-soft space-y-5">
+        {/* Ảnh đại diện + tuổi — cá nhân hoá chỉ số tính bên dưới */}
+        <div className="flex items-center gap-4 pb-4 border-b border-border/60">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={avatarUploading}
+            className="relative group flex-shrink-0 rounded-full disabled:opacity-70"
+            aria-label="Đổi ảnh đại diện"
+          >
+            <Avatar src={user?.avatar_url} name={user?.name} size="xl" ring className="ring-4 ring-primary/10" />
+            <span className="absolute inset-0 rounded-full bg-ink/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center leading-tight px-1">
+              {avatarUploading ? 'Đang tải...' : '📷 Đổi ảnh'}
+            </span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={e => handleAvatarChange(e.target.files?.[0] ?? undefined)}
+          />
+          <div className="min-w-0">
+            <p className="font-extrabold text-ink truncate">{user?.name ?? 'Bạn'}</p>
+            <p className="text-xs font-semibold text-muted mt-0.5">Chỉ số dưới đây được tính riêng cho bạn</p>
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 gap-4">
-          <Input 
-            label="Cân nặng (kg) *" 
+          <Input
+            label="Cân nặng (kg) *"
             type="number" 
             min="1" 
             step="0.1" 
@@ -105,15 +184,14 @@ export default function BMIPage() {
             error={errors.height} 
           />
         </div>
-        <Input 
-          label="Độ tuổi (năm) *" 
-          type="number" 
-          min="1" 
-          max="120" 
-          placeholder="30" 
-          value={age} 
-          onChange={e => setAge(e.target.value)} 
-          error={errors.age} 
+        <Input
+          label="Ngày sinh *"
+          type="date"
+          max={today}
+          value={birthDate ?? ''}
+          onChange={e => handleBirthDateChange(e.target.value)}
+          error={errors.birthDate}
+          hint={age !== null ? `${age} tuổi` : undefined}
         />
         <Select 
           label="Mức độ hoạt động thể chất" 

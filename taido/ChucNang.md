@@ -1,6 +1,6 @@
 # Golden Memories (GoldenCare) — Danh sách chức năng hiện có
 
-> Cập nhật: 2026-06-26. Tài liệu liệt kê các chức năng **đã code** trong dự án, theo từng nền tảng.
+> Cập nhật: 2026-07-02. Tài liệu liệt kê các chức năng **đã code** trong dự án, theo từng nền tảng.
 > Ký hiệu trạng thái: ✅ hoạt động · ⚙️ dev/mock (bật thật bằng `.env`) · 🧩 cần native module/thiết bị.
 
 ---
@@ -28,7 +28,7 @@
 - ✅ Đăng nhập bằng **số điện thoại + OTP** (luồng: nhập SĐT → nhập OTP → hoàn tất hồ sơ).
 - ⚙️ Gửi OTP qua SMS (ESMS.vn/Twilio); dev dùng `console` → **OTP in ra terminal server**.
 - ✅ Chọn vai trò khi đăng ký: Con cháu / Ông bà.
-- ✅ Hồ sơ người dùng: tên, ảnh đại diện, cỡ chữ (normal/large/x-large cho ông bà).
+- ✅ Hồ sơ người dùng: tên, **ảnh đại diện** (web: đổi ảnh thật — nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc trang BMI), **ngày sinh** (`birth_date`, dùng tự tính tuổi cho BMI/TDEE), cỡ chữ (normal/large/x-large cho ông bà).
 - ✅ Phiên đăng nhập bền vững (JWT access + refresh token; app lưu qua MMKV, web qua localStorage; tự refresh khi 401).
 - ✅ Đăng xuất (xoá phiên + gia đình, về màn đăng nhập).
 
@@ -93,7 +93,7 @@ Khu vực chức năng được mở rộng đầy đủ trên cả **app, web, 
 
 - ✅ **Bước chân** (mục tiêu + tiến độ).
 - ✅ **Uống nước** (mục tiêu ml, thêm theo phần).
-- ✅ **BMI / TDEE** (tính chỉ số theo chiều cao/cân nặng/mức vận động).
+- ✅ **BMI / TDEE** (tính chỉ số theo chiều cao/cân nặng/mức vận động; web: tuổi **tự tính từ ngày sinh** lưu trong hồ sơ, không phải nhập tay mỗi lần).
 - ✅ **Quản lý thuốc**: tạo lịch uống, giờ nhắc, ngày bắt đầu/kết thúc; nhật ký uống thuốc (đã uống/bỏ qua).
 - ✅ Màn nhắc uống thuốc dành cho Ông bà (tối giản).
 - 🧩 Lấy bước chân thật từ cảm biến (Google Fit / HealthKit) — hiện nhập tay.
@@ -118,14 +118,15 @@ Khu vực chức năng được mở rộng đầy đủ trên cả **app, web, 
 - ✅ Hồ sơ cá nhân, cài đặt chung, quản lý thành viên, chính sách bảo mật.
 - ✅ Thiết lập cho Ông bà (màn `ElderSetup`), giải thích & xin quyền (camera/thông báo/sức khỏe).
 - ✅ Chế độ Ông bà toàn app: chữ to, nút lớn ≥56dp, tab bar phóng to, ngôn ngữ ấm áp.
+- ✅ **Giao diện Web** ("Ấm Gia Đình"): nền/khung vân gỗ thật (ảnh, `web/public/wood/`), card nội dung tông kem ấm, khung ảnh gỗ cho kỷ niệm nổi bật, lazy-load + shimmer cho ảnh. Xem `Rule/02-mau-sac-web.md`.
 
 ---
 
 ## 11. Hạ tầng kỹ thuật
 
-- ✅ **Database MySQL**: schema đầy đủ (users, families, members, memories/photos, calendar_events + recurrence/category/private, event_categories/todos/invitees, voice_reminders, greetings, health, medications, subscriptions, transactions, widget_state). Migration **idempotent** (`npm run migrate`, file 001 + 002).
+- ✅ **Database MySQL**: schema đầy đủ (users + `birth_date`, families, members, memories/photos, calendar_events + recurrence/category/private, event_categories/todos/invitees, voice_reminders, greetings, health, medications, subscriptions, transactions, widget_state). Migration **idempotent** (`npm run migrate`, file 001–003; 003 thêm `birth_date` cho `users`).
 - ✅ **API service layer** đồng bộ giữa app & web (axios + interceptor refresh token).
-- ⚙️ **Lưu trữ ảnh**: dev `local` (`server/uploads`, serve `/static`); prod Cloudflare R2 (đổi `.env`).
+- ⚙️ **Lưu trữ ảnh**: dev `local` (`server/uploads`, serve `/static`); prod Cloudflare R2 (đổi `.env`). Web: nén/resize ảnh phía client (Canvas) trước khi upload — kỷ niệm 2 cỡ (thumbnail ~400px + full ~1600px), avatar 1 cỡ (~400px).
 - ✅ **Cron**: 23:00 cập nhật `widget_state`; 08:00 soạn nhắc giọng nói.
 - 🧩 Chưa có: push thật (FCM/APNs + notifee), realtime, widget native, sức khỏe từ cảm biến.
 

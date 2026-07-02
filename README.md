@@ -21,7 +21,7 @@ GoldenCare/
 └── CLAUDE.md     # Hướng dẫn chi tiết cho dự án
 ```
 
-> **Quan trọng — hai nhận diện màu tách biệt:** App di động dùng tông **xanh dương** (`#2563EB`), Web dùng tông **teal + vàng gold** (`#0d9488` / `#d97706`). Không trộn lẫn. Chi tiết tại [`Rule/`](Rule/README.md).
+> **Quan trọng — hai nhận diện màu tách biệt:** App di động dùng tông **xanh dương** (`#2563EB`), Web dùng tông **"Ấm Gia Đình"** — cam đào (`#C2410C`) + vàng đồng (`#A66A00`) + sage, trên nền/khung vân gỗ thật. Không trộn lẫn. Chi tiết tại [`Rule/`](Rule/README.md).
 
 ---
 
@@ -62,9 +62,11 @@ npm run preview           # xem bản build
 npm run lint
 ```
 
-**Tính năng đã có:** đăng nhập OTP, tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê** (chi tiết bên dưới), **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE, thuốc), gói cước & thanh toán, cài đặt.
+**Tính năng đã có:** đăng nhập OTP, tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê** (chi tiết bên dưới), **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE — tự tính tuổi từ ngày sinh lưu trong hồ sơ, thuốc), **đổi ảnh đại diện thật** (nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc ngay trang BMI), gói cước & thanh toán, cài đặt.
 
-Component dùng chung: `PageHeader` · `EmptyState` · `Card` · `Button` · `Input` · `Badge` · `Avatar` · `Modal` · `Spinner` · `Layout`.
+Component dùng chung: `PageHeader` · `EmptyState` · `Card` · `Button` · `Input` · `Badge` · `Avatar` · `LazyImage` · `Modal` · `Spinner` · `Layout`.
+
+**Giao diện:** nhận diện "Ấm Gia Đình" (cam đào + vàng đồng + sage) trên nền/khung vân gỗ (ảnh thật, xem `web/public/wood/`), tối ưu tốc độ tải ảnh (lazy-load, resize client trước khi upload, skeleton shimmer). Chi tiết token màu tại [`Rule/02-mau-sac-web.md`](Rule/02-mau-sac-web.md).
 
 ---
 
@@ -89,7 +91,7 @@ npm run build && npm start # production
 - **TTS:** Supertonic qua HTTP (`TTS_PROVIDER=http`); dev mặc định `none` → chỉ hiện văn bản. Xem [`supertonic/`](supertonic/README.md).
 - **Cron:** 23:00 cập nhật `widget_state`; **08:00 soạn câu nhắc giọng nói** mỗi gia đình.
 
-> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp **migration 002** (sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói). Migration idempotent — chạy lại nhiều lần an toàn.
+> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp các migration mới: **002** (sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói) và **003** (thêm `birth_date` vào `users` — tự tính tuổi cho BMI/TDEE). Migration idempotent — chạy lại nhiều lần an toàn.
 
 ### Tính năng Lịch & Sự kiện (theo `Commad.md`)
 1. **Sự kiện lặp lại** — ngày / tuần / tháng (kể cả "Chủ nhật đầu tiên mỗi tháng") / năm Dương / **năm Âm lịch**.

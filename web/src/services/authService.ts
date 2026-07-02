@@ -3,6 +3,7 @@ import api from './api'
 export interface User {
   id: string; name: string | null; phone: string
   email?: string | null; avatar_url?: string | null
+  birth_date?: string | null
   role: 'grandchild' | 'elder' | null
   font_size: 'normal' | 'large' | 'x-large'
 }
@@ -16,7 +17,7 @@ export const authService = {
       '/auth/otp/verify', { phone, otp_code },
     ),
 
-  updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string }) =>
+  updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
 
   getMe: () => api.get<{ success: boolean; data: { user: User } }>('/auth/me'),

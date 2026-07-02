@@ -9,7 +9,9 @@ const JWT_SECRET  = process.env.JWT_SECRET  || 'change-me-in-production'
 const JWT_EXPIRES = (process.env.JWT_EXPIRES_IN || '7d') as jwt.SignOptions['expiresIn']
 const REFRESH_DAYS = parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30')
 
-interface UserRow { id: string; phone: string; name: string | null; role: string; avatar_url: string | null; font_size: string }
+interface UserRow { id: string; phone: string; name: string | null; role: string; avatar_url: string | null; font_size: string; birth_date: string | null }
+
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date"
 
 function signAccess(u: UserRow) {
   return jwt.sign({ id: u.id, phone: u.phone, role: u.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES })
@@ -18,7 +20,7 @@ function signRefresh(userId: string) {
   return jwt.sign({ sub: userId }, JWT_SECRET + '_refresh', { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
 }
 function safeUser(u: UserRow) {
-  return { id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url, font_size: u.font_size }
+  return { id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url, font_size: u.font_size, birth_date: u.birth_date }
 }
 
 // POST /v1/auth/otp/request
@@ -53,12 +55,12 @@ router.post('/otp/verify', async (req: Request, res: Response): Promise<void> =>
     await query('UPDATE otp_codes SET used=1 WHERE id=?', [otp.id])
   }
 
-  let user = await queryOne<UserRow>('SELECT id, phone, name, role, avatar_url, font_size FROM users WHERE phone=?', [phone])
+  let user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE phone=?`, [phone])
   const isNewUser = !user
   if (!user) {
     const id = uuid()
     await query('INSERT INTO users (id, phone) VALUES (?, ?)', [id, phone])
-    user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal' }
+    user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal', birth_date: null }
   }
 
   const accessToken  = signAccess(user)
@@ -81,7 +83,7 @@ router.post('/token/refresh', async (req: Request, res: Response): Promise<void>
     )
     if (!stored) { res.status(401).json({ success: false, error: 'Refresh token không hợp lệ' }); return }
 
-    const user = await queryOne<UserRow>('SELECT id, phone, name, role, avatar_url, font_size FROM users WHERE id=?', [payload.sub])
+    const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [payload.sub])
     if (!user) { res.status(401).json({ success: false, error: 'User không tồn tại' }); return }
 
     const newAccess   = signAccess(user)
@@ -99,19 +101,20 @@ router.post('/token/refresh', async (req: Request, res: Response): Promise<void>
 
 // GET /v1/auth/me
 router.get('/me', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const user = await queryOne<UserRow>('SELECT id, phone, name, role, avatar_url, font_size FROM users WHERE id=?', [req.user!.id])
+  const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [req.user!.id])
   if (!user) { res.status(404).json({ success: false, error: 'User không tồn tại' }); return }
   res.json({ success: true, data: { user: safeUser(user) } })
 })
 
 // PUT /v1/auth/profile
 router.put('/profile', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { name, role, font_size, avatar_url } = req.body as { name?: string; role?: string; font_size?: string; avatar_url?: string }
+  const { name, role, font_size, avatar_url, birth_date } = req.body as
+    { name?: string; role?: string; font_size?: string; avatar_url?: string; birth_date?: string | null }
   await query(
-    'UPDATE users SET name=?, role=?, font_size=?, avatar_url=COALESCE(?,avatar_url) WHERE id=?',
-    [name ?? null, role ?? 'grandchild', font_size ?? 'normal', avatar_url ?? null, req.user!.id]
+    'UPDATE users SET name=?, role=?, font_size=?, avatar_url=COALESCE(?,avatar_url), birth_date=COALESCE(?,birth_date) WHERE id=?',
+    [name ?? null, role ?? 'grandchild', font_size ?? 'normal', avatar_url ?? null, birth_date || null, req.user!.id]
   )
-  const user = await queryOne<UserRow>('SELECT id, phone, name, role, avatar_url, font_size FROM users WHERE id=?', [req.user!.id])
+  const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [req.user!.id])
   res.json({ success: true, data: { user: safeUser(user!) } })
 })
 

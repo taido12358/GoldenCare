@@ -75,7 +75,7 @@ Build + tạo DB + nạp dữ liệu mẫu, rồi chạy bằng PM2:
 
 ```bash
 npm run build                 # tsc → dist/
-npm run migrate:prod          # tạo DB + bảng (001 + 002)
+npm run migrate:prod          # tạo DB + bảng (001–003; 003 thêm birth_date cho users)
 npm run seed:prod             # nạp gói cước + mẫu lời chúc (1 lần)
 
 pm2 start dist/index.js --name gc-api
@@ -191,7 +191,7 @@ pm2 restart all
 ```
 
 **Smoke test** (cài APK release dùng 4G — `.env.production` của app `API_BASE_URL=https://api.taido.fun/v1`):
-OTP (đọc `pm2 logs gc-api`) → tạo gia đình → **upload + xem ảnh thật** → thêm sự kiện Lịch → thẻ "Lời nhắc hôm nay" (có ▶ Nghe đọc nếu bật TTS).
+OTP (đọc `pm2 logs gc-api`) → tạo gia đình → **upload + xem ảnh thật** → thêm sự kiện Lịch → thẻ "Lời nhắc hôm nay" (có ▶ Nghe đọc nếu bật TTS) → **web:** đổi ảnh đại diện (Hồ sơ hoặc trang BMI) + chọn ngày sinh, tuổi tự tính ở BMI/TDEE.
 
 **Backup định kỳ:**
 ```bash
