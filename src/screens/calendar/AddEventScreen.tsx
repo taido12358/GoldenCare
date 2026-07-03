@@ -8,6 +8,7 @@ import {
   ScrollView,
   Switch,
   Alert,
+  Modal,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -59,6 +60,10 @@ const EVENT_TYPES: EventTypeChip[] = [
 const LUNAR_MONTHS = Array.from({length: 12}, (_, i) => i + 1);
 const LUNAR_DAYS = Array.from({length: 30}, (_, i) => i + 1);
 
+// Bảng chọn nhanh khi tạo phân loại mới (khớp bộ màu/icon của web).
+const CATEGORY_COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#DB2777'];
+const CATEGORY_ICONS = ['📅', '🎂', '🕯', '💍', '🎄', '⭐', '🏠', '💊'];
+
 export default function AddEventScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
@@ -83,6 +88,13 @@ export default function AddEventScreen() {
 
   const [showMonthPicker, setShowMonthPicker] = useState<boolean>(false);
   const [showDayPicker, setShowDayPicker] = useState<boolean>(false);
+
+  // Tạo phân loại mới ngay trong màn (không phải rời form) — như web.
+  const [showCatModal, setShowCatModal] = useState<boolean>(false);
+  const [catName, setCatName] = useState<string>('');
+  const [catColor, setCatColor] = useState<string>(CATEGORY_COLORS[0]);
+  const [catIcon, setCatIcon] = useState<string>(CATEGORY_ICONS[0]);
+  const [catSaving, setCatSaving] = useState<boolean>(false);
 
   const isFormValid = title.trim().length >= 2;
 
@@ -125,6 +137,29 @@ export default function AddEventScreen() {
       return next;
     });
   }, []);
+
+  const handleCreateCategory = useCallback(async () => {
+    if (!familyId || catName.trim().length === 0) {return;}
+    setCatSaving(true);
+    try {
+      const res = await calendarService.createCategory(familyId, {
+        name: catName.trim(),
+        color: catColor,
+        icon: catIcon,
+      });
+      if (res.data.success) {
+        const cat = res.data.data.category;
+        setCategories(prev => [...prev, cat]);
+        setCategoryId(cat.id);
+        setShowCatModal(false);
+        setCatName('');
+      }
+    } catch (err: unknown) {
+      Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không tạo được phân loại');
+    } finally {
+      setCatSaving(false);
+    }
+  }, [familyId, catName, catColor, catIcon]);
 
   const handleSave = useCallback(async () => {
     if (!familyId || !isFormValid) {return;}
@@ -425,6 +460,13 @@ export default function AddEventScreen() {
               </Text>
             </TouchableOpacity>
           ))}
+          <TouchableOpacity
+            style={[styles.chip, styles.chipCreate]}
+            onPress={() => setShowCatModal(true)}
+            activeOpacity={0.7}>
+            <Text style={styles.chipIcon}>＋</Text>
+            <Text style={styles.chipLabel}>Tạo mới</Text>
+          </TouchableOpacity>
         </ScrollView>
 
         <View style={styles.privateCard}>
@@ -520,6 +562,75 @@ export default function AddEventScreen() {
           style={styles.saveButton}
         />
       </ScrollView>
+
+      {/* Modal tạo phân loại mới */}
+      <Modal
+        visible={showCatModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCatModal(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Tạo phân loại mới</Text>
+
+            <Text style={styles.pickerLabel}>Tên phân loại</Text>
+            <TextInput
+              style={styles.input}
+              value={catName}
+              onChangeText={setCatName}
+              placeholder="Ví dụ: Việc nhà, Họ hàng..."
+              placeholderTextColor={Colors.textLight}
+              maxLength={40}
+            />
+
+            <Text style={[styles.pickerLabel, styles.modalFieldGap]}>Màu sắc</Text>
+            <View style={styles.catOptionRow}>
+              {CATEGORY_COLORS.map(c => (
+                <TouchableOpacity
+                  key={c}
+                  style={[
+                    styles.colorDot,
+                    {backgroundColor: c},
+                    catColor === c && styles.colorDotSelected,
+                  ]}
+                  onPress={() => setCatColor(c)}
+                  activeOpacity={0.7}
+                />
+              ))}
+            </View>
+
+            <Text style={[styles.pickerLabel, styles.modalFieldGap]}>Biểu tượng</Text>
+            <View style={styles.catOptionRow}>
+              {CATEGORY_ICONS.map(ic => (
+                <TouchableOpacity
+                  key={ic}
+                  style={[styles.iconOption, catIcon === ic && styles.iconOptionSelected]}
+                  onPress={() => setCatIcon(ic)}
+                  activeOpacity={0.7}>
+                  <Text style={styles.iconOptionText}>{ic}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={styles.modalButtons}>
+              <Button
+                title="HUỶ"
+                variant="ghost"
+                onPress={() => setShowCatModal(false)}
+                style={styles.modalButton}
+              />
+              <Button
+                title="TẠO"
+                variant="primary"
+                onPress={handleCreateCategory}
+                loading={catSaving}
+                disabled={catSaving || catName.trim().length === 0}
+                style={styles.modalButton}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -881,5 +992,72 @@ const styles = StyleSheet.create({
   saveButton: {
     marginTop: Spacing.xl,
     marginBottom: Spacing.xxl,
+  },
+  // Modal tạo phân loại
+  chipCreate: {
+    borderStyle: 'dashed',
+    borderColor: Colors.primary,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: Colors.overlayDark,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.xl,
+  },
+  modalContent: {
+    backgroundColor: Colors.white,
+    borderRadius: 16,
+    padding: Spacing.lg,
+    width: '100%',
+    maxWidth: 360,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+  },
+  modalFieldGap: {
+    marginTop: Spacing.md,
+  },
+  catOptionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  colorDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+  },
+  colorDotSelected: {
+    borderWidth: 3,
+    borderColor: Colors.textPrimary,
+  },
+  iconOption: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.background,
+  },
+  iconOptionSelected: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  iconOptionText: {
+    fontSize: 22,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginTop: Spacing.lg,
+  },
+  modalButton: {
+    flex: 1,
   },
 });

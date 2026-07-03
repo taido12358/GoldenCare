@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
+  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {
@@ -121,6 +122,32 @@ export default function MemoryDetailScreen() {
     });
   };
 
+  // Nhấn giữ ảnh để xoá — chỉ con cháu (Ông bà chỉ xem, tránh xoá nhầm).
+  const handlePhotoLongPress = useCallback(
+    (photo: Photo) => {
+      if (isElderMode || !familyId) {return;}
+      Alert.alert('Xoá ảnh này?', 'Ảnh sẽ bị xoá khỏi kỷ niệm của cả gia đình.', [
+        {text: 'Huỷ', style: 'cancel'},
+        {
+          text: 'Xoá',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await memoryService.deletePhoto(familyId, memoryId, photo.id);
+              setPhotos(prev => prev.filter(p => p.id !== photo.id));
+            } catch (err: unknown) {
+              Alert.alert(
+                'Lỗi',
+                err instanceof Error ? err.message : 'Không xoá được ảnh. Thử lại nhé!',
+              );
+            }
+          },
+        },
+      ]);
+    },
+    [isElderMode, familyId, memoryId],
+  );
+
   if (isLoading) {
     return <LoadingScreen message="Đang tải chi tiết..." />;
   }
@@ -186,6 +213,7 @@ export default function MemoryDetailScreen() {
                   isElderMode && styles.photoCellElder,
                 ]}
                 onPress={() => handlePhotoTap(index)}
+                onLongPress={() => handlePhotoLongPress(photo)}
                 activeOpacity={0.7}>
                 <Image
                   source={{uri: photo.thumbnail_url || photo.original_url}}
@@ -195,6 +223,10 @@ export default function MemoryDetailScreen() {
               </TouchableOpacity>
             ))}
           </View>
+        )}
+
+        {!isElderMode && photos.length > 0 && (
+          <Text style={styles.deleteHint}>Chạm để xem lớn · Nhấn giữ để xoá ảnh</Text>
         )}
 
         {/* Contributors */}
@@ -316,6 +348,12 @@ const styles = StyleSheet.create({
   photoThumb: {
     width: '100%',
     height: '100%',
+  },
+  deleteHint: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: Spacing.md,
   },
   // Contributors
   contributorsSection: {

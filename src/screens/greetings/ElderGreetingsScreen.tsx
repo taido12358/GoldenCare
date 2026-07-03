@@ -11,9 +11,12 @@ import {
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import {greetingService, Greeting} from '../../services/greetingService';
+import {useAuthStore} from '../../store/useAuthStore';
+import {greetingService, Greeting, SentGreeting} from '../../services/greetingService';
 import GreetingCard from '../../components/GreetingCard';
 import EmptyState from '../../components/EmptyState';
+import Avatar from '../../components/Avatar';
+import Card from '../../components/Card';
 
 const REACTIONS = [
   {key: 'heart' as const, icon: '❤️', label: 'Cảm ơn con'},
@@ -22,6 +25,52 @@ const REACTIONS = [
 ];
 
 const PAGE_SIZE = 20;
+
+type GreetingTab = 'received' | 'sent';
+
+/** 1 lần gửi (gom nhiều người nhận cùng nội dung/dịp/phút) — khớp cách gom của web. */
+interface SentGroup {
+  key: string;
+  content: string;
+  occasion: string | null;
+  photo_url: string | null;
+  created_at: string;
+  recipients: SentGreeting[];
+}
+
+function groupSent(sent: SentGreeting[]): SentGroup[] {
+  const map = new Map<string, SentGroup>();
+  for (const g of sent) {
+    const key = [g.content, g.occasion ?? '', g.photo_url ?? '', (g.created_at ?? '').slice(0, 16)].join('|');
+    let grp = map.get(key);
+    if (!grp) {
+      grp = {
+        key,
+        content: g.content,
+        occasion: g.occasion,
+        photo_url: g.photo_url,
+        created_at: g.created_at,
+        recipients: [],
+      };
+      map.set(key, grp);
+    }
+    grp.recipients.push(g);
+  }
+  return Array.from(map.values()).sort((a, b) =>
+    (b.created_at ?? '').localeCompare(a.created_at ?? ''),
+  );
+}
+
+function sentStatusLabel(g: SentGreeting): {text: string; color: string; bg: string} {
+  if (g.reaction) {
+    const icon = REACTIONS.find(r => r.key === g.reaction)?.icon ?? '❤️';
+    return {text: `${icon} Đã phản hồi`, color: Colors.success, bg: Colors.successLight};
+  }
+  if (g.read_at) {
+    return {text: '👀 Đã xem', color: Colors.secondary, bg: Colors.secondaryLight};
+  }
+  return {text: '🕓 Chưa xem', color: Colors.textSecondary, bg: Colors.background};
+}
 
 interface FloatingHeartProps {
   startY: number;
@@ -75,7 +124,13 @@ function FloatingHeart({startY, onComplete}: FloatingHeartProps) {
 }
 
 export default function ElderGreetingsScreen() {
+  const user = useAuthStore(s => s.user);
+  // Ông bà giữ giao diện tối giản (chỉ Đã nhận); con cháu có thêm tab Đã gửi như web.
+  const isElder = user?.role === 'elder';
+
+  const [tab, setTab] = useState<GreetingTab>('received');
   const [greetings, setGreetings] = useState<Greeting[]>([]);
+  const [sentGreetings, setSentGreetings] = useState<SentGreeting[]>([]);
   const [page, setPage] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
@@ -116,6 +171,15 @@ export default function ElderGreetingsScreen() {
   useEffect(() => {
     fetchGreetings(1);
   }, [fetchGreetings]);
+
+  // Tab Đã gửi chỉ dành cho con cháu — tải song song, lỗi thì bỏ qua êm.
+  useEffect(() => {
+    if (isElder) {return;}
+    greetingService
+      .getSentGreetings(1, 100)
+      .then(res => setSentGreetings(res.data?.data?.greetings ?? []))
+      .catch(() => undefined);
+  }, [isElder]);
 
   const spawnHeart = useCallback(() => {
     const id = heartIdCounter.current++;
@@ -220,20 +284,107 @@ export default function ElderGreetingsScreen() {
     );
   }
 
+  const sentGroups = groupSent(sentGreetings);
+
+  const renderSentGroup = ({item}: {item: SentGroup}) => {
+    const reactedCount = item.recipients.filter(r => r.reaction).length;
+    return (
+      <Card style={styles.sentCard}>
+        <View style={styles.sentCardHeader}>
+          {item.occasion ? (
+            <View style={styles.occasionChip}>
+              <Text style={styles.occasionChipText}>🎉 {item.occasion}</Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          <Text style={styles.sentTime}>
+            {new Date(item.created_at).toLocaleString('vi-VN')}
+          </Text>
+        </View>
+
+        <Text style={styles.sentContent}>"{item.content}"</Text>
+
+        <Text style={styles.sentSummary}>
+          📬 Đã gửi tới {item.recipients.length} người · {reactedCount} đã phản hồi
+        </Text>
+        {item.recipients.map(r => {
+          const status = sentStatusLabel(r);
+          return (
+            <View key={r.id} style={styles.recipientRow}>
+              <Avatar uri={r.receiver.avatar_url} name={r.receiver.name} size={32} />
+              <Text style={styles.recipientName} numberOfLines={1}>
+                {r.receiver.name}
+                {r.receiver.role === 'elder' ? ' 👵' : ''}
+              </Text>
+              <View style={[styles.statusPill, {backgroundColor: status.bg}]}>
+                <Text style={[styles.statusPillText, {color: status.color}]}>
+                  {status.text}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Lời chúc từ gia đình</Text>
+        <Text style={styles.headerTitle}>
+          {isElder ? 'Lời chúc từ gia đình' : 'Hộp thư lời chúc'}
+        </Text>
         <View style={styles.headerIcon}>
           <Text style={styles.bellIcon}>🔔</Text>
         </View>
       </View>
 
-      {greetings.length === 0 ? (
+      {!isElder && (
+        <View style={styles.tabBar}>
+          {(
+            [
+              ['received', `💌 Đã nhận (${greetings.length})`],
+              ['sent', `📤 Đã gửi (${sentGroups.length})`],
+            ] as [GreetingTab, string][]
+          ).map(([t, label]) => (
+            <TouchableOpacity
+              key={t}
+              style={[styles.tabButton, tab === t && styles.tabButtonActive]}
+              onPress={() => setTab(t)}
+              activeOpacity={0.7}>
+              <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {tab === 'sent' && !isElder ? (
+        sentGroups.length === 0 ? (
+          <EmptyState
+            icon="📤"
+            title="Bạn chưa gửi lời chúc nào"
+            message="Gửi một lời chúc ấm áp tới ông bà, cha mẹ hay người thân của bạn."
+          />
+        ) : (
+          <FlatList
+            data={sentGroups}
+            keyExtractor={item => item.key}
+            renderItem={renderSentGroup}
+            contentContainerStyle={styles.listContent}
+          />
+        )
+      ) : greetings.length === 0 ? (
         <EmptyState
           icon="💌"
           title="Chưa có lời chúc nào"
-          message="Con cháu sẽ gửi lời chúc đến Ông/Bà ở đây"
+          message={
+            isElder
+              ? 'Con cháu sẽ gửi lời chúc đến Ông/Bà ở đây'
+              : 'Khi người thân gửi lời chúc, chúng sẽ xuất hiện ở đây.'
+          }
         />
       ) : (
         <FlatList
@@ -298,6 +449,100 @@ const styles = StyleSheet.create({
   listContent: {
     padding: Spacing.lg,
     paddingBottom: Spacing.xxl,
+  },
+  // Tabs (chỉ con cháu)
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.md,
+    backgroundColor: Colors.border,
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  tabButtonActive: {
+    backgroundColor: Colors.white,
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  tabTextActive: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  // Thẻ 1 lần gửi
+  sentCard: {
+    marginBottom: Spacing.lg,
+  },
+  sentCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    marginBottom: Spacing.sm,
+  },
+  occasionChip: {
+    backgroundColor: Colors.secondaryLight,
+    borderRadius: 8,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  occasionChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.secondary,
+  },
+  sentTime: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    fontWeight: '600',
+  },
+  sentContent: {
+    fontSize: 16,
+    color: Colors.textPrimary,
+    lineHeight: 24,
+    fontStyle: 'italic',
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  sentSummary: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    textTransform: 'uppercase',
+    marginBottom: Spacing.sm,
+  },
+  recipientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xs,
+  },
+  recipientName: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  statusPill: {
+    borderRadius: 12,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  statusPillText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   greetingCard: {
     marginBottom: Spacing.lg,

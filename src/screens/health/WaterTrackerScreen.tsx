@@ -22,11 +22,25 @@ interface WaterLog {
   amountMl: number;
 }
 
+interface DayEntry {
+  date: string;
+  dayLabel: string;
+  intakeMl: number;
+}
+
 const QUICK_ADD_AMOUNTS = [
   {ml: 100, label: '+100\nml'},
   {ml: 250, label: '+250\nml'},
   {ml: 500, label: '+500\nml'},
 ];
+
+const HISTORY_DAYS = 14;
+const UNDO_PORTION_ML = 250;
+const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+function toYMD(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export default function WaterTrackerScreen() {
   const user = useAuthStore(s => s.user);
@@ -37,12 +51,19 @@ export default function WaterTrackerScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [todayLogs, setTodayLogs] = useState<WaterLog[]>([]);
+  const [history, setHistory] = useState<DayEntry[]>([]);
 
   const fetchData = useCallback(async () => {
     try {
       setError(null);
-      const today = new Date().toISOString().slice(0, 10);
-      const res = await healthService.getRecord(today);
+      const now = new Date();
+      const today = toYMD(now);
+      const from = toYMD(new Date(now.getTime() - (HISTORY_DAYS - 1) * 86400000));
+
+      const [res, historyRes] = await Promise.all([
+        healthService.getRecord(today),
+        healthService.getRecords(from, today),
+      ]);
       const record = res.data?.data;
       if (record) {
         useHealthStore.getState().setWaterData(
@@ -50,6 +71,26 @@ export default function WaterTrackerScreen() {
           record.water_goal_ml,
         );
       }
+
+      // Lịch sử 14 ngày từ server — ngày không có bản ghi hiển thị 0ml.
+      const recMap = new Map<string, number>();
+      for (const r of historyRes.data?.data?.records ?? []) {
+        recMap.set((r.record_date ?? '').slice(0, 10), r.water_intake_ml ?? 0);
+      }
+      const days: DayEntry[] = [];
+      for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 86400000);
+        const dateStr = toYMD(d);
+        days.push({
+          date: dateStr,
+          dayLabel: i === 0 ? 'H.nay' : DAY_NAMES[d.getDay()],
+          intakeMl:
+            i === 0
+              ? record?.water_intake_ml ?? recMap.get(dateStr) ?? 0
+              : recMap.get(dateStr) ?? 0,
+        });
+      }
+      setHistory(days);
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Không thể tải dữ liệu nước';
@@ -80,15 +121,34 @@ export default function WaterTrackerScreen() {
         ]);
 
         const today = new Date().toISOString().slice(0, 10);
-        await healthService.upsertRecord(today, {
-          water_intake_ml: useHealthStore.getState().waterMl,
-        });
+        const total = useHealthStore.getState().waterMl;
+        await healthService.upsertRecord(today, {water_intake_ml: total});
+        setHistory(prev =>
+          prev.map(d => (d.date === today ? {...d, intakeMl: total} : d)),
+        );
       } catch (err: unknown) {
         void err;
       }
     },
     [addWater],
   );
+
+  // Hoàn tác cốc vừa uống (lỡ bấm nhầm) — trừ 1 phần nước và lưu lại server.
+  const handleUndo = useCallback(async () => {
+    const state = useHealthStore.getState();
+    const next = Math.max(0, state.waterMl - UNDO_PORTION_ML);
+    try {
+      state.setWaterData(next, state.waterGoal);
+      setTodayLogs(prev => prev.slice(1));
+      const today = new Date().toISOString().slice(0, 10);
+      await healthService.upsertRecord(today, {water_intake_ml: next});
+      setHistory(prev =>
+        prev.map(d => (d.date === today ? {...d, intakeMl: next} : d)),
+      );
+    } catch (err: unknown) {
+      void err;
+    }
+  }, []);
 
   if (loading) {
     return <LoadingScreen message="Đang tải dữ liệu nước..." />;
@@ -169,6 +229,59 @@ export default function WaterTrackerScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {waterMl > 0 && (
+          <TouchableOpacity
+            style={styles.undoButton}
+            onPress={handleUndo}
+            activeOpacity={0.7}>
+            <Text style={styles.undoButtonText}>
+              ↩️ Hoàn tác cốc nước vừa uống (−{UNDO_PORTION_ML}ml)
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {!isElder && (
+          <Card style={styles.historyCard}>
+            <View style={styles.historyHeader}>
+              <Text style={styles.logTitle}>📊 {HISTORY_DAYS} ngày gần đây</Text>
+              <View style={styles.avgChip}>
+                <Text style={styles.avgChipText}>
+                  TB{' '}
+                  {Math.round(
+                    history.reduce((s, d) => s + d.intakeMl, 0) /
+                      Math.max(history.length, 1),
+                  ).toLocaleString('vi-VN')}{' '}
+                  ml/ngày
+                </Text>
+              </View>
+            </View>
+            {history.map(day => {
+              const pct = waterGoal > 0 ? Math.min(day.intakeMl / waterGoal, 1) : 0;
+              const achieved = pct >= 1;
+              return (
+                <View key={day.date} style={styles.historyRow}>
+                  <Text style={styles.historyDayLabel}>{day.dayLabel}</Text>
+                  <View style={styles.historyBarContainer}>
+                    <View
+                      style={[
+                        styles.historyBar,
+                        {
+                          width: `${Math.max(pct * 100, 4)}%`,
+                          backgroundColor: achieved ? Colors.success : Colors.info,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={styles.historyAmount}>
+                    {day.intakeMl.toLocaleString('vi-VN')}
+                  </Text>
+                  {achieved && <Text style={styles.historyCheck}>✅</Text>}
+                </View>
+              );
+            })}
+          </Card>
+        )}
 
         <Card style={styles.logCard}>
           <Text style={styles.logTitle}>📊 Hôm nay</Text>
@@ -349,6 +462,79 @@ const styles = StyleSheet.create({
   },
   elderQuickAddText: {
     fontSize: 18,
+  },
+  undoButton: {
+    width: '100%',
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.white,
+    marginBottom: Spacing.lg,
+    paddingHorizontal: Spacing.md,
+  },
+  undoButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.danger,
+  },
+  historyCard: {
+    width: '100%',
+    marginBottom: Spacing.lg,
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    marginBottom: Spacing.sm,
+  },
+  avgChip: {
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  avgChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  historyDayLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    width: 40,
+  },
+  historyBarContainer: {
+    flex: 1,
+    height: 16,
+    backgroundColor: Colors.border,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  historyBar: {
+    height: '100%',
+    borderRadius: 8,
+  },
+  historyAmount: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    width: 52,
+    textAlign: 'right',
+  },
+  historyCheck: {
+    fontSize: 12,
   },
   logCard: {
     width: '100%',

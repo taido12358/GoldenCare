@@ -55,15 +55,18 @@ export default function ElderHomeScreen() {
   );
 
   const fetchData = useCallback(async () => {
-    if (!user?.id) {return;}
+    if (!user?.id || !familyId) {return;}
     try {
       setError(null);
-      const [widgetRes, healthRes] = await Promise.all([
-        widgetService.getWidgetData(user.id),
-        healthService.getRecord(new Date().toISOString().split('T')[0]),
+      // Widget ghép từ API thật (ảnh + lời chúc + sự kiện); sức khỏe lấy song song,
+      // lỗi phần sức khỏe không kéo sập cả màn hình.
+      const [wData, healthRes] = await Promise.all([
+        widgetService.getWidgetData(familyId),
+        healthService
+          .getRecord(new Date().toISOString().split('T')[0])
+          .catch(() => null),
       ]);
 
-      const wData = widgetRes.data?.data;
       if (wData) {
         setWidgetData({
           photoUrl: wData.photo_url,
@@ -81,7 +84,7 @@ export default function ElderHomeScreen() {
         });
       }
 
-      const hData: HealthRecord = healthRes.data?.data;
+      const hData: HealthRecord | undefined = healthRes?.data?.data;
       if (hData) {
         setTodaySteps(hData.steps ?? 0);
         setStepGoal(hData.step_goal ?? 5000);
@@ -89,7 +92,7 @@ export default function ElderHomeScreen() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Lỗi tải dữ liệu');
     }
-  }, [user?.id, persistWidget]);
+  }, [user?.id, familyId, persistWidget]);
 
   useEffect(() => {
     fetchData().finally(() => setIsLoading(false));

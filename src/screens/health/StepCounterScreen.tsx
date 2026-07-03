@@ -25,6 +25,13 @@ interface DayEntry {
   steps: number;
 }
 
+const HISTORY_DAYS = 14;
+const DAY_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+function toYMD(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export default function StepCounterScreen() {
   const user = useAuthStore(s => s.user);
   const {todaySteps, stepGoal, setTodaySteps, setStepGoal} = useHealthStore();
@@ -36,13 +43,21 @@ export default function StepCounterScreen() {
   const [weeklyHistory, setWeeklyHistory] = useState<DayEntry[]>([]);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [newGoal, setNewGoal] = useState('');
+  const [newSteps, setNewSteps] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
       setError(null);
-      const today = new Date().toISOString().slice(0, 10);
+      const now = new Date();
+      const today = toYMD(now);
+      const from = toYMD(new Date(now.getTime() - (HISTORY_DAYS - 1) * 86400000));
 
-      const recordRes = await healthService.getRecord(today);
+      const [recordRes, historyRes] = await Promise.all([
+        healthService.getRecord(today),
+        healthService.getRecords(from, today),
+      ]);
+
       const record = recordRes.data?.data;
       if (record) {
         setTodaySteps(record.steps);
@@ -51,7 +66,21 @@ export default function StepCounterScreen() {
         }
       }
 
-      const days = generateWeekHistory(todaySteps, stepGoal);
+      // Lịch sử thật từ server — ngày không có bản ghi hiển thị 0 bước.
+      const recMap = new Map<string, number>();
+      for (const r of historyRes.data?.data?.records ?? []) {
+        recMap.set((r.record_date ?? '').slice(0, 10), r.steps ?? 0);
+      }
+      const days: DayEntry[] = [];
+      for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 86400000);
+        const dateStr = toYMD(d);
+        days.push({
+          date: dateStr,
+          dayLabel: i === 0 ? 'H.nay' : DAY_NAMES[d.getDay()],
+          steps: i === 0 ? (record?.steps ?? recMap.get(dateStr) ?? 0) : recMap.get(dateStr) ?? 0,
+        });
+      }
       setWeeklyHistory(days);
     } catch (err: unknown) {
       const message =
@@ -60,14 +89,12 @@ export default function StepCounterScreen() {
           : 'Không thể tải dữ liệu bước chân';
       setError(message);
     }
-  }, [todaySteps, stepGoal, setTodaySteps, setStepGoal]);
+  }, [setTodaySteps, setStepGoal]);
 
   useEffect(() => {
     setLoading(true);
     fetchData().finally(() => setLoading(false));
-    // Chỉ chạy 1 lần khi mount; fetchData ổn định qua useCallback.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchData]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -94,14 +121,37 @@ export default function StepCounterScreen() {
       ? Colors.warning
       : Colors.info;
 
-  const displayDays = isElder ? weeklyHistory.slice(0, 3) : weeklyHistory;
+  // Ông bà chỉ xem 3 ngày gần nhất cho gọn; con cháu xem đủ 14 ngày.
+  const displayDays = isElder ? weeklyHistory.slice(-3) : weeklyHistory;
+  const avgSteps = weeklyHistory.length > 0
+    ? Math.round(weeklyHistory.reduce((s, d) => s + d.steps, 0) / weeklyHistory.length)
+    : 0;
+  const daysReached = weeklyHistory.filter(d => d.steps > 0 && d.steps >= stepGoal).length;
 
-  const handleSetGoal = () => {
+  const handleSave = async () => {
     const goalNum = parseInt(newGoal, 10);
-    if (goalNum && goalNum > 0) {
+    const stepsNum = parseInt(newSteps, 10);
+    if (!goalNum || goalNum <= 0) {return;}
+
+    setSaving(true);
+    try {
+      // Lưu lên server để lịch sử/biểu đồ và các thiết bị khác cùng thấy.
+      await healthService.upsertRecord(new Date().toISOString().slice(0, 10), {
+        steps: Number.isFinite(stepsNum) && stepsNum >= 0 ? stepsNum : todaySteps,
+        step_goal: goalNum,
+      });
       setStepGoal(goalNum);
+      if (Number.isFinite(stepsNum) && stepsNum >= 0) {
+        setTodaySteps(stepsNum);
+      }
       setGoalModalVisible(false);
       setNewGoal('');
+      setNewSteps('');
+      await fetchData();
+    } catch {
+      // giữ modal mở để người dùng thử lại
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -157,7 +207,19 @@ export default function StepCounterScreen() {
         </Text>
 
         <Card style={styles.historyCard}>
-          <Text style={styles.historyTitle}>📊 {isElder ? '3 ngày qua' : '7 ngày qua'}</Text>
+          <View style={styles.historyHeader}>
+            <Text style={styles.historyTitle}>📊 {isElder ? '3 ngày qua' : `${HISTORY_DAYS} ngày qua`}</Text>
+            {!isElder && (
+              <View style={styles.statChips}>
+                <View style={styles.statChip}>
+                  <Text style={styles.statChipText}>TB {avgSteps.toLocaleString('vi-VN')}</Text>
+                </View>
+                <View style={[styles.statChip, styles.statChipGood]}>
+                  <Text style={styles.statChipText}>🔥 {daysReached}/{HISTORY_DAYS} đạt</Text>
+                </View>
+              </View>
+            )}
+          </View>
           {displayDays.map(day => {
             const dayPct =
               stepGoal > 0 ? Math.min(day.steps / stepGoal, 1) : 0;
@@ -193,10 +255,11 @@ export default function StepCounterScreen() {
           style={styles.goalButton}
           onPress={() => {
             setNewGoal(String(stepGoal));
+            setNewSteps(String(todaySteps));
             setGoalModalVisible(true);
           }}
           activeOpacity={0.8}>
-          <Text style={styles.goalButtonText}>ĐẶT MỤC TIÊU BƯỚC CHÂN</Text>
+          <Text style={styles.goalButtonText}>CẬP NHẬT BƯỚC CHÂN & MỤC TIÊU</Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -207,10 +270,18 @@ export default function StepCounterScreen() {
         onRequestClose={() => setGoalModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Đặt mục tiêu bước chân</Text>
-            <Text style={styles.modalSubtitle}>
-              Nhập số bước mục tiêu mỗi ngày
-            </Text>
+            <Text style={styles.modalTitle}>Cập nhật bước chân</Text>
+            <Text style={styles.modalSubtitle}>Số bước đi hôm nay</Text>
+            <TextInput
+              style={styles.modalInput}
+              value={newSteps}
+              onChangeText={setNewSteps}
+              keyboardType="number-pad"
+              placeholder="Ví dụ: 3500"
+              placeholderTextColor={Colors.textLight}
+              selectTextOnFocus
+            />
+            <Text style={styles.modalSubtitle}>Mục tiêu mỗi ngày</Text>
             <TextInput
               style={styles.modalInput}
               value={newGoal}
@@ -230,8 +301,9 @@ export default function StepCounterScreen() {
               <Button
                 title="LƯU"
                 variant="primary"
-                onPress={handleSetGoal}
-                disabled={!newGoal || parseInt(newGoal, 10) <= 0}
+                onPress={handleSave}
+                loading={saving}
+                disabled={saving || !newGoal || parseInt(newGoal, 10) <= 0}
                 style={styles.modalButton}
               />
             </View>
@@ -256,22 +328,6 @@ function getStepMessage(percent: number): string {
     return 'Ông đã đi được nửa đường rồi, cố lên ông ơi! 💪';
   }
   return 'Ông ơi, đi bộ một chút cho khoẻ nhé! 🚶';
-}
-
-function generateWeekHistory(todaySteps: number, goal: number): DayEntry[] {
-  const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const days: DayEntry[] = [];
-  const base = todaySteps > 0 ? todaySteps : goal > 0 ? goal : 3000;
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 86400000);
-    const dateStr = d.toISOString().slice(0, 10);
-    const label = i === 0 ? 'H.nay' : dayNames[d.getDay()];
-    const variance = Math.random() * base * 0.4 - base * 0.2;
-    const steps = i === 0 ? todaySteps : Math.max(0, Math.round(base + variance));
-    days.push({date: dateStr, dayLabel: label, steps});
-  }
-  return days;
 }
 
 const styles = StyleSheet.create({
@@ -372,11 +428,36 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: Spacing.lg,
   },
+  historyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+    marginBottom: Spacing.md,
+  },
   historyTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: Spacing.md,
+  },
+  statChips: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+  },
+  statChip: {
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  statChipGood: {
+    backgroundColor: Colors.primaryLight,
+  },
+  statChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textSecondary,
   },
   dayRow: {
     flexDirection: 'row',

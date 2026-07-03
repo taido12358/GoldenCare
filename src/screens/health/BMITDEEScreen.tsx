@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   View,
   Text,
@@ -11,11 +11,17 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
-import {healthService, BMITDEEResult} from '../../services/healthService';
+import {healthService, BMITDEEResult, HealthRecord} from '../../services/healthService';
 import {authService} from '../../services/authService';
 import {calcAge} from '../../utils/age';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
+
+const TREND_DAYS = 90;
+
+function toYMD(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active';
 
@@ -40,9 +46,47 @@ export default function BMITDEEScreen() {
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<BMITDEEResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<HealthRecord[]>([]);
 
   // Tuổi tự tính từ ngày sinh (không nhập tay như trước).
   const age = birthDate ? calcAge(birthDate) : null;
+
+  const loadHistory = useCallback(() => {
+    const now = new Date();
+    healthService
+      .getRecords(toYMD(new Date(now.getTime() - (TREND_DAYS - 1) * 86400000)), toYMD(now))
+      .then(res => setHistory(res.data?.data?.records ?? []))
+      .catch(() => undefined);
+  }, []);
+
+  // Gợi ý cân nặng/chiều cao từ bản ghi gần nhất + tải xu hướng 90 ngày.
+  useEffect(() => {
+    loadHistory();
+    healthService
+      .getRecord(new Date().toISOString().slice(0, 10))
+      .then(res => {
+        const r = res.data?.data;
+        if (r?.weight_kg) {setWeight(prev => prev || String(r.weight_kg));}
+        if (r?.height_cm) {setHeight(prev => prev || String(r.height_cm));}
+      })
+      .catch(() => undefined);
+  }, [loadHistory]);
+
+  // Điểm dữ liệu cân nặng cho biểu đồ xu hướng (chỉ ngày có ghi cân nặng).
+  const weightPoints = useMemo(
+    () =>
+      history
+        .filter(r => r.weight_kg != null)
+        .map(r => ({
+          label: (r.record_date ?? '').slice(5, 10),
+          value: Number(r.weight_kg),
+        })),
+    [history],
+  );
+  const weightDelta =
+    weightPoints.length >= 2
+      ? +(weightPoints[weightPoints.length - 1].value - weightPoints[0].value).toFixed(1)
+      : 0;
 
   const handleCalculate = useCallback(async () => {
     const w = parseFloat(weight);
@@ -72,6 +116,7 @@ export default function BMITDEEScreen() {
 
         const today = new Date().toISOString().slice(0, 10);
         await healthService.upsertRecord(today, {weight_kg: w, height_cm: h});
+        loadHistory();
 
         // Lưu ngày sinh vào hồ sơ để lần sau tự điền + màn khác dùng chung.
         if (user && birthDate && birthDate !== user.birth_date) {
@@ -95,7 +140,7 @@ export default function BMITDEEScreen() {
     } finally {
       setCalculating(false);
     }
-  }, [weight, height, age, birthDate, activityLevel, user, setUser, setBodyMetrics, setBMITDEE]);
+  }, [weight, height, age, birthDate, activityLevel, user, setUser, setBodyMetrics, setBMITDEE, loadHistory]);
 
   const bmiCategoryColor = result
     ? getBMIColor(result.bmi_category)
@@ -261,7 +306,100 @@ export default function BMITDEEScreen() {
             </View>
           </Card>
         )}
+
+        {result && (
+          <Card style={styles.scaleCard}>
+            <Text style={styles.sectionTitle}>Thang đo BMI tiêu chuẩn</Text>
+            <View style={styles.scaleBar}>
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.info}]} />
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.success}]} />
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.warning}]} />
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.danger}]} />
+            </View>
+            <View style={styles.scaleLabels}>
+              <Text style={styles.scaleLabel}>Thiếu</Text>
+              <Text style={styles.scaleLabel}>Bình thường</Text>
+              <Text style={styles.scaleLabel}>Thừa cân</Text>
+              <Text style={styles.scaleLabel}>Béo phì</Text>
+            </View>
+          </Card>
+        )}
+
+        {/* Xu hướng cân nặng 90 ngày — chỉ hiện khi có từ 2 lần ghi */}
+        {weightPoints.length >= 2 && (
+          <Card style={styles.trendCard}>
+            <View style={styles.trendHeader}>
+              <View>
+                <Text style={styles.sectionTitle}>📉 Xu hướng cân nặng</Text>
+                <Text style={styles.trendSub}>
+                  {weightPoints.length} lần ghi · {TREND_DAYS} ngày
+                </Text>
+              </View>
+              {weightDelta !== 0 && (
+                <View
+                  style={[
+                    styles.trendChip,
+                    {backgroundColor: weightDelta < 0 ? Colors.successLight : Colors.dangerLight},
+                  ]}>
+                  <Text
+                    style={[
+                      styles.trendChipText,
+                      {color: weightDelta < 0 ? Colors.success : Colors.danger},
+                    ]}>
+                    {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg
+                  </Text>
+                </View>
+              )}
+            </View>
+            <WeightTrendChart points={weightPoints} />
+            <View style={styles.trendRange}>
+              <Text style={styles.trendRangeText}>{weightPoints[0].label}</Text>
+              <Text style={styles.trendRangeText}>
+                {weightPoints[weightPoints.length - 1].label} ·{' '}
+                {weightPoints[weightPoints.length - 1].value}kg
+              </Text>
+            </View>
+          </Card>
+        )}
       </ScrollView>
+    </View>
+  );
+}
+
+interface TrendPoint {
+  label: string;
+  value: number;
+}
+
+/** Biểu đồ cột đơn giản cho xu hướng cân nặng — chuẩn hoá theo min/max để thấy rõ thay đổi nhỏ. */
+function WeightTrendChart({points}: {points: TrendPoint[]}) {
+  const values = points.map(p => p.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+
+  return (
+    <View style={styles.chartRow}>
+      {points.map((p, idx) => {
+        const ratio = 0.25 + ((p.value - min) / range) * 0.75;
+        const isLast = idx === points.length - 1;
+        return (
+          <View key={`${p.label}-${idx}`} style={styles.chartBarSlot}>
+            <Text style={styles.chartBarValue} numberOfLines={1}>
+              {isLast ? p.value : ''}
+            </Text>
+            <View
+              style={[
+                styles.chartBar,
+                {
+                  height: `${ratio * 100}%`,
+                  backgroundColor: isLast ? Colors.primary : Colors.primaryLight,
+                },
+              ]}
+            />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -284,6 +422,85 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  scaleCard: {
+    marginTop: Spacing.md,
+  },
+  scaleBar: {
+    flexDirection: 'row',
+    height: 12,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: Spacing.sm,
+  },
+  scaleSegment: {
+    flex: 1,
+  },
+  scaleLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+  },
+  scaleLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  trendCard: {
+    marginTop: Spacing.md,
+  },
+  trendHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: Spacing.sm,
+  },
+  trendSub: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+  trendChip: {
+    borderRadius: 12,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  trendChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  chartRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    height: 120,
+    gap: 3,
+    marginTop: Spacing.sm,
+  },
+  chartBarSlot: {
+    flex: 1,
+    height: '100%',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  chartBarValue: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  chartBar: {
+    width: '100%',
+    borderRadius: 3,
+    minHeight: 4,
+  },
+  trendRange: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+  },
+  trendRangeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textSecondary,
   },
   scroll: {
     flex: 1,

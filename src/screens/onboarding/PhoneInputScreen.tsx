@@ -11,11 +11,17 @@ import {
   ScrollView,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import type {AuthScreenNavigationProp} from '../../navigation/types';
+import type {
+  AuthScreenNavigationProp,
+  RootScreenNavigationProp,
+} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import {authService} from '../../services/authService';
+import {signInWithGoogle, isGoogleSignInAvailable} from '../../services/googleSignIn';
+import {useAuthStore} from '../../store/useAuthStore';
+import {loadMyFamily} from '../../store/loadFamily';
 
 const VALID_VIETNAM_PREFIXES = [
   '03', '05', '07', '08', '09',
@@ -43,8 +49,10 @@ function isValidVietnamPhone(digits: string): boolean {
 
 export default function PhoneInputScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
+  const login = useAuthStore(s => s.login);
   const [phone, setPhone] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const rawDigits = phone.replace(/\D/g, '');
@@ -89,6 +97,66 @@ export default function PhoneInputScreen() {
       setIsSubmitting(false);
     }
   }, [rawDigits, isDisabled, navigation]);
+
+  // Đăng nhập Google: lấy idToken native → đổi lấy phiên ở server → vào app
+  // theo cùng luồng với OTP (người mới → chọn vai trò; người cũ → nạp gia đình).
+  const handleGoogleLogin = useCallback(async () => {
+    if (isGoogleLoading || isSubmitting) {
+      return;
+    }
+    setIsGoogleLoading(true);
+    setError(null);
+
+    try {
+      const idToken = await signInWithGoogle();
+      if (!idToken) {
+        return; // người dùng tự huỷ hộp thoại — không phải lỗi
+      }
+
+      const response = await authService.loginWithGoogle(idToken);
+      if (!response.data.success) {
+        setError('Đăng nhập Google thất bại. Vui lòng thử lại.');
+        return;
+      }
+
+      const data = response.data.data;
+      login(
+        {
+          id: data.user.id,
+          phone: data.user.phone,
+          name: data.user.name,
+          email: data.user.email ?? null,
+          avatar_url: data.user.avatar_url ?? null,
+          role: data.user.role,
+          font_size: data.user.role === 'elder' ? 'x-large' : 'normal',
+        },
+        data.access_token,
+        data.refresh_token,
+      );
+
+      if (data.is_new_user) {
+        navigation.reset({index: 0, routes: [{name: 'RoleSelection'}]});
+      } else {
+        const hasFamily = await loadMyFamily();
+        if (hasFamily) {
+          navigation.getParent<RootScreenNavigationProp>()?.reset({
+            index: 0,
+            routes: [{name: 'Main'}],
+          });
+        } else {
+          navigation.reset({index: 0, routes: [{name: 'RoleSelection'}]});
+        }
+      }
+    } catch (err: unknown) {
+      const axiosErr = err as {response?: {data?: {error?: string}}};
+      setError(
+        axiosErr?.response?.data?.error ||
+          (err instanceof Error ? err.message : 'Không đăng nhập được bằng Google.'),
+      );
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  }, [isGoogleLoading, isSubmitting, login, navigation]);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -143,6 +211,25 @@ export default function PhoneInputScreen() {
                 variant="primary"
               />
             </View>
+
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>hoặc</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            {isGoogleSignInAvailable && (
+              <TouchableOpacity
+                style={styles.googleButton}
+                onPress={handleGoogleLogin}
+                disabled={isGoogleLoading || isSubmitting}
+                activeOpacity={0.8}>
+                <Text style={styles.googleIcon}>G</Text>
+                <Text style={styles.googleButtonText}>
+                  {isGoogleLoading ? 'Đang đăng nhập...' : 'Đăng nhập bằng Google'}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               style={styles.emailLinkButton}
@@ -250,6 +337,43 @@ const styles = StyleSheet.create({
   buttonContainer: {
     marginTop: Spacing.sm,
     marginBottom: Spacing.md,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: Colors.border,
+  },
+  dividerText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    minHeight: 52,
+    marginBottom: Spacing.sm,
+  },
+  googleIcon: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.primary,
+  },
+  googleButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textPrimary,
   },
   emailLinkButton: {
     alignItems: 'center',
