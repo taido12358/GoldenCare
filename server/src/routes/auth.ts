@@ -121,7 +121,9 @@ router.post('/email/request', async (req: Request, res: Response): Promise<void>
     await sendOtpEmail(email, code, magicLink)
   } catch (e) {
     console.error('[EMAIL SEND ERROR]', e)
-    res.status(502).json({ success: false, error: 'Không gửi được email. Vui lòng thử lại sau.' }); return
+    // 500 chứ KHÔNG dùng 502: Cloudflare thay response 502 của origin bằng trang lỗi
+    // riêng (không có header CORS) → trình duyệt báo nhầm thành lỗi CORS.
+    res.status(500).json({ success: false, error: 'Không gửi được email. Vui lòng thử lại sau.' }); return
   }
   res.json({ success: true, data: { message: 'Đã gửi email', expires_in_seconds: 600 } })
 })

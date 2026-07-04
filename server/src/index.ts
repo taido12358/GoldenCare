@@ -1,4 +1,8 @@
 import 'dotenv/config'
+// Node ≥17 mặc định ưu tiên IPv6 khi phân giải DNS — trên máy chủ không có route IPv6
+// (mini PC), kết nối ra smtp.gmail.com sẽ ENETUNREACH dù mạng IPv4 bình thường.
+import dns from 'dns'
+dns.setDefaultResultOrder('ipv4first')
 import express from 'express'
 // Express 4 không tự bắt Promise reject trong route handler async — thiếu dòng này,
 // 1 lỗi DB trong bất kỳ route nào cũng sập toàn bộ process thay vì trả lỗi 500.
