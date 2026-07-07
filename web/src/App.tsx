@@ -1,9 +1,11 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
 import { Layout } from './components/Layout'
 import { PageLoader } from './components/Spinner'
+import { trackWebVisit } from './services/adminService'
+import { authService } from './services/authService'
 
 // Lazy-load pages for code splitting
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
@@ -38,6 +40,7 @@ const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
 const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
 const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
 const TransactionHistoryPage = lazy(() => import('./pages/subscription/TransactionHistoryPage'))
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
 
 function RequireAuth() {
   const { isAuthenticated } = useAuthStore()
@@ -48,6 +51,13 @@ function RequireAuth() {
 function RequireFamily() {
   const { currentFamily } = useFamilyStore()
   if (!currentFamily) return <Navigate to="/create-family" replace />
+  return <Outlet />
+}
+
+// Chỉ admin hệ thống (users.is_admin) — backend vẫn tự kiểm tra lại ở mọi API /admin
+function RequireAdmin() {
+  const { user } = useAuthStore()
+  if (!user?.is_admin) return <Navigate to="/" replace />
   return <Outlet />
 }
 
@@ -67,6 +77,17 @@ function HomeRedirect() {
 }
 
 export default function App() {
+  // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê admin) + làm mới
+  // thông tin user để các cờ mới (vd is_admin) cập nhật vào phiên đã đăng nhập sẵn.
+  useEffect(() => {
+    trackWebVisit(window.location.pathname)
+    if (useAuthStore.getState().isAuthenticated) {
+      authService.getMe()
+        .then(r => useAuthStore.getState().setUser(r.data.data.user))
+        .catch(() => { /* token hỏng thì interceptor tự xử lý */ })
+    }
+  }, [])
+
   return (
     <BrowserRouter>
       <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
@@ -122,6 +143,11 @@ export default function App() {
                 <Route path="/subscription" element={<PlansPage />} />
                 <Route path="/subscription/payment" element={<PaymentPage />} />
                 <Route path="/subscription/history" element={<TransactionHistoryPage />} />
+
+                {/* Admin hệ thống */}
+                <Route element={<RequireAdmin />}>
+                  <Route path="/admin" element={<AdminDashboardPage />} />
+                </Route>
               </Route>
             </Route>
           </Route>

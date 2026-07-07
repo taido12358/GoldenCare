@@ -47,6 +47,55 @@ npx tsc --noEmit          # kiểm tra type
 
 Cấu trúc `src/`: `screens/` · `components/` · `navigation/` · `store/` (Zustand) · `services/` (axios) · `theme/` (colors/spacing/typography) · `utils/` (lunarCalendar…).
 
+### Cấu hình môi trường của app (react-native-config)
+
+Hai file ở **thư mục gốc** (không nằm trong `android/` — `android/app/build.gradle` đã trỏ sẵn):
+
+| File | Dùng cho | `API_BASE_URL` hiện tại |
+|---|---|---|
+| `.env` | build **debug** (`npm run android`) | `https://api.taido.fun/v1` (server prod; muốn backend local: đổi về `http://localhost:3000/v1` + `adb reverse tcp:3000 tcp:3000`) |
+| `.env.production` | build **release** | `https://api.taido.fun/v1` |
+
+> Giá trị `.env` được "nướng" vào lúc **build native** — đổi file xong phải chạy lại `npm run android` (reload Metro không đủ; nếu vẫn dính cache: `cd android && .\gradlew clean`).
+
+### Cách build app
+
+**Chế độ 1 — Build dev (khi đang code, cần máy tính):**
+
+```bash
+npm run android            # build + cài bản debug lên emulator/máy cắm USB
+```
+
+Bản debug đọc `.env`, JS chạy qua **Metro** trên máy tính (`npm start`) — điện thoại phải cắm USB hoặc cùng mạng. Dùng để phát triển, không phải để đem đi cài.
+
+**Chế độ 2 — Build APK release (cài độc lập, không cần Metro/máy tính):**
+
+```powershell
+cd android
+.\gradlew assembleRelease
+```
+
+- File APK ra ở: `android\app\build\outputs\apk\release\app-release.apk`
+- Đọc `.env.production` (trỏ `https://api.taido.fun/v1`) — cài máy nào cũng gọi thẳng server prod.
+- JS đóng gói sẵn trong APK — chạy hoàn toàn độc lập.
+
+Cài lên điện thoại — một trong hai cách:
+
+```powershell
+adb install android\app\build\outputs\apk\release\app-release.apk   # đang cắm USB
+# hoặc: chép file .apk qua Zalo/Drive/USB rồi mở trên điện thoại để cài
+```
+
+**Ký APK (chỉ cần khi phát hành thật):** chưa cấu hình keystore release (`GOLDENCARE_RELEASE_*` trong `android/gradle.properties`) nên APK release đang **ký tạm bằng debug key** — cài dùng cá nhân/gia đình OK, cài đè lẫn nhau với bản debug được. Khi đưa lên Google Play mới cần tạo keystore riêng:
+
+```powershell
+keytool -genkeypair -v -keystore golden-release.keystore -alias goldencare -keyalg RSA -keysize 2048 -validity 10000
+```
+
+rồi thêm 4 dòng `GOLDENCARE_RELEASE_STORE_FILE / STORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD` vào `android\gradle.properties` (**không commit** keystore và mật khẩu lên git).
+
+**Build lỗi/dính cache?** `cd android && .\gradlew clean` rồi build lại. Đổi `.env`/`.env.production` xong cũng phải build lại (giá trị được nướng vào lúc build native).
+
 ---
 
 ## 2) 🌐 Web app (`web/`)
@@ -62,7 +111,7 @@ npm run preview           # xem bản build
 npm run lint
 ```
 
-**Tính năng đã có:** đăng nhập OTP, tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê** (chi tiết bên dưới), **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE — tự tính tuổi từ ngày sinh lưu trong hồ sơ, thuốc), **đổi ảnh đại diện thật** (nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc ngay trang BMI), gói cước & thanh toán, cài đặt.
+**Tính năng đã có:** đăng nhập 3 cách (SĐT+OTP · **email OTP/magic link** · **Google**), tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê** (chi tiết bên dưới), **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE — tự tính tuổi từ ngày sinh lưu trong hồ sơ, thuốc), **đổi ảnh đại diện thật** (nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc ngay trang BMI), gói cước & thanh toán, cài đặt.
 
 Component dùng chung: `PageHeader` · `EmptyState` · `Card` · `Button` · `Input` · `Badge` · `Avatar` · `LazyImage` · `Modal` · `Spinner` · `Layout`.
 
@@ -84,14 +133,17 @@ npm run dev                # API tại http://localhost:3000/v1
 npm run build && npm start # production
 ```
 
-- **DB:** MySQL (dev local/Docker, prod AWS RDS ap-southeast-1).
-- **Object storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`); dev dùng `local` (`server/uploads`).
+- **DB:** MySQL 8 (dev: local — Windows dùng Laragon được; prod: MySQL trên mini PC).
+- **Object storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`); dev/prod hiện dùng `local` (`server/uploads`, serve qua `/static`).
 - **SMS/OTP:** ESMS.vn / Twilio; dev dùng `console` → **OTP in ra terminal server**.
+- **Đăng nhập** — 3 phương thức song song: SĐT+OTP · **OTP qua email** (`EMAIL_PROVIDER=smtp` + `SMTP_*` trong `.env`, Gmail dùng App Password; dev để `console` → in mã ra terminal) · **Google** (`GOOGLE_CLIENT_ID`). Email gửi từ **server**, app/web chỉ gọi API.
 - **Payment:** MoMo; dev dùng `mock` (tự xác nhận).
 - **TTS:** Supertonic qua HTTP (`TTS_PROVIDER=http`); dev mặc định `none` → chỉ hiện văn bản. Xem [`supertonic/`](supertonic/README.md).
 - **Cron:** 23:00 cập nhật `widget_state`; **08:00 soạn câu nhắc giọng nói** mỗi gia đình.
 
-> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp các migration mới: **002** (sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói) và **003** (thêm `birth_date` vào `users` — tự tính tuổi cho BMI/TDEE). Migration idempotent — chạy lại nhiều lần an toàn.
+> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp migration mới. Hiện có **001→006**: 002 (sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói) · 003 (`birth_date` — tự tính tuổi cho BMI/TDEE) · 004 (`google_id`/`email`, `phone` nullable — đăng nhập Google) · 005 (UNIQUE `greeting_templates`) · 006 (`email_otp_codes` — OTP qua email). Idempotent — chạy lại nhiều lần an toàn.
+
+> 🌐 **Prod đang chạy thật** trên mini PC (Ubuntu) + Cloudflare Tunnel: API `https://api.taido.fun/v1`, web `https://goldenmemory.taido.fun`, PM2 (`gc-api`/`gc-web`/`gc-tts`). Hướng dẫn deploy & cập nhật code tại [`taido/deploy/`](taido/deploy/) (`huongdandeploy-khong-docker.md` — bản PM2 đang dùng; cập nhật: `git pull && npm install && npm run build && npm run migrate:prod && pm2 restart gc-api`). Lưu ý server: Node ≥17 ưu tiên IPv6 khi kết nối SMTP — đã ép `ipv4first` trong `server/src/index.ts` (mini PC không có route IPv6).
 
 ### Tính năng Lịch & Sự kiện (theo `Commad.md`)
 1. **Sự kiện lặp lại** — ngày / tuần / tháng (kể cả "Chủ nhật đầu tiên mỗi tháng") / năm Dương / **năm Âm lịch**.
@@ -133,7 +185,7 @@ Khi bật, thẻ **"Lời nhắc hôm nay"** trên web/app có nút **▶ Nghe �
 | File | Nội dung |
 |---|---|
 | [`Rule/01-mau-sac-app.md`](Rule/01-mau-sac-app.md) | Token màu App (RN) — tông xanh |
-| [`Rule/02-mau-sac-web.md`](Rule/02-mau-sac-web.md) | Token màu Web (Tailwind) — tông teal/gold |
+| [`Rule/02-mau-sac-web.md`](Rule/02-mau-sac-web.md) | Token màu Web (Tailwind) — "Ấm Gia Đình": cam đào + vàng đồng + sage, vân gỗ |
 | [`Rule/03-quy-tac-code.md`](Rule/03-quy-tac-code.md) | TypeScript, RN, Web, đặt tên, state, điều hướng |
 | [`Rule/04-components-ui.md`](Rule/04-components-ui.md) | Component dùng chung & pattern UI |
 | [`Rule/05-ux-ong-ba.md`](Rule/05-ux-ong-ba.md) | Luật UX bắt buộc cho chế độ Ông bà |
@@ -166,7 +218,8 @@ Nguyên tắc cốt lõi: **không hardcode màu** (luôn dùng token); **không
 
 ## Tài liệu liên quan
 - [`CLAUDE.md`](CLAUDE.md) — hướng dẫn chi tiết, business rules, trạng thái dự án.
+- [`taido/ChucNang.md`](taido/ChucNang.md) — danh sách chức năng đã code (cập nhật thường xuyên).
+- [`taido/deploy/`](taido/deploy/) — hướng dẫn deploy mini PC + Cloudflare Tunnel (PM2 & Docker).
 - [`Commad.md`](Commad.md) — đặc tả 9 tính năng Lịch & Sự kiện.
 - [`Rule/`](Rule/README.md) — quy tắc thiết kế & code.
 - [`supertonic/README.md`](supertonic/README.md) — server TTS nhắc bằng giọng nói.
-- `server/README.md` — chi tiết backend (nếu có).

@@ -103,7 +103,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fullWidth: {
-    width: '100%',
+    // 'stretch' thay vì width '100%': khi caller truyền thêm marginHorizontal,
+    // width 100% + margin làm nút tràn khỏi mép phải màn hình.
+    alignSelf: 'stretch',
   },
   disabled: {
     opacity: 0.45,

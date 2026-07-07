@@ -1,0 +1,282 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
+import { Card } from '../../components/Card'
+import { Badge } from '../../components/Badge'
+import { Avatar } from '../../components/Avatar'
+import { PageLoader } from '../../components/Spinner'
+import { BarChart } from '../../components/Charts'
+import {
+  adminService,
+  type AdminOverview, type AdminSeriesPoint, type AdminUser, type AdminFamily,
+} from '../../services/adminService'
+import { useAuthStore } from '../../store/useAuthStore'
+
+const PLAN_LABELS: Record<string, string> = { free: 'Miễn phí', premium: 'Premium', family_plus: 'Family+' }
+
+function fmt(n: number) { return n.toLocaleString('vi-VN') }
+
+function fmtBytes(bytes: number): string {
+  if (!bytes) return '0 MB'
+  const gb = bytes / 1024 ** 3
+  if (gb >= 1) return `${gb.toFixed(1)} GB`
+  return `${(bytes / 1024 ** 2).toFixed(0)} MB`
+}
+
+/** "2026-07-08" → "8/7" cho nhãn trục biểu đồ */
+function dayLabel(date: string): string {
+  const [, m, d] = date.split('-')
+  return `${parseInt(d)}/${parseInt(m)}`
+}
+
+interface StatTileProps { icon: string; label: string; value: string; sub?: string; tone?: string }
+
+function StatTile({ icon, label, value, sub, tone = 'bg-primary-light' }: StatTileProps) {
+  return (
+    <Card padding="md" className="flex items-center gap-4">
+      <div className={`w-12 h-12 rounded-2xl ${tone} flex items-center justify-center text-2xl flex-shrink-0`}>{icon}</div>
+      <div className="min-w-0">
+        <p className="font-display text-2xl font-bold text-ink leading-tight">{value}</p>
+        <p className="text-xs font-semibold text-muted mt-0.5 truncate">{label}</p>
+        {sub && <p className="text-[11px] font-medium text-success mt-0.5">{sub}</p>}
+      </div>
+    </Card>
+  )
+}
+
+export default function AdminDashboardPage() {
+  const myId = useAuthStore(s => s.user?.id)
+  const [overview, setOverview] = useState<AdminOverview | null>(null)
+  const [series, setSeries] = useState<AdminSeriesPoint[]>([])
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [families, setFamilies] = useState<AdminFamily[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<string | null>(null)   // id user đang thao tác
+  const [error, setError] = useState('')
+
+  const loadUsers = useCallback(async (q: string) => {
+    const { data } = await adminService.getUsers(q)
+    setUsers(data.data.users)
+  }, [])
+
+  useEffect(() => {
+    Promise.all([adminService.getOverview(), adminService.getTimeseries(14), adminService.getUsers(), adminService.getFamilies()])
+      .then(([ov, ts, us, fa]) => {
+        setOverview(ov.data.data)
+        setSeries(ts.data.data.series)
+        setUsers(us.data.data.users)
+        setFamilies(fa.data.data.families)
+      })
+      .catch(() => setError('Không tải được dữ liệu quản trị.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  // Tìm kiếm người dùng (debounce 400ms)
+  useEffect(() => {
+    const t = setTimeout(() => { loadUsers(search).catch(() => {}) }, 400)
+    return () => clearTimeout(t)
+  }, [search, loadUsers])
+
+  const toggleUser = async (u: AdminUser, patch: { is_locked?: boolean; is_admin?: boolean }) => {
+    const action = patch.is_locked !== undefined
+      ? (patch.is_locked ? `Khóa tài khoản "${u.name ?? u.phone ?? u.email}"?` : `Mở khóa tài khoản "${u.name ?? u.phone ?? u.email}"?`)
+      : (patch.is_admin ? `Cấp quyền quản trị hệ thống cho "${u.name ?? u.phone ?? u.email}"?` : `Thu quyền quản trị của "${u.name ?? u.phone ?? u.email}"?`)
+    if (!confirm(action)) return
+    setBusy(u.id)
+    try {
+      await adminService.updateUser(u.id, patch)
+      await loadUsers(search)
+    } catch {
+      alert('Thao tác thất bại. Vui lòng thử lại.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const visitBars = useMemo(
+    () => series.map((p, i) => ({ label: dayLabel(p.date), value: p.web_visits + p.app_visits, highlight: i === series.length - 1 })),
+    [series])
+  const newUserBars = useMemo(
+    () => series.map((p, i) => ({ label: dayLabel(p.date), value: p.new_users, highlight: i === series.length - 1 })),
+    [series])
+  const activeBars = useMemo(
+    () => series.map((p, i) => ({ label: dayLabel(p.date), value: p.active_users, highlight: i === series.length - 1 })),
+    [series])
+
+  if (loading) return <PageLoader />
+
+  return (
+    <div className="page-container animate-fade-in space-y-6">
+      <PageHeader
+        variant="hero"
+        icon="🛡️"
+        eyebrow="QUẢN TRỊ HỆ THỐNG"
+        title="Bảng điều khiển"
+        subtitle="Thống kê sử dụng và quản lý người dùng toàn hệ thống GoldenMemory"
+      />
+
+      {error && <Card padding="md" className="text-danger font-semibold">{error}</Card>}
+
+      {overview && (
+        <>
+          {/* Người dùng & truy cập */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatTile icon="👥" label="Tổng người dùng" value={fmt(overview.users.total)}
+              sub={overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : undefined} />
+            <StatTile icon="🟢" label="Hoạt động 7 ngày qua" value={fmt(overview.users.active_7d)} tone="bg-success-light" />
+            <StatTile icon="🌐" label="Lượt vào web (7 ngày)" value={fmt(overview.visits.web_7d)}
+              sub={`Hôm nay: ${fmt(overview.visits.web_today)}`} tone="bg-info-light" />
+            <StatTile icon="📱" label="Người dùng app (7 ngày)" value={fmt(overview.visits.app_users_7d)} tone="bg-secondary-light" />
+          </div>
+
+          {/* Nội dung & gia đình */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatTile icon="🏡" label="Gia đình" value={fmt(overview.families.total)} />
+            <StatTile icon="📸" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} tone="bg-secondary-light" />
+            <StatTile icon="💌" label="Lời chúc đã gửi" value={fmt(overview.content.greetings)} tone="bg-danger-light" />
+            <StatTile icon="💾" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} tone="bg-info-light" />
+          </div>
+        </>
+      )}
+
+      {/* Biểu đồ 14 ngày */}
+      <div className="grid lg:grid-cols-3 gap-4">
+        <Card padding="md">
+          <p className="font-bold text-ink mb-3">🌐 Lượt truy cập (web + app)</p>
+          <BarChart data={visitBars} color="bg-info" height={120} />
+        </Card>
+        <Card padding="md">
+          <p className="font-bold text-ink mb-3">🟢 Người dùng hoạt động / ngày</p>
+          <BarChart data={activeBars} color="bg-success" height={120} />
+        </Card>
+        <Card padding="md">
+          <p className="font-bold text-ink mb-3">✨ Người dùng mới / ngày</p>
+          <BarChart data={newUserBars} height={120} />
+        </Card>
+      </div>
+
+      {/* Quản lý người dùng */}
+      <Card padding="md" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="font-bold text-ink text-lg">👥 Người dùng ({fmt(users.length)})</p>
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="🔍 Tìm theo tên, SĐT, email..."
+            className="w-full sm:w-72 px-4 py-2.5 rounded-2xl border border-border bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary"
+          />
+        </div>
+
+        <div className="overflow-x-auto -mx-2 px-2">
+          <table className="w-full text-sm min-w-[720px]">
+            <thead>
+              <tr className="text-left text-xs font-bold text-muted uppercase border-b border-border">
+                <th className="py-2.5 pr-3">Người dùng</th>
+                <th className="py-2.5 pr-3">Liên hệ</th>
+                <th className="py-2.5 pr-3">Vai trò</th>
+                <th className="py-2.5 pr-3">Gia đình</th>
+                <th className="py-2.5 pr-3">Hoạt động gần nhất</th>
+                <th className="py-2.5">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map(u => (
+                <tr key={u.id} className={`border-b border-border/50 ${u.is_locked ? 'opacity-60' : ''}`}>
+                  <td className="py-3 pr-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar src={u.avatar_url} name={u.name} size="sm" />
+                      <div className="min-w-0">
+                        <p className="font-bold text-ink truncate flex items-center gap-1.5">
+                          {u.name ?? '(Chưa đặt tên)'}
+                          {!!u.is_admin && <Badge color="purple">🛡️ Admin</Badge>}
+                          {!!u.is_locked && <Badge color="red">Đã khóa</Badge>}
+                        </p>
+                        <p className="text-xs text-muted">Tham gia {u.created_at}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-3 pr-3 text-ink-soft font-medium">
+                    {u.phone && <p>{u.phone}</p>}
+                    {u.email && <p className="truncate max-w-[180px]">{u.email}</p>}
+                  </td>
+                  <td className="py-3 pr-3">
+                    <Badge color={u.role === 'elder' ? 'yellow' : 'blue'}>{u.role === 'elder' ? '👴 Ông bà' : '🧑 Con cháu'}</Badge>
+                  </td>
+                  <td className="py-3 pr-3 font-semibold text-ink-soft">{u.family_count}</td>
+                  <td className="py-3 pr-3 text-xs font-medium text-muted">{u.last_active_at ?? '—'}</td>
+                  <td className="py-3">
+                    {u.id === myId ? (
+                      <span className="text-xs font-semibold text-muted">Bạn</span>
+                    ) : (
+                      <div className="flex gap-1.5">
+                        <button
+                          disabled={busy === u.id}
+                          onClick={() => toggleUser(u, { is_locked: !u.is_locked })}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 ${
+                            u.is_locked
+                              ? 'bg-success-light text-success hover:bg-success/20'
+                              : 'bg-danger-light text-danger hover:bg-danger/20'
+                          }`}
+                        >
+                          {u.is_locked ? 'Mở khóa' : 'Khóa'}
+                        </button>
+                        <button
+                          disabled={busy === u.id}
+                          onClick={() => toggleUser(u, { is_admin: !u.is_admin })}
+                          className="px-2.5 py-1 rounded-xl text-xs font-bold bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary transition-colors disabled:opacity-50"
+                        >
+                          {u.is_admin ? 'Thu admin' : 'Cấp admin'}
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {users.length === 0 && (
+                <tr><td colSpan={6} className="py-8 text-center text-muted font-medium">Không tìm thấy người dùng nào.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Gia đình */}
+      <Card padding="md" className="space-y-4">
+        <p className="font-bold text-ink text-lg">🏡 Gia đình ({fmt(families.length)})</p>
+        <div className="overflow-x-auto -mx-2 px-2">
+          <table className="w-full text-sm min-w-[560px]">
+            <thead>
+              <tr className="text-left text-xs font-bold text-muted uppercase border-b border-border">
+                <th className="py-2.5 pr-3">Tên gia đình</th>
+                <th className="py-2.5 pr-3">Thành viên</th>
+                <th className="py-2.5 pr-3">Gói</th>
+                <th className="py-2.5 pr-3">Dung lượng</th>
+                <th className="py-2.5">Ngày tạo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {families.map(f => (
+                <tr key={f.id} className="border-b border-border/50">
+                  <td className="py-3 pr-3 font-bold text-ink">{f.name}</td>
+                  <td className="py-3 pr-3 font-semibold text-ink-soft">{f.member_count}</td>
+                  <td className="py-3 pr-3">
+                    <Badge color={f.plan === 'free' || !f.plan ? 'gray' : 'yellow'}>
+                      {f.plan && f.plan !== 'free' ? '👑 ' : ''}{PLAN_LABELS[f.plan ?? 'free'] ?? f.plan}
+                    </Badge>
+                  </td>
+                  <td className="py-3 pr-3 text-xs font-semibold text-ink-soft">
+                    {fmtBytes(Number(f.storage_used_bytes ?? 0))} / {fmtBytes(Number(f.storage_limit_bytes ?? 0))}
+                  </td>
+                  <td className="py-3 text-xs font-medium text-muted">{f.created_at}</td>
+                </tr>
+              ))}
+              {families.length === 0 && (
+                <tr><td colSpan={5} className="py-8 text-center text-muted font-medium">Chưa có gia đình nào.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  )
+}

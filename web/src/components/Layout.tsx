@@ -25,7 +25,11 @@ export function Layout({ children }: LayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
-  const navItems = NAV_ITEMS.map(item => item.to === '/home' ? { ...item, to: homeUrl } : item)
+  const navItems = [
+    ...NAV_ITEMS.map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item)),
+    // Quản trị hệ thống — chỉ hiện với user có is_admin
+    ...(user?.is_admin ? [{ to: '/admin', icon: '🛡️', label: 'Quản trị' }] : []),
+  ]
 
   const handleLogout = async () => {
     try { await authService.logout() } catch { /* ignore */ }

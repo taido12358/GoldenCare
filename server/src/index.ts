@@ -23,6 +23,8 @@ import healthRouter          from './routes/health'
 import { subscriptionRouter, familySubRouter } from './routes/subscription'
 import widgetRouter          from './routes/widget'
 import uploadRouter          from './routes/upload'
+import adminRouter           from './routes/admin'
+import trackRouter           from './routes/track'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query }       from './config/db'
 
@@ -53,6 +55,8 @@ app.use('/v1/families',      familySubRouter)
 app.use('/v1/families',      widgetRouter)
 app.use('/v1/upload',        uploadPresignedRouter)   // POST /v1/upload/presigned
 app.use('/v1/upload',        uploadRouter)            // PUT  /v1/upload/:filename
+app.use('/v1/admin',         adminRouter)             // quản trị hệ thống (is_admin)
+app.use('/v1/track',         trackRouter)             // ghi lượt truy cập (public)
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))

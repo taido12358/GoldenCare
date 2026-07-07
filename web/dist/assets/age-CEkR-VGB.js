@@ -1,0 +1,1 @@
+function o(a){const e=new Date(a);if(isNaN(e.getTime()))return null;const t=new Date;let n=t.getFullYear()-e.getFullYear();return(t.getMonth()<e.getMonth()||t.getMonth()===e.getMonth()&&t.getDate()<e.getDate())&&n--,n>=0?n:null}export{o as c};

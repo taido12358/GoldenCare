@@ -20,9 +20,15 @@ interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
   avatar_url: string | null; font_size: string; birth_date: string | null
   google_id: string | null; email: string | null
+  is_admin?: number; is_locked?: number
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_admin, is_locked"
+
+// Danh sách email/SĐT được tự cấp quyền admin hệ thống khi đăng nhập (cấu hình trong .env,
+// phân tách bằng dấu phẩy). Cách bootstrap admin đầu tiên mà không cần sửa DB bằng tay.
+const ADMIN_LIST = (process.env.ADMIN_EMAILS || '')
+  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
 
 function signAccess(u: UserRow) {
   return jwt.sign({ id: u.id, phone: u.phone, role: u.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES })
@@ -34,7 +40,25 @@ function safeUser(u: UserRow) {
   return {
     id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url,
     font_size: u.font_size, birth_date: u.birth_date, email: u.email,
+    is_admin: !!u.is_admin,
   }
+}
+
+// Chặn tài khoản bị khóa + tự cấp admin theo ADMIN_EMAILS — gọi trước issueSession
+// ở MỌI đường đăng nhập. Trả false nếu đã trả lỗi cho client.
+async function checkLoginAllowed(user: UserRow, res: Response): Promise<boolean> {
+  if (user.is_locked) {
+    res.status(403).json({ success: false, error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.' })
+    return false
+  }
+  if (!user.is_admin && ADMIN_LIST.length > 0) {
+    const email = user.email?.toLowerCase()
+    if ((email && ADMIN_LIST.includes(email)) || (user.phone && ADMIN_LIST.includes(user.phone))) {
+      await query('UPDATE users SET is_admin=1 WHERE id=?', [user.id])
+      user.is_admin = 1
+    }
+  }
+  return true
 }
 
 // Phát hành phiên đăng nhập (access + refresh token) và lưu refresh token — dùng chung
@@ -100,6 +124,7 @@ router.post('/otp/verify', async (req: Request, res: Response): Promise<void> =>
     user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal', birth_date: null, google_id: null, email: null }
   }
 
+  if (!(await checkLoginAllowed(user, res))) return
   res.json({ success: true, data: await issueSession(user, isNewUser) })
 })
 
@@ -142,6 +167,7 @@ router.post('/email/verify', async (req: Request, res: Response): Promise<void> 
 
   await query('UPDATE email_otp_codes SET used=1 WHERE id=?', [row.id])
   const { user, isNewUser } = await findOrCreateUserByEmail(email)
+  if (!(await checkLoginAllowed(user, res))) return
   res.json({ success: true, data: await issueSession(user, isNewUser) })
 })
 
@@ -158,6 +184,7 @@ router.post('/email/verify-link', async (req: Request, res: Response): Promise<v
 
   await query('UPDATE email_otp_codes SET used=1 WHERE id=?', [row.id])
   const { user, isNewUser } = await findOrCreateUserByEmail(row.email)
+  if (!(await checkLoginAllowed(user, res))) return
   res.json({ success: true, data: await issueSession(user, isNewUser) })
 })
 
@@ -206,6 +233,7 @@ router.post('/google', async (req: Request, res: Response): Promise<void> => {
     }
   }
 
+  if (!(await checkLoginAllowed(user, res))) return
   res.json({ success: true, data: await issueSession(user, isNewUser) })
 })
 
@@ -223,6 +251,7 @@ router.post('/token/refresh', async (req: Request, res: Response): Promise<void>
 
     const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [payload.sub])
     if (!user) { res.status(401).json({ success: false, error: 'User không tồn tại' }); return }
+    if (user.is_locked) { res.status(403).json({ success: false, error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.' }); return }
 
     const newAccess   = signAccess(user)
     const newRefresh  = signRefresh(user.id)
