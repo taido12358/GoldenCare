@@ -68,8 +68,14 @@ apiClient.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
         return apiClient(originalRequest);
-      } catch {
-        useAuthStore.getState().logout();
+      } catch (refreshErr) {
+        // CHỈ đăng xuất khi server TỪ CHỐI refresh token (4xx) — phiên thật sự hết.
+        // Lỗi mạng/timeout/5xx khi refresh thì GIỮ phiên: người dùng chỉ đăng xuất
+        // khi tự bấm "Đăng xuất", không bao giờ vì mạng chập chờn.
+        const status = (refreshErr as AxiosError).response?.status;
+        if (status && status >= 400 && status < 500) {
+          useAuthStore.getState().logout();
+        }
       }
     }
 

@@ -40,8 +40,11 @@ api.interceptors.response.use(
         const token = await refreshPromise
         if (req.headers) req.headers.Authorization = `Bearer ${token}`
         return api(req)
-      } catch {
-        useAuthStore.getState().logout()
+      } catch (refreshErr) {
+        // Chỉ đăng xuất khi server TỪ CHỐI refresh token (4xx) — lỗi mạng/5xx thì giữ phiên,
+        // người dùng chỉ mất đăng nhập khi tự bấm "Đăng xuất".
+        const status = (refreshErr as AxiosError).response?.status
+        if (status && status >= 400 && status < 500) useAuthStore.getState().logout()
       }
     }
     return Promise.reject(error)
