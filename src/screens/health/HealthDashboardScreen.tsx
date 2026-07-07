@@ -17,6 +17,7 @@ import {useHealthStore} from '../../store/useHealthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {healthService} from '../../services/healthService';
 import {logger} from '../../utils/logger';
+import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import HealthStat from '../../components/HealthStat';
@@ -63,7 +64,7 @@ export default function HealthDashboardScreen() {
   const fetchData = useCallback(async () => {
     try {
       setError(null);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayYMD();   // ngày LOCAL — không dùng UTC (lệch 1 ngày lúc 0h–7h sáng)
       const targetId = isElder ? user?.id : selectedElderId;
       if (!targetId) {
         return;

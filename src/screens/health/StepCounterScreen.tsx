@@ -136,7 +136,8 @@ export default function StepCounterScreen() {
     setSaving(true);
     try {
       // Lưu lên server để lịch sử/biểu đồ và các thiết bị khác cùng thấy.
-      await healthService.upsertRecord(new Date().toISOString().slice(0, 10), {
+      // Ngày LOCAL (toYMD) — phải khớp với ngày đang đọc ở fetchData, không dùng UTC.
+      await healthService.upsertRecord(toYMD(new Date()), {
         steps: Number.isFinite(stepsNum) && stepsNum >= 0 ? stepsNum : todaySteps,
         step_goal: goalNum,
       });

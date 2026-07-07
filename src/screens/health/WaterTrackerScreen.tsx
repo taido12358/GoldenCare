@@ -120,7 +120,8 @@ export default function WaterTrackerScreen() {
           ...prev,
         ]);
 
-        const today = new Date().toISOString().slice(0, 10);
+        // Ngày LOCAL — phải khớp với ngày đang đọc ở fetchData (toYMD), không dùng UTC.
+        const today = toYMD(new Date());
         const total = useHealthStore.getState().waterMl;
         await healthService.upsertRecord(today, {water_intake_ml: total});
         setHistory(prev =>
@@ -140,7 +141,7 @@ export default function WaterTrackerScreen() {
     try {
       state.setWaterData(next, state.waterGoal);
       setTodayLogs(prev => prev.slice(1));
-      const today = new Date().toISOString().slice(0, 10);
+      const today = toYMD(new Date());
       await healthService.upsertRecord(today, {water_intake_ml: next});
       setHistory(prev =>
         prev.map(d => (d.date === today ? {...d, intakeMl: next} : d)),

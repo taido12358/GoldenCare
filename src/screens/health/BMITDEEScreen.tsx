@@ -63,7 +63,7 @@ export default function BMITDEEScreen() {
   useEffect(() => {
     loadHistory();
     healthService
-      .getRecord(new Date().toISOString().slice(0, 10))
+      .getRecord(toYMD(new Date()))
       .then(res => {
         const r = res.data?.data;
         if (r?.weight_kg) {setWeight(prev => prev || String(r.weight_kg));}
@@ -114,7 +114,8 @@ export default function BMITDEEScreen() {
         setBodyMetrics(w, h);
         setBMITDEE(data.bmi, data.tdee_kcal);
 
-        const today = new Date().toISOString().slice(0, 10);
+        // Ngày LOCAL (không dùng UTC) — khớp với ngày các màn khác đọc/ghi.
+        const today = toYMD(new Date());
         await healthService.upsertRecord(today, {weight_kg: w, height_cm: h});
         loadHistory();
 

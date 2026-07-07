@@ -15,6 +15,7 @@ import {
   healthService,
   type MedicationLog,
 } from '../../services/healthService';
+import {toYMD} from '../../utils/dateFormatter';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
@@ -46,7 +47,7 @@ export default function MedicationLogScreen() {
     }
     try {
       setError(null);
-      const dateStr = currentDate.toISOString().slice(0, 10);
+      const dateStr = toYMD(currentDate);   // ngày LOCAL — không dùng UTC
       const res = await healthService.getMedicationLogs(selectedElderId, dateStr);
       const logs = res.data?.data?.logs ?? [];
       const group = groupLogsByDate(logs, dateStr);
@@ -85,9 +86,7 @@ export default function MedicationLogScreen() {
     }
   };
 
-  const isToday =
-    currentDate.toISOString().slice(0, 10) ===
-    new Date().toISOString().slice(0, 10);
+  const isToday = toYMD(currentDate) === toYMD(new Date());
 
   const formatDate = (d: Date): string => {
     const day = d.getDate();

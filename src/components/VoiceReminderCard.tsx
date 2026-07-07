@@ -1,5 +1,6 @@
 import React, {useEffect, useState, useCallback} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, Linking, ActivityIndicator} from 'react-native';
+import {View, Text, StyleSheet, TouchableOpacity, ActivityIndicator} from 'react-native';
+import Video from 'react-native-video';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
 import {calendarService, VoiceReminder} from '../services/calendarService';
@@ -13,12 +14,13 @@ interface Props {
 
 /**
  * Thẻ "Nhắc bằng giọng nói" (Commad.md #8).
- * Hiển thị câu nhắc của hôm nay; nếu backend đã tạo audio (Supertonic) thì cho phép nghe.
- * App chưa có thư viện phát audio native → mở audio bằng trình phát hệ thống (Linking).
+ * Hiển thị câu nhắc của hôm nay; nếu backend đã tạo audio (Supertonic) thì phát
+ * ngay trong app bằng react-native-video (ẩn, audio-only) — không mở trình duyệt.
  */
 export default function VoiceReminderCard({familyId, isElder = false}: Props) {
   const [reminder, setReminder] = useState<VoiceReminder | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [playing, setPlaying] = useState<boolean>(false);
 
   const load = useCallback(async () => {
     try {
@@ -37,17 +39,6 @@ export default function VoiceReminderCard({familyId, isElder = false}: Props) {
   useEffect(() => {
     load();
   }, [load]);
-
-  const handlePlay = useCallback(async () => {
-    if (!reminder?.audio_url) {
-      return;
-    }
-    try {
-      await Linking.openURL(reminder.audio_url);
-    } catch (e) {
-      logger.warn('VoiceReminder play failed', e);
-    }
-  }, [reminder]);
 
   if (loading) {
     return (
@@ -69,9 +60,30 @@ export default function VoiceReminderCard({familyId, isElder = false}: Props) {
       </View>
       <Text style={[styles.text, isElder && styles.textElder]}>{reminder.text}</Text>
       {reminder.audio_url ? (
-        <TouchableOpacity style={styles.playButton} onPress={handlePlay} activeOpacity={0.8}>
-          <Text style={[styles.playText, isElder && styles.playTextElder]}>▶  Nghe đọc</Text>
-        </TouchableOpacity>
+        <>
+          <TouchableOpacity
+            style={styles.playButton}
+            onPress={() => setPlaying(p => !p)}
+            activeOpacity={0.8}>
+            <Text style={[styles.playText, isElder && styles.playTextElder]}>
+              {playing ? '⏸  Dừng đọc' : '▶  Nghe đọc'}
+            </Text>
+          </TouchableOpacity>
+          {/* Trình phát ẩn — chỉ mount khi bấm nghe, phát xong tự gỡ để lần sau đọc lại từ đầu */}
+          {playing && (
+            <Video
+              source={{uri: reminder.audio_url}}
+              style={styles.hiddenPlayer}
+              playInBackground={false}
+              ignoreSilentSwitch="ignore"
+              onEnd={() => setPlaying(false)}
+              onError={e => {
+                logger.warn('VoiceReminder play failed', e);
+                setPlaying(false);
+              }}
+            />
+          )}
+        </>
       ) : null}
     </Card>
   );
@@ -126,5 +138,9 @@ const styles = StyleSheet.create({
   },
   playTextElder: {
     fontSize: 18,
+  },
+  hiddenPlayer: {
+    width: 0,
+    height: 0,
   },
 });

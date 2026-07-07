@@ -20,6 +20,7 @@ import ErrorState from '../../components/ErrorState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
 import {widgetService} from '../../services/widgetService';
 import {healthService, HealthRecord} from '../../services/healthService';
+import {todayYMD} from '../../utils/dateFormatter';
 
 interface ElderWidgetData {
   photoUrl: string | null;
@@ -63,7 +64,7 @@ export default function ElderHomeScreen() {
       const [wData, healthRes] = await Promise.all([
         widgetService.getWidgetData(familyId),
         healthService
-          .getRecord(new Date().toISOString().split('T')[0])
+          .getRecord(todayYMD())
           .catch(() => null),
       ]);
 

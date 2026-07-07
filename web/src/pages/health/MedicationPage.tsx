@@ -11,17 +11,20 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 
+// Ngày LOCAL "YYYY-MM-DD" — không dùng toISOString() (ngày UTC, lệch 1 ngày lúc 0h–7h sáng VN)
+function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
 export default function MedicationPage() {
   const { user } = useAuthStore()
   const { members } = useFamilyStore()
   const [meds, setMeds] = useState<Medication[]>([])
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
-  const [form, setForm] = useState({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: new Date().toISOString().split('T')[0], notes: '' })
+  const [form, setForm] = useState({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '' })
   const [saving, setSaving] = useState(false)
   const [selectedUserId, setSelectedUserId] = useState(user?.id ?? '')
   const [todayLogs, setTodayLogs] = useState<TodayMedLog[]>([])
-  const today = new Date().toISOString().split('T')[0]
+  const today = ymd(new Date())
 
   const loadToday = useCallback(() => {
     if (!selectedUserId) return
@@ -53,7 +56,7 @@ export default function MedicationPage() {
       })
       setMeds(prev => [res.data.data.medication, ...prev])
       setShowAdd(false)
-      setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: new Date().toISOString().split('T')[0], notes: '' })
+      setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '' })
       loadToday()
     } catch { alert('Không thể thêm thuốc') }
     finally { setSaving(false) }

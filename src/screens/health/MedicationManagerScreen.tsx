@@ -22,6 +22,7 @@ import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import {todayYMD} from '../../utils/dateFormatter';
 
 const DEFAULT_REMINDER_TIMES = ['07:00', '13:00', '21:00'];
 
@@ -305,7 +306,7 @@ function MedicationForm({
     editingMed?.reminder_times ?? [],
   );
   const [startDate, setStartDate] = useState(
-    editingMed?.start_date ?? new Date().toISOString().slice(0, 10),
+    editingMed?.start_date ?? todayYMD(),
   );
   const [endDate, setEndDate] = useState(editingMed?.end_date ?? '');
   const [notes, setNotes] = useState(editingMed?.notes ?? '');

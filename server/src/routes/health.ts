@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
+import { todayISO } from '../utils/dateUtils'
 
 const router = Router()
 
@@ -66,7 +67,8 @@ router.put('/records/:date', requireAuth, async (req: Request, res: Response): P
 // GET /v1/health/medications/today?user_id&date — sinh (nếu thiếu) + trả lịch uống thuốc hôm nay
 router.get('/medications/today', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const uid = String(req.query.user_id || req.user!.id)
-  const date = String(req.query.date || new Date().toISOString().split('T')[0])
+  // Mặc định theo GIỜ VN (todayISO) — máy chủ có thể đặt múi giờ UTC, toISOString sẽ lệch 1 ngày
+  const date = String(req.query.date || todayISO())
   // Thuốc đang áp dụng trong ngày
   const meds = await query<Record<string, unknown>>(
     `SELECT id, reminder_times FROM medications
@@ -165,7 +167,7 @@ router.get('/medications/logs', requireAuth, async (req: Request, res: Response)
   const logs = await query(
     `SELECT id, medication_id, user_id, scheduled_time, DATE_FORMAT(log_date,'%Y-%m-%d') AS log_date, taken_at, status, created_at
      FROM medication_logs WHERE user_id=? AND log_date=? ORDER BY scheduled_time ASC`,
-    [uid, date || new Date().toISOString().split('T')[0]]
+    [uid, date || todayISO()]
   )
   res.json({ success: true, data: { logs } })
 })

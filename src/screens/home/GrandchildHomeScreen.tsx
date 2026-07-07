@@ -31,7 +31,7 @@ import {healthService, HealthRecord} from '../../services/healthService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {subscriptionService, Subscription} from '../../services/subscriptionService';
 import {logger} from '../../utils/logger';
-import {formatShort} from '../../utils/dateFormatter';
+import {formatShort, todayYMD} from '../../utils/dateFormatter';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
 type GrandchildNavProp = CompositeNavigationProp<
@@ -128,7 +128,7 @@ export default function GrandchildHomeScreen() {
   const fetchElderHealth = async (
     elders: {user_id: string; name: string; avatar_url: string | null}[],
   ): Promise<HealthStatus[]> => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayYMD();   // ngày LOCAL — không dùng UTC
     return Promise.all(
       elders.map(async elder => {
         try {
