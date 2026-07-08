@@ -110,6 +110,18 @@ export default function SplashScreen() {
     checkAuthAndNavigate();
   }, [hasHydrated, checkAuthAndNavigate]);
 
+  // Lưới an toàn: nếu persist không hydrate được (storage hỏng/không tương thích...),
+  // sau 3s vẫn cho đi tiếp thay vì treo splash vĩnh viễn — tệ nhất là về màn đăng nhập.
+  useEffect(() => {
+    if (hasHydrated) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      useAuthStore.getState().setHasHydrated(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [hasHydrated]);
+
   // Khi đã xác định xong trạng thái, giữ splash tối thiểu 1.2s rồi điều hướng.
   useEffect(() => {
     if (state.isLoading) {
