@@ -1,0 +1,38 @@
+@startuml
+' GM-UC-00-EN — Common User Use Cases (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-UC-00 — Use Cases for User (common to all roles)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "User" as U
+
+rectangle "Golden Memories" {
+  usecase "UC-00.1 Sign in with Phone + OTP" as UC1
+  usecase "UC-00.2 Sign in with Google" as UC2
+  usecase "UC-00.3 Sign in with Email OTP\n(6-digit code or magic link)" as UC3
+  usecase "UC-00.4 Complete profile &\nselect role (Grandchild / Elder)" as UC4
+  usecase "UC-00.5 Manage personal profile\n(name, birth date, font size)" as UC5
+  usecase "UC-00.6 Change avatar\n(client compress + presigned upload)" as UC6
+  usecase "UC-00.7 Create a new family\n(generate invite code)" as UC7
+  usecase "UC-00.8 Join a family\nby invite code" as UC8
+  usecase "UC-00.9 Switch / restore family\n(GET /families)" as UC9
+  usecase "UC-00.10 Sign out" as UC10
+}
+
+U --> UC1
+U --> UC2
+U --> UC3
+U --> UC4
+U --> UC5
+U --> UC6
+U --> UC7
+U --> UC8
+U --> UC9
+U --> UC10
+
+UC5 <.. UC6 : <<extend>>
+UC1 ..> UC4 : <<include>>\n(first time)
+@enduml

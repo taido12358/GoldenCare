@@ -1,0 +1,44 @@
+@startuml
+' GM-WF-01-EN — Lunar Event Reminder Daily Flow (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-WF-01 — Lunar Event Reminder Daily Flow (Anniversary / Holiday)
+
+skinparam activity {
+  BackgroundColor #FFF7ED
+  BorderColor #C2410C
+}
+
+|#FFE8D6|Grandchild|
+start
+:Create an event (e.g. "Grandfather's death anniversary")\nenter a solar OR lunar date;
+:Client auto-converts both ways\n(Ho Ngoc Duc algorithm, correct leap handling);
+:Store BOTH: solar_date +\nlunar_month/lunar_day/is_leap_month\n+ recurrence "yearly lunar"\n+ remind N days before + category;
+:Add to-dos (suggested templates by type)\n+ invitee list;
+
+|#F5F5F4|System (Server)|
+:Auto-generate Vietnamese holidays every year\n(Tet, 15th of 1st lunar month, Hung Kings' Day, Vu Lan,\nMid-Autumn Festival, Apr 30, May 1, Sep 2, Christmas...);
+:Cron 23:00 — expand occurrences:\nlunar → solar for the current year,\ncompute upcoming events within N days\n(fallback to the next nearest event);
+:Update widget_state for each family;
+:Cron 08:00 — compose today's reminder sentence\n("Today is Grandfather's death anniversary.");
+if (TTS_PROVIDER = http?) then (yes)
+  :Call Supertonic TTS\n→ 16-bit WAV, saved to /static;
+else (no)
+  :Show text only;
+endif
+:Show "Today's Reminder" card + "Upcoming"\nwidget on app & web;
+
+|#FDE9E3|Elder|
+:Open app — sees the reminder in large text;
+:Tap ▶ (1 tap) — listens to the Vietnamese voice reading;
+
+|#FFE8D6|Grandchild|
+:Prepare for the event: check off to-dos\n(buy flowers, fruit, order chicken, invite relatives);
+:Update invitee status\n(not invited / invited / coming / not coming);
+
+|#F5F5F4|System (Server)|
+:On the day: morning reminder names the event,\nwidget shows "today";
+:After that day: automatically compute\nthe next lunar-year occurrence;
+note right: back to the 23:00 cron cycle
+stop
+@enduml

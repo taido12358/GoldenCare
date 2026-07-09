@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
+import { Logo } from './Logo'
 
 interface NavItem { to: string; icon: string; label: string; roles?: string[] }
 
@@ -45,9 +46,7 @@ export function Layout({ children }: LayoutProps) {
         {/* Logo */}
         <div className="px-6 py-6 border-b border-border/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-base font-extrabold shadow-md shadow-primary/20 animate-pulse-subtle">
-              🏡
-            </div>
+            <Logo sizeClass="w-10 h-10" boxClass="text-base animate-pulse-subtle" />
             <div>
               <p className="font-display font-bold text-ink text-base tracking-tight leading-none text-gradient-primary">GoldenMemory</p>
               <p className="text-xs font-medium text-muted mt-1 truncate max-w-[150px]">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
@@ -103,7 +102,7 @@ export function Layout({ children }: LayoutProps) {
           >
             <div className="px-6 py-6 border-b border-border/60 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-white text-sm font-bold">🏡</div>
+                <Logo sizeClass="w-9 h-9" boxClass="text-sm" />
                 <p className="font-display font-bold text-ink text-gradient-primary">GoldenMemory</p>
               </div>
               <button onClick={() => setMobileOpen(false)} className="text-muted hover:text-ink p-1 bg-warm-100 rounded-xl transition-colors">

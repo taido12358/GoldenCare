@@ -1,0 +1,50 @@
+@startuml
+' GM-SF-03-EN — Screens Flow for Web App (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-SF-03 — Screens Flow — Web App (React + Vite, "Warm Family")
+
+skinparam state {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+[*] --> LoginPage
+
+state "LoginPage (/login)\nPhone tab | Email tab | Google button" as LoginPage
+LoginPage --> OtpPage : Phone tab → send OTP
+LoginPage --> EmailOtpPage : Email tab → send mail\n(/email-otp)
+LoginPage --> Dashboard : Google Sign-In\nsuccessful
+EmailOtpPage --> Dashboard : correct 6-digit code entered
+state "VerifyEmailPage\n(/verify-email?token=)" as VerifyEmail
+VerifyEmail --> Dashboard : valid magic link
+OtpPage --> ProfileSetup : first time
+OtpPage --> Dashboard
+ProfileSetup --> FamilySetup : create / join family
+FamilySetup --> Dashboard
+
+state "Layout (wood-grain sidebar)" as L {
+  state "Dashboard\nUpcoming widget + Today's Reminder ▶" as Dashboard
+  state "Memories\nCanvas-compressed upload, wooden photo frame, LazyImage" as Memories
+  state "Calendar\nWeek / Month / Year + solar-lunar toggle\n+ period statistics" as Calendar
+  state "Greetings\nreceived / sent, templates by occasion" as Greetings
+  state "Health\nsteps, water, BMI/TDEE, medication" as Health
+  state "Plans\nchoose a plan, MoMo, history" as Plans
+  state "Settings / Profile\nprofile, change avatar, birth date, members" as Settings
+}
+
+Dashboard --> Memories
+Dashboard --> Calendar
+Dashboard --> Greetings
+Dashboard --> Health
+Dashboard --> Plans
+Dashboard --> Settings
+
+Memories --> MemoryDetail : tap a memory
+Memories --> CreateMemory : + button
+Calendar --> EventModal : tap a date cell / event\n(create & view, auto solar-lunar conversion)
+Greetings --> ComposeGreeting : Send Greeting
+Health --> BMIPage : avatar can be changed here
+Plans --> PaymentResult
+Settings --> LoginPage : Sign out
+@enduml

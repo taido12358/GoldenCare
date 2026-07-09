@@ -1,0 +1,47 @@
+@startuml
+' GM-ACT-01-EN — Actor Generalization Diagram — Golden Memories (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-ACT-01 — Actor Generalization Diagram
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Guest" as Guest
+actor "User\n(abstract)" as User
+actor "Grandchild\nMember" as Member
+actor "Grandchild\nAdmin" as Admin
+actor "Elder" as Elder
+actor "System\n(Scheduler)" as Sys <<system>>
+
+Guest <|-- User : after\nsigning in
+User <|-- Member
+User <|-- Elder
+Member <|-- Admin
+
+note right of User
+  Role is assigned PER family group
+  (family_members.role table):
+  admin / member / elder.
+  A user can belong to multiple families
+  with different roles.
+end note
+
+note bottom of Admin
+  Admin = Member + manage invite code,
+  change roles, remove members
+end note
+
+note bottom of Elder
+  Uses only the minimal Elder Mode
+  UI; never sees
+  payment / storage information
+end note
+
+note bottom of Sys
+  23:00 cron for widget_state,
+  08:00 cron for voice reminders,
+  generates holidays, expands recurrence,
+  MoMo webhook
+end note
+@enduml

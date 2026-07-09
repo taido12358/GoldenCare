@@ -14,6 +14,7 @@ import {useAuthStore} from '../store/useAuthStore';
 import {useFamilyStore} from '../store/useFamilyStore';
 import {loadMyFamily} from '../store/loadFamily';
 import {authService} from '../services/authService';
+import Logo from '../components/Logo';
 import type {RootStackParamList} from '../navigation/AppNavigator';
 
 interface SplashState {
@@ -139,7 +140,7 @@ export default function SplashScreen() {
       />
       <View style={styles.content}>
         <View style={styles.logoContainer}>
-          <Text style={styles.logoEmoji}>🌸</Text>
+          <Logo size={96} />
           <Text style={styles.logoText}>GOLDEN MEMORIES</Text>
         </View>
 
@@ -176,9 +177,6 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: 'center',
     marginBottom: Spacing.md,
-  },
-  logoEmoji: {
-    fontSize: 80,
   },
   logoText: {
     fontSize: 32,

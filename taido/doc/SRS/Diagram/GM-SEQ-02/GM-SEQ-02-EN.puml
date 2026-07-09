@@ -1,0 +1,47 @@
+@startuml
+' GM-SEQ-02-EN — Create Lunar Event & Daily Reminder — Sequence Diagram (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-SEQ-02 — Lunar Event & Daily Reminder — Sequence
+
+actor "Grandchild" as GC
+participant "CreateEventScreen\n(app/web)" as SCR
+participant "lunarCalendar\n(client)" as LC
+participant "Backend /v1" as API
+database "MySQL" as DB
+participant "Cron 23:00\nWidgetStateJob" as C23
+participant "Cron 08:00\nVoiceReminderJob" as C08
+participant "Supertonic TTS\n:7788" as TTS
+actor "Elder" as E
+
+== Create Event ==
+GC -> SCR : enter "Grandfather's death anniversary"\nlunar date 15/7 (or solar)
+SCR -> LC : lunarToSolar / solarToLunar
+LC --> SCR : the remaining date (correct leap handling)
+GC -> SCR : recurrence "yearly lunar",\nremind 3 days before + morning
+SCR -> API : POST /calendar/events
+API -> DB : INSERT calendar_events\n(solar_date + lunar_m/d + is_leap_month\n+ recurrence + category + is_private)
+API --> SCR : 201 created
+
+== Nightly (23:00) ==
+C23 -> DB : read events + recurrence
+C23 -> C23 : expand lunar → solar for this year,\ngenerate VN holidays, compute upcoming N days\n(fallback to nearest event)
+C23 -> DB : UPDATE widget_state (per family)
+
+== Daily morning (08:00) ==
+C08 -> DB : today's events
+C08 -> C08 : compose sentence\n"Today is Grandfather's death anniversary."
+alt TTS_PROVIDER = http
+  C08 -> TTS : POST text + voice (M1)
+  TTS --> C08 : 16-bit WAV
+  C08 -> DB : INSERT voice_reminders\n(sentence + audio_url)
+else TTS off
+  C08 -> DB : INSERT voice_reminders\n(sentence, audio_url = NULL)
+end
+
+== User ==
+E -> API : open app → GET /widget + reminder
+API --> E : "Today's Reminder" card\n+ "Upcoming" widget
+E -> E : tap ▶ (1 tap)\nlisten to Vietnamese voice
+GC -> API : open event → check to-do,\nupdate invitees
+@enduml

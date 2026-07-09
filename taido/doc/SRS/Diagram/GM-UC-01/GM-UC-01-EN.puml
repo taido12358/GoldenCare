@@ -1,0 +1,33 @@
+@startuml
+' GM-UC-01-EN — Grandchild (Admin) Use Cases (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-UC-01 — Use Cases for Grandchild (Admin)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Grandchild\nAdmin" as A
+actor "Grandchild\nMember" as M
+
+rectangle "Golden Memories — Family Administration" {
+  usecase "UC-01.1 View & share invite code" as UC1
+  usecase "UC-01.2 View member list\n(name, phone, photo, role, join date)" as UC2
+  usecase "UC-01.3 Change member role\n(admin / member / elder)" as UC3
+  usecase "UC-01.4 Remove a member" as UC4
+  usecase "UC-01.5 Set up Elder's device\n(Elder Setup)" as UC5
+}
+
+A --> UC1
+A --> UC2
+A --> UC3
+A --> UC4
+A --> UC5
+
+M <|-- A : inherits all\nMember use cases\n(see GM-UC-02)
+
+note bottom of UC3
+  BR: only admin/member see the full UI;
+  elder sees the minimal UI
+end note
+@enduml

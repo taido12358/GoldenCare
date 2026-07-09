@@ -1,0 +1,44 @@
+@startuml
+' GM-UC-04-EN — Guest Use Cases (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-UC-04 — Use Cases for Guest (not signed in)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Guest" as G
+
+rectangle "Golden Memories — Sign-in Screen" {
+  usecase "UC-04.1 Request OTP via phone" as UC1
+  usecase "UC-04.2 Verify SMS OTP code" as UC2
+  usecase "UC-04.3 Sign in with Google\n(GIS ID token)" as UC3
+  usecase "UC-04.4 Request OTP via email" as UC4
+  usecase "UC-04.5 Enter the 6-digit code (/email-otp)" as UC5
+  usecase "UC-04.6 Click the magic link\n(/verify-email?token=)" as UC6
+  usecase "UC-04.7 View privacy policy" as UC7
+}
+
+G --> UC1
+G --> UC3
+G --> UC4
+G --> UC7
+
+UC1 ..> UC2 : <<include>>
+UC4 ..> UC5 : <<include>>\n(option 1)
+UC4 ..> UC6 : <<include>>\n(option 2)
+
+note bottom of UC4
+  The server sends ONE email containing both
+  the 6-digit code and the magic link;
+  authentication succeeds via either one.
+  Code/token is single-use, expires in 10 minutes.
+end note
+
+note bottom of UC3
+  Automatically creates a new account or links
+  to an existing account with the same email.
+  The button auto-hides if GOOGLE_CLIENT_ID
+  is not configured.
+end note
+@enduml

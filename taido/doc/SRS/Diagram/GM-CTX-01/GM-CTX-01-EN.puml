@@ -1,0 +1,40 @@
+@startuml
+' GM-CTX-01-EN — System Context Diagram — Golden Memories (English)
+' Render at https://www.plantuml.com/plantuml (requires internet to include C4)
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title GM-CTX-01 — System Context Diagram — Golden Memories
+
+'──────────────── USERS ────────────────
+Person(grandchild, "Grandchild", "Family member aged 18–45.\nSets up the family group, uploads memories,\ncreates lunar calendar events, pays for subscriptions.")
+
+Person(elder, "Elder", "Older user aged 55+.\nViews memories, receives greetings & sends hearts,\nlistens to voice reminders, logs daily health.")
+
+'──────────────── MAIN SYSTEM ────────────────
+System(golden_memories, "Golden Memories", "FamilyTech platform connecting\nmulti-generation families — Mobile App + Web App +\nBackend API (/v1) + cron jobs at 23:00 & 08:00.")
+
+'──────────────── EXTERNAL SYSTEMS ────────────────
+System_Ext(sms_provider, "SMS Provider\n(ESMS.vn / Twilio)", "Sends OTP codes for phone sign-in.\nDev: console.")
+System_Ext(smtp, "SMTP Email Service", "Sends emails containing the 6-digit code +\nmagic sign-in link.\nDev: console.")
+System_Ext(google_gis, "Google Identity Services", "Verifies ID tokens\nfor Google Sign-In.")
+System_Ext(momo, "MoMo Payment Gateway", "Initiates transactions + webhook\nconfirmation for plan payments.\nDev: mock.")
+System_Ext(r2, "Cloudflare R2\nObject Storage", "Stores memory photos (thumbnail + full,\npresigned upload).\nDev: local /static.")
+System_Ext(tts, "Supertonic TTS Service", "Synthesizes Vietnamese speech (WAV)\nfor morning reminders.\nInternal HTTP :7788.")
+System_Ext(push_service, "Push Service (FCM/APNs)\n[planned]", "Sends real reminder push notifications —\nbackend already stores tokens.")
+System_Ext(health_platform, "Google Fit / HealthKit\n[planned]", "Step-count data from device sensors.")
+
+'──────────────── DATA FLOWS ────────────────
+Rel(grandchild, golden_memories, "Create family & invite code, upload photos,\nsolar/lunar events + to-dos + invitees,\nsend greetings, buy plans (MoMo)")
+Rel(elder, golden_memories, "View memories & greetings, send hearts,\nlisten to voice reminders, mark\nmedication taken, log steps/water")
+
+Rel(golden_memories, sms_provider, "Request SMS OTP delivery")
+Rel(golden_memories, smtp, "Send OTP code + magic link email")
+Rel(golden_memories, google_gis, "Verify Google ID token")
+Rel(golden_memories, momo, "Initiate transaction / receive webhook")
+Rel(golden_memories, r2, "Issue presigned upload,\nstore & serve photos")
+Rel(golden_memories, tts, "Send Vietnamese reminder sentence,\nreceive WAV")
+Rel(golden_memories, push_service, "Send reminder payload (planned)")
+Rel(golden_memories, health_platform, "Read step count (planned, with consent)")
+@enduml

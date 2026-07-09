@@ -1,0 +1,76 @@
+@startuml
+' GM-CLS-01-EN — Create Memory & Upload Photos — Class Diagram (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-CLS-01 — Create Memory & Upload Photos — Class Diagram
+
+skinparam class {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+
+class CreateMemoryScreen <<screen>> {
+  -title: string
+  -memoryDate: Date
+  -pickedImages: Asset[]
+  +onPickPhotos(): void
+  +onSave(): Promise<void>
+}
+
+class PhotoService <<service>> {
+  +pickOrCapture(): Promise<Asset[]>
+  +compress(asset): Promise<{thumb, full}>
+  +uploadMemoryPhotos(memoryId, assets): Promise<Photo[]>
+}
+
+class ImageResizer <<lib>> {
+  +resize(uri, maxPx): Promise<Uri>
+  // thumbnail 200px + full 1080px
+}
+
+class MemoryService <<service>> {
+  +createMemory(dto): Promise<Memory>
+  +requestUploadTokens(count): Promise<UploadToken[]>
+  +savePhotoMetadata(memoryId, urls, sizes): Promise<void>
+  +listTimeline(familyId, month?): Promise<Memory[]>
+}
+
+class ApiClient <<axios>> {
+  +post(url, body)
+  +put(presignedUrl, file)
+  -refreshOn401()
+}
+
+class MemoryStore <<zustand>> {
+  +memories: Memory[]
+  +addMemory(m): void
+  +refetchOnFocus(): void
+}
+
+class MemoryController <<server>> {
+  +POST /v1/memories
+  +POST /v1/uploads/presign
+  +POST /v1/memories/:id/photos
+}
+
+class StorageProvider <<server, adapter>> {
+  +presign(key): UploadToken
+  +publicUrl(key): string
+  // local (dev) | r2 (prod)
+}
+
+class QuotaService <<server>> {
+  +checkFamilyQuota(familyId, bytes): boolean
+  // downgrade: does NOT delete photos, only locks new uploads
+}
+
+CreateMemoryScreen --> PhotoService
+CreateMemoryScreen --> MemoryStore
+PhotoService --> ImageResizer
+PhotoService --> MemoryService
+MemoryService --> ApiClient
+ApiClient --> MemoryController : HTTPS /v1
+MemoryController --> StorageProvider
+MemoryController --> QuotaService
+MemoryStore --> MemoryService
+@enduml

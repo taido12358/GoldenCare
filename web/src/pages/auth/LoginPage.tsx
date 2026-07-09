@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { GoogleSignInButton } from '../../components/GoogleSignInButton'
+import { Logo } from '../../components/Logo'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
 import { APP_NAME, APP_TAGLINE } from '../../config/constants'
@@ -79,9 +80,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md animate-fade-in relative z-10">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-primary to-primary-mid flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-primary/20 animate-float-slow">
-            🏡
-          </div>
+          <Logo sizeClass="w-20 h-20" rounded="rounded-3xl" boxClass="text-4xl mx-auto mb-5 shadow-lg animate-float-slow" />
           <h1 className="font-display text-3xl font-bold text-ink tracking-tight">
             <span className="text-gradient-primary">{APP_NAME}</span>
           </h1>
