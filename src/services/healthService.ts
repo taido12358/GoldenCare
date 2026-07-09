@@ -27,11 +27,13 @@ export interface Medication {
 
 export interface MedicationLog {
   id: string;
-  reminder_id: string;
+  medication_id: string;
   user_id: string;
   scheduled_time: string;
   taken_at: string | null;
   status: 'taken' | 'skipped' | 'pending';
+  medication_name?: string;
+  dosage?: string | null;
 }
 
 export interface BMITDEEResult {

@@ -1,0 +1,137 @@
+import React, {useCallback, useEffect, useState} from 'react';
+import {View, Text, StyleSheet, FlatList, TouchableOpacity} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {Colors} from '../../theme/colors';
+import {Spacing, Radius} from '../../theme/spacing';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
+import {formatLunarDate} from '../../utils/lunarCalendar';
+import {formatShort} from '../../utils/dateFormatter';
+import LoadingScreen from '../../components/LoadingScreen';
+import ErrorState from '../../components/ErrorState';
+import EmptyState from '../../components/EmptyState';
+import Card from '../../components/Card';
+import type {HomeStackParamList} from '../../navigation/AppNavigator';
+
+const EVENT_ICONS: Record<EventType, string> = {
+  death_anniversary: '🕯',
+  birthday: '🎂',
+  anniversary: '💍',
+  holiday: '🎄',
+  other: '📋',
+};
+
+// Ông/Bà chỉ xem — không sửa/xoá được sự kiện (con cháu quản lý).
+export default function ElderUpcomingEventsScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+  const familyId = useFamilyStore(s => s.familyId);
+
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchEvents = useCallback(async () => {
+    if (!familyId) {
+      setLoading(false);
+      return;
+    }
+    try {
+      setError(null);
+      const res = await calendarService.getUpcomingEvents(familyId, 60);
+      const list = res.data?.data?.events ?? [];
+      setEvents([...list].sort((a, b) => a.days_until - b.days_until));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Không thể tải sự kiện');
+    } finally {
+      setLoading(false);
+    }
+  }, [familyId]);
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  if (loading) {return <LoadingScreen message="Đang tải sự kiện..." />;}
+  if (error) {return <ErrorState message={error} onRetry={fetchEvents} />;}
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          activeOpacity={0.8}
+          onPress={() => navigation.goBack()}>
+          <Text style={styles.backText}>‹ Quay lại</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Sự kiện sắp tới</Text>
+      </View>
+
+      {events.length === 0 ? (
+        <EmptyState
+          icon="📅"
+          title="Chưa có sự kiện nào"
+          message="Con cháu sẽ thêm ngày giỗ, sinh nhật, lễ vào lịch nhà mình"
+        />
+      ) : (
+        <FlatList
+          data={events}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.list}
+          renderItem={({item}) => (
+            <Card style={styles.eventCard} elevation="low">
+              <Text style={styles.eventIcon}>
+                {EVENT_ICONS[item.event_type] ?? '📅'}
+              </Text>
+              <View style={styles.eventTextBlock}>
+                <Text style={styles.eventTitle}>{item.title}</Text>
+                <Text style={styles.eventDate}>
+                  {formatShort(item.solar_date)}
+                  {'  ·  '}
+                  {formatLunarDate(item.lunar_month, item.lunar_day, item.is_leap_month)}
+                </Text>
+                <Text style={styles.eventDays}>
+                  {item.days_until === 0
+                    ? 'Hôm nay'
+                    : item.days_until === 1
+                      ? 'Ngày mai'
+                      : `Còn ${item.days_until} ngày`}
+                </Text>
+              </View>
+            </Card>
+          )}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {flex: 1, backgroundColor: Colors.background},
+  header: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+    backgroundColor: Colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  backButton: {alignSelf: 'flex-start', paddingVertical: Spacing.xs, minHeight: 44, justifyContent: 'center'},
+  backText: {fontSize: 20, fontWeight: '700', color: Colors.primary},
+  headerTitle: {fontSize: 28, fontWeight: '800', color: Colors.textPrimary, marginTop: Spacing.xs},
+  list: {padding: Spacing.lg, paddingBottom: Spacing.xxl},
+  eventCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+    padding: Spacing.lg,
+    borderRadius: Radius.lg,
+  },
+  eventIcon: {fontSize: 36, marginRight: Spacing.md},
+  eventTextBlock: {flex: 1},
+  eventTitle: {fontSize: 20, fontWeight: '700', color: Colors.textPrimary},
+  eventDate: {fontSize: 16, color: Colors.textSecondary, marginTop: 4},
+  eventDays: {fontSize: 16, fontWeight: '700', color: Colors.primary, marginTop: 4},
+});

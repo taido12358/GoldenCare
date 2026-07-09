@@ -13,6 +13,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import Logo from '../../components/Logo';
 
 export default function RoleSelectionScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
@@ -38,7 +39,7 @@ export default function RoleSelectionScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
         <View style={styles.container}>
-          <Text style={styles.emoji}>🏠</Text>
+          <Logo size={72} style={styles.logo} />
           <Text style={styles.title}>Chào mừng đến với</Text>
           <Text style={styles.brandName}>Golden Memories!</Text>
           <Text style={styles.subtitle}>Bạn là ai trong gia đình?</Text>
@@ -140,8 +141,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
     alignItems: 'center',
   },
-  emoji: {
-    fontSize: 48,
+  logo: {
+    borderRadius: 20,
     marginBottom: Spacing.md,
   },
   title: {

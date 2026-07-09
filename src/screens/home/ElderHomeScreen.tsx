@@ -6,8 +6,13 @@ import {
   StyleSheet,
   RefreshControl,
   Image,
+  TouchableOpacity,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
+import {useNavigation, useFocusEffect} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
+import type {CompositeNavigationProp} from '@react-navigation/native';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useWidgetStore} from '../../store/useWidgetStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
@@ -19,8 +24,16 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
 import {widgetService} from '../../services/widgetService';
-import {healthService, HealthRecord} from '../../services/healthService';
+import {healthService, HealthRecord, MedicationLog} from '../../services/healthService';
+import {calendarService, CalendarEvent} from '../../services/calendarService';
+import {formatLunarDate} from '../../utils/lunarCalendar';
 import {todayYMD} from '../../utils/dateFormatter';
+import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
+
+type ElderNavProp = CompositeNavigationProp<
+  NativeStackNavigationProp<HomeStackParamList, 'ElderHome'>,
+  BottomTabNavigationProp<MainTabParamList>
+>;
 
 interface ElderWidgetData {
   photoUrl: string | null;
@@ -29,7 +42,16 @@ interface ElderWidgetData {
   eventReminder: string | null;
 }
 
+const EVENT_TYPE_ICON: Record<string, string> = {
+  death_anniversary: '🕯',
+  birthday: '🎂',
+  anniversary: '💍',
+  holiday: '🎄',
+  other: '📋',
+};
+
 export default function ElderHomeScreen() {
+  const navigation = useNavigation<ElderNavProp>();
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(s => s.familyId);
   // Chỉ subscribe action persist — tránh re-render/loop khi state widget đổi.
@@ -54,18 +76,20 @@ export default function ElderHomeScreen() {
   const [eventReminder, setEventReminder] = useState<string | null>(
     () => useWidgetStore.getState().eventReminder,
   );
+  const [pendingMed, setPendingMed] = useState<MedicationLog | null>(null);
+  const [nextEvent, setNextEvent] = useState<CalendarEvent | null>(null);
 
   const fetchData = useCallback(async () => {
     if (!user?.id || !familyId) {return;}
     try {
       setError(null);
-      // Widget ghép từ API thật (ảnh + lời chúc + sự kiện); sức khỏe lấy song song,
-      // lỗi phần sức khỏe không kéo sập cả màn hình.
-      const [wData, healthRes] = await Promise.all([
+      // Widget ghép từ API thật (ảnh + lời chúc + sự kiện); sức khỏe/thuốc/sự kiện lấy
+      // song song, lỗi từng phần không kéo sập cả màn hình.
+      const [wData, healthRes, medRes, eventsRes] = await Promise.all([
         widgetService.getWidgetData(familyId),
-        healthService
-          .getRecord(todayYMD())
-          .catch(() => null),
+        healthService.getRecord(todayYMD()).catch(() => null),
+        healthService.getMedicationsToday(user.id).catch(() => null),
+        calendarService.getUpcomingEvents(familyId, 14).catch(() => null),
       ]);
 
       if (wData) {
@@ -90,6 +114,13 @@ export default function ElderHomeScreen() {
         setTodaySteps(hData.steps ?? 0);
         setStepGoal(hData.step_goal ?? 5000);
       }
+
+      const logs = medRes?.data?.data?.logs ?? [];
+      setPendingMed(logs.find(l => l.status === 'pending') ?? null);
+
+      const events = eventsRes?.data?.data?.events ?? [];
+      const sorted = [...events].sort((a, b) => a.days_until - b.days_until);
+      setNextEvent(sorted[0] ?? null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Lỗi tải dữ liệu');
     }
@@ -98,6 +129,13 @@ export default function ElderHomeScreen() {
   useEffect(() => {
     fetchData().finally(() => setIsLoading(false));
   }, [fetchData]);
+
+  // Về lại trang chủ sau khi đã uống thuốc / xem sự kiện → cập nhật ngay.
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData]),
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -140,12 +178,69 @@ export default function ElderHomeScreen() {
           {/* ── Nhắc bằng giọng nói hôm nay ── */}
           {familyId ? <VoiceReminderCard familyId={familyId} isElder /> : null}
 
-          {/* ── Event reminder ── */}
+          {/* ── Event reminder (widget) ── */}
           {eventReminder ? (
             <View style={styles.reminderCard}>
               <Text style={styles.reminderIcon}>📅</Text>
               <Text style={styles.reminderText}>{eventReminder}</Text>
             </View>
+          ) : null}
+
+          {/* ── Lịch uống thuốc hôm nay ── */}
+          {pendingMed ? (
+            <View style={styles.medCard}>
+              <Text style={styles.medIcon}>💊</Text>
+              <View style={styles.medTextBlock}>
+                <Text style={styles.medTitle}>
+                  Đến giờ {pendingMed.scheduled_time} uống{' '}
+                  {pendingMed.medication_name ?? 'thuốc'} rồi ạ!
+                </Text>
+                {pendingMed.dosage ? (
+                  <Text style={styles.medDosage}>{pendingMed.dosage}</Text>
+                ) : null}
+              </View>
+              <TouchableOpacity
+                style={styles.medButton}
+                activeOpacity={0.85}
+                onPress={() =>
+                  navigation.navigate('HealthTab', {
+                    screen: 'ElderMedicationReminder',
+                    params: {
+                      logId: pendingMed.id,
+                      medicationName: pendingMed.medication_name ?? 'Thuốc',
+                      dosage: pendingMed.dosage ?? null,
+                      scheduledTime: pendingMed.scheduled_time,
+                    },
+                  })
+                }>
+                <Text style={styles.medButtonText}>Uống ngay</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          {/* ── Sự kiện sắp tới ── */}
+          {nextEvent ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.eventCard}
+              onPress={() => navigation.navigate('ElderUpcomingEvents')}>
+              <Text style={styles.eventIcon}>
+                {EVENT_TYPE_ICON[nextEvent.event_type] ?? '📅'}
+              </Text>
+              <View style={styles.medTextBlock}>
+                <Text style={styles.eventTitle}>{nextEvent.title}</Text>
+                <Text style={styles.eventSub}>
+                  {formatLunarDate(nextEvent.lunar_month, nextEvent.lunar_day, nextEvent.is_leap_month)}
+                  {'  ·  '}
+                  {nextEvent.days_until === 0
+                    ? 'Hôm nay'
+                    : nextEvent.days_until === 1
+                      ? 'Ngày mai'
+                      : `còn ${nextEvent.days_until} ngày`}
+                </Text>
+              </View>
+              <Text style={styles.eventChevron}>›</Text>
+            </TouchableOpacity>
           ) : null}
 
           {/* ── Family Photo + Greeting ── */}
@@ -232,7 +327,7 @@ const styles = StyleSheet.create({
 
   body: {backgroundColor: Colors.background, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md},
 
-  // Reminder
+  // Reminder (widget text)
   reminderCard: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: Colors.secondaryLight,
@@ -242,6 +337,38 @@ const styles = StyleSheet.create({
   },
   reminderIcon: {fontSize: 30, marginRight: Spacing.md},
   reminderText: {fontSize: 20, fontWeight: '600', color: Colors.textPrimary, flex: 1, lineHeight: 28},
+
+  // Medication reminder
+  medCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: Colors.dangerLight,
+    borderRadius: Radius.lg, padding: Spacing.md,
+    marginBottom: Spacing.md,
+    borderWidth: 1, borderColor: Colors.danger,
+  },
+  medIcon: {fontSize: 32, marginRight: Spacing.md},
+  medTextBlock: {flex: 1, marginRight: Spacing.sm},
+  medTitle: {fontSize: 18, fontWeight: '700', color: Colors.textPrimary, lineHeight: 24},
+  medDosage: {fontSize: 15, color: Colors.textSecondary, marginTop: 2},
+  medButton: {
+    backgroundColor: Colors.danger, borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
+    minHeight: 44, justifyContent: 'center',
+  },
+  medButtonText: {fontSize: 15, fontWeight: '700', color: Colors.white},
+
+  // Upcoming event
+  eventCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg, padding: Spacing.md,
+    marginBottom: Spacing.md,
+    borderWidth: 1, borderColor: Colors.border,
+  },
+  eventIcon: {fontSize: 30, marginRight: Spacing.md},
+  eventTitle: {fontSize: 18, fontWeight: '700', color: Colors.textPrimary},
+  eventSub: {fontSize: 14, color: Colors.textSecondary, marginTop: 2},
+  eventChevron: {fontSize: 26, color: Colors.textMuted, fontWeight: '700'},
 
   // Photo card
   photoCard: {marginBottom: Spacing.md, overflow: 'hidden'},

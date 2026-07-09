@@ -90,7 +90,7 @@ export default function HealthDashboardScreen() {
           m.reminder_times.map(time => {
             // Ghép với log để biết đã uống/bỏ qua (theo reminder + giờ).
             const log = logs.find(
-              l => l.reminder_id === m.id && (l.scheduled_time ?? '').includes(time),
+              l => l.medication_id === m.id && (l.scheduled_time ?? '').includes(time),
             );
             return {
               id: m.id,

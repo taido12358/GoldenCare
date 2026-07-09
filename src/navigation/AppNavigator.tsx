@@ -20,6 +20,7 @@ import JoinFamilyScreen from '../screens/onboarding/JoinFamilyScreen';
 // Home screens
 import GrandchildHomeScreen from '../screens/home/GrandchildHomeScreen';
 import ElderHomeScreen from '../screens/home/ElderHomeScreen';
+import ElderUpcomingEventsScreen from '../screens/home/ElderUpcomingEventsScreen';
 
 // Timeline screens
 import TimelineScreen from '../screens/timeline/TimelineScreen';
@@ -113,6 +114,7 @@ export type HomeStackParamList = {
   };
   TemplateBrowser: {initialOccasion?: string} | undefined;
   ComposeGreeting: {prefillContent?: string; prefillOccasion?: string; prefillReceiverId?: string} | undefined;
+  ElderUpcomingEvents: undefined;
 };
 
 export type TimelineStackParamList = {
@@ -136,7 +138,13 @@ export type HealthStackParamList = {
   BMITDEE: undefined;
   WaterTracker: undefined;
   MedicationManager: {elderId?: string};
-  ElderMedicationReminder: {medicationId: string; logId: string};
+  ElderMedicationReminder: {
+    logId: string;
+    medicationName: string;
+    dosage: string | null;
+    scheduledTime: string;
+    notes?: string | null;
+  };
   MedicationLog: {userId: string; date: string};
 };
 
@@ -194,6 +202,7 @@ function HomeStackNavigator() {
           <HomeStack.Screen name="ElderHome" component={ElderHomeScreen} />
           <HomeStack.Screen name="ElderGreetings" component={ElderGreetingsScreen} />
           <HomeStack.Screen name="SendHeart" component={SendHeartScreen} />
+          <HomeStack.Screen name="ElderUpcomingEvents" component={ElderUpcomingEventsScreen} />
         </>
       ) : (
         <>
