@@ -95,14 +95,22 @@ export default function PlansScreen() {
   const storagePercent = currentSub?.storage_percent ?? 0;
   const storagePercentDecimal = storagePercent / 100;
 
+  // Chuẩn hoá plan ID: backend cũ dùng 'free', mới dùng 'basic'
+  const normalizePlanId = (id: string) =>
+    id === 'free' ? 'basic' : id.toLowerCase();
+
   const displayPlans: Plan[] =
     plans.length > 0
-      ? plans
+      ? plans.map(p => ({...p, id: normalizePlanId(p.id)}))
       : [
-          {id: 'free', name: 'FREE', storage_gb: 1, price_vnd: 0},
-          {id: 'premium', name: 'PREMIUM', storage_gb: 10, price_vnd: 29000},
-          {id: 'family_plus', name: 'FAMILY+', storage_gb: 50, price_vnd: 59000},
+          {id: 'basic', name: 'BASIC', storage_gb: 2, price_vnd: 129000},
+          {id: 'premium', name: 'PREMIUM', storage_gb: 10, price_vnd: 179000},
+          {id: 'family_plus', name: 'FAMILY+', storage_gb: 50, price_vnd: 249000},
         ];
+
+  const currentPlanNorm = currentSub
+    ? normalizePlanId(currentSub.plan)
+    : null;
 
   return (
     <View style={styles.container}>
@@ -115,102 +123,125 @@ export default function PlansScreen() {
         <Text style={styles.title}>Gói Family Cloud</Text>
 
         <Card style={styles.storageCard}>
-          <Text style={styles.storageIcon}>💾</Text>
-          <Text style={styles.storageTitle}>Dung lượng đã dùng</Text>
-          <Text style={styles.storageValue}>
-            {storageUsedMB} MB / {storageLimitMB} MB
-          </Text>
+          <View style={styles.storageRow}>
+            <Text style={styles.storageIcon}>💾</Text>
+            <View style={styles.storageInfo}>
+              <Text style={styles.storageTitle}>Dung lượng đã dùng</Text>
+              <Text style={styles.storageValue}>
+                {storageUsedMB} MB / {storageLimitMB} MB
+              </Text>
+            </View>
+            {currentSub && (
+              <View style={styles.currentPlanBadge}>
+                <Text style={styles.currentPlanBadgeText}>
+                  {normalizePlanId(currentSub.plan).toUpperCase()}
+                </Text>
+              </View>
+            )}
+          </View>
           <ProgressBar
             progress={storagePercentDecimal}
-            height={10}
+            height={8}
             style={styles.storageProgress}
           />
-          <Text style={styles.storagePercent}>{storagePercent}%</Text>
-          {currentSub && (
-            <Text style={styles.currentPlanLabel}>
-              Gói hiện tại:{' '}
-              <Text style={styles.currentPlanName}>
-                {currentSub.plan.toUpperCase()}
-              </Text>
-            </Text>
-          )}
+          <Text style={styles.storagePercent}>{storagePercent}% đã dùng</Text>
         </Card>
 
-        <Text style={styles.selectTitle}>Chọn gói:</Text>
+        <Text style={styles.selectTitle}>Chọn gói phù hợp:</Text>
 
         {displayPlans.map(plan => {
-          const isCurrentPlan =
-            currentSub?.plan.toLowerCase() === plan.id.toLowerCase();
-          const features = getPlanFeatures(plan.id);
+          const isCurrentPlan = currentPlanNorm === plan.id;
+          const isPopular = plan.id === 'premium';
+          const {features, audience, memberLimit} = getPlanDetails(plan.id);
 
           return (
-            <Card
-              key={plan.id}
-              style={[
-                styles.planCard,
-                isCurrentPlan && styles.planCardCurrent,
-              ]}>
-              <View style={styles.planHeader}>
-                <View style={styles.planIconContainer}>
-                  <Text style={styles.planIcon}>
-                    {plan.id === 'free' ? '🌟' : plan.id === 'premium' ? '💎' : '👑'}
-                  </Text>
+            <View key={plan.id} style={styles.planWrapper}>
+              {isPopular && (
+                <View style={styles.popularBanner}>
+                  <Text style={styles.popularBannerText}>⭐ PHỔ BIẾN NHẤT</Text>
                 </View>
-                <View style={styles.planInfo}>
-                  <Text style={styles.planName}>{plan.name}</Text>
-                  <Text style={styles.planStorage}>
-                    {plan.storage_gb} GB{plan.price_vnd > 0 ? ' — / tháng' : ' — Miễn phí'}
-                  </Text>
-                </View>
-                {plan.price_vnd > 0 && (
-                  <Text style={styles.planPrice}>
-                    {plan.price_vnd.toLocaleString('vi-VN')}đ
-                  </Text>
-                )}
-              </View>
-
-              <View style={styles.planFeatures}>
-                {features.map((feature, idx) => (
-                  <Text key={idx} style={styles.featureItem}>
-                    ✓ {feature}
-                  </Text>
-                ))}
-              </View>
-
-              {isCurrentPlan ? (
-                <View style={styles.currentBadge}>
-                  <Text style={styles.currentBadgeText}>GÓI HIỆN TẠI</Text>
-                </View>
-              ) : (
-                <Button
-                  title={
-                    (currentSub?.plan === 'premium' ||
-                      currentSub?.plan === 'family_plus') &&
-                    plan.id === 'free'
-                      ? 'HẠ CẤP'
-                      : 'NÂNG CẤP'
-                  }
-                  variant={
-                    plan.id === 'free' ? 'outline' : 'primary'
-                  }
-                  onPress={() =>
-                    plan.id === 'free' && currentSub?.plan !== 'free'
-                      ? handleDowngrade()
-                      : handleUpgrade(plan.id)
-                  }
-                  style={styles.planButton}
-                />
               )}
-            </Card>
+              <Card
+                style={[
+                  styles.planCard,
+                  isCurrentPlan && styles.planCardCurrent,
+                  isPopular && styles.planCardPopular,
+                ]}>
+                <View style={styles.planHeader}>
+                  <View style={[
+                    styles.planIconContainer,
+                    isPopular && styles.planIconContainerPopular,
+                  ]}>
+                    <Text style={styles.planIcon}>
+                      {plan.id === 'basic' ? '🌟' : plan.id === 'premium' ? '💎' : '👑'}
+                    </Text>
+                  </View>
+                  <View style={styles.planInfo}>
+                    <Text style={[
+                      styles.planName,
+                      isPopular && styles.planNamePopular,
+                    ]}>{plan.name}</Text>
+                    <Text style={styles.planStorage}>{plan.storage_gb} GB lưu trữ</Text>
+                  </View>
+                  <View style={styles.planPriceBlock}>
+                    <Text style={[
+                      styles.planPrice,
+                      isPopular && styles.planPricePopular,
+                    ]}>
+                      {plan.price_vnd.toLocaleString('vi-VN')}đ
+                    </Text>
+                    <Text style={styles.planPriceUnit}>/tháng</Text>
+                  </View>
+                </View>
+
+                <View style={styles.planMeta}>
+                  <Text style={styles.planAudience}>{audience}</Text>
+                  <View style={styles.memberChip}>
+                    <Text style={styles.memberChipText}>👥 {memberLimit}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.divider} />
+
+                <View style={styles.planFeatures}>
+                  {features.map((feature, idx) => (
+                    <View key={idx} style={styles.featureRow}>
+                      <Text style={styles.featureCheck}>✓</Text>
+                      <Text style={styles.featureItem}>{feature}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                {isCurrentPlan ? (
+                  <View style={styles.currentBadge}>
+                    <Text style={styles.currentBadgeText}>✓ GÓI HIỆN TẠI</Text>
+                  </View>
+                ) : (
+                  <Button
+                    title={
+                      currentPlanNorm === 'family_plus' && plan.id !== 'family_plus'
+                        ? `HẠ CẤP VỀ ${plan.name}`
+                        : `ĐĂNG KÝ ${plan.name}`
+                    }
+                    variant={isPopular ? 'primary' : 'outline'}
+                    onPress={() => handleUpgrade(plan.id)}
+                    style={styles.planButton}
+                  />
+                )}
+              </Card>
+            </View>
           );
         })}
 
         <View style={styles.businessNote}>
-          <Text style={styles.noteText}>
-            💡 Thanh toán 1 lần cho cả nhà — không tính phí từng người
+          <Text style={styles.noteItem}>
+            💡 Một gói cho cả nhà — không tính phí từng thành viên
           </Text>
-          <Text style={styles.noteText}>
-            📸 Ảnh cũ vẫn giữ nguyên khi hạ cấp, chỉ không upload thêm ảnh mới
+          <Text style={styles.noteItem}>
+            📸 Ảnh cũ giữ nguyên khi hạ cấp, chỉ khoá upload mới khi đầy
+          </Text>
+          <Text style={styles.noteItem}>
+            🔄 Có thể đổi gói bất kỳ lúc nào
           </Text>
         </View>
       </ScrollView>
@@ -218,26 +249,53 @@ export default function PlansScreen() {
   );
 }
 
-function getPlanFeatures(planId: string): string[] {
+interface PlanDetails {
+  features: string[];
+  audience: string;
+  memberLimit: string;
+}
+
+function getPlanDetails(planId: string): PlanDetails {
   switch (planId) {
+    case 'basic':
     case 'free':
-      return ['Timeline ảnh', 'Lịch Âm', 'Nhắc nhở cơ bản'];
+      return {
+        audience: 'Người dùng mới, gia đình nhỏ dùng thử',
+        memberLimit: 'Tối đa 3 thành viên',
+        features: [
+          '2 GB lưu trữ ảnh gia đình',
+          'Dòng thời gian kỷ niệm',
+          'Lịch Âm thông minh',
+          'Nhắc uống thuốc cơ bản',
+          'Lời chúc & kho mẫu',
+        ],
+      };
     case 'premium':
-      return [
-        'Tất cả tính năng Free',
-        'Ảnh chất lượng cao',
-        'Widget không giới hạn',
-        'Kho lời chúc VIP',
-      ];
+      return {
+        audience: 'Gia đình hạt nhân hoặc có 1–2 con cháu dùng thường xuyên',
+        memberLimit: 'Tối đa 6 thành viên',
+        features: [
+          'Tất cả tính năng BASIC',
+          '10 GB lưu trữ',
+          'Widget màn hình ông bà',
+          'Theo dõi sức khoẻ đầy đủ',
+          'Nhắc sự kiện tự động',
+        ],
+      };
     case 'family_plus':
-      return [
-        'Tất cả tính năng Premium',
-        'Video kỷ niệm',
-        'Gợi ý dinh dưỡng AI',
-        'Hỗ trợ ưu tiên 24/7',
-      ];
+      return {
+        audience: 'Gia đình nhiều thế hệ, lưu nhiều ảnh/video & quản lý lịch chung',
+        memberLimit: 'Tối đa 12 thành viên',
+        features: [
+          'Tất cả tính năng PREMIUM',
+          '50 GB lưu trữ',
+          'Quản lý lịch chung nhiều nhánh',
+          'Hỗ trợ ưu tiên 24/7',
+          'Báo cáo sức khoẻ hàng tuần',
+        ],
+      };
     default:
-      return [];
+      return {audience: '', memberLimit: '', features: []};
   }
 }
 
@@ -259,64 +317,103 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
   },
+
+  // ── Storage card ──
   storageCard: {
-    alignItems: 'center',
-    padding: Spacing.lg,
     marginBottom: Spacing.lg,
   },
+  storageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+    gap: Spacing.md,
+  },
   storageIcon: {
-    fontSize: 40,
-    marginBottom: Spacing.sm,
+    fontSize: 32,
+  },
+  storageInfo: {
+    flex: 1,
   },
   storageTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: Colors.textSecondary,
-    marginBottom: Spacing.xs,
+    marginBottom: 2,
   },
   storageValue: {
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
-  storageProgress: {
-    width: '100%',
-    marginBottom: Spacing.xs,
+  currentPlanBadge: {
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 8,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
   },
-  storagePercent: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-    marginBottom: Spacing.sm,
-  },
-  currentPlanLabel: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
-  currentPlanName: {
+  currentPlanBadgeText: {
+    fontSize: 12,
     fontWeight: '700',
     color: Colors.primary,
   },
+  storageProgress: {
+    marginBottom: Spacing.xs,
+  },
+  storagePercent: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+
+  // ── Section title ──
   selectTitle: {
     fontSize: 18,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
   },
-  planCard: {
+
+  // ── Plan wrapper (for popular banner) ──
+  planWrapper: {
     marginBottom: Spacing.md,
+  },
+  popularBanner: {
+    backgroundColor: Colors.primary,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  popularBannerText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.white,
+    letterSpacing: 0.5,
+  },
+
+  // ── Plan card ──
+  planCard: {
     borderWidth: 1,
     borderColor: Colors.border,
+    borderRadius: 12,
   },
   planCardCurrent: {
     borderColor: Colors.primary,
     borderWidth: 2,
   },
+  planCardPopular: {
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    borderTopWidth: 0,
+    borderColor: Colors.primary,
+    borderWidth: 2,
+  },
+
+  // ── Plan header ──
   planHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
+    gap: Spacing.md,
   },
   planIconContainer: {
     width: 48,
@@ -325,38 +422,107 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: Spacing.md,
+  },
+  planIconContainerPopular: {
+    backgroundColor: Colors.primary,
   },
   planIcon: {
-    fontSize: 24,
+    fontSize: 22,
   },
   planInfo: {
     flex: 1,
   },
   planName: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '800',
     color: Colors.textPrimary,
+    letterSpacing: 0.3,
+  },
+  planNamePopular: {
+    color: Colors.primary,
   },
   planStorage: {
-    fontSize: 14,
+    fontSize: 13,
     color: Colors.textSecondary,
     marginTop: 2,
   },
+  planPriceBlock: {
+    alignItems: 'flex-end',
+  },
   planPrice: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  planPricePopular: {
     color: Colors.primary,
   },
+  planPriceUnit: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+    marginTop: 1,
+  },
+
+  // ── Plan meta (audience + member chip) ──
+  planMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  planAudience: {
+    flex: 1,
+    fontSize: 13,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+  memberChip: {
+    backgroundColor: Colors.background,
+    borderRadius: 20,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  memberChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    whiteSpace: 'nowrap',
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: Colors.border,
+    marginBottom: Spacing.md,
+  },
+
+  // ── Features ──
   planFeatures: {
     marginBottom: Spacing.md,
-    paddingLeft: Spacing.sm,
+    gap: Spacing.xs,
+  },
+  featureRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+  },
+  featureCheck: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.success,
+    lineHeight: 20,
+    width: 16,
   },
   featureItem: {
+    flex: 1,
     fontSize: 14,
     color: Colors.textPrimary,
-    paddingVertical: 3,
+    lineHeight: 20,
   },
+
+  // ── Buttons & badges ──
   currentBadge: {
     backgroundColor: Colors.primaryLight,
     borderRadius: 10,
@@ -371,15 +537,18 @@ const styles = StyleSheet.create({
   planButton: {
     marginTop: 0,
   },
+
+  // ── Footer notes ──
   businessNote: {
     marginTop: Spacing.lg,
     gap: Spacing.sm,
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    padding: Spacing.md,
   },
-  noteText: {
+  noteItem: {
     fontSize: 13,
     color: Colors.textSecondary,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });

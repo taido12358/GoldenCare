@@ -63,7 +63,14 @@ export default function PaymentMethodScreen() {
   );
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Lấy giá/tên gói thật từ server theo planId (không hardcode nữa).
+  // Fallback nếu backend chưa trả về plans mới
+  const PLAN_FALLBACK: Record<string, Plan> = {
+    basic: {id: 'basic', name: 'BASIC', storage_gb: 2, price_vnd: 129000},
+    free:  {id: 'basic', name: 'BASIC', storage_gb: 2, price_vnd: 129000},
+    premium: {id: 'premium', name: 'PREMIUM', storage_gb: 10, price_vnd: 179000},
+    family_plus: {id: 'family_plus', name: 'FAMILY+', storage_gb: 50, price_vnd: 249000},
+  };
+
   useEffect(() => {
     let mounted = true;
     subscriptionService
@@ -71,13 +78,20 @@ export default function PaymentMethodScreen() {
       .then(res => {
         if (!mounted) {return;}
         const plans = res.data?.data?.plans ?? [];
-        const found = plans.find(p => p.id.toLowerCase() === planId.toLowerCase());
-        setPlan(found ?? null);
+        const normalId = planId === 'free' ? 'basic' : planId.toLowerCase();
+        const found = plans.find(
+          p => p.id.toLowerCase() === normalId || p.id.toLowerCase() === planId.toLowerCase(),
+        );
+        setPlan(found ?? PLAN_FALLBACK[planId] ?? null);
       })
-      .catch(err => logger.warn('PaymentMethod: tải gói thất bại', err));
+      .catch(err => {
+        logger.warn('PaymentMethod: tải gói thất bại', err);
+        if (mounted) {setPlan(PLAN_FALLBACK[planId] ?? null);}
+      });
     return () => {
       mounted = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planId]);
 
   const planName = plan?.name ?? planId.toUpperCase();

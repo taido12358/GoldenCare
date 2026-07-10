@@ -255,7 +255,7 @@ RootStack
   - Backend `GET /families` (list nhóm của tôi) — cần cho đa thiết bị.
 
 ### Chưa có / chưa hoàn chỉnh — cần xây dựng
-- [ ] **Cài MySQL (dev)**: máy dev chưa có MySQL — cài/chạy MySQL 8 rồi `npm run migrate` trong `server/` (xem `SETUP-DEV.md`)
+- [x] **Schema + Seed DB**: file SQL và docker-compose đã có tại `db/` — xem `db/README.md`. Chạy `cd db && docker compose up -d` là xong.
 - [ ] **Chạy deploy thật (GĐ2)**: trên mini PC tại nhà qua Cloudflare Tunnel — làm theo `DEPLOY-MINIPC.md` (cấu hình code đã xong; cần token tunnel + domain của người dùng)
 - [ ] **Storage R2**: hiện mặc định local + volume bền (mini PC/VPS); chuyển R2 khi cần CDN/độ bền cao (chỉ đổi `.env`, không sửa code)
 - [ ] Bật integration thật trên backend: R2 (`STORAGE_PROVIDER=r2`), SMS (esms/twilio), Payment (momo) — hiện ở chế độ dev (local/console/mock)
