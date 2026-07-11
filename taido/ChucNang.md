@@ -1,4 +1,4 @@
-# Golden Memories (GoldenCare) — Danh sách chức năng hiện có
+# Golden Memories — Danh sách chức năng hiện có
 
 > Cập nhật: 2026-07-02. Tài liệu liệt kê các chức năng **đã code** trong dự án, theo từng nền tảng.
 > Ký hiệu trạng thái: ✅ hoạt động · ⚙️ dev/mock (bật thật bằng `.env`) · 🧩 cần native module/thiết bị.

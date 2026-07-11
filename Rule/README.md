@@ -1,4 +1,4 @@
-# Rule — Quy tắc thiết kế & code (Golden Memories / GoldenCare)
+# Rule — Quy tắc thiết kế & code (Golden Memories)
 
 Bộ quy tắc bắt buộc cho dự án. Đọc trước khi code UI hoặc thêm tính năng.
 Mọi quy tắc ở đây **bổ sung** cho `CLAUDE.md` ở thư mục gốc (không thay thế).

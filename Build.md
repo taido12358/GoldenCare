@@ -1,4 +1,4 @@
-# Build Guide - GoldenCare App
+# Build Guide - Golden Memories
 
 ## Công nghệ sử dụng
 

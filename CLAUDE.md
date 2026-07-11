@@ -1,4 +1,4 @@
-# CLAUDE.md — Golden Memories (GoldenCare)
+# CLAUDE.md — Golden Memories
 
 Tài liệu này được đọc tự động bởi Claude Code mỗi khi làm việc trong project.
 

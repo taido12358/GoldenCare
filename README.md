@@ -1,4 +1,4 @@
-# Golden Memories — GoldenCare
+# Golden Memories
 
 Ứng dụng **FamilyTech** kết nối gia đình nhiều thế hệ tại Việt Nam: lưu giữ kỷ niệm, lịch Âm & ngày giỗ, lời chúc và theo dõi sức khỏe ông bà.
 

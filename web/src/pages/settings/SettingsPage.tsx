@@ -103,7 +103,7 @@ export default function SettingsPage() {
         ))}
       </div>
 
-      <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-4">GoldenCare v1.0.0</p>
+      <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-4">Golden Memories v1.0.0</p>
     </div>
   )
 }

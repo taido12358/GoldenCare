@@ -1,0 +1,1 @@
+import{j as c}from"./index-Bq3gwH8w.js";const l={none:"",sm:"p-3",md:"p-5",lg:"p-7"};function m({children:s,padding:r="md",variant:a="white",hoverLift:o=!1,className:d="",...e}){const n=a==="glass"?"glass-card":"bg-surface shadow-card border border-border/70",t=o?"hover-lift":"";return c.jsx("div",{className:`rounded-4xl ${n} ${t} ${l[r]} ${d}`,...e,children:s})}export{m as C};

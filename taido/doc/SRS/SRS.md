@@ -2,7 +2,7 @@
 
 **Software Requirement Specification & Design Document**
 
-**Golden Memories (GoldenCare):** A FamilyTech platform that connects multi-generational Vietnamese families — preserving memories, smart Lunar-calendar reminders, greetings, and elder health tracking.
+**Golden Memories:** A FamilyTech platform that connects multi-generational Vietnamese families — preserving memories, smart Lunar-calendar reminders, greetings, and elder health tracking.
 
 – Hanoi, July 2026 –
 
@@ -126,7 +126,7 @@ Ultimately, this project stands not merely as a testament to our own dedication,
 
 ## **1. Overview**
 
-**Golden Memories (GoldenCare)** is a FamilyTech platform designed to connect multi-generational Vietnamese families. The system digitizes the family's shared emotional life — photo memories grouped into events, a smart Lunar calendar that never forgets a death anniversary (ngày giỗ) or a traditional festival, warm greetings between generations, and daily health tracking for the elderly. The platform is built around two distinct user experiences: a full-featured interface for the younger generation (**Con cháu** — grandchildren/descendants) who set up, upload content, and pay for the service; and a radically simplified, large-font, one-tap interface for the elderly (**Ông bà** — grandparents, 55+) who consume memories, receive greetings and reminders, and log their daily health. By combining a Mobile App, a Web App, a backend service with scheduled reminder jobs, and a Vietnamese voice-reminder (TTS) service, Golden Memories bridges the digital divide between generations and keeps families emotionally connected even when they live apart.
+**Golden Memories** is a FamilyTech platform designed to connect multi-generational Vietnamese families. The system digitizes the family's shared emotional life — photo memories grouped into events, a smart Lunar calendar that never forgets a death anniversary (ngày giỗ) or a traditional festival, warm greetings between generations, and daily health tracking for the elderly. The platform is built around two distinct user experiences: a full-featured interface for the younger generation (**Con cháu** — grandchildren/descendants) who set up, upload content, and pay for the service; and a radically simplified, large-font, one-tap interface for the elderly (**Ông bà** — grandparents, 55+) who consume memories, receive greetings and reminders, and log their daily health. By combining a Mobile App, a Web App, a backend service with scheduled reminder jobs, and a Vietnamese voice-reminder (TTS) service, Golden Memories bridges the digital divide between generations and keeps families emotionally connected even when they live apart.
 
 ### **1.1 Project Information**
 
