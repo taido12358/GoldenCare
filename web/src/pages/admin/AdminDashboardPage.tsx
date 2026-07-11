@@ -112,7 +112,7 @@ export default function AdminDashboardPage() {
         icon="🛡️"
         eyebrow="QUẢN TRỊ HỆ THỐNG"
         title="Bảng điều khiển"
-        subtitle="Thống kê sử dụng và quản lý người dùng toàn hệ thống GoldenMemory"
+        subtitle="Thống kê sử dụng và quản lý người dùng toàn hệ thống Golden Memories"
       />
 
       {error && <Card padding="md" className="text-danger font-semibold">{error}</Card>}
