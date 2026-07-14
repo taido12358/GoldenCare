@@ -1,0 +1,83 @@
+import { Router, Request, Response } from 'express'
+import { v4 as uuid } from 'uuid'
+import { query, queryOne } from '../config/db'
+import { requireAuth } from '../middleware/auth'
+import { parsePrescriptionText } from '../services/prescriptionParser'
+import { todayISO, addDaysISO } from '../utils/dateUtils'
+
+const router = Router()
+
+// POST /v1/health/prescriptions/scan — nhận văn bản đã đọc được từ ảnh đơn thuốc (OCR chạy
+// NGAY TRÊN ĐIỆN THOẠI qua Google ML Kit — miễn phí, xem src/services/ocrService.ts phía app),
+// tách thành danh sách thuốc gợi ý để người dùng xem lại/sửa. KHÔNG lưu vào bảng `medications` ở bước này.
+router.post('/prescriptions/scan', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { user_id, image_url, raw_text } = req.body as { user_id?: string; image_url?: string; raw_text?: string }
+  if (!user_id) { res.status(400).json({ success: false, error: 'user_id là bắt buộc' }); return }
+  if (!image_url) { res.status(400).json({ success: false, error: 'image_url là bắt buộc' }); return }
+  if (!raw_text?.trim()) {
+    res.status(422).json({ success: false, error: 'Không nhận dạng được chữ trong ảnh — hãy chụp rõ nét, đủ sáng rồi thử lại' })
+    return
+  }
+  const rawText = raw_text.trim()
+
+  const start_date = todayISO()
+  const medications = parsePrescriptionText(rawText).map(c => ({
+    medication_name: c.medication_name,
+    dosage: c.dosage,
+    reminder_times: c.reminder_times,
+    start_date,
+    end_date: c.duration_days ? addDaysISO(start_date, c.duration_days - 1) : null,
+    notes: null as string | null,
+    confidence: c.confidence,
+  }))
+
+  const scanId = uuid()
+  await query(
+    'INSERT INTO prescription_scans (id, user_id, scanned_by, image_url, raw_text, parsed_json, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [scanId, user_id, req.user!.id, image_url, rawText, JSON.stringify(medications), 'pending']
+  )
+
+  res.status(201).json({ success: true, data: { scan_id: scanId, raw_text: rawText, medications } })
+})
+
+// POST /v1/health/prescriptions/:scanId/confirm — người dùng đã xem/sửa xong ở màn hình review,
+// tạo lịch uống thuốc thật (ghi vào bảng `medications`, dùng chung logic tạo thuốc thủ công).
+router.post('/prescriptions/:scanId/confirm', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const scan = await queryOne<{ id: string; user_id: string; status: string }>(
+    'SELECT id, user_id, status FROM prescription_scans WHERE id=?', [req.params.scanId]
+  )
+  if (!scan) { res.status(404).json({ success: false, error: 'Không tìm thấy lượt quét' }); return }
+  if (scan.status === 'confirmed') { res.status(409).json({ success: false, error: 'Lượt quét này đã được lưu trước đó' }); return }
+
+  const { medications } = req.body as {
+    medications?: Array<{
+      medication_name?: string; dosage?: string | null; reminder_times?: string[]
+      start_date?: string; end_date?: string | null; notes?: string | null
+    }>
+  }
+  if (!medications?.length) { res.status(400).json({ success: false, error: 'Cần ít nhất 1 thuốc để lưu' }); return }
+
+  const created: Array<{ id: string; medication_name: string }> = []
+  for (const m of medications) {
+    if (!m.medication_name?.trim() || !m.start_date) continue
+    const mid = uuid()
+    await query(
+      'INSERT INTO medications (id, user_id, created_by, medication_name, dosage, reminder_times, start_date, end_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [mid, scan.user_id, req.user!.id, m.medication_name.trim(), m.dosage ?? null,
+       JSON.stringify(m.reminder_times ?? []), m.start_date, m.end_date ?? null, m.notes ?? null]
+    )
+    created.push({ id: mid, medication_name: m.medication_name.trim() })
+  }
+  if (!created.length) { res.status(400).json({ success: false, error: 'Không có thuốc hợp lệ để lưu (thiếu tên hoặc ngày bắt đầu)' }); return }
+
+  await query('UPDATE prescription_scans SET status=? WHERE id=?', ['confirmed', req.params.scanId])
+  res.status(201).json({ success: true, data: { medications: created } })
+})
+
+// DELETE /v1/health/prescriptions/:scanId — bỏ qua kết quả quét (không tạo lịch thuốc nào)
+router.delete('/prescriptions/:scanId', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  await query('UPDATE prescription_scans SET status=? WHERE id=?', ['discarded', req.params.scanId])
+  res.json({ success: true, data: { message: 'Đã bỏ qua lượt quét' } })
+})
+
+export default router

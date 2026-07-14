@@ -181,3 +181,28 @@ export async function uploadAvatar(
   logger.info('photoService: uploaded avatar');
   return data.public_url;
 }
+
+/**
+ * Nén + upload 1 ảnh đơn thuốc lên storage, trả về public URL để gửi cho OCR quét.
+ * Dùng độ phân giải "full" (không phải thumbnail) để đọc chữ chính xác hơn.
+ */
+export async function uploadPrescriptionPhoto(
+  familyId: string,
+  photo: PickedPhoto,
+): Promise<string> {
+  const img = await compress(photo.uri, FULL_WIDTH, FULL_QUALITY);
+  const baseName = photo.fileName.replace(/\.[^.]+$/, '');
+  const pre = await memoryService.getPresignedUrl({
+    family_id: familyId,
+    file_name: `${baseName}_prescription.jpg`,
+    file_size_bytes: img.size,
+    content_type: 'image/jpeg',
+  });
+  const data = pre.data?.data;
+  if (!data?.upload_url) {
+    throw new Error('Không lấy được địa chỉ tải lên');
+  }
+  await putToStorage(data.upload_url, img.uri);
+  logger.info('photoService: uploaded prescription photo');
+  return data.public_url;
+}

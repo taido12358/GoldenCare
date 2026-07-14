@@ -9,6 +9,8 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
@@ -23,10 +25,12 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import {todayYMD} from '../../utils/dateFormatter';
+import type {HealthStackParamList} from '../../navigation/AppNavigator';
 
 const DEFAULT_REMINDER_TIMES = ['07:00', '13:00', '21:00'];
 
 export default function MedicationManagerScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<HealthStackParamList>>();
   const members = useFamilyStore(s => s.members);
   const elders = members.filter(m => m.role === 'elder');
 
@@ -61,6 +65,13 @@ export default function MedicationManagerScreen() {
     setLoading(true);
     fetchMedications().finally(() => setLoading(false));
   }, [fetchMedications]);
+
+  // Sau khi quét đơn thuốc & lưu ở màn PrescriptionReview, quay lại đây cần thấy thuốc mới ngay.
+  useFocusEffect(
+    useCallback(() => {
+      fetchMedications();
+    }, [fetchMedications]),
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -160,6 +171,26 @@ export default function MedicationManagerScreen() {
           <Text style={styles.elderName}>
             Chọn người: 👴 {selectedElder.name}
           </Text>
+        )}
+
+        {selectedElder && !showForm && (
+          <TouchableOpacity
+            style={styles.scanEntryButton}
+            activeOpacity={0.85}
+            onPress={() =>
+              navigation.navigate('PrescriptionScan', {
+                elderId: selectedElderId,
+                elderName: selectedElder.name,
+              })
+            }>
+            <Text style={styles.scanEntryIcon}>📷</Text>
+            <View style={styles.scanEntryTextWrap}>
+              <Text style={styles.scanEntryTitle}>Quét đơn thuốc</Text>
+              <Text style={styles.scanEntrySubtitle}>
+                Chụp ảnh đơn thuốc để tự động tạo lịch uống
+              </Text>
+            </View>
+          </TouchableOpacity>
         )}
 
         {medications.length === 0 && !showForm && (
@@ -506,6 +537,31 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Colors.textSecondary,
     marginBottom: Spacing.md,
+  },
+  scanEntryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 14,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  scanEntryIcon: {
+    fontSize: 28,
+  },
+  scanEntryTextWrap: {
+    flex: 1,
+  },
+  scanEntryTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.primaryDark,
+  },
+  scanEntrySubtitle: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
   medCard: {
     marginBottom: Spacing.md,

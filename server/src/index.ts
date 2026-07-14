@@ -20,6 +20,7 @@ import eventExtrasRouter     from './routes/eventExtras'
 import voiceReminderRouter, { ensureVoiceReminder } from './routes/voiceReminder'
 import { greetingRouter, familyGreetingRouter } from './routes/greeting'
 import healthRouter          from './routes/health'
+import prescriptionRouter    from './routes/prescription'
 import { subscriptionRouter, familySubRouter } from './routes/subscription'
 import widgetRouter          from './routes/widget'
 import uploadRouter          from './routes/upload'
@@ -50,6 +51,7 @@ app.use('/v1/families',      voiceReminderRouter)
 app.use('/v1/greetings',     greetingRouter)
 app.use('/v1/families',      familyGreetingRouter)
 app.use('/v1/health',        healthRouter)
+app.use('/v1/health',        prescriptionRouter)      // quét đơn thuốc: /health/prescriptions/*
 app.use('/v1/subscriptions', subscriptionRouter)
 app.use('/v1/families',      familySubRouter)
 app.use('/v1/families',      widgetRouter)

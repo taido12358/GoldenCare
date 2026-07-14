@@ -50,6 +50,9 @@ import WaterTrackerScreen from '../screens/health/WaterTrackerScreen';
 import MedicationManagerScreen from '../screens/health/MedicationManagerScreen';
 import ElderMedicationReminderScreen from '../screens/health/ElderMedicationReminderScreen';
 import MedicationLogScreen from '../screens/health/MedicationLogScreen';
+import PrescriptionScanScreen from '../screens/health/PrescriptionScanScreen';
+import PrescriptionReviewScreen from '../screens/health/PrescriptionReviewScreen';
+import type {PrescriptionMedicationCandidate} from '../services/healthService';
 
 // Setup screens
 import MemberListScreen from '../screens/setup/MemberListScreen';
@@ -146,6 +149,13 @@ export type HealthStackParamList = {
     notes?: string | null;
   };
   MedicationLog: {userId: string; date: string};
+  PrescriptionScan: {elderId: string; elderName: string};
+  PrescriptionReview: {
+    scanId: string;
+    rawText: string;
+    medications: PrescriptionMedicationCandidate[];
+    elderName: string;
+  };
 };
 
 export type SettingsStackParamList = {
@@ -258,6 +268,8 @@ function HealthStackNavigator() {
         component={ElderMedicationReminderScreen}
       />
       <HealthStack.Screen name="MedicationLog" component={MedicationLogScreen} />
+      <HealthStack.Screen name="PrescriptionScan" component={PrescriptionScanScreen} />
+      <HealthStack.Screen name="PrescriptionReview" component={PrescriptionReviewScreen} />
     </HealthStack.Navigator>
   );
 }

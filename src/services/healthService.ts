@@ -43,6 +43,24 @@ export interface BMITDEEResult {
   friendly_message: string;
 }
 
+// ─── Quét đơn thuốc (OCR → gợi ý lịch uống thuốc) ───────────────────────────
+
+export interface PrescriptionMedicationCandidate {
+  medication_name: string;
+  dosage: string | null;
+  reminder_times: string[];
+  start_date: string;
+  end_date: string | null;
+  notes: string | null;
+  confidence: 'low' | 'medium' | 'high';
+}
+
+export interface PrescriptionScanResult {
+  scan_id: string;
+  raw_text: string;
+  medications: PrescriptionMedicationCandidate[];
+}
+
 export const healthService = {
   // userId: đọc bản ghi của thành viên khác trong gia đình (vd con cháu xem ông bà).
   // Bỏ trống → backend trả bản ghi của chính người đang đăng nhập.
@@ -105,4 +123,32 @@ export const healthService = {
     age: number;
     activity_level: string;
   }) => apiClient.post<{success: boolean; data: BMITDEEResult}>('/health/calculate', data),
+
+  // Gửi văn bản đã đọc được từ ảnh đơn thuốc (OCR chạy ngay trên điện thoại — xem
+  // src/services/ocrService.ts) để server tách thành danh sách thuốc gợi ý.
+  // CHƯA lưu vào lịch thuốc — cần gọi confirmPrescriptionScan sau khi người dùng xem/sửa.
+  scanPrescription: (userId: string, imageUrl: string, rawText: string) =>
+    apiClient.post<{success: boolean; data: PrescriptionScanResult}>(
+      '/health/prescriptions/scan',
+      {user_id: userId, image_url: imageUrl, raw_text: rawText},
+    ),
+
+  confirmPrescriptionScan: (
+    scanId: string,
+    medications: Array<{
+      medication_name: string;
+      dosage?: string | null;
+      reminder_times: string[];
+      start_date: string;
+      end_date?: string | null;
+      notes?: string | null;
+    }>,
+  ) =>
+    apiClient.post<{
+      success: boolean;
+      data: {medications: Array<{id: string; medication_name: string}>};
+    }>(`/health/prescriptions/${scanId}/confirm`, {medications}),
+
+  discardPrescriptionScan: (scanId: string) =>
+    apiClient.delete<{success: boolean}>(`/health/prescriptions/${scanId}`),
 };
