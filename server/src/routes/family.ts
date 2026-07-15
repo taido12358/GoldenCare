@@ -40,10 +40,15 @@ router.post('/join', requireAuth, async (req: Request, res: Response): Promise<v
   const existing = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [family.id, req.user!.id])
   if (existing) { res.status(400).json({ success: false, error: 'Bạn đã là thành viên của nhóm này rồi' }); return }
 
-  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), family.id, req.user!.id, 'member'])
+  // Vai trò trong gia đình theo vai trò cá nhân (users.role) — đọc thẳng DB thay vì role trong JWT,
+  // vì token hiện tại có thể được cấp TRƯỚC khi người dùng chọn "Tôi là Ông/Bà" ở CompleteProfile
+  // (PUT /auth/profile không cấp lại token mới) nên req.user.role có thể đã cũ.
+  const person = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
+  const myRole = person?.role === 'elder' ? 'elder' : 'member'
+
+  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), family.id, req.user!.id, myRole])
 
   const full = await _getFamilyWithStorage(family.id)
-  const myRole = 'member'
   res.json({ success: true, data: { family: full, member_role: myRole } })
 })
 
@@ -79,15 +84,34 @@ router.get('/:id/members', requireAuth, async (req: Request, res: Response): Pro
   res.json({ success: true, data: { members } })
 })
 
+const VALID_MEMBER_ROLES = ['admin', 'member', 'elder']
+
+// Chỉ admin của CHÍNH gia đình đó mới được đổi vai/xoá thành viên.
+async function requireFamilyAdmin(familyId: string, userId: string): Promise<boolean> {
+  const row = await queryOne<{ role: string }>(
+    'SELECT role FROM family_members WHERE family_id=? AND user_id=?', [familyId, userId]
+  )
+  return row?.role === 'admin'
+}
+
 // PUT /v1/families/:fid/members/:mid
 router.put('/:fid/members/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!(await requireFamilyAdmin(req.params.fid, req.user!.id))) {
+    res.status(403).json({ success: false, error: 'Chỉ quản trị viên của nhóm mới đổi được vai trò' }); return
+  }
   const { role } = req.body as { role?: string }
+  if (!role || !VALID_MEMBER_ROLES.includes(role)) {
+    res.status(400).json({ success: false, error: 'Vai trò không hợp lệ' }); return
+  }
   await query('UPDATE family_members SET role=? WHERE family_id=? AND user_id=?', [role, req.params.fid, req.params.mid])
   res.json({ success: true, data: { message: 'Cập nhật vai trò thành công' } })
 })
 
 // DELETE /v1/families/:fid/members/:mid
 router.delete('/:fid/members/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!(await requireFamilyAdmin(req.params.fid, req.user!.id))) {
+    res.status(403).json({ success: false, error: 'Chỉ quản trị viên của nhóm mới xoá được thành viên' }); return
+  }
   await query('DELETE FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, req.params.mid])
   res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
 })

@@ -12,6 +12,7 @@ import {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore, FamilyMember} from '../../store/useFamilyStore';
+import {familyService} from '../../services/familyService';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -19,6 +20,7 @@ import EmptyState from '../../components/EmptyState';
 
 export default function MemberManagementScreen() {
   const {
+    familyId,
     familyName,
     inviteCode,
     members,
@@ -32,12 +34,16 @@ export default function MemberManagementScreen() {
   const isAdmin = myRole === 'admin';
 
   const fetchMembers = useCallback(async () => {
+    if (!familyId) {
+      return;
+    }
     try {
-      setLoading(false);
+      const res = await familyService.getMembers(familyId);
+      updateMembers(res.data?.data?.members ?? []);
     } catch (err: unknown) {
       void err;
     }
-  }, []);
+  }, [familyId, updateMembers]);
 
   useEffect(() => {
     setLoading(true);
@@ -69,33 +75,44 @@ export default function MemberManagementScreen() {
     }
   }, [inviteCode, familyName]);
 
+  const persistRole = useCallback(
+    async (member: FamilyMember, newRole: 'admin' | 'member' | 'elder') => {
+      if (!familyId) {
+        return;
+      }
+      try {
+        await familyService.updateMemberRole(familyId, member.user_id, newRole);
+        await fetchMembers();
+      } catch (err: unknown) {
+        void err;
+        Alert.alert('Lỗi', 'Không thể đổi vai trò. Vui lòng thử lại.');
+      }
+    },
+    [familyId, fetchMembers],
+  );
+
   const handleChangeRole = useCallback(
     (member: FamilyMember) => {
       if (!isAdmin) {
         return;
       }
-      const newRole: 'admin' | 'member' =
-        member.role === 'member' ? 'admin' : 'member';
-      Alert.alert(
-        'Đổi vai',
-        `Đổi vai của ${member.name} thành ${newRole === 'admin' ? 'Quản trị viên' : 'Thành viên'}?`,
-        [
-          {text: 'Huỷ', style: 'cancel'},
-          {
-            text: 'Đổi',
-            onPress: () => {
-              const updated = members.map(m =>
-                m.user_id === member.user_id
-                  ? {...m, role: newRole}
-                  : m,
-              );
-              updateMembers(updated);
-            },
-          },
-        ],
+      const roleLabel: Record<'admin' | 'member' | 'elder', string> = {
+        admin: 'Quản trị viên',
+        member: 'Con cháu (thành viên)',
+        elder: 'Ông/Bà',
+      };
+      const options = (['admin', 'member', 'elder'] as const).filter(
+        r => r !== member.role,
       );
+      Alert.alert(`Đổi vai trò cho ${member.name}`, 'Chọn vai trò mới', [
+        ...options.map(role => ({
+          text: roleLabel[role],
+          onPress: () => persistRole(member, role),
+        })),
+        {text: 'Huỷ', style: 'cancel' as const},
+      ]);
     },
-    [isAdmin, members, updateMembers],
+    [isAdmin, persistRole],
   );
 
   const handleRemoveMember = useCallback(
@@ -112,17 +129,23 @@ export default function MemberManagementScreen() {
           {
             text: 'Xoá',
             style: 'destructive',
-            onPress: () => {
-              const updated = members.filter(
-                m => m.user_id !== member.user_id,
-              );
-              updateMembers(updated);
+            onPress: async () => {
+              if (!familyId) {
+                return;
+              }
+              try {
+                await familyService.removeMember(familyId, member.user_id);
+                await fetchMembers();
+              } catch (err: unknown) {
+                void err;
+                Alert.alert('Lỗi', 'Không thể xoá thành viên. Vui lòng thử lại.');
+              }
             },
           },
         ],
       );
     },
-    [isAdmin, members, updateMembers],
+    [isAdmin, familyId, fetchMembers],
   );
 
   if (loading) {
@@ -197,7 +220,7 @@ export default function MemberManagementScreen() {
                 </View>
               </View>
 
-              {isAdmin && member.role !== 'elder' && (
+              {isAdmin && (
                 <View style={styles.memberActions}>
                   <TouchableOpacity
                     style={styles.actionButton}
