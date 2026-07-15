@@ -24,8 +24,8 @@ import HealthStat from '../../components/HealthStat';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
-import EmptyState from '../../components/EmptyState';
 import Avatar from '../../components/Avatar';
+import MedicationManagerScreen from './MedicationManagerScreen';
 
 interface MedicationSummary {
   id: string;
@@ -60,6 +60,16 @@ export default function HealthDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [medications, setMedications] = useState<MedicationSummary[]>([]);
+  const [activeTab, setActiveTab] = useState<'overview' | 'medication'>('overview');
+
+  // Danh sách thành viên (elders) có thể nạp SAU khi màn hình này đã mount (gọi song song lúc
+  // đăng nhập) — nếu chỉ khởi tạo 1 lần trong useState, selectedElderId sẽ kẹt ở null mãi mãi
+  // và không có dữ liệu nào tải được dù server đã có dữ liệu thật.
+  useEffect(() => {
+    if (!selectedElderId && elders.length > 0) {
+      setSelectedElderId(elders[0].user_id);
+    }
+  }, [elders, selectedElderId]);
 
   const fetchData = useCallback(async () => {
     try {
@@ -70,39 +80,41 @@ export default function HealthDashboardScreen() {
         return;
       }
 
-      const [recordRes, medRes, logRes] = await Promise.all([
-        healthService.getRecord(today, targetId),
-        healthService.getMedications(targetId),
-        healthService.getMedicationLogs(targetId, today),
-      ]);
-
+      const recordRes = await healthService.getRecord(today, targetId);
       const record = recordRes.data?.data;
       if (record) {
         setTodaySteps(record.steps ?? 0);
         setWaterData(record.water_intake_ml ?? 0, record.water_goal_ml ?? 0);
       }
 
-      const logs = logRes.data?.data?.logs ?? [];
-      const meds = medRes.data?.data?.medications ?? [];
-      const todayMeds: MedicationSummary[] = meds
-        .filter(m => m.is_active)
-        .flatMap(m =>
-          m.reminder_times.map(time => {
-            // Ghép với log để biết đã uống/bỏ qua (theo reminder + giờ).
-            const log = logs.find(
-              l => l.medication_id === m.id && (l.scheduled_time ?? '').includes(time),
-            );
-            return {
-              id: m.id,
-              logId: log?.id ?? null,
-              medication_name: m.medication_name,
-              dosage: m.dosage,
-              reminder_time: time,
-              status: log?.status ?? ('pending' as const),
-            };
-          }),
-        );
-      setMedications(todayMeds);
+      // Chỉ Ông/Bà cần thẻ nhắc thuốc ngay trên Tổng quan — Con cháu quản lý thuốc ở tab "Thuốc" riêng.
+      if (isElder) {
+        const [medRes, logRes] = await Promise.all([
+          healthService.getMedications(targetId),
+          healthService.getMedicationLogs(targetId, today),
+        ]);
+        const logs = logRes.data?.data?.logs ?? [];
+        const meds = medRes.data?.data?.medications ?? [];
+        const todayMeds: MedicationSummary[] = meds
+          .filter(m => m.is_active)
+          .flatMap(m =>
+            m.reminder_times.map(time => {
+              // Ghép với log để biết đã uống/bỏ qua (theo reminder + giờ).
+              const log = logs.find(
+                l => l.medication_id === m.id && (l.scheduled_time ?? '').includes(time),
+              );
+              return {
+                id: m.id,
+                logId: log?.id ?? null,
+                medication_name: m.medication_name,
+                dosage: m.dosage,
+                reminder_time: time,
+                status: log?.status ?? ('pending' as const),
+              };
+            }),
+          );
+        setMedications(todayMeds);
+      }
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : 'Không thể tải dữ liệu sức khoẻ';
@@ -138,7 +150,6 @@ export default function HealthDashboardScreen() {
     [fetchData],
   );
 
-  const targetUserId = isElder ? user?.id : selectedElderId;
   const firstPendingMed = medications.find(m => m.status === 'pending');
 
   if (loading) {
@@ -154,6 +165,38 @@ export default function HealthDashboardScreen() {
 
   return (
     <View style={styles.container}>
+      {!isElder && (
+        <View style={styles.tabBar}>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'overview' && styles.tabBtnActive]}
+            activeOpacity={0.8}
+            onPress={() => setActiveTab('overview')}>
+            <Text
+              style={[
+                styles.tabBtnText,
+                activeTab === 'overview' && styles.tabBtnTextActive,
+              ]}>
+              Tổng quan
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'medication' && styles.tabBtnActive]}
+            activeOpacity={0.8}
+            onPress={() => setActiveTab('medication')}>
+            <Text
+              style={[
+                styles.tabBtnText,
+                activeTab === 'medication' && styles.tabBtnTextActive,
+              ]}>
+              💊 Thuốc
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {!isElder && activeTab === 'medication' ? (
+        <MedicationManagerScreen />
+      ) : (
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -266,76 +309,8 @@ export default function HealthDashboardScreen() {
           </Card>
         )}
 
-        {!isElder && medications.length > 0 && (
-          <Card style={styles.medCard}>
-            <View style={styles.medHeaderRow}>
-              <Text style={styles.sectionTitle}>💊 Thuốc hôm nay</Text>
-              {targetUserId && (
-                <TouchableOpacity
-                  onPress={() =>
-                    navigation.navigate('MedicationManager', {elderId: targetUserId})
-                  }>
-                  <Text style={styles.medManageLink}>Quản lý</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-            {medications.map(med => (
-              <TouchableOpacity
-                key={`${med.id}-${med.reminder_time}`}
-                style={styles.medRow}
-                activeOpacity={0.7}
-                disabled={!med.logId || med.status !== 'pending'}
-                onPress={() =>
-                  Alert.alert(med.medication_name, `Giờ uống: ${med.reminder_time}`, [
-                    {text: 'Đã uống', onPress: () => handleMarkMedication(med.logId, 'taken')},
-                    {text: 'Bỏ qua', style: 'destructive', onPress: () => handleMarkMedication(med.logId, 'skipped')},
-                    {text: 'Huỷ', style: 'cancel'},
-                  ])
-                }>
-                <Text style={styles.medStatus}>
-                  {med.status === 'taken'
-                    ? '✅'
-                    : med.status === 'skipped'
-                    ? '❌'
-                    : '⏳'}
-                </Text>
-                <Text style={styles.medTime}>{med.reminder_time}</Text>
-                <Text style={styles.medName}>{med.medication_name}</Text>
-                {med.dosage && (
-                  <Text style={styles.medDosage}>{med.dosage}</Text>
-                )}
-                <Text style={styles.medStatusLabel}>
-                  {med.status === 'taken'
-                    ? 'Đã uống'
-                    : med.status === 'skipped'
-                    ? 'Bỏ qua'
-                    : 'Chờ'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </Card>
-        )}
-
-        {!isElder && medications.length === 0 && (
-          <>
-            <EmptyState
-              icon="💊"
-              title="Chưa có lịch thuốc"
-              message="Thêm lịch uống thuốc cho Ông/Bà để theo dõi sức khoẻ tốt hơn"
-            />
-            {targetUserId && (
-              <TouchableOpacity
-                style={styles.addMedButton}
-                activeOpacity={0.8}
-                onPress={() =>
-                  navigation.navigate('MedicationManager', {elderId: targetUserId})
-                }>
-                <Text style={styles.addMedButtonText}>+ Thêm lịch uống thuốc</Text>
-              </TouchableOpacity>
-            )}
-          </>
-        )}
       </ScrollView>
+      )}
     </View>
   );
 }
@@ -397,6 +372,32 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: Spacing.md,
+    marginTop: Spacing.md,
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  tabBtnActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  tabBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  tabBtnTextActive: {
+    color: Colors.primaryDark,
   },
   title: {
     fontSize: 22,
@@ -481,66 +482,6 @@ const styles = StyleSheet.create({
   },
   miniProgress: {
     width: '80%',
-  },
-  medCard: {
-    marginTop: Spacing.md,
-  },
-  medHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.md,
-  },
-  medManageLink: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.primary,
-  },
-  addMedButton: {
-    marginTop: Spacing.md,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 12,
-    paddingVertical: Spacing.md,
-    alignItems: 'center',
-  },
-  addMedButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.primaryDark,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  medRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    gap: Spacing.sm,
-  },
-  medStatus: {
-    fontSize: 16,
-  },
-  medTime: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  medName: {
-    fontSize: 14,
-    color: Colors.textPrimary,
-    flex: 1,
-  },
-  medDosage: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
-  medStatusLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
   },
   elderMedCard: {
     marginTop: Spacing.lg,

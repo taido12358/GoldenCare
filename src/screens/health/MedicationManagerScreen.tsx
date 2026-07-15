@@ -37,6 +37,15 @@ export default function MedicationManagerScreen() {
   const [selectedElderId, setSelectedElderId] = useState<string>(
     elders[0]?.user_id ?? '',
   );
+
+  // elders có thể nạp SAU khi màn hình này mount — nếu không đồng bộ lại, selectedElderId
+  // kẹt ở rỗng mãi mãi và danh sách thuốc không bao giờ tải được dù server đã có dữ liệu.
+  useEffect(() => {
+    if (!selectedElderId && elders.length > 0) {
+      setSelectedElderId(elders[0].user_id);
+    }
+  }, [elders, selectedElderId]);
+
   const [medications, setMedications] = useState<Medication[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
