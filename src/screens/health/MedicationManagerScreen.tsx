@@ -137,6 +137,18 @@ export default function MedicationManagerScreen() {
     return <ErrorState message={error} onRetry={fetchMedications} />;
   }
 
+  if (elders.length === 0) {
+    return (
+      <View style={styles.container}>
+        <EmptyState
+          icon="👴"
+          title="Chưa có thành viên Ông/Bà"
+          message="Mời Ông/Bà tham gia nhóm gia đình để bắt đầu quản lý lịch uống thuốc và quét đơn thuốc"
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -302,7 +314,7 @@ export default function MedicationManagerScreen() {
         </TouchableOpacity>
       )}
 
-      {!showForm && (
+      {selectedElder && !showForm && (
         <TouchableOpacity
           style={styles.fab}
           onPress={() => {
