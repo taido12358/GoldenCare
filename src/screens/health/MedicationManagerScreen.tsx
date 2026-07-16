@@ -182,26 +182,6 @@ export default function MedicationManagerScreen() {
           </Text>
         )}
 
-        {selectedElder && !showForm && (
-          <TouchableOpacity
-            style={styles.scanEntryButton}
-            activeOpacity={0.85}
-            onPress={() =>
-              navigation.navigate('PrescriptionScan', {
-                elderId: selectedElderId,
-                elderName: selectedElder.name,
-              })
-            }>
-            <Text style={styles.scanEntryIcon}>📷</Text>
-            <View style={styles.scanEntryTextWrap}>
-              <Text style={styles.scanEntryTitle}>Quét đơn thuốc</Text>
-              <Text style={styles.scanEntrySubtitle}>
-                Chụp ảnh đơn thuốc để tự động tạo lịch uống
-              </Text>
-            </View>
-          </TouchableOpacity>
-        )}
-
         {medications.length === 0 && !showForm && (
           <EmptyState
             icon="💊"
@@ -306,6 +286,20 @@ export default function MedicationManagerScreen() {
             fetchMedications();
           }}
         />
+      )}
+
+      {selectedElder && !showForm && (
+        <TouchableOpacity
+          style={styles.scanFab}
+          onPress={() =>
+            navigation.navigate('PrescriptionScan', {
+              elderId: selectedElderId,
+              elderName: selectedElder.name,
+            })
+          }
+          activeOpacity={0.8}>
+          <Text style={styles.scanFabText}>📷</Text>
+        </TouchableOpacity>
       )}
 
       {!showForm && (
@@ -547,31 +541,6 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: Spacing.md,
   },
-  scanEntryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 14,
-    padding: Spacing.md,
-    marginBottom: Spacing.lg,
-    gap: Spacing.sm,
-  },
-  scanEntryIcon: {
-    fontSize: 28,
-  },
-  scanEntryTextWrap: {
-    flex: 1,
-  },
-  scanEntryTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.primaryDark,
-  },
-  scanEntrySubtitle: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
   medCard: {
     marginBottom: Spacing.md,
   },
@@ -673,6 +642,25 @@ const styles = StyleSheet.create({
   },
   deleteText: {
     color: Colors.danger,
+  },
+  scanFab: {
+    position: 'absolute',
+    bottom: Spacing.lg + 56 + Spacing.md,
+    right: Spacing.lg,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: Colors.black,
+    shadowOffset: {width: 0, height: 3},
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  scanFabText: {
+    fontSize: 26,
   },
   fab: {
     position: 'absolute',

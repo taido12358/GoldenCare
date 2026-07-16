@@ -38,7 +38,10 @@ export default function MedicationPage() {
     loadToday()
   }, [selectedUserId, loadToday])
 
+  const isOwnSchedule = !!user && selectedUserId === user.id
+
   const handleLog = async (logId: string, status: 'taken' | 'skipped') => {
+    if (!isOwnSchedule) return
     setTodayLogs(prev => prev.map(l => l.id === logId ? { ...l, status } : l))
     try { await healthService.updateMedicationLog(logId, status) } catch { loadToday() }
   }
@@ -134,18 +137,26 @@ export default function MedicationPage() {
                     {l.dosage && <p className="text-xs font-semibold text-muted">{l.dosage}</p>}
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
-                    <button
-                      onClick={() => handleLog(l.id, 'skipped')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
-                    >
-                      Bỏ qua
-                    </button>
-                    <button
-                      onClick={() => handleLog(l.id, 'taken')}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
-                    >
-                      ✓ Đã uống
-                    </button>
+                    {isOwnSchedule ? (
+                      <>
+                        <button
+                          onClick={() => handleLog(l.id, 'skipped')}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
+                        >
+                          Bỏ qua
+                        </button>
+                        <button
+                          onClick={() => handleLog(l.id, 'taken')}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
+                        >
+                          ✓ Đã uống
+                        </button>
+                      </>
+                    ) : (
+                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold ${l.status === 'taken' ? 'bg-success/10 text-success' : l.status === 'skipped' ? 'bg-warm-100 text-muted' : 'bg-secondary-light text-secondary-dark'}`}>
+                        {l.status === 'taken' ? '✓ Đã uống' : l.status === 'skipped' ? 'Đã bỏ qua' : 'Chưa uống'}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}

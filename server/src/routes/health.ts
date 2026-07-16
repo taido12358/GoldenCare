@@ -173,8 +173,18 @@ router.get('/medications/logs', requireAuth, async (req: Request, res: Response)
 })
 
 // PUT /v1/health/medications/logs/:logId
+// Mỗi người chỉ được đánh dấu hoàn thành lịch uống thuốc CỦA CHÍNH MÌNH — xem lịch của
+// người khác trong gia đình thì được (GET), nhưng không được sửa hộ.
 router.put('/medications/logs/:logId', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { status } = req.body as { status?: string }
+  if (!status || !['taken', 'skipped', 'pending'].includes(status)) {
+    res.status(400).json({ success: false, error: 'Trạng thái không hợp lệ' }); return
+  }
+  const log = await queryOne<{ user_id: string }>('SELECT user_id FROM medication_logs WHERE id=?', [req.params.logId])
+  if (!log) { res.status(404).json({ success: false, error: 'Không tìm thấy nhật ký thuốc' }); return }
+  if (log.user_id !== req.user!.id) {
+    res.status(403).json({ success: false, error: 'Chỉ có thể cập nhật lịch uống thuốc của chính mình' }); return
+  }
   const takenAt = status === 'taken' ? new Date() : null
   await query('UPDATE medication_logs SET status=?, taken_at=? WHERE id=?', [status, takenAt, req.params.logId])
   res.json({ success: true, data: { message: 'Đã cập nhật nhật ký thuốc' } })
