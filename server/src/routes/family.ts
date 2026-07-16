@@ -103,7 +103,10 @@ router.put('/:fid/members/:mid', requireAuth, async (req: Request, res: Response
   if (!role || !VALID_MEMBER_ROLES.includes(role)) {
     res.status(400).json({ success: false, error: 'Vai trò không hợp lệ' }); return
   }
-  await query('UPDATE family_members SET role=? WHERE family_id=? AND user_id=?', [role, req.params.fid, req.params.mid])
+  const result = await query('UPDATE family_members SET role=? WHERE id=? AND family_id=?', [role, req.params.mid, req.params.fid]) as unknown as { affectedRows: number }
+  if (!result.affectedRows) {
+    res.status(404).json({ success: false, error: 'Không tìm thấy thành viên' }); return
+  }
   res.json({ success: true, data: { message: 'Cập nhật vai trò thành công' } })
 })
 
@@ -112,7 +115,7 @@ router.delete('/:fid/members/:mid', requireAuth, async (req: Request, res: Respo
   if (!(await requireFamilyAdmin(req.params.fid, req.user!.id))) {
     res.status(403).json({ success: false, error: 'Chỉ quản trị viên của nhóm mới xoá được thành viên' }); return
   }
-  await query('DELETE FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, req.params.mid])
+  await query('DELETE FROM family_members WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
 })
 

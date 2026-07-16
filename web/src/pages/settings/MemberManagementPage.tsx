@@ -38,8 +38,12 @@ export default function MemberManagementPage() {
 
   const handleRoleChange = async (mid: string, role: string) => {
     if (!currentFamily) return
-    await familyService.updateMemberRole(currentFamily.id, mid, role)
-    setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
+    try {
+      await familyService.updateMemberRole(currentFamily.id, mid, role)
+      setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
+    } catch {
+      alert('Không thể cập nhật vai trò, vui lòng thử lại.')
+    }
   }
 
   if (loading) return <PageLoader />
