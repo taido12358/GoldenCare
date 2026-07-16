@@ -1,11 +1,13 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
+  Image,
 } from 'react-native';
+import Video from 'react-native-video';
 import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
@@ -23,6 +25,26 @@ export default function ElderMedicationReminderScreen() {
 
   const [actionTaken, setActionTaken] = useState(false);
   const [successAnim] = useState(new Animated.Value(0));
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+
+  // Ông bà không cần đọc chữ: mở màn nhắc là tự đọc to lời nhắc (nếu server bật TTS).
+  useEffect(() => {
+    let cancelled = false;
+    healthService
+      .getMedicationVoice(params.logId)
+      .then(res => {
+        const url = res.data?.data?.audio_url ?? null;
+        if (!cancelled && url) {
+          setVoiceUrl(url);
+          setSpeaking(true);
+        }
+      })
+      .catch(err => logger.warn('ElderMedicationReminder: không tải được giọng nói', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [params.logId]);
 
   const handleMarkTaken = useCallback(async () => {
     setActionTaken(true);
@@ -78,7 +100,11 @@ export default function ElderMedicationReminderScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.centeredContent}>
-        <Text style={styles.icon}>💊</Text>
+        {params.photoUrl ? (
+          <Image source={{uri: params.photoUrl}} style={styles.medPhoto} resizeMode="cover" />
+        ) : (
+          <Text style={styles.icon}>💊</Text>
+        )}
 
         <Text style={styles.greeting}>Ông/Bà ơi, đến giờ uống</Text>
         <Text style={styles.medicationName}>{params.medicationName}</Text>
@@ -104,6 +130,17 @@ export default function ElderMedicationReminderScreen() {
         </View>
 
         <View style={styles.buttonContainer}>
+          {voiceUrl ? (
+            <TouchableOpacity
+              style={styles.voiceButton}
+              onPress={() => setSpeaking(s => !s)}
+              activeOpacity={0.8}>
+              <Text style={styles.voiceButtonText}>
+                {speaking ? '⏸ DỪNG ĐỌC' : '🔊 NGHE LẠI'}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+
           <TouchableOpacity
             style={styles.takenButton}
             onPress={handleMarkTaken}
@@ -118,6 +155,21 @@ export default function ElderMedicationReminderScreen() {
             <Text style={styles.remindButtonText}>⏰ ĐỂ SAU</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Trình phát ẩn — mount khi đang đọc, đọc xong tự gỡ để "Nghe lại" phát từ đầu */}
+        {speaking && voiceUrl && (
+          <Video
+            source={{uri: voiceUrl}}
+            style={styles.hiddenPlayer}
+            playInBackground={false}
+            ignoreSilentSwitch="ignore"
+            onEnd={() => setSpeaking(false)}
+            onError={e => {
+              logger.warn('ElderMedicationReminder: phát giọng nói lỗi', e);
+              setSpeaking(false);
+            }}
+          />
+        )}
       </View>
     </View>
   );
@@ -137,6 +189,15 @@ const styles = StyleSheet.create({
   icon: {
     fontSize: 80,
     marginBottom: Spacing.lg,
+  },
+  medPhoto: {
+    width: 160,
+    height: 160,
+    borderRadius: 24,
+    marginBottom: Spacing.lg,
+    backgroundColor: Colors.border,
+    borderWidth: 3,
+    borderColor: Colors.white,
   },
   greeting: {
     fontSize: 24,
@@ -190,6 +251,25 @@ const styles = StyleSheet.create({
   buttonContainer: {
     width: '100%',
     gap: Spacing.md,
+  },
+  voiceButton: {
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 20,
+    paddingVertical: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 64,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+  },
+  voiceButtonText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: Colors.primaryDark,
+  },
+  hiddenPlayer: {
+    width: 0,
+    height: 0,
   },
   takenButton: {
     backgroundColor: Colors.success,

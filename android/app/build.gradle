@@ -12,6 +12,10 @@ apply from: "../../node_modules/react-native-config/android/dotenv.gradle"
 
 react {
     autolinkLibrariesWithApp()
+    // Tắt warning "variable X was not declared" của Hermes khi build release — các warning này
+    // đến từ polyfill whatwg-fetch mà react-native tự đóng gói sẵn (Headers/Request/Response/FileReader
+    // là global thật cấp bởi native lúc runtime), không phải lỗi trong code app. Không ảnh hưởng chức năng.
+    hermesFlags = ["-O", "-output-source-map", "-w"]
 }
 
 android {

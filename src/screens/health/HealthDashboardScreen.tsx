@@ -33,7 +33,7 @@ interface MedicationSummary {
   medication_name: string;
   dosage: string | null;
   reminder_time: string;
-  status: 'taken' | 'skipped' | 'pending';
+  status: 'taken' | 'skipped' | 'pending' | 'missed';
 }
 
 export default function HealthDashboardScreen() {

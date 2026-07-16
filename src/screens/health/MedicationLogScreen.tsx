@@ -14,6 +14,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {
   healthService,
   type MedicationLog,
+  type AdherenceResult,
 } from '../../services/healthService';
 import {toYMD} from '../../utils/dateFormatter';
 import Avatar from '../../components/Avatar';
@@ -40,6 +41,19 @@ export default function MedicationLogScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adherence, setAdherence] = useState<AdherenceResult | null>(null);
+  const [adherenceDays, setAdherenceDays] = useState<7 | 30>(7);
+
+  // Biểu đồ tuân thủ — lỗi phần này không kéo sập danh sách lịch sử.
+  useEffect(() => {
+    if (!selectedElderId) {
+      return;
+    }
+    healthService
+      .getAdherence(selectedElderId, adherenceDays)
+      .then(res => setAdherence(res.data?.data ?? null))
+      .catch(() => setAdherence(null));
+  }, [selectedElderId, adherenceDays]);
 
   const fetchLogs = useCallback(async () => {
     if (!selectedElderId) {
@@ -142,6 +156,71 @@ export default function MedicationLogScreen() {
           </ScrollView>
         )}
 
+        {adherence && adherence.daily.some(d => d.total > 0) && (
+          <View style={styles.adherenceCard}>
+            <View style={styles.adherenceHeader}>
+              <Text style={styles.adherenceTitle}>Tuân thủ uống thuốc</Text>
+              <View style={styles.adherenceToggle}>
+                {([7, 30] as const).map(d => (
+                  <TouchableOpacity
+                    key={d}
+                    style={[
+                      styles.adherenceToggleBtn,
+                      adherenceDays === d && styles.adherenceToggleBtnActive,
+                    ]}
+                    onPress={() => setAdherenceDays(d)}>
+                    <Text
+                      style={[
+                        styles.adherenceToggleText,
+                        adherenceDays === d && styles.adherenceToggleTextActive,
+                      ]}>
+                      {d} ngày
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            {adherence.overall_percent !== null && (
+              <Text style={styles.adherenceHero}>
+                {adherence.overall_percent}
+                <Text style={styles.adherenceHeroUnit}>%</Text>
+              </Text>
+            )}
+            <View style={styles.adherenceChart}>
+              {adherence.daily.map(d => (
+                <View key={d.date} style={styles.adherenceBarSlot}>
+                  {d.percent === null ? (
+                    <View style={styles.adherenceBarEmpty} />
+                  ) : (
+                    <View
+                      style={[
+                        styles.adherenceBar,
+                        {height: Math.max(4, (d.percent / 100) * 56)},
+                      ]}
+                    />
+                  )}
+                </View>
+              ))}
+            </View>
+            <View style={styles.adherenceAxis}>
+              <Text style={styles.adherenceAxisLabel}>
+                {adherence.from.slice(8, 10)}/{adherence.from.slice(5, 7)}
+              </Text>
+              <Text style={styles.adherenceAxisLabel}>
+                {adherence.to.slice(8, 10)}/{adherence.to.slice(5, 7)}
+              </Text>
+            </View>
+            {(() => {
+              const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0);
+              return missedTotal > 0 ? (
+                <Text style={styles.adherenceMissedNote}>
+                  ⚠️ {missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua
+                </Text>
+              ) : null;
+            })()}
+          </View>
+        )}
+
         <View style={styles.dateNav}>
           <TouchableOpacity
             onPress={goToPrevDay}
@@ -182,12 +261,16 @@ export default function MedicationLogScreen() {
                     {getStatusIcon(log.status)}
                   </Text>
                   <Text style={styles.logTime}>{log.scheduled_time}</Text>
-                  <Text style={styles.logStatusLabel}>
-                    {getStatusLabel(log.status)}
-                  </Text>
-                  {log.taken_at && (
-                    <Text style={styles.logTakenAt}>({log.taken_at})</Text>
-                  )}
+                  <View style={styles.logInfo}>
+                    <Text style={styles.logMedName} numberOfLines={1}>
+                      {log.medication_name ?? 'Thuốc'}
+                      {log.dosage ? ` · ${log.dosage}` : ''}
+                    </Text>
+                    <Text style={styles.logStatusLabel}>
+                      {getStatusLabel(log.status)}
+                      {log.taken_at ? `  (${log.taken_at})` : ''}
+                    </Text>
+                  </View>
                 </View>
               ))}
             </View>
@@ -206,6 +289,8 @@ function getStatusIcon(status: MedicationLog['status']): string {
       return '❌';
     case 'pending':
       return '⏳';
+    case 'missed':
+      return '⚠️';
   }
 }
 
@@ -217,6 +302,8 @@ function getStatusLabel(status: MedicationLog['status']): string {
       return 'Bỏ qua';
     case 'pending':
       return 'Chờ';
+    case 'missed':
+      return 'Bỏ lỡ';
   }
 }
 
@@ -311,6 +398,96 @@ const styles = StyleSheet.create({
   elderChipTextActive: {
     color: Colors.primaryDark,
   },
+  adherenceCard: {
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  adherenceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.sm,
+  },
+  adherenceTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  adherenceToggle: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+  },
+  adherenceToggleBtn: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.background,
+  },
+  adherenceToggleBtnActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  adherenceToggleText: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    fontWeight: '600',
+  },
+  adherenceToggleTextActive: {
+    color: Colors.primaryDark,
+  },
+  adherenceHero: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  adherenceHeroUnit: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  adherenceChart: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    height: 56,
+    gap: 2,
+  },
+  adherenceBarSlot: {
+    flex: 1,
+    alignItems: 'stretch',
+    justifyContent: 'flex-end',
+  },
+  adherenceBar: {
+    backgroundColor: Colors.primary,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+  },
+  adherenceBarEmpty: {
+    height: 4,
+    backgroundColor: Colors.border,
+    borderRadius: 2,
+  },
+  adherenceAxis: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+  },
+  adherenceAxisLabel: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+  },
+  adherenceMissedNote: {
+    fontSize: 13,
+    color: Colors.danger,
+    fontWeight: '600',
+    marginTop: Spacing.sm,
+  },
   dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -370,14 +547,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.textPrimary,
   },
-  logStatusLabel: {
-    fontSize: 14,
-    color: Colors.textSecondary,
+  logInfo: {
     flex: 1,
   },
-  logTakenAt: {
+  logMedName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  logStatusLabel: {
     fontSize: 13,
     color: Colors.textSecondary,
-    fontStyle: 'italic',
+    marginTop: 1,
   },
 });

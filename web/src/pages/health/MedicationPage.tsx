@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Card } from '../../components/Card'
-import { healthService, Medication, TodayMedLog } from '../../services/healthService'
+import { healthService, Medication, TodayMedLog, AdherenceResult } from '../../services/healthService'
+import { memoryService } from '../../services/memoryService'
+import { resizePhotoForUpload } from '../../utils/imageResize'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { Button } from '../../components/Button'
@@ -16,15 +18,25 @@ function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).pa
 
 export default function MedicationPage() {
   const { user } = useAuthStore()
-  const { members } = useFamilyStore()
+  const { members, currentFamily } = useFamilyStore()
   const [meds, setMeds] = useState<Medication[]>([])
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
-  const [form, setForm] = useState({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '' })
+  const [form, setForm] = useState({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '', quantity: '' })
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [selectedUserId, setSelectedUserId] = useState(user?.id ?? '')
   const [todayLogs, setTodayLogs] = useState<TodayMedLog[]>([])
+  const [adherence, setAdherence] = useState<AdherenceResult | null>(null)
+  const [adherenceDays, setAdherenceDays] = useState<7 | 30>(7)
   const today = ymd(new Date())
+
+  useEffect(() => {
+    if (!selectedUserId) return
+    healthService.getAdherence(selectedUserId, adherenceDays)
+      .then(r => setAdherence(r.data.data))
+      .catch(() => setAdherence(null))
+  }, [selectedUserId, adherenceDays])
 
   const loadToday = useCallback(() => {
     if (!selectedUserId) return
@@ -50,16 +62,33 @@ export default function MedicationPage() {
     if (!form.medication_name.trim() || !user) return
     setSaving(true)
     try {
+      // Upload ảnh viên thuốc (nếu có) — nén nhỏ bằng Canvas rồi PUT qua presigned URL.
+      let photoUrl: string | null = null
+      if (photoFile && currentFamily) {
+        try {
+          const { thumbnail } = await resizePhotoForUpload(photoFile)
+          const presigned = await memoryService.getPresignedUrl({
+            family_id: currentFamily.id, file_name: 'medication.jpg',
+            file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
+          })
+          const { upload_url, public_url } = presigned.data.data
+          const putRes = await fetch(upload_url, { method: 'PUT', body: thumbnail.blob, headers: { 'Content-Type': 'image/jpeg' } })
+          if (putRes.ok) photoUrl = public_url
+        } catch { /* ảnh hỏng không chặn việc lưu lịch thuốc */ }
+      }
       const res = await healthService.createMedication({
         user_id: selectedUserId, medication_name: form.medication_name.trim(),
         dosage: form.dosage || undefined,
         reminder_times: form.reminder_times.split(',').map(t => t.trim()),
         start_date: form.start_date,
         notes: form.notes || undefined,
+        quantity_total: form.quantity.trim() ? Math.max(1, parseInt(form.quantity.trim(), 10) || 1) : null,
+        photo_url: photoUrl,
       })
       setMeds(prev => [res.data.data.medication, ...prev])
       setShowAdd(false)
-      setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '' })
+      setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '', quantity: '' })
+      setPhotoFile(null)
       loadToday()
     } catch { alert('Không thể thêm thuốc') }
     finally { setSaving(false) }
@@ -110,6 +139,56 @@ export default function MedicationPage() {
         </div>
       )}
 
+      {/* ── Biểu đồ tuân thủ 7/30 ngày ── */}
+      {adherence && adherence.daily.some(d => d.total > 0) && (
+        <Card padding="lg" className="bg-wood-soft border border-border/60">
+          <div className="flex items-center justify-between mb-3">
+            <p className="font-extrabold text-ink">Tuân thủ uống thuốc</p>
+            <div className="flex gap-1.5">
+              {([7, 30] as const).map(d => (
+                <button
+                  key={d}
+                  onClick={() => setAdherenceDays(d)}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all ${
+                    adherenceDays === d
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-white text-ink-soft border-border hover:bg-warm-50'
+                  }`}
+                >
+                  {d} ngày
+                </button>
+              ))}
+            </div>
+          </div>
+          {adherence.overall_percent !== null && (
+            <p className="text-3xl font-black text-ink mb-3">
+              {adherence.overall_percent}<span className="text-lg font-bold text-muted">%</span>
+            </p>
+          )}
+          <div className="flex items-end gap-0.5 h-14" role="img" aria-label={`Biểu đồ tuân thủ uống thuốc ${adherence.days} ngày`}>
+            {adherence.daily.map(d => (
+              <div key={d.date} className="flex-1 flex flex-col justify-end h-full" title={`${d.date.slice(8, 10)}/${d.date.slice(5, 7)}: ${d.percent === null ? 'không có lịch' : `${d.percent}% (${d.taken}/${d.total} liều)`}`}>
+                {d.percent === null ? (
+                  <div className="h-1 bg-warm-200 rounded-full" />
+                ) : (
+                  <div className="bg-primary rounded-t" style={{ height: `${Math.max(7, d.percent)}%` }} />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between mt-1.5">
+            <span className="text-[11px] font-semibold text-muted">{adherence.from.slice(8, 10)}/{adherence.from.slice(5, 7)}</span>
+            <span className="text-[11px] font-semibold text-muted">{adherence.to.slice(8, 10)}/{adherence.to.slice(5, 7)}</span>
+          </div>
+          {(() => {
+            const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0)
+            return missedTotal > 0 ? (
+              <p className="text-xs font-bold text-danger mt-2.5">⚠️ {missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua</p>
+            ) : null
+          })()}
+        </Card>
+      )}
+
       {/* ── Lịch uống thuốc HÔM NAY ── */}
       {todayLogs.length > 0 && (() => {
         const taken = todayLogs.filter(l => l.status === 'taken').length
@@ -130,7 +209,7 @@ export default function MedicationPage() {
             </div>
             <div className="grid gap-2.5">
               {todayLogs.map(l => (
-                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : 'bg-wood-soft border-border/60'}`}>
+                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : l.status === 'missed' ? 'bg-danger-light/40 border-danger/30' : 'bg-wood-soft border-border/60'}`}>
                   <span className="w-12 text-center text-sm font-black text-ink-soft flex-shrink-0">{l.scheduled_time}</span>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-ink text-sm truncate">{l.medication_name}</p>
@@ -153,8 +232,8 @@ export default function MedicationPage() {
                         </button>
                       </>
                     ) : (
-                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold ${l.status === 'taken' ? 'bg-success/10 text-success' : l.status === 'skipped' ? 'bg-warm-100 text-muted' : 'bg-secondary-light text-secondary-dark'}`}>
-                        {l.status === 'taken' ? '✓ Đã uống' : l.status === 'skipped' ? 'Đã bỏ qua' : 'Chưa uống'}
+                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold ${l.status === 'taken' ? 'bg-success/10 text-success' : l.status === 'skipped' ? 'bg-warm-100 text-muted' : l.status === 'missed' ? 'bg-danger-light text-danger' : 'bg-secondary-light text-secondary-dark'}`}>
+                        {l.status === 'taken' ? '✓ Đã uống' : l.status === 'skipped' ? 'Đã bỏ qua' : l.status === 'missed' ? '⚠ Bỏ lỡ' : 'Chưa uống'}
                       </span>
                     )}
                   </div>
@@ -183,9 +262,13 @@ export default function MedicationPage() {
                 !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
               }`}
             >
-              <div className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center text-2xl flex-shrink-0">
-                💊
-              </div>
+              {m.photo_url ? (
+                <img src={m.photo_url} alt={`Ảnh thuốc ${m.medication_name}`} className="w-12 h-12 rounded-2xl object-cover flex-shrink-0 border border-border/60" loading="lazy" />
+              ) : (
+                <div className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center text-2xl flex-shrink-0">
+                  💊
+                </div>
+              )}
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-start justify-between gap-4">
                   <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
@@ -209,6 +292,12 @@ export default function MedicationPage() {
                   </div>
                 </div>
                 {m.dosage && <p className="text-sm font-bold text-ink-soft">Liều lượng: {m.dosage}</p>}
+                {m.quantity_remaining !== null && (
+                  <p className={`text-sm font-bold ${m.quantity_remaining <= 5 ? 'text-danger' : 'text-ink-soft'}`}>
+                    📦 Còn {m.quantity_remaining}/{m.quantity_total} liều
+                    {m.quantity_remaining <= 5 ? ' — sắp hết, mua thêm nhé!' : ''}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {m.reminder_times.map(t => (
                     <Badge key={t} color="blue">
@@ -249,12 +338,30 @@ export default function MedicationPage() {
             onChange={e => setForm(f => ({ ...f, reminder_times: e.target.value }))} 
             hint="Nhập định dạng 24h, cách nhau bằng dấu phẩy"
           />
-          <Input 
-            label="Ngày bắt đầu" 
-            type="date" 
-            value={form.start_date} 
-            onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))} 
+          <Input
+            label="Ngày bắt đầu"
+            type="date"
+            value={form.start_date}
+            onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
           />
+          <Input
+            label="Tổng số liều trong hộp (để trống nếu không theo dõi)"
+            type="number"
+            placeholder="Ví dụ: 30"
+            value={form.quantity}
+            onChange={e => setForm(f => ({ ...f, quantity: e.target.value }))}
+            hint="Hệ thống tự trừ dần mỗi lần đánh dấu đã uống và báo khi sắp hết"
+          />
+          <div>
+            <label className="block text-sm font-bold text-ink-soft mb-1.5">Ảnh viên thuốc (giúp Ông/Bà nhận diện)</label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={e => setPhotoFile(e.target.files?.[0] ?? null)}
+              className="block w-full text-sm text-ink-soft file:mr-3 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-primary-light file:text-primary file:font-bold file:cursor-pointer"
+            />
+            {photoFile && <p className="text-xs text-muted mt-1">Đã chọn: {photoFile.name}</p>}
+          </div>
           <Textarea 
             label="Ghi chú thêm" 
             placeholder="Ví dụ: Uống sau khi ăn no, tránh uống chung với trà..." 

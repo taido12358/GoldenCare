@@ -23,6 +23,11 @@ export interface Medication {
   end_date: string | null;
   is_active: boolean;
   notes: string | null;
+  // Theo dõi tồn thuốc — null = không theo dõi (mặc định)
+  quantity_total: number | null;
+  quantity_remaining: number | null;
+  // Ảnh viên/vỉ thuốc — ông bà nhận diện "viên màu hồng" dễ hơn đọc tên thuốc
+  photo_url: string | null;
 }
 
 export interface MedicationLog {
@@ -31,9 +36,27 @@ export interface MedicationLog {
   user_id: string;
   scheduled_time: string;
   taken_at: string | null;
-  status: 'taken' | 'skipped' | 'pending';
+  // 'missed' = quá giờ 2 tiếng mà chưa đánh dấu (cron server tự chuyển) — khác 'skipped' (chủ động bỏ qua)
+  status: 'taken' | 'skipped' | 'pending' | 'missed';
   medication_name?: string;
   dosage?: string | null;
+  photo_url?: string | null;
+}
+
+export interface AdherenceDay {
+  date: string;
+  total: number;
+  taken: number;
+  missed: number;
+  percent: number | null; // null = ngày không có lịch thuốc (khác 0%)
+}
+
+export interface AdherenceResult {
+  from: string;
+  to: string;
+  days: number;
+  overall_percent: number | null;
+  daily: AdherenceDay[];
 }
 
 export interface BMITDEEResult {
@@ -101,6 +124,8 @@ export const healthService = {
     start_date: string;
     end_date?: string | null;
     notes?: string;
+    quantity_total?: number | null;
+    photo_url?: string | null;
   }) => apiClient.post<{success: boolean; data: {medication: Medication}}>('/health/medications', data),
 
   updateMedication: (id: string, data: Partial<Medication>) =>
@@ -111,6 +136,18 @@ export const healthService = {
 
   updateMedicationLog: (logId: string, status: 'taken' | 'skipped') =>
     apiClient.put<{success: boolean}>(`/health/medications/logs/${logId}`, {status}),
+
+  // Tỷ lệ tuân thủ uống thuốc theo ngày trong `days` ngày gần nhất (cho biểu đồ).
+  getAdherence: (userId: string, days: number) =>
+    apiClient.get<{success: boolean; data: AdherenceResult}>('/health/medications/adherence', {
+      params: {user_id: userId, days},
+    }),
+
+  // Lời nhắc giọng nói cho 1 liều thuốc (Supertonic) — audio_url=null nếu server tắt TTS.
+  getMedicationVoice: (logId: string) =>
+    apiClient.get<{success: boolean; data: {text: string; audio_url: string | null}}>(
+      `/health/medications/logs/${logId}/voice`,
+    ),
 
   getMedicationLogs: (userId: string, date: string) =>
     apiClient.get<{success: boolean; data: {logs: MedicationLog[]}}>('/health/medications/logs', {

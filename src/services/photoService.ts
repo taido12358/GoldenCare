@@ -183,6 +183,31 @@ export async function uploadAvatar(
 }
 
 /**
+ * Nén + upload 1 ảnh viên/vỉ thuốc lên storage, trả về public URL.
+ * Ảnh nhỏ (400px) — chỉ để ông bà nhận diện viên thuốc, không cần nét cao.
+ */
+export async function uploadMedicationPhoto(
+  familyId: string,
+  photo: PickedPhoto,
+): Promise<string> {
+  const img = await compress(photo.uri, AVATAR_WIDTH, AVATAR_QUALITY);
+  const baseName = photo.fileName.replace(/\.[^.]+$/, '');
+  const pre = await memoryService.getPresignedUrl({
+    family_id: familyId,
+    file_name: `${baseName}_med.jpg`,
+    file_size_bytes: img.size,
+    content_type: 'image/jpeg',
+  });
+  const data = pre.data?.data;
+  if (!data?.upload_url) {
+    throw new Error('Không lấy được địa chỉ tải lên');
+  }
+  await putToStorage(data.upload_url, img.uri);
+  logger.info('photoService: uploaded medication photo');
+  return data.public_url;
+}
+
+/**
  * Nén + upload 1 ảnh đơn thuốc lên storage, trả về public URL để gửi cho OCR quét.
  * Dùng độ phân giải "full" (không phải thumbnail) để đọc chữ chính xác hơn.
  */

@@ -17,6 +17,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {authService} from '../../services/authService';
 import {requestNotificationPermission} from '../../services/permissionService';
+import {cancelMedicationReminders} from '../../services/medicationReminderService';
 import {logger} from '../../utils/logger';
 import type {RootScreenNavigationProp} from '../../navigation/types';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
@@ -117,6 +118,7 @@ export default function SettingsScreen() {
         text: 'Đăng xuất',
         style: 'destructive',
         onPress: () => {
+          void cancelMedicationReminders();
           logout();
           clearFamily();
           useHealthStore.getState().clearHealth();

@@ -28,6 +28,8 @@ import adminRouter           from './routes/admin'
 import trackRouter           from './routes/track'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query }       from './config/db'
+import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
+import { todayISO }          from './utils/dateUtils'
 
 const app  = express()
 const PORT = parseInt(process.env.PORT || '3000')
@@ -101,6 +103,21 @@ cron.schedule('0 8 * * *', async () => {
     console.log('[CRON] Xong nhắc giọng nói cho', families.length, 'gia đình')
   } catch (e) {
     console.error('[CRON VOICE ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron mỗi 30 phút — sinh log uống thuốc hôm nay + đánh dấu liều bỏ lỡ ────
+// Sinh chủ động (không chờ ai mở app) để việc theo dõi "bỏ lỡ liều" chính xác
+// kể cả khi ông bà không mở app cả ngày; log 'pending' quá giờ hẹn 2 tiếng → 'missed'.
+cron.schedule('*/30 * * * *', async () => {
+  try {
+    await ensureLogsForAllUsers(todayISO())
+    const missed = await markOverdueAsMissed(2)
+    if (missed > 0) {
+      console.log('[CRON] Đã đánh dấu', missed, 'liều thuốc bỏ lỡ')
+    }
+  } catch (e) {
+    console.error('[CRON MEDICATION ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 

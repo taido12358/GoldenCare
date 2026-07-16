@@ -1,8 +1,12 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
+import path from 'path'
+import fs from 'fs'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
-import { todayISO } from '../utils/dateUtils'
+import { todayISO, addDaysISO } from '../utils/dateUtils'
+import { ensureLogsForUser } from '../services/medicationLogs'
+import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
 
 const router = Router()
 
@@ -69,24 +73,10 @@ router.get('/medications/today', requireAuth, async (req: Request, res: Response
   const uid = String(req.query.user_id || req.user!.id)
   // Mặc định theo GIỜ VN (todayISO) — máy chủ có thể đặt múi giờ UTC, toISOString sẽ lệch 1 ngày
   const date = String(req.query.date || todayISO())
-  // Thuốc đang áp dụng trong ngày
-  const meds = await query<Record<string, unknown>>(
-    `SELECT id, reminder_times FROM medications
-     WHERE user_id=? AND is_active=1 AND start_date<=? AND (end_date IS NULL OR end_date>=?)`,
-    [uid, date, date]
-  )
   // Sinh log còn thiếu (UNIQUE medication_id+log_date+scheduled_time → INSERT IGNORE)
-  for (const m of meds) {
-    const times: string[] = typeof m.reminder_times === 'string' ? JSON.parse(m.reminder_times) : ((m.reminder_times as string[]) ?? [])
-    for (const t of times) {
-      await query(
-        'INSERT IGNORE INTO medication_logs (id, medication_id, user_id, scheduled_time, log_date, status) VALUES (?, ?, ?, ?, ?, ?)',
-        [uuid(), m.id, uid, t, date, 'pending']
-      )
-    }
-  }
+  await ensureLogsForUser(uid, date)
   const logs = await query(
-    `SELECT l.id, l.medication_id, l.scheduled_time, l.status, l.taken_at, m.medication_name, m.dosage
+    `SELECT l.id, l.medication_id, l.scheduled_time, l.status, l.taken_at, m.medication_name, m.dosage, m.photo_url
      FROM medication_logs l INNER JOIN medications m ON l.medication_id=m.id
      WHERE l.user_id=? AND l.log_date=? ORDER BY l.scheduled_time ASC`,
     [uid, date]
@@ -94,13 +84,48 @@ router.get('/medications/today', requireAuth, async (req: Request, res: Response
   res.json({ success: true, data: { logs } })
 })
 
+// ── Validate đầu vào lịch thuốc ──────────────────────────────────────────────
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+const YMD_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
+/** Trả về thông báo lỗi (tiếng Việt) nếu đầu vào không hợp lệ, null nếu ổn. */
+function validateMedicationInput(input: {
+  reminder_times?: unknown; start_date?: unknown; end_date?: unknown
+}): string | null {
+  const { reminder_times, start_date, end_date } = input
+  if (reminder_times !== undefined) {
+    if (!Array.isArray(reminder_times) || reminder_times.length === 0) {
+      return 'Cần ít nhất 1 giờ uống'
+    }
+    for (const t of reminder_times) {
+      if (typeof t !== 'string' || !HHMM_RE.test(t)) {
+        return `Giờ uống không hợp lệ: "${String(t)}" — dùng định dạng HH:MM (00:00–23:59)`
+      }
+    }
+  }
+  if (start_date !== undefined && start_date !== null) {
+    if (typeof start_date !== 'string' || !YMD_RE.test(start_date)) {
+      return 'Ngày bắt đầu không hợp lệ — dùng định dạng YYYY-MM-DD'
+    }
+  }
+  if (end_date !== undefined && end_date !== null && end_date !== '') {
+    if (typeof end_date !== 'string' || !YMD_RE.test(end_date)) {
+      return 'Ngày kết thúc không hợp lệ — dùng định dạng YYYY-MM-DD'
+    }
+    if (typeof start_date === 'string' && YMD_RE.test(start_date) && end_date < start_date) {
+      return 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu'
+    }
+  }
+  return null
+}
+
 // GET /v1/health/medications
 router.get('/medications', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
   const meds = await query<Record<string, unknown>>(
     `SELECT id, user_id, created_by, medication_name, dosage, reminder_times,
             DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date,
-            is_active, notes, created_at
+            is_active, notes, quantity_total, quantity_remaining, photo_url, created_at
      FROM medications WHERE user_id=? ORDER BY created_at ASC`, [userId]
   )
   const parsed = meds.map(m => ({
@@ -112,23 +137,31 @@ router.get('/medications', requireAuth, async (req: Request, res: Response): Pro
 
 // POST /v1/health/medications
 router.post('/medications', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { user_id, medication_name, dosage, reminder_times, start_date, end_date, notes } = req.body as {
+  const { user_id, medication_name, dosage, reminder_times, start_date, end_date, notes, quantity_total, photo_url } = req.body as {
     user_id?: string; medication_name?: string; dosage?: string
     reminder_times?: string[]; start_date?: string; end_date?: string; notes?: string
+    quantity_total?: number | null; photo_url?: string | null
   }
   if (!medication_name?.trim()) { res.status(400).json({ success: false, error: 'medication_name là bắt buộc' }); return }
   if (!start_date) { res.status(400).json({ success: false, error: 'start_date là bắt buộc' }); return }
+  const invalid = validateMedicationInput({ reminder_times, start_date, end_date })
+  if (invalid) { res.status(400).json({ success: false, error: invalid }); return }
+  // Số lượng: NULL = không theo dõi; nếu có thì phải là số nguyên dương
+  const qty = quantity_total === undefined || quantity_total === null ? null : Math.floor(Number(quantity_total))
+  if (qty !== null && (!Number.isFinite(qty) || qty <= 0)) {
+    res.status(400).json({ success: false, error: 'Số lượng thuốc phải là số nguyên dương' }); return
+  }
 
   const mid = uuid()
   const targetUser = user_id || req.user!.id
   await query(
-    'INSERT INTO medications (id, user_id, created_by, medication_name, dosage, reminder_times, start_date, end_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [mid, targetUser, req.user!.id, medication_name.trim(), dosage ?? null, JSON.stringify(reminder_times ?? []), start_date, end_date ?? null, notes ?? null]
+    'INSERT INTO medications (id, user_id, created_by, medication_name, dosage, reminder_times, start_date, end_date, notes, quantity_total, quantity_remaining, photo_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [mid, targetUser, req.user!.id, medication_name.trim(), dosage ?? null, JSON.stringify(reminder_times ?? []), start_date, end_date ?? null, notes ?? null, qty, qty, photo_url ?? null]
   )
   const med = await queryOne<Record<string, unknown>>(
     `SELECT id, user_id, created_by, medication_name, dosage, reminder_times,
             DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date,
-            is_active, notes, created_at
+            is_active, notes, quantity_total, quantity_remaining, photo_url, created_at
      FROM medications WHERE id=?`, [mid]
   )
   if (med) med.reminder_times = typeof med.reminder_times === 'string' ? JSON.parse(med.reminder_times) : (med.reminder_times ?? [])
@@ -137,18 +170,24 @@ router.post('/medications', requireAuth, async (req: Request, res: Response): Pr
 
 // PUT /v1/health/medications/:id
 router.put('/medications/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { medication_name, dosage, reminder_times, start_date, end_date, notes, is_active } = req.body as Record<string, unknown>
+  const { medication_name, dosage, reminder_times, start_date, end_date, notes, is_active, quantity_total, quantity_remaining, photo_url } = req.body as Record<string, unknown>
+  const invalid = validateMedicationInput({ reminder_times, start_date, end_date })
+  if (invalid) { res.status(400).json({ success: false, error: invalid }); return }
   await query(
     `UPDATE medications SET
        medication_name=COALESCE(?,medication_name), dosage=COALESCE(?,dosage),
        reminder_times=COALESCE(?,reminder_times), start_date=COALESCE(?,start_date),
        end_date=COALESCE(?,end_date), notes=COALESCE(?,notes),
-       is_active=COALESCE(?,is_active)
+       is_active=COALESCE(?,is_active),
+       quantity_total=COALESCE(?,quantity_total), quantity_remaining=COALESCE(?,quantity_remaining),
+       photo_url=COALESCE(?,photo_url)
      WHERE id=?`,
     [medication_name ?? null, dosage ?? null,
      reminder_times ? JSON.stringify(reminder_times) : null,
      start_date ?? null, end_date ?? null, notes ?? null,
      is_active !== undefined ? (is_active ? 1 : 0) : null,
+     quantity_total ?? null, quantity_remaining ?? null,
+     photo_url ?? null,
      req.params.id]
   )
   res.json({ success: true, data: { message: 'Đã cập nhật thuốc' } })
@@ -160,13 +199,49 @@ router.delete('/medications/:id', requireAuth, async (req: Request, res: Respons
   res.json({ success: true, data: { message: 'Đã xoá thuốc' } })
 })
 
+// GET /v1/health/medications/adherence?user_id&days=7|30 — tỷ lệ tuân thủ theo ngày
+// (cho biểu đồ). 'taken' tính là tuân thủ; 'pending' của NGÀY HÔM NAY chưa tính trượt.
+router.get('/medications/adherence', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const uid = String(req.query.user_id || req.user!.id)
+  const days = Math.min(90, Math.max(1, parseInt(String(req.query.days ?? '7'), 10) || 7))
+  const to = todayISO()
+  const from = addDaysISO(to, -(days - 1))
+
+  const rows = await query<{ date: string; total: number; taken: number; missed: number; skipped: number; pending: number }>(
+    `SELECT DATE_FORMAT(log_date,'%Y-%m-%d') AS date,
+            COUNT(*)             AS total,
+            SUM(status='taken')  AS taken,
+            SUM(status='missed') AS missed,
+            SUM(status='skipped') AS skipped,
+            SUM(status='pending') AS pending
+     FROM medication_logs
+     WHERE user_id=? AND log_date BETWEEN ? AND ?
+     GROUP BY log_date ORDER BY log_date ASC`,
+    [uid, from, to]
+  )
+  // Điền đủ mọi ngày trong khoảng (ngày không có log → null, không phải 0%)
+  const byDate = new Map(rows.map(r => [r.date, r]))
+  const daily = Array.from({ length: days }, (_, i) => {
+    const date = addDaysISO(from, i)
+    const r = byDate.get(date)
+    const total = Number(r?.total ?? 0)
+    const taken = Number(r?.taken ?? 0)
+    return { date, total, taken, missed: Number(r?.missed ?? 0), percent: total > 0 ? Math.round((taken / total) * 100) : null }
+  })
+  const sumTotal = daily.reduce((s, d) => s + d.total, 0)
+  const sumTaken = daily.reduce((s, d) => s + d.taken, 0)
+  res.json({ success: true, data: { from, to, days, overall_percent: sumTotal > 0 ? Math.round((sumTaken / sumTotal) * 100) : null, daily } })
+})
+
 // GET /v1/health/medications/logs
 router.get('/medications/logs', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { user_id, date } = req.query as { user_id?: string; date?: string }
   const uid = user_id || req.user!.id
   const logs = await query(
-    `SELECT id, medication_id, user_id, scheduled_time, DATE_FORMAT(log_date,'%Y-%m-%d') AS log_date, taken_at, status, created_at
-     FROM medication_logs WHERE user_id=? AND log_date=? ORDER BY scheduled_time ASC`,
+    `SELECT l.id, l.medication_id, l.user_id, l.scheduled_time, DATE_FORMAT(l.log_date,'%Y-%m-%d') AS log_date,
+            l.taken_at, l.status, l.created_at, m.medication_name, m.dosage, m.photo_url
+     FROM medication_logs l INNER JOIN medications m ON l.medication_id = m.id
+     WHERE l.user_id=? AND l.log_date=? ORDER BY l.scheduled_time ASC`,
     [uid, date || todayISO()]
   )
   res.json({ success: true, data: { logs } })
@@ -180,14 +255,60 @@ router.put('/medications/logs/:logId', requireAuth, async (req: Request, res: Re
   if (!status || !['taken', 'skipped', 'pending'].includes(status)) {
     res.status(400).json({ success: false, error: 'Trạng thái không hợp lệ' }); return
   }
-  const log = await queryOne<{ user_id: string }>('SELECT user_id FROM medication_logs WHERE id=?', [req.params.logId])
+  const log = await queryOne<{ user_id: string; status: string; medication_id: string }>(
+    'SELECT user_id, status, medication_id FROM medication_logs WHERE id=?', [req.params.logId]
+  )
   if (!log) { res.status(404).json({ success: false, error: 'Không tìm thấy nhật ký thuốc' }); return }
   if (log.user_id !== req.user!.id) {
     res.status(403).json({ success: false, error: 'Chỉ có thể cập nhật lịch uống thuốc của chính mình' }); return
   }
   const takenAt = status === 'taken' ? new Date() : null
   await query('UPDATE medication_logs SET status=?, taken_at=? WHERE id=?', [status, takenAt, req.params.logId])
+
+  // Theo dõi tồn thuốc (nếu có): vào 'taken' → trừ 1 liều; rời 'taken' → cộng lại 1 liều.
+  if (status === 'taken' && log.status !== 'taken') {
+    await query(
+      'UPDATE medications SET quantity_remaining=GREATEST(0, quantity_remaining-1) WHERE id=? AND quantity_remaining IS NOT NULL',
+      [log.medication_id]
+    )
+  } else if (status !== 'taken' && log.status === 'taken') {
+    await query(
+      'UPDATE medications SET quantity_remaining=LEAST(quantity_total, quantity_remaining+1) WHERE id=? AND quantity_remaining IS NOT NULL',
+      [log.medication_id]
+    )
+  }
   res.json({ success: true, data: { message: 'Đã cập nhật nhật ký thuốc' } })
+})
+
+// GET /v1/health/medications/logs/:logId/voice — lời nhắc GIỌNG NÓI cho 1 liều thuốc
+// (Supertonic TTS, dùng chung hạ tầng với nhắc sự kiện). Audio cache theo thuốc+giờ
+// (nội dung không đổi theo ngày). TTS tắt → audio_url=null, app tự hiển thị chữ.
+router.get('/medications/logs/:logId/voice', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const log = await queryOne<{ user_id: string; scheduled_time: string; med_id: string; medication_name: string; dosage: string | null }>(
+    `SELECT l.user_id, l.scheduled_time, m.id AS med_id, m.medication_name, m.dosage, m.photo_url
+     FROM medication_logs l INNER JOIN medications m ON l.medication_id = m.id WHERE l.id=?`,
+    [req.params.logId]
+  )
+  if (!log) { res.status(404).json({ success: false, error: 'Không tìm thấy nhật ký thuốc' }); return }
+  if (log.user_id !== req.user!.id) {
+    res.status(403).json({ success: false, error: 'Chỉ nghe được lời nhắc thuốc của chính mình' }); return
+  }
+
+  const text = `Ông bà ơi, đến giờ ${log.scheduled_time.replace(':', ' giờ ')} uống thuốc ${log.medication_name}${log.dosage ? `, ${log.dosage}` : ''} rồi ạ. Uống xong nhớ bấm nút Đã uống nhé!`
+
+  let audioUrl: string | null = null
+  if (isTTSEnabled()) {
+    const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
+    const base = (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')
+    const baseName = `med-voice-${log.med_id}-${log.scheduled_time.replace(':', '')}`
+    if (fs.existsSync(path.join(uploadsDir, `${baseName}.wav`))) {
+      audioUrl = `${base}/static/${baseName}.wav`
+    } else {
+      const fileName = await synthesizeToFile(text, uploadsDir, baseName)
+      audioUrl = fileName ? `${base}/static/${fileName}` : null
+    }
+  }
+  res.json({ success: true, data: { text, audio_url: audioUrl } })
 })
 
 // POST /v1/health/calculate  (BMI + TDEE — không cần DB)

@@ -1,10 +1,12 @@
 import api from './api'
 
 export interface HealthRecord { id: string; user_id: string; record_date: string; steps: number; step_goal: number; weight_kg: number | null; height_cm: number | null; water_intake_ml: number; water_goal_ml: number }
-export interface Medication { id: string; user_id: string; created_by: string; medication_name: string; dosage: string | null; reminder_times: string[]; start_date: string; end_date: string | null; is_active: boolean; notes: string | null }
+export interface Medication { id: string; user_id: string; created_by: string; medication_name: string; dosage: string | null; reminder_times: string[]; start_date: string; end_date: string | null; is_active: boolean; notes: string | null; quantity_total: number | null; quantity_remaining: number | null; photo_url: string | null }
 export interface MedicationLog { id: string; reminder_id: string; user_id: string; scheduled_time: string; taken_at: string | null; status: 'taken' | 'skipped' | 'pending' }
 export interface BMIResult { bmi: number; bmi_category: string; tdee_kcal: number; friendly_message: string }
-export interface TodayMedLog { id: string; medication_id: string; scheduled_time: string; status: 'taken' | 'skipped' | 'pending'; taken_at: string | null; medication_name: string; dosage: string | null }
+export interface TodayMedLog { id: string; medication_id: string; scheduled_time: string; status: 'taken' | 'skipped' | 'pending' | 'missed'; taken_at: string | null; medication_name: string; dosage: string | null }
+export interface AdherenceDay { date: string; total: number; taken: number; missed: number; percent: number | null }
+export interface AdherenceResult { from: string; to: string; days: number; overall_percent: number | null; daily: AdherenceDay[] }
 
 export const healthService = {
   getRecord: (date: string, userId?: string) =>
@@ -24,7 +26,7 @@ export const healthService = {
   getMedications: (userId: string) =>
     api.get<{ success: boolean; data: { medications: Medication[] } }>('/health/medications', { params: { user_id: userId } }),
 
-  createMedication: (data: { user_id: string; medication_name: string; dosage?: string; reminder_times: string[]; start_date: string; end_date?: string | null; notes?: string }) =>
+  createMedication: (data: { user_id: string; medication_name: string; dosage?: string; reminder_times: string[]; start_date: string; end_date?: string | null; notes?: string; quantity_total?: number | null; photo_url?: string | null }) =>
     api.post<{ success: boolean; data: { medication: Medication } }>('/health/medications', data),
 
   updateMedication: (id: string, data: Partial<Medication>) =>
@@ -35,6 +37,10 @@ export const healthService = {
 
   updateMedicationLog: (logId: string, status: 'taken' | 'skipped') =>
     api.put<{ success: boolean }>(`/health/medications/logs/${logId}`, { status }),
+
+  // Tỷ lệ tuân thủ uống thuốc theo ngày (cho biểu đồ 7/30 ngày)
+  getAdherence: (userId: string, days: number) =>
+    api.get<{ success: boolean; data: AdherenceResult }>('/health/medications/adherence', { params: { user_id: userId, days } }),
 
   getMedicationLogs: (userId: string, date: string) =>
     api.get<{ success: boolean; data: { logs: MedicationLog[] } }>('/health/medications/logs', { params: { user_id: userId, date } }),

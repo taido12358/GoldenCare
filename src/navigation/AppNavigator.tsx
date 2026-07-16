@@ -147,6 +147,7 @@ export type HealthStackParamList = {
     dosage: string | null;
     scheduledTime: string;
     notes?: string | null;
+    photoUrl?: string | null;
   };
   MedicationLog: {userId: string; date: string};
   PrescriptionScan: {elderId: string; elderName: string};

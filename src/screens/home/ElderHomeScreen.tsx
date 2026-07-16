@@ -25,6 +25,7 @@ import ErrorState from '../../components/ErrorState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
 import {widgetService} from '../../services/widgetService';
 import {healthService, HealthRecord, MedicationLog} from '../../services/healthService';
+import {syncMedicationReminders} from '../../services/medicationReminderService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {formatLunarDate} from '../../utils/lunarCalendar';
 import {todayYMD} from '../../utils/dateFormatter';
@@ -85,12 +86,20 @@ export default function ElderHomeScreen() {
       setError(null);
       // Widget ghép từ API thật (ảnh + lời chúc + sự kiện); sức khỏe/thuốc/sự kiện lấy
       // song song, lỗi từng phần không kéo sập cả màn hình.
-      const [wData, healthRes, medRes, eventsRes] = await Promise.all([
+      const [wData, healthRes, medRes, eventsRes, medListRes] = await Promise.all([
         widgetService.getWidgetData(familyId),
         healthService.getRecord(todayYMD()).catch(() => null),
         healthService.getMedicationsToday(user.id).catch(() => null),
         calendarService.getUpcomingEvents(familyId, 14).catch(() => null),
+        healthService.getMedications(user.id).catch(() => null),
       ]);
+
+      // Đặt/đồng bộ lịch nhắc uống thuốc cục bộ trên máy (notifee) — reo cả khi
+      // không mở app. Không await: hỏng phần nhắc không chặn hiển thị trang chủ.
+      const medList = medListRes?.data?.data?.medications;
+      if (medList) {
+        void syncMedicationReminders(medList);
+      }
 
       if (wData) {
         setWidgetData({
@@ -210,6 +219,7 @@ export default function ElderHomeScreen() {
                       medicationName: pendingMed.medication_name ?? 'Thuốc',
                       dosage: pendingMed.dosage ?? null,
                       scheduledTime: pendingMed.scheduled_time,
+                      photoUrl: pendingMed.photo_url ?? null,
                     },
                   })
                 }>
