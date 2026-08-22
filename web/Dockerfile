@@ -4,6 +4,10 @@ WORKDIR /app
 # Vite nội suy biến VITE_* lúc BUILD → phải truyền qua build arg
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+# Đăng nhập Google (tuỳ chọn) — cùng Client ID với GOOGLE_CLIENT_ID bên server/.env. Để trống thì
+# nút đăng nhập Google tự ẩn (LoginPage.tsx/GoogleSignInButton.tsx), không lỗi.
+ARG VITE_GOOGLE_CLIENT_ID
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 COPY package*.json ./
 RUN npm ci
 COPY . .

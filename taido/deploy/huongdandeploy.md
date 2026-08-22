@@ -210,7 +210,7 @@ docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build
 
 > Muốn kèm TTS (nhắc giọng nói, mục 8): thêm `--profile tts`.
 
-Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file migration** (`001_init` + `002_calendar_features`: sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói + `003_user_profile`: thêm `birth_date` cho `users` + `004_google_auth`: `google_id`/`email`, `phone` thành nullable — cho đăng nhập Google + `005_greeting_templates_unique`: sửa lỗi nhân đôi mẫu lời chúc nếu seed chạy nhiều lần + `006_email_otp`: bảng `email_otp_codes` cho đăng nhập OTP qua email). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
+Lệnh này dựng **4 container**: `mysql`, `api`, `cloudflared`, **`web`** (web chạy mặc định cùng stack). `docker-entrypoint.sh` tự chạy **migrate** khi `api` khởi động — chạy **toàn bộ file** trong `server/migrations/` theo thứ tự (hiện tới `012_security_hardening.sql` — xem danh sách mới nhất tại chính thư mục đó, tài liệu này không liệt kê từng file để khỏi lệch mỗi khi thêm migration). Migration **idempotent** nên cập nhật code mới rồi khởi động lại là tự áp schema mới, an toàn.
 
 Nạp dữ liệu mẫu (gói cước + mẫu lời chúc) — **chạy 1 lần duy nhất**:
 

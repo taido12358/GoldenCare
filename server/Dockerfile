@@ -20,5 +20,10 @@ COPY migrations ./migrations
 COPY seeds ./seeds
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 RUN chmod +x docker-entrypoint.sh && mkdir -p uploads
+# Chạy bằng user 'node' có sẵn trong image chính thức (uid 1000) thay vì root — chown TRƯỚC khi
+# đổi USER để volume `uploads_data` (mount vào /app/uploads) được tạo lần đầu với đúng quyền ghi
+# cho user này (Docker copy quyền/nội dung thư mục trong image vào volume mới).
+RUN chown -R node:node /app
+USER node
 EXPOSE 3000
 ENTRYPOINT ["./docker-entrypoint.sh"]
