@@ -61,6 +61,18 @@ function RequireAdmin() {
   return <Outlet />
 }
 
+// Chặn Ông bà (role='elder') khỏi trang chủ Con cháu và toàn bộ luồng thanh toán/dung lượng — đúng
+// nguyên tắc bất biến của dự án ("Ông bà không bao giờ thấy thông báo thanh toán/dung lượng").
+// Trước đây chỉ có PlansPage/PaymentPage/TransactionHistoryPage tự kiểm tra role RIÊNG LẺ bên trong
+// từng trang (và có nơi còn fetch dữ liệu trước khi kiểm tra) — gom vào 1 route guard dùng chung để
+// không bỏ sót trang nào, kể cả bookmark/gõ thẳng URL. Backend cũng tự chặn ở tầng API (không chỉ
+// dựa vào guard này) — xem `requireFamilyRole`/checkout ở server.
+function RequireNotElder() {
+  const { user } = useAuthStore()
+  if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
+  return <Outlet />
+}
+
 function AppLayout() {
   return (
     <Layout>
@@ -108,7 +120,9 @@ export default function App() {
             <Route element={<RequireFamily />}>
               <Route element={<AppLayout />}>
                 <Route path="/" element={<HomeRedirect />} />
-                <Route path="/home" element={<GrandchildHomePage />} />
+                <Route element={<RequireNotElder />}>
+                  <Route path="/home" element={<GrandchildHomePage />} />
+                </Route>
                 <Route path="/elder-home" element={<ElderHomePage />} />
 
                 {/* Timeline */}
@@ -139,10 +153,12 @@ export default function App() {
                 <Route path="/settings/profile" element={<ProfilePage />} />
                 <Route path="/settings/members" element={<MemberManagementPage />} />
 
-                {/* Subscription */}
-                <Route path="/subscription" element={<PlansPage />} />
-                <Route path="/subscription/payment" element={<PaymentPage />} />
-                <Route path="/subscription/history" element={<TransactionHistoryPage />} />
+                {/* Subscription — chỉ Con cháu (RequireNotElder) */}
+                <Route element={<RequireNotElder />}>
+                  <Route path="/subscription" element={<PlansPage />} />
+                  <Route path="/subscription/payment" element={<PaymentPage />} />
+                  <Route path="/subscription/history" element={<TransactionHistoryPage />} />
+                </Route>
 
                 {/* Admin hệ thống */}
                 <Route element={<RequireAdmin />}>

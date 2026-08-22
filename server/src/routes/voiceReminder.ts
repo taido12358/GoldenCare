@@ -7,7 +7,7 @@ import { Router, Request, Response } from 'express'
 import path from 'path'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { getOccurrences } from './calendar'
 import { todayISO, addDaysISO, parseISO } from '../utils/dateUtils'
 import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
@@ -98,7 +98,7 @@ export async function ensureVoiceReminder(
 }
 
 // GET /v1/families/:fid/voice-reminder/today
-router.get('/:fid/voice-reminder/today', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/voice-reminder/today', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const regenerate = req.query.refresh === '1'
   const result = await ensureVoiceReminder(req.params.fid, req.user!.id, todayISO(), regenerate)
   res.json({ success: true, data: { reminder: result, tts_enabled: isTTSEnabled() } })

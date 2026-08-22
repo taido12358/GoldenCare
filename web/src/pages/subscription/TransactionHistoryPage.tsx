@@ -19,14 +19,16 @@ export default function TransactionHistoryPage() {
   const { user } = useAuthStore()
   const [txns, setTxns] = useState<PaymentTransaction[]>([])
   const [loading, setLoading] = useState(true)
+  const isElder = user?.role === 'elder'
 
+  // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán — không gọi API nếu là elder,
+  // trước đây fetch chạy trước rồi mới ẩn UI, dữ liệu giao dịch vẫn tải về trình duyệt elder.
   useEffect(() => {
-    if (!currentFamily) { setLoading(false); return }
+    if (!currentFamily || isElder) { setLoading(false); return }
     subscriptionService.getTransactions(currentFamily.id).then(r => setTxns(r.data.data.transactions)).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily])
+  }, [currentFamily, isElder])
 
-  // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán
-  if (user?.role === 'elder') return (
+  if (isElder) return (
     <div className="page-container text-center py-12">
       <p className="text-muted">Tính năng này không khả dụng.</p>
     </div>

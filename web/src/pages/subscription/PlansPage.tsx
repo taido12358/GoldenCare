@@ -17,13 +17,16 @@ export default function PlansPage() {
   const { user } = useAuthStore()
   const [sub, setSub] = useState<Subscription | null>(null)
   const [loading, setLoading] = useState(true)
+  const isElder = user?.role === 'elder'
 
+  // Không gọi API thanh toán/dung lượng cho Ông bà — trước đây fetch chạy trước, chỉ ẩn UI sau,
+  // nghĩa là dữ liệu vẫn tải về trình duyệt elder (thấy được qua tab Network) dù không hiển thị.
   useEffect(() => {
-    if (!currentFamily) { setLoading(false); return }
+    if (!currentFamily || isElder) { setLoading(false); return }
     subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily])
+  }, [currentFamily, isElder])
 
-  if (user?.role === 'elder') return (
+  if (isElder) return (
     <div className="page-container text-center py-12">
       <p className="text-muted">Tính năng này không khả dụng.</p>
     </div>

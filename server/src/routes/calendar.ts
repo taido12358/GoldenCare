@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { expandOccurrences, Recurrence, RecurringEvent } from '../utils/recurrence'
 import { holidaysInRange } from '../utils/holidays'
 import { todayISO, addDaysISO, daysBetween } from '../utils/dateUtils'
@@ -126,7 +126,7 @@ export async function getOccurrences(
 
 // GET /v1/families/:fid/events/upcoming?days=30
 // Nếu không có sự kiện trong N ngày → trả về sự kiện gần nhất kế tiếp (Commad.md #4).
-router.get('/:fid/events/upcoming', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/events/upcoming', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const days = parseInt(String(req.query.days || 30))
   const today = todayISO()
   let events = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, days))
@@ -141,7 +141,7 @@ router.get('/:fid/events/upcoming', requireAuth, async (req: Request, res: Respo
 })
 
 // GET /v1/families/:fid/events/search?q=giỗ
-router.get('/:fid/events/search', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/events/search', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const q = String(req.query.q || '').trim().toLowerCase()
   if (!q) { res.json({ success: true, data: { events: [] } }); return }
 
@@ -165,7 +165,7 @@ router.get('/:fid/events/search', requireAuth, async (req: Request, res: Respons
 })
 
 // GET /v1/families/:fid/events  (lọc theo ?month=YYYY-MM hoặc ?from=&to=)
-router.get('/:fid/events', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/events', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { month, from, to } = req.query as { month?: string; from?: string; to?: string }
   let rangeFrom: string
   let rangeTo: string
@@ -188,7 +188,7 @@ router.get('/:fid/events', requireAuth, async (req: Request, res: Response): Pro
 })
 
 // GET /v1/families/:fid/events/:eid  (chi tiết — bản gốc đã lưu)
-router.get('/:fid/events/:eid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const row = await queryOne<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
@@ -232,7 +232,7 @@ function resolveRecurrence(b: EventBody): Recurrence {
 }
 
 // POST /v1/families/:fid/events
-router.post('/:fid/events', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as EventBody
   if (!b.title) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
   const eid = uuid()
@@ -262,7 +262,7 @@ router.post('/:fid/events', requireAuth, async (req: Request, res: Response): Pr
 })
 
 // PUT /v1/families/:fid/events/:eid
-router.put('/:fid/events/:eid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as EventBody
   const recurrence = resolveRecurrence(b)
   await query(
@@ -282,7 +282,7 @@ router.put('/:fid/events/:eid', requireAuth, async (req: Request, res: Response)
 })
 
 // DELETE /v1/families/:fid/events/:eid
-router.delete('/:fid/events/:eid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.delete('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   await query('DELETE FROM calendar_events WHERE id=? AND family_id=?', [req.params.eid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá sự kiện' } })
 })

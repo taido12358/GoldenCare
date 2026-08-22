@@ -10,9 +10,35 @@ import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
 
 const router = Router()
 
+// ── Ranh giới "cùng gia đình" cho dữ liệu sức khoẻ ──────────────────────────
+// Nhiều route ở đây nhận `user_id` (query/body) khác với req.user.id — đúng thiết kế: con cháu
+// xem/quản lý sức khoẻ & thuốc của ông bà. Trước đây KHÔNG có gì kiểm tra ranh giới đó, nên bất kỳ
+// user hợp lệ nào cũng đọc/ghi được hồ sơ sức khoẻ/thuốc của BẤT KỲ ai trong hệ thống nếu biết
+// user_id. `sameFamily` khôi phục đúng ranh giới: chỉ cho phép thao tác nếu 2 người cùng ít nhất
+// 1 gia đình (hoặc là chính mình).
+async function sameFamily(userA: string, userB: string): Promise<boolean> {
+  if (userA === userB) return true
+  const row = await queryOne(
+    `SELECT 1 FROM family_members a INNER JOIN family_members b ON a.family_id = b.family_id
+     WHERE a.user_id=? AND b.user_id=? LIMIT 1`,
+    [userA, userB],
+  )
+  return !!row
+}
+
+/** Trả 403 nếu req.user không cùng gia đình với targetUserId. Trả true nếu được phép tiếp tục. */
+async function assertAccessToUser(req: Request, res: Response, targetUserId: string): Promise<boolean> {
+  if (!(await sameFamily(req.user!.id, targetUserId))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền xem/sửa dữ liệu của người này' })
+    return false
+  }
+  return true
+}
+
 // GET /v1/health/records?user_id&from&to  — lịch sử theo khoảng (cho biểu đồ/xu hướng)
 router.get('/records', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
+  if (!(await assertAccessToUser(req, res, userId))) return
   const from = String(req.query.from || '')
   const to = String(req.query.to || '')
   if (!from || !to) { res.status(400).json({ success: false, error: 'from & to là bắt buộc' }); return }
@@ -28,6 +54,7 @@ router.get('/records', requireAuth, async (req: Request, res: Response): Promise
 // GET /v1/health/records/:date
 router.get('/records/:date', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
+  if (!(await assertAccessToUser(req, res, userId))) return
   let record = await queryOne<Record<string, unknown>>(
     `SELECT id, user_id, DATE_FORMAT(record_date,'%Y-%m-%d') AS record_date,
             steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm
@@ -39,7 +66,8 @@ router.get('/records/:date', requireAuth, async (req: Request, res: Response): P
   res.json({ success: true, data: record })
 })
 
-// PUT /v1/health/records/:date
+// PUT /v1/health/records/:date — luôn ghi cho CHÍNH người gọi (không nhận user_id ở body/query,
+// tránh 1 người ghi đè số liệu sức khoẻ của người khác qua route này).
 router.put('/records/:date', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm } = req.body as Record<string, number | null>
   const existing = await queryOne<{ id: string }>('SELECT id FROM health_records WHERE user_id=? AND record_date=?', [req.user!.id, req.params.date])
@@ -71,6 +99,7 @@ router.put('/records/:date', requireAuth, async (req: Request, res: Response): P
 // GET /v1/health/medications/today?user_id&date — sinh (nếu thiếu) + trả lịch uống thuốc hôm nay
 router.get('/medications/today', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const uid = String(req.query.user_id || req.user!.id)
+  if (!(await assertAccessToUser(req, res, uid))) return
   // Mặc định theo GIỜ VN (todayISO) — máy chủ có thể đặt múi giờ UTC, toISOString sẽ lệch 1 ngày
   const date = String(req.query.date || todayISO())
   // Sinh log còn thiếu (UNIQUE medication_id+log_date+scheduled_time → INSERT IGNORE)
@@ -122,6 +151,7 @@ function validateMedicationInput(input: {
 // GET /v1/health/medications
 router.get('/medications', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
+  if (!(await assertAccessToUser(req, res, userId))) return
   const meds = await query<Record<string, unknown>>(
     `SELECT id, user_id, created_by, medication_name, dosage, reminder_times,
             DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date,
@@ -142,6 +172,8 @@ router.post('/medications', requireAuth, async (req: Request, res: Response): Pr
     reminder_times?: string[]; start_date?: string; end_date?: string; notes?: string
     quantity_total?: number | null; photo_url?: string | null
   }
+  const targetUser = user_id || req.user!.id
+  if (!(await assertAccessToUser(req, res, targetUser))) return
   if (!medication_name?.trim()) { res.status(400).json({ success: false, error: 'medication_name là bắt buộc' }); return }
   if (!start_date) { res.status(400).json({ success: false, error: 'start_date là bắt buộc' }); return }
   const invalid = validateMedicationInput({ reminder_times, start_date, end_date })
@@ -153,7 +185,6 @@ router.post('/medications', requireAuth, async (req: Request, res: Response): Pr
   }
 
   const mid = uuid()
-  const targetUser = user_id || req.user!.id
   await query(
     'INSERT INTO medications (id, user_id, created_by, medication_name, dosage, reminder_times, start_date, end_date, notes, quantity_total, quantity_remaining, photo_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [mid, targetUser, req.user!.id, medication_name.trim(), dosage ?? null, JSON.stringify(reminder_times ?? []), start_date, end_date ?? null, notes ?? null, qty, qty, photo_url ?? null]
@@ -168,8 +199,22 @@ router.post('/medications', requireAuth, async (req: Request, res: Response): Pr
   res.status(201).json({ success: true, data: { medication: med } })
 })
 
+/** Nạp thuốc theo id + kiểm tra req.user cùng gia đình với user_id của thuốc đó. Trả null nếu không được phép (đã tự trả response). */
+async function loadMedicationForAccess(req: Request, res: Response): Promise<{ id: string; user_id: string; quantity_total: number | null } | null> {
+  const med = await queryOne<{ id: string; user_id: string; quantity_total: number | null }>(
+    'SELECT id, user_id, quantity_total FROM medications WHERE id=?', [req.params.id]
+  )
+  if (!med) { res.status(404).json({ success: false, error: 'Không tìm thấy thuốc' }); return null }
+  if (!(await sameFamily(req.user!.id, med.user_id))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền sửa/xoá thuốc của người này' })
+    return null
+  }
+  return med
+}
+
 // PUT /v1/health/medications/:id
 router.put('/medications/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!(await loadMedicationForAccess(req, res))) return
   const { medication_name, dosage, reminder_times, start_date, end_date, notes, is_active, quantity_total, quantity_remaining, photo_url } = req.body as Record<string, unknown>
   const invalid = validateMedicationInput({ reminder_times, start_date, end_date })
   if (invalid) { res.status(400).json({ success: false, error: invalid }); return }
@@ -195,6 +240,7 @@ router.put('/medications/:id', requireAuth, async (req: Request, res: Response):
 
 // DELETE /v1/health/medications/:id
 router.delete('/medications/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!(await loadMedicationForAccess(req, res))) return
   await query('DELETE FROM medications WHERE id=?', [req.params.id])
   res.json({ success: true, data: { message: 'Đã xoá thuốc' } })
 })
@@ -203,6 +249,7 @@ router.delete('/medications/:id', requireAuth, async (req: Request, res: Respons
 // (cho biểu đồ). 'taken' tính là tuân thủ; 'pending' của NGÀY HÔM NAY chưa tính trượt.
 router.get('/medications/adherence', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const uid = String(req.query.user_id || req.user!.id)
+  if (!(await assertAccessToUser(req, res, uid))) return
   const days = Math.min(90, Math.max(1, parseInt(String(req.query.days ?? '7'), 10) || 7))
   const to = todayISO()
   const from = addDaysISO(to, -(days - 1))
@@ -237,6 +284,7 @@ router.get('/medications/adherence', requireAuth, async (req: Request, res: Resp
 router.get('/medications/logs', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { user_id, date } = req.query as { user_id?: string; date?: string }
   const uid = user_id || req.user!.id
+  if (!(await assertAccessToUser(req, res, uid))) return
   const logs = await query(
     `SELECT l.id, l.medication_id, l.user_id, l.scheduled_time, DATE_FORMAT(l.log_date,'%Y-%m-%d') AS log_date,
             l.taken_at, l.status, l.created_at, m.medication_name, m.dosage, m.photo_url

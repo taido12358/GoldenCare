@@ -29,15 +29,22 @@ export default function GrandchildHomePage() {
   const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
   const [loading, setLoading] = useState(true)
 
+  // Tự vệ thêm ở tầng component (không chỉ dựa vào route guard `RequireNotElder` ở App.tsx) — Ông bà
+  // không bao giờ được gọi API/thấy dữ liệu thanh toán & dung lượng, kể cả nếu route guard sau này
+  // bị sửa/bỏ sót ở đâu đó.
+  const isElder = user?.role === 'elder'
+
   useEffect(() => {
-    if (!currentFamily) { setLoading(false); return }
+    if (!currentFamily || isElder) { setLoading(false); return }
     Promise.all([
       calendarService.getUpcomingEvents(currentFamily.id, 14).then(r => setEvents(r.data.data.events)),
       subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)),
       familyService.getMembers(currentFamily.id).then(r => setMembers(r.data.data.members)),
       memoryService.getMemories(currentFamily.id, 1, 1).then(r => setLatestMemory(r.data.data.memories[0] ?? null)),
     ]).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily, setMembers])
+  }, [currentFamily, isElder, setMembers])
+
+  if (isElder) return null
 
   if (loading) return <PageLoader />
 

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middleware/auth'
 
 const router = Router()
 
@@ -66,15 +66,20 @@ router.get('/', requireAuth, async (req: Request, res: Response): Promise<void> 
   res.json({ success: true, data: { families: rows } })
 })
 
-// GET /v1/families/:id
+// GET /v1/families/:id — chỉ thành viên của chính gia đình đó mới xem được.
 router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const member = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
+  if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   const family = await _getFamilyWithStorage(req.params.id)
   if (!family) { res.status(404).json({ success: false, error: 'Không tìm thấy gia đình' }); return }
   res.json({ success: true, data: { family } })
 })
 
-// GET /v1/families/:id/members
+// GET /v1/families/:id/members — chỉ thành viên của chính gia đình đó mới xem được (tên/SĐT/avatar
+// của toàn bộ thành viên là dữ liệu cá nhân, không được lộ cho người ngoài gia đình).
 router.get('/:id/members', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const member = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
+  if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   const members = await query(
     `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url
      FROM family_members fm
@@ -86,19 +91,8 @@ router.get('/:id/members', requireAuth, async (req: Request, res: Response): Pro
 
 const VALID_MEMBER_ROLES = ['admin', 'member', 'elder']
 
-// Chỉ admin của CHÍNH gia đình đó mới được đổi vai/xoá thành viên.
-async function requireFamilyAdmin(familyId: string, userId: string): Promise<boolean> {
-  const row = await queryOne<{ role: string }>(
-    'SELECT role FROM family_members WHERE family_id=? AND user_id=?', [familyId, userId]
-  )
-  return row?.role === 'admin'
-}
-
-// PUT /v1/families/:fid/members/:mid
-router.put('/:fid/members/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  if (!(await requireFamilyAdmin(req.params.fid, req.user!.id))) {
-    res.status(403).json({ success: false, error: 'Chỉ quản trị viên của nhóm mới đổi được vai trò' }); return
-  }
+// PUT /v1/families/:fid/members/:mid — chỉ admin của CHÍNH gia đình đó mới đổi được vai trò.
+router.put('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
   const { role } = req.body as { role?: string }
   if (!role || !VALID_MEMBER_ROLES.includes(role)) {
     res.status(400).json({ success: false, error: 'Vai trò không hợp lệ' }); return
@@ -110,11 +104,8 @@ router.put('/:fid/members/:mid', requireAuth, async (req: Request, res: Response
   res.json({ success: true, data: { message: 'Cập nhật vai trò thành công' } })
 })
 
-// DELETE /v1/families/:fid/members/:mid
-router.delete('/:fid/members/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  if (!(await requireFamilyAdmin(req.params.fid, req.user!.id))) {
-    res.status(403).json({ success: false, error: 'Chỉ quản trị viên của nhóm mới xoá được thành viên' }); return
-  }
+// DELETE /v1/families/:fid/members/:mid — chỉ admin của CHÍNH gia đình đó mới xoá được thành viên.
+router.delete('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
   await query('DELETE FROM family_members WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
 })

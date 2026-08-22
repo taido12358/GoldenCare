@@ -34,12 +34,34 @@ import { todayISO }          from './utils/dateUtils'
 const app  = express()
 const PORT = parseInt(process.env.PORT || '3000')
 
+// Chạy sau Cloudflare Tunnel / reverse proxy — cần "trust proxy" để req.ip lấy đúng IP thật của
+// client (từ header X-Forwarded-For) thay vì luôn là IP của proxy. Rate-limit theo IP
+// (middleware/rateLimit.ts) sẽ vô nghĩa nếu thiếu dòng này (mọi request trông như cùng 1 IP).
+app.set('trust proxy', 1)
+
 // ── Thư mục uploads ──────────────────────────────────────────────────────────
 const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true })
 
 // ── Middleware ───────────────────────────────────────────────────────────────
-app.use(cors({ origin: '*', credentials: true }))
+// origin:'*' + credentials:true trước đây là tổ hợp KHÔNG hợp lệ theo spec CORS (trình duyệt từ
+// chối gửi credentials khi Access-Control-Allow-Origin là wildcard) — và app không hề dùng cookie
+// (chỉ Bearer token qua header), nên credentials không cần thiết. CORS_ALLOWED_ORIGINS (.env, phân
+// tách bằng dấu phẩy) cho phép giới hạn về đúng domain web thật ở production; để trống = cho phép
+// mọi origin (mặc định dev, và mobile app native không gửi Origin nên không bị ảnh hưởng).
+const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)
+app.use(cors({
+  origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+}))
+
+// Security header cơ bản (không cài thêm dependency helmet — vài dòng thủ công là đủ cho API JSON
+// thuần, không phục vụ HTML nên CSP không cần thiết ở đây, CSP thật cần đặt ở web/nginx.conf).
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  next()
+})
 app.use(express.json({ limit: '10mb' }))
 app.use('/static', express.static(uploadsDir))   // phục vụ ảnh đã upload
 
@@ -142,5 +164,20 @@ app.listen(PORT, async () => {
   if (process.env.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(publicBase)) {
     console.warn(`⚠️  PUBLIC_BASE_URL=${publicBase} — upload ảnh & hiển thị ảnh sẽ HỎNG trên thiết bị khác máy chủ.`)
     console.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.taido.fun) trong .env rồi khởi động lại.')
+  }
+
+  // Cảnh báo cấu hình dev-mode đang bật nhầm ở production — 2 tổ hợp này từng chạy thật trên
+  // production mà không ai để ý (xem review bảo mật): SMS_PROVIDER=console khiến OTP không gửi SMS
+  // thật (chỉ in ra log server — lộ OTP nếu log bị lộ, và đăng nhập SĐT không hoạt động cho người
+  // dùng thật); PAYMENT_PROVIDER=mock bị CHẶN CỨNG ở route checkout khi production (subscription.ts)
+  // nên chỉ cảnh báo ở đây để dễ nhận ra nguyên nhân "sao không thanh toán được".
+  if (process.env.NODE_ENV === 'production') {
+    if (process.env.SMS_PROVIDER !== 'esms') {
+      console.warn(`🚨 SMS_PROVIDER=${process.env.SMS_PROVIDER || 'console'} trên production — OTP KHÔNG được gửi SMS thật, chỉ in ra log server.`)
+      console.warn('    → Đăng nhập bằng số điện thoại sẽ không dùng được cho người dùng thật cho tới khi đổi SMS_PROVIDER sang nhà cung cấp thật (vd esms) trong .env.')
+    }
+    if (process.env.PAYMENT_PROVIDER === 'mock') {
+      console.warn('🚨 PAYMENT_PROVIDER=mock trên production — thanh toán thật KHÔNG hoạt động (route /subscriptions/checkout đã tự chặn), cần nối cổng thanh toán thật trước khi tính phí người dùng.')
+    }
   }
 })

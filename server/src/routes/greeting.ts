@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember } from '../middleware/auth'
 
 // Router gắn vào /v1/greetings
 export const greetingRouter = Router()
@@ -69,13 +69,17 @@ greetingRouter.put('/:gid/react', requireAuth, async (req: Request, res: Respons
 })
 
 // POST /v1/families/:fid/greetings
-familyGreetingRouter.post('/:fid/greetings', requireAuth, async (req: Request, res: Response): Promise<void> => {
+familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { receiver_id, content, occasion, photo_url } = req.body as {
     receiver_id?: string; content?: string; occasion?: string; photo_url?: string | null
   }
   if (!receiver_id || !content?.trim()) {
     res.status(400).json({ success: false, error: 'receiver_id và content là bắt buộc' }); return
   }
+  // receiver_id phải là thành viên CÙNG gia đình — chặn gửi "lời chúc" giả danh tới người dùng
+  // bất kỳ ngoài gia đình (receiver_id chỉ cần là 1 UUID user hợp lệ bất kỳ trong hệ thống).
+  const receiverInFamily = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, receiver_id])
+  if (!receiverInFamily) { res.status(400).json({ success: false, error: 'Người nhận không thuộc gia đình này' }); return }
   const gid = uuid()
   await query(
     'INSERT INTO greetings (id, family_id, sender_id, receiver_id, occasion, content, photo_url) VALUES (?, ?, ?, ?, ?, ?, ?)',

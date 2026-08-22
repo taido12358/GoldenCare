@@ -2,23 +2,37 @@
  * Phân loại sự kiện (#3), Danh sách việc cần làm (#7), Người cần mời (#9).
  * Mount dưới /v1/families.
  */
-import { Router, Request, Response } from 'express'
+import { Router, Request, Response, NextFunction } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { getTodoTemplate, DEFAULT_CATEGORIES } from '../utils/todoTemplates'
 
 const router = Router()
 
+// requireFamilyMember chỉ đảm bảo user thuộc :fid — nhưng todos/invitees được tra theo :eid
+// (không lọc lại theo family trong query gốc). Nếu không kiểm tra thêm, 1 thành viên hợp lệ của
+// gia đình A có thể sửa/xoá todo/invitee của 1 sự kiện thuộc gia đình B chỉ bằng cách tự đặt
+// :fid=<gia đình A của mình> và :eid=<id sự kiện gia đình B đoán được>. Middleware này chặn điều đó.
+async function requireEventInFamily(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const ev = await queryOne<{ id: string }>(
+    'SELECT id FROM calendar_events WHERE id=? AND family_id=?', [req.params.eid, req.params.fid]
+  )
+  if (!ev) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
+  next()
+}
+
 // ── Phân loại sự kiện (dùng chung cả gia đình) ──────────────────────────────
 
 // GET /v1/families/:fid/categories  (tự tạo danh mục mặc định nếu chưa có)
-router.get('/:fid/categories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/categories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const existing = await query('SELECT id FROM event_categories WHERE family_id=? LIMIT 1', [req.params.fid])
   if (existing.length === 0) {
+    // INSERT IGNORE + UNIQUE(family_id, name) (xem migration) — 2 request đồng thời (double-tap,
+    // 2 tab, retry mạng) cùng thấy existing.length===0 vẫn không tạo trùng danh mục mặc định.
     for (const c of DEFAULT_CATEGORIES) {
       await query(
-        'INSERT INTO event_categories (id, family_id, name, color, icon, created_by) VALUES (?,?,?,?,?,?)',
+        'INSERT IGNORE INTO event_categories (id, family_id, name, color, icon, created_by) VALUES (?,?,?,?,?,?)',
         [uuid(), req.params.fid, c.name, c.color, c.icon, req.user!.id],
       )
     }
@@ -31,7 +45,7 @@ router.get('/:fid/categories', requireAuth, async (req: Request, res: Response):
 })
 
 // POST /v1/families/:fid/categories
-router.post('/:fid/categories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/categories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { name, color, icon } = req.body as { name?: string; color?: string; icon?: string }
   if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên phân loại là bắt buộc' }); return }
   const id = uuid()
@@ -44,7 +58,7 @@ router.post('/:fid/categories', requireAuth, async (req: Request, res: Response)
 })
 
 // PUT /v1/families/:fid/categories/:cid
-router.put('/:fid/categories/:cid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.put('/:fid/categories/:cid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { name, color, icon } = req.body as { name?: string; color?: string; icon?: string }
   await query(
     'UPDATE event_categories SET name=?, color=?, icon=? WHERE id=? AND family_id=?',
@@ -54,7 +68,7 @@ router.put('/:fid/categories/:cid', requireAuth, async (req: Request, res: Respo
 })
 
 // DELETE /v1/families/:fid/categories/:cid
-router.delete('/:fid/categories/:cid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.delete('/:fid/categories/:cid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   await query('UPDATE calendar_events SET category_id=NULL WHERE category_id=? AND family_id=?', [req.params.cid, req.params.fid])
   await query('DELETE FROM event_categories WHERE id=? AND family_id=?', [req.params.cid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá phân loại' } })
@@ -63,7 +77,7 @@ router.delete('/:fid/categories/:cid', requireAuth, async (req: Request, res: Re
 // ── Việc cần làm của sự kiện ────────────────────────────────────────────────
 
 // GET /v1/families/:fid/events/:eid/todos
-router.get('/:fid/events/:eid/todos', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/events/:eid/todos', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const todos = await query(
     'SELECT id, event_id, title, is_done, sort_order FROM event_todos WHERE event_id=? ORDER BY sort_order ASC, created_at ASC',
     [req.params.eid],
@@ -72,7 +86,7 @@ router.get('/:fid/events/:eid/todos', requireAuth, async (req: Request, res: Res
 })
 
 // POST /v1/families/:fid/events/:eid/todos   ({title})
-router.post('/:fid/events/:eid/todos', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/events/:eid/todos', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { title } = req.body as { title?: string }
   if (!title?.trim()) { res.status(400).json({ success: false, error: 'Nội dung việc là bắt buộc' }); return }
   const id = uuid()
@@ -86,7 +100,7 @@ router.post('/:fid/events/:eid/todos', requireAuth, async (req: Request, res: Re
 })
 
 // POST /v1/families/:fid/events/:eid/todos/apply-template  (tạo sẵn danh sách mẫu)
-router.post('/:fid/events/:eid/todos/apply-template', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/events/:eid/todos/apply-template', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { event_type } = req.body as { event_type?: string }
   let type = event_type
   if (!type) {
@@ -109,9 +123,9 @@ router.post('/:fid/events/:eid/todos/apply-template', requireAuth, async (req: R
 })
 
 // PUT /v1/families/:fid/events/:eid/todos/:tid   ({title?, is_done?})
-router.put('/:fid/events/:eid/todos/:tid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.put('/:fid/events/:eid/todos/:tid', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { title, is_done } = req.body as { title?: string; is_done?: boolean }
-  const cur = await queryOne<{ title: string; is_done: number }>('SELECT title, is_done FROM event_todos WHERE id=?', [req.params.tid])
+  const cur = await queryOne<{ title: string; is_done: number }>('SELECT title, is_done FROM event_todos WHERE id=? AND event_id=?', [req.params.tid, req.params.eid])
   if (!cur) { res.status(404).json({ success: false, error: 'Không tìm thấy việc' }); return }
   await query(
     'UPDATE event_todos SET title=?, is_done=? WHERE id=? AND event_id=?',
@@ -121,7 +135,7 @@ router.put('/:fid/events/:eid/todos/:tid', requireAuth, async (req: Request, res
 })
 
 // DELETE /v1/families/:fid/events/:eid/todos/:tid
-router.delete('/:fid/events/:eid/todos/:tid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.delete('/:fid/events/:eid/todos/:tid', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   await query('DELETE FROM event_todos WHERE id=? AND event_id=?', [req.params.tid, req.params.eid])
   res.json({ success: true, data: { message: 'Đã xoá việc' } })
 })
@@ -129,7 +143,7 @@ router.delete('/:fid/events/:eid/todos/:tid', requireAuth, async (req: Request, 
 // ── Người cần mời ───────────────────────────────────────────────────────────
 
 // GET /v1/families/:fid/events/:eid/invitees
-router.get('/:fid/events/:eid/invitees', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/events/:eid/invitees', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const invitees = await query(
     'SELECT id, event_id, name, phone, status, note FROM event_invitees WHERE event_id=? ORDER BY created_at ASC',
     [req.params.eid],
@@ -138,7 +152,7 @@ router.get('/:fid/events/:eid/invitees', requireAuth, async (req: Request, res: 
 })
 
 // POST /v1/families/:fid/events/:eid/invitees   ({name, phone?, status?, note?})
-router.post('/:fid/events/:eid/invitees', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/events/:eid/invitees', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { name, phone, status, note } = req.body as { name?: string; phone?: string; status?: string; note?: string }
   if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên người mời là bắt buộc' }); return }
   const id = uuid()
@@ -151,10 +165,10 @@ router.post('/:fid/events/:eid/invitees', requireAuth, async (req: Request, res:
 })
 
 // PUT /v1/families/:fid/events/:eid/invitees/:iid
-router.put('/:fid/events/:eid/invitees/:iid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.put('/:fid/events/:eid/invitees/:iid', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { name, phone, status, note } = req.body as { name?: string; phone?: string; status?: string; note?: string }
   const cur = await queryOne<{ name: string; phone: string | null; status: string; note: string | null }>(
-    'SELECT name, phone, status, note FROM event_invitees WHERE id=?', [req.params.iid])
+    'SELECT name, phone, status, note FROM event_invitees WHERE id=? AND event_id=?', [req.params.iid, req.params.eid])
   if (!cur) { res.status(404).json({ success: false, error: 'Không tìm thấy người mời' }); return }
   await query(
     'UPDATE event_invitees SET name=?, phone=?, status=?, note=? WHERE id=? AND event_id=?',
@@ -164,7 +178,7 @@ router.put('/:fid/events/:eid/invitees/:iid', requireAuth, async (req: Request, 
 })
 
 // DELETE /v1/families/:fid/events/:eid/invitees/:iid
-router.delete('/:fid/events/:eid/invitees/:iid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.delete('/:fid/events/:eid/invitees/:iid', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   await query('DELETE FROM event_invitees WHERE id=? AND event_id=?', [req.params.iid, req.params.eid])
   res.json({ success: true, data: { message: 'Đã xoá người mời' } })
 })

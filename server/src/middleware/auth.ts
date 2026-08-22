@@ -49,3 +49,43 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
   }
   next()
 }
+
+// ── Kiểm tra thành viên gia đình (:fid) — chặn IDOR trên toàn bộ route /:fid/... ──────────────
+// Trước khi thêm middleware này, MỌI route dưới /v1/families/:fid/... chỉ kiểm tra "đã đăng nhập"
+// (requireAuth) mà không kiểm tra req.user có thuộc :fid hay không — cho phép bất kỳ user hợp lệ
+// nào đọc/ghi/xoá dữ liệu của BẤT KỲ gia đình nào nếu biết UUID. Gắn middleware này (sau
+// requireAuth) cho mọi route có tham số `:fid` trong path để khôi phục ranh giới gia đình.
+// Gán req.familyRole để route phía sau tái sử dụng (khỏi query lại) nếu cần biết admin/member/elder.
+export async function requireFamilyMember(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const familyId = req.params.fid
+  const row = await queryOne<{ role: 'admin' | 'member' | 'elder' }>(
+    'SELECT role FROM family_members WHERE family_id=? AND user_id=?', [familyId, req.user!.id]
+  )
+  if (!row) {
+    res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' })
+    return
+  }
+  req.familyRole = row.role
+  next()
+}
+
+// Chỉ admin của CHÍNH gia đình :fid — dùng sau requireFamilyMember (hoặc độc lập, tự query nếu
+// req.familyRole chưa có). Dùng cho hành động nhạy cảm: đổi vai trò, xoá thành viên, thanh toán.
+export function requireFamilyRole(...roles: Array<'admin' | 'member' | 'elder'>) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    let role = req.familyRole
+    if (!role) {
+      const row = await queryOne<{ role: 'admin' | 'member' | 'elder' }>(
+        'SELECT role FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, req.user!.id]
+      )
+      if (!row) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
+      role = row.role
+      req.familyRole = role
+    }
+    if (!roles.includes(role)) {
+      res.status(403).json({ success: false, error: 'Bạn không có quyền thực hiện thao tác này' })
+      return
+    }
+    next()
+  }
+}

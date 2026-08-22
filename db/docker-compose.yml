@@ -14,8 +14,10 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./migrations/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql
-      - ./migrations/002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql
+      # Trước đây trỏ vào ./migrations/*.sql — thư mục đó không tồn tại trong db/ (chỉ có 2 file này
+      # nằm trực tiếp ở đây), nên volume mount này chưa từng chạy đúng.
+      - ./001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql
+      - ./002_seed.sql:/docker-entrypoint-initdb.d/002_seed.sql
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
 volumes:

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember } from '../middleware/auth'
 
 // ── /v1/subscriptions ────────────────────────────────────────────────────────
 export const subscriptionRouter = Router()
@@ -24,6 +24,13 @@ subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
 })
 
 // POST /v1/subscriptions/checkout
+// Bảo mật quan trọng (đã từng thiếu):
+//  1. Người gọi phải là admin/member CỦA CHÍNH family_id được nâng cấp — không được nâng cấp gói
+//     cho gia đình khác (trước đây bất kỳ user hợp lệ nào cũng gọi được cho family_id bất kỳ).
+//  2. Ông bà (role='elder' trong gia đình đó) không bao giờ được thanh toán — chặn ở SERVER, không
+//     chỉ ẩn UI (đúng rule bảo mật của dự án).
+//  3. Ở chế độ payment_method='mock', CHỈ cho phép chạy khi KHÔNG phải production — chặn việc nâng
+//     cấp "miễn phí" xảy ra thật trên môi trường thật do quên đổi PAYMENT_PROVIDER.
 subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { family_id, plan, payment_method } = req.body as { family_id?: string; plan?: string; payment_method?: string }
   if (!family_id || !plan) { res.status(400).json({ success: false, error: 'family_id và plan là bắt buộc' }); return }
@@ -31,12 +38,32 @@ subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Resp
   const meta = PLAN_META[plan]
   if (!meta) { res.status(400).json({ success: false, error: 'Gói không hợp lệ' }); return }
 
+  const member = await queryOne<{ role: 'admin' | 'member' | 'elder' }>(
+    'SELECT role FROM family_members WHERE family_id=? AND user_id=?', [family_id, req.user!.id]
+  )
+  if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
+  if (member.role === 'elder') {
+    res.status(403).json({ success: false, error: 'Chỉ con cháu mới có thể nâng cấp gói' }); return
+  }
+
+  const method = payment_method || 'mock'
+  if (method === 'mock' && process.env.NODE_ENV === 'production') {
+    res.status(503).json({ success: false, error: 'Thanh toán tạm thời không khả dụng. Vui lòng thử lại sau.' })
+    return
+  }
+  // Chỉ 'mock' được tự xác nhận thành công ngay (dev/test). Mọi cổng thật khác phải được xác nhận
+  // qua webhook/callback riêng của cổng đó — chưa triển khai ở đây (xem PAYMENT_PROVIDER trong docs).
+  if (method !== 'mock') {
+    res.status(501).json({ success: false, error: 'Cổng thanh toán này chưa được hỗ trợ' })
+    return
+  }
+
   const txId      = uuid()
   const expiresAt = new Date(Date.now() + 30 * 86400000)
 
   await query(
     'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
-    [txId, family_id, plan, meta.price, payment_method ?? 'mock', 'success']
+    [txId, family_id, plan, meta.price, method, 'success']
   )
   await query(
     'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',
@@ -51,7 +78,7 @@ subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Resp
 export const familySubRouter = Router()
 
 // GET /v1/families/:fid/subscription
-familySubRouter.get('/:fid/subscription', requireAuth, async (req: Request, res: Response): Promise<void> => {
+familySubRouter.get('/:fid/subscription', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   let sub = await queryOne<Record<string, unknown>>('SELECT * FROM subscriptions WHERE family_id=?', [req.params.fid])
   if (!sub) {
     const sid = uuid()
@@ -65,7 +92,7 @@ familySubRouter.get('/:fid/subscription', requireAuth, async (req: Request, res:
 })
 
 // GET /v1/families/:fid/transactions
-familySubRouter.get('/:fid/transactions', requireAuth, async (req: Request, res: Response): Promise<void> => {
+familySubRouter.get('/:fid/transactions', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const transactions = await query('SELECT * FROM transactions WHERE family_id=? ORDER BY created_at DESC', [req.params.fid])
   res.json({ success: true, data: { transactions } })
 })

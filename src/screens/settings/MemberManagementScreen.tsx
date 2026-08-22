@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Share,
 } from 'react-native';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore, FamilyMember} from '../../store/useFamilyStore';
@@ -65,6 +66,9 @@ export default function MemberManagementScreen() {
 
   const handleCopyInviteCode = useCallback(() => {
     if (inviteCode) {
+      // Trước đây chỉ hiện thông báo "Đã sao chép!" mà không hề gọi Clipboard — dán ra sẽ rỗng
+      // hoặc nội dung clipboard cũ, không phải mã mời.
+      Clipboard.setString(inviteCode);
       Alert.alert('Đã sao chép!', `Mã mời "${inviteCode}" đã được sao chép`);
     }
   }, [inviteCode]);

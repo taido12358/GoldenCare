@@ -4,6 +4,7 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
 import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
+import { putToPresignedUrl } from '../../services/uploadService'
 import { calcAge } from '../../utils/age'
 import { Button } from '../../components/Button'
 import { Input, Select } from '../../components/Input'
@@ -52,8 +53,7 @@ export default function ProfilePage() {
         content_type: 'image/jpeg',
       })
       const { upload_url, public_url } = presigned.data.data
-      const putRes = await fetch(upload_url, { method: 'PUT', body: thumbnail.blob, headers: { 'Content-Type': 'image/jpeg' } })
-      if (!putRes.ok) throw new Error('upload failed')
+      await putToPresignedUrl(upload_url, thumbnail.blob)
       const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, avatar_url: public_url })
       setUser(res.data.data.user)
     } catch { setError('Không thể cập nhật ảnh đại diện') }

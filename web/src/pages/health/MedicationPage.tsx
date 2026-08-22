@@ -3,6 +3,7 @@ import { Card } from '../../components/Card'
 import { healthService, Medication, TodayMedLog, AdherenceResult } from '../../services/healthService'
 import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
+import { putToPresignedUrl } from '../../services/uploadService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { Button } from '../../components/Button'
@@ -72,8 +73,8 @@ export default function MedicationPage() {
             file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
           })
           const { upload_url, public_url } = presigned.data.data
-          const putRes = await fetch(upload_url, { method: 'PUT', body: thumbnail.blob, headers: { 'Content-Type': 'image/jpeg' } })
-          if (putRes.ok) photoUrl = public_url
+          await putToPresignedUrl(upload_url, thumbnail.blob)
+          photoUrl = public_url
         } catch { /* ảnh hỏng không chặn việc lưu lịch thuốc */ }
       }
       const res = await healthService.createMedication({
@@ -94,15 +95,31 @@ export default function MedicationPage() {
     finally { setSaving(false) }
   }
 
+  // Chỉ được bật/tắt/xoá lịch thuốc của CHÍNH mình từ đây — quản lý thuốc của người khác (vd con
+  // cháu quản lý thuốc ông bà) nên đi qua màn hình xác nhận riêng, tránh bấm nhầm tắt/xoá lịch
+  // thuốc của người khác chỉ bằng 1 click khi đang xem chung danh sách thành viên.
   const handleToggle = async (med: Medication) => {
-    await healthService.updateMedication(med.id, { is_active: !med.is_active })
+    if (!isOwnSchedule) return
     setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: !m.is_active } : m))
+    try {
+      await healthService.updateMedication(med.id, { is_active: !med.is_active })
+    } catch {
+      setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: med.is_active } : m))
+      alert('Không thể cập nhật thuốc. Vui lòng thử lại.')
+    }
   }
 
   const handleDelete = async (id: string) => {
+    if (!isOwnSchedule) return
     if (!confirm('Xoá thuốc này?')) return
-    await healthService.deleteMedication(id)
+    const prevMeds = meds
     setMeds(prev => prev.filter(m => m.id !== id))
+    try {
+      await healthService.deleteMedication(id)
+    } catch {
+      setMeds(prevMeds)
+      alert('Không thể xoá thuốc. Vui lòng thử lại.')
+    }
   }
 
   return (
@@ -272,24 +289,30 @@ export default function MedicationPage() {
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-start justify-between gap-4">
                   <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
-                  <div className="flex items-center gap-3.5 flex-shrink-0">
-                    <button 
-                      onClick={() => handleToggle(m)} 
-                      className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
-                        m.is_active ? 'bg-success' : 'bg-warm-200'
-                      }`}
-                    >
-                      <div className={`w-4 h-4 rounded-full bg-white shadow absolute transition-transform top-1 left-1 ${
-                        m.is_active ? 'translate-x-5' : 'translate-x-0'
-                      }`} />
-                    </button>
-                    <button 
-                      onClick={() => handleDelete(m.id)} 
-                      className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200"
-                    >
-                      ✕
-                    </button>
-                  </div>
+                  {isOwnSchedule ? (
+                    <div className="flex items-center gap-3.5 flex-shrink-0">
+                      <button
+                        onClick={() => handleToggle(m)}
+                        className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
+                          m.is_active ? 'bg-success' : 'bg-warm-200'
+                        }`}
+                      >
+                        <div className={`w-4 h-4 rounded-full bg-white shadow absolute transition-transform top-1 left-1 ${
+                          m.is_active ? 'translate-x-5' : 'translate-x-0'
+                        }`} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(m.id)}
+                        className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex-shrink-0 ${m.is_active ? 'bg-success-light text-success' : 'bg-warm-100 text-muted'}`}>
+                      {m.is_active ? 'Đang dùng' : 'Đã tắt'}
+                    </span>
+                  )}
                 </div>
                 {m.dosage && <p className="text-sm font-bold text-ink-soft">Liều lượng: {m.dosage}</p>}
                 {m.quantity_remaining !== null && (

@@ -9,6 +9,7 @@ import ImageResizer from '@bam.tech/react-native-image-resizer';
 import {memoryService} from './memoryService';
 import {requestCameraPermission} from './permissionService';
 import {logger} from '../utils/logger';
+import {useAuthStore} from '../store/useAuthStore';
 
 /** Ảnh người dùng đã chọn, chưa nén. */
 export interface PickedPhoto {
@@ -85,13 +86,21 @@ async function compress(
   return {uri: out.uri, size: out.size};
 }
 
-/** PUT nội dung file (nhị phân) lên presigned upload_url. */
+/**
+ * PUT nội dung file (nhị phân) lên presigned upload_url.
+ * Route PUT /v1/upload/:filename yêu cầu đăng nhập (đối chiếu người tạo presigned URL) — phải gửi
+ * kèm access token, không dùng `apiClient` (axios) vì body là Blob nhị phân, không phải JSON.
+ */
 async function putToStorage(uploadUrl: string, fileUri: string): Promise<void> {
   const blob = await fetch(fileUri).then(r => r.blob());
+  const token = useAuthStore.getState().accessToken;
   const res = await fetch(uploadUrl, {
     method: 'PUT',
     body: blob,
-    headers: {'Content-Type': 'image/jpeg'},
+    headers: {
+      'Content-Type': 'image/jpeg',
+      ...(token ? {Authorization: `Bearer ${token}`} : {}),
+    },
   });
   if (!res.ok) {
     throw new Error(`Tải ảnh lên thất bại (HTTP ${res.status})`);

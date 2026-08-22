@@ -10,11 +10,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
-
-async function putToStorage(uploadUrl: string, blob: Blob): Promise<void> {
-  const res = await fetch(uploadUrl, { method: 'PUT', body: blob, headers: { 'Content-Type': 'image/jpeg' } })
-  if (!res.ok) throw new Error(`Tải ảnh lên thất bại (HTTP ${res.status})`)
-}
+import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()

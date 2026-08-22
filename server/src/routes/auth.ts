@@ -1,13 +1,23 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
-import { randomBytes } from 'crypto'
+import { randomBytes, randomInt } from 'crypto'
 import jwt from 'jsonwebtoken'
 import { OAuth2Client } from 'google-auth-library'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
+import { rateLimit } from '../middleware/rateLimit'
 import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
 
 const router = Router()
+
+// Giới hạn tốc độ cho toàn bộ luồng xác thực — trước đây KHÔNG có gì chặn SMS-bomb 1 số điện thoại
+// hay brute-force mã OTP 6 số (1 triệu khả năng, không giới hạn số lần thử).
+const otpRequestLimiter = rateLimit({ windowMs: 10 * 60_000, max: 5, bodyKeyField: 'phone', message: 'Bạn yêu cầu mã quá nhiều lần. Vui lòng thử lại sau 10 phút.' })
+const otpVerifyLimiter  = rateLimit({ windowMs: 10 * 60_000, max: 10, bodyKeyField: 'phone', message: 'Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.' })
+const emailRequestLimiter = rateLimit({ windowMs: 10 * 60_000, max: 5, bodyKeyField: 'email', message: 'Bạn yêu cầu mã quá nhiều lần. Vui lòng thử lại sau 10 phút.' })
+const emailVerifyLimiter  = rateLimit({ windowMs: 10 * 60_000, max: 10, bodyKeyField: 'email', message: 'Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.' })
+const googleLoginLimiter  = rateLimit({ windowMs: 10 * 60_000, max: 20 })
+const refreshLimiter      = rateLimit({ windowMs: 10 * 60_000, max: 30 })
 const JWT_SECRET  = process.env.JWT_SECRET  || 'change-me-in-production'
 const JWT_EXPIRES = (process.env.JWT_EXPIRES_IN || '7d') as jwt.SignOptions['expiresIn']
 const REFRESH_DAYS = parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30')
@@ -85,11 +95,15 @@ async function findOrCreateUserByEmail(email: string): Promise<{ user: UserRow; 
 }
 
 // POST /v1/auth/otp/request
-router.post('/otp/request', async (req: Request, res: Response): Promise<void> => {
+router.post('/otp/request', otpRequestLimiter, async (req: Request, res: Response): Promise<void> => {
   const { phone } = req.body as { phone?: string }
   if (!phone) { res.status(400).json({ success: false, error: 'phone là bắt buộc' }); return }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000))
+  // Vô hiệu hoá mọi OTP cũ chưa dùng của số này trước khi phát mã mới — trước đây nhiều mã hợp lệ
+  // có thể cùng tồn tại song song cho 1 số điện thoại, làm brute-force dễ hơn (nhiều mã đúng cùng
+  // lúc thay vì chỉ 1).
+  await query('UPDATE otp_codes SET used=1 WHERE phone=? AND used=0', [phone])
+  const code = String(randomInt(100000, 1000000)) // CSPRNG thay vì Math.random()
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
   await query('INSERT INTO otp_codes (phone, code, expires_at) VALUES (?, ?, ?)', [phone, code, expiresAt])
 
@@ -101,7 +115,7 @@ router.post('/otp/request', async (req: Request, res: Response): Promise<void> =
 })
 
 // POST /v1/auth/otp/verify
-router.post('/otp/verify', async (req: Request, res: Response): Promise<void> => {
+router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response): Promise<void> => {
   const { phone, otp_code } = req.body as { phone?: string; otp_code?: string }
   if (!phone || !otp_code) { res.status(400).json({ success: false, error: 'phone và otp_code là bắt buộc' }); return }
 
@@ -130,13 +144,15 @@ router.post('/otp/verify', async (req: Request, res: Response): Promise<void> =>
 
 // ── Đăng nhập bằng OTP qua email (song song SĐT+OTP và Google) ────────────────
 // POST /v1/auth/email/request — sinh mã 6 số + token cho magic link, gửi cả hai qua email.
-router.post('/email/request', async (req: Request, res: Response): Promise<void> => {
+router.post('/email/request', emailRequestLimiter, async (req: Request, res: Response): Promise<void> => {
   const raw = (req.body as { email?: string }).email
   const email = raw?.trim().toLowerCase()
   if (!email || !EMAIL_RE.test(email)) { res.status(400).json({ success: false, error: 'Email không hợp lệ' }); return }
   if (!isEmailEnabled()) { res.status(500).json({ success: false, error: 'Server chưa cấu hình gửi email' }); return }
 
-  const code      = String(Math.floor(100000 + Math.random() * 900000))
+  // Vô hiệu hoá mọi mã/link cũ chưa dùng của email này trước khi phát mã mới (cùng lý do như OTP SĐT).
+  await query('UPDATE email_otp_codes SET used=1 WHERE email=? AND used=0', [email])
+  const code      = String(randomInt(100000, 1000000)) // CSPRNG thay vì Math.random()
   const token     = randomBytes(32).toString('hex')
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
   await query('INSERT INTO email_otp_codes (email, code, token, expires_at) VALUES (?, ?, ?, ?)', [email, code, token, expiresAt])
@@ -154,7 +170,7 @@ router.post('/email/request', async (req: Request, res: Response): Promise<void>
 })
 
 // POST /v1/auth/email/verify — xác thực bằng mã OTP người dùng nhập.
-router.post('/email/verify', async (req: Request, res: Response): Promise<void> => {
+router.post('/email/verify', emailVerifyLimiter, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as { email?: string; otp_code?: string }
   const email = b.email?.trim().toLowerCase()
   if (!email || !b.otp_code) { res.status(400).json({ success: false, error: 'email và otp_code là bắt buộc' }); return }
@@ -172,7 +188,7 @@ router.post('/email/verify', async (req: Request, res: Response): Promise<void> 
 })
 
 // POST /v1/auth/email/verify-link — xác thực bằng token trong magic link (không cần nhập mã).
-router.post('/email/verify-link', async (req: Request, res: Response): Promise<void> => {
+router.post('/email/verify-link', emailVerifyLimiter, async (req: Request, res: Response): Promise<void> => {
   const { token } = req.body as { token?: string }
   if (!token) { res.status(400).json({ success: false, error: 'token là bắt buộc' }); return }
 
@@ -190,7 +206,7 @@ router.post('/email/verify-link', async (req: Request, res: Response): Promise<v
 
 // POST /v1/auth/google — đăng nhập bằng Google Identity Services (ID token, không phải Gmail API).
 // Frontend lấy `credential` (ID token JWT) từ nút "Sign in with Google" rồi gửi lên đây để xác minh.
-router.post('/google', async (req: Request, res: Response): Promise<void> => {
+router.post('/google', googleLoginLimiter, async (req: Request, res: Response): Promise<void> => {
   const { credential } = req.body as { credential?: string }
   if (!credential) { res.status(400).json({ success: false, error: 'credential là bắt buộc' }); return }
   if (!GOOGLE_CLIENT_ID) { res.status(500).json({ success: false, error: 'Server chưa cấu hình GOOGLE_CLIENT_ID' }); return }
@@ -238,7 +254,7 @@ router.post('/google', async (req: Request, res: Response): Promise<void> => {
 })
 
 // POST /v1/auth/token/refresh
-router.post('/token/refresh', async (req: Request, res: Response): Promise<void> => {
+router.post('/token/refresh', refreshLimiter, async (req: Request, res: Response): Promise<void> => {
   const { refresh_token } = req.body as { refresh_token?: string }
   if (!refresh_token) { res.status(400).json({ success: false, error: 'refresh_token là bắt buộc' }); return }
 
@@ -273,13 +289,37 @@ router.get('/me', requireAuth, async (req: Request, res: Response): Promise<void
   res.json({ success: true, data: { user: safeUser(user) } })
 })
 
+const VALID_ROLES = ['grandchild', 'elder']
+
 // PUT /v1/auth/profile
+// `role` (grandchild/elder) quyết định toàn bộ giao diện tối giản + ẩn thanh toán cho Ông bà — trước
+// đây route này cho tự đổi `role` bất cứ lúc nào không giới hạn, đủ để 1 tài khoản elder tự đặt
+// role='grandchild' để mở khoá menu thanh toán rồi đổi lại. `role` giờ chỉ đổi được TRƯỚC KHI tham
+// gia gia đình nào (đúng luồng onboarding thật: chọn "Tôi là Ông/Bà" ở CompleteProfile) — sau khi đã
+// vào ít nhất 1 gia đình, role coi như cố định, đổi vai trò trong gia đình phải qua
+// PUT /families/:fid/members/:mid (chỉ admin gia đình mới làm được, không tự làm được).
+// Trước đây thiếu `role` trong body còn âm thầm RESET role về 'grandchild' (COALESCE sai) — sửa
+// luôn bằng COALESCE đúng cách.
 router.put('/profile', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { name, role, font_size, avatar_url, birth_date } = req.body as
     { name?: string; role?: string; font_size?: string; avatar_url?: string; birth_date?: string | null }
+
+  let nextRole: string | null = null
+  if (role !== undefined) {
+    if (!VALID_ROLES.includes(role)) { res.status(400).json({ success: false, error: 'role không hợp lệ' }); return }
+    const alreadyInFamily = await queryOne('SELECT id FROM family_members WHERE user_id=? LIMIT 1', [req.user!.id])
+    if (alreadyInFamily) {
+      const current = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
+      if (current?.role !== role) {
+        res.status(400).json({ success: false, error: 'Không thể tự đổi vai trò sau khi đã tham gia gia đình' }); return
+      }
+    }
+    nextRole = role
+  }
+
   await query(
-    'UPDATE users SET name=?, role=?, font_size=?, avatar_url=COALESCE(?,avatar_url), birth_date=COALESCE(?,birth_date) WHERE id=?',
-    [name ?? null, role ?? 'grandchild', font_size ?? 'normal', avatar_url ?? null, birth_date || null, req.user!.id]
+    'UPDATE users SET name=COALESCE(?,name), role=COALESCE(?,role), font_size=COALESCE(?,font_size), avatar_url=COALESCE(?,avatar_url), birth_date=COALESCE(?,birth_date) WHERE id=?',
+    [name ?? null, nextRole, font_size ?? null, avatar_url ?? null, birth_date || null, req.user!.id]
   )
   const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [req.user!.id])
   res.json({ success: true, data: { user: safeUser(user!) } })

@@ -60,6 +60,13 @@ export default function JoinFamilyScreen() {
   const shakeAnimation = useRef(new Animated.Value(0)).current;
   const welcomeAnimation = useRef(new Animated.Value(0)).current;
 
+  // Ref luôn trỏ tới bản `handleJoin` mới nhất — listener deep-link (đăng ký 1 lần lúc mount, xem
+  // dưới) trước đây đóng gói `handleJoin` cũ với state isJoining/joinedSuccessfully lúc mount, nên
+  // guard "chặn gọi trùng" bị vô hiệu hoá nếu sự kiện 'url' bắn ra lần 2 (Android redeliver intent,
+  // bấm lại link mời trong lúc request đầu đang chạy hoặc sau khi đã join xong). Gọi qua ref để luôn
+  // thấy state mới nhất — cùng pattern đã dùng ở OTPVerifyScreen.
+  const handleJoinRef = useRef<(code: string) => void>(() => {});
+
   // Deep link listener
   useEffect(() => {
     const handleDeepLink = (event: {url: string}) => {
@@ -71,7 +78,7 @@ export default function JoinFamilyScreen() {
         // Auto-submit if all 6 chars filled — store ID so it can be cleared on unmount.
         deepLinkTimerRef.current = setTimeout(() => {
           if (mountedRef.current && code.every(c => c !== '')) {
-            handleJoin(code.join(''));
+            handleJoinRef.current(code.join(''));
           }
         }, 500);
       }
@@ -89,8 +96,6 @@ export default function JoinFamilyScreen() {
     return () => {
       subscription.remove();
     };
-    // handleJoin được gọi gián tiếp qua deep link; cố ý chạy 1 lần khi mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Welcome animation on success
@@ -219,6 +224,10 @@ export default function JoinFamilyScreen() {
     },
     [isJoining, joinedSuccessfully, setFamily, setMyRole, triggerShake],
   );
+
+  useEffect(() => {
+    handleJoinRef.current = handleJoin;
+  }, [handleJoin]);
 
   const allDigitsFilled = inviteCode.every(c => c !== '');
 

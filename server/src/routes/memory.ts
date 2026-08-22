@@ -2,13 +2,13 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import path from 'path'
 import { query, queryOne } from '../config/db'
-import { requireAuth } from '../middleware/auth'
+import { requireAuth, requireFamilyMember } from '../middleware/auth'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
 
 // GET /v1/families/:fid/memories
-router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const pageNum  = Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1)
   const limitNum = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
   const offset   = (pageNum - 1) * limitNum
@@ -48,7 +48,7 @@ router.get('/:fid/memories', requireAuth, async (req: Request, res: Response): P
 })
 
 // POST /v1/families/:fid/memories
-router.post('/:fid/memories', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { title, event_date, description } = req.body as { title?: string; event_date?: string; description?: string }
   if (!title?.trim()) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
   const mid = uuid()
@@ -56,13 +56,13 @@ router.post('/:fid/memories', requireAuth, async (req: Request, res: Response): 
     'INSERT INTO memories (id, family_id, title, description, event_date, created_by) VALUES (?, ?, ?, ?, ?, ?)',
     [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id]
   )
-  const memory = await _memoryRow(mid)
+  const memory = await _memoryRow(mid, req.params.fid)
   res.status(201).json({ success: true, data: { memory } })
 })
 
 // GET /v1/families/:fid/memories/:mid
-router.get('/:fid/memories/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const raw = await _memoryRow(req.params.mid)
+router.get('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const raw = await _memoryRow(req.params.mid, req.params.fid)
   if (!raw) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
   const memory = { ...raw, created_by: { id: (raw as Record<string,unknown>).creator_id, name: (raw as Record<string,unknown>).creator_name } }
 
@@ -80,17 +80,21 @@ router.get('/:fid/memories/:mid', requireAuth, async (req: Request, res: Respons
 })
 
 // DELETE /v1/families/:fid/memories/:mid
-router.delete('/:fid/memories/:mid', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
 })
 
 // POST /v1/families/:fid/memories/:mid/photos
-router.post('/:fid/memories/:mid/photos', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { original_url, thumbnail_url, file_size_bytes, taken_at } = req.body as {
     original_url: string; thumbnail_url?: string; file_size_bytes?: number; taken_at?: string
   }
   if (!original_url) { res.status(400).json({ success: false, error: 'original_url là bắt buộc' }); return }
+
+  // :mid phải thuộc đúng :fid — chặn "chèn ảnh" vào memory của gia đình khác qua URL thủ công.
+  const memory = await queryOne<{ id: string }>('SELECT id FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
 
   const pid = uuid()
   await query(
@@ -112,21 +116,30 @@ router.post('/:fid/memories/:mid/photos', requireAuth, async (req: Request, res:
 })
 
 // DELETE /v1/families/:fid/memories/:mid/photos/:pid
-router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const photo = await queryOne<{ file_size_bytes: number }>('SELECT file_size_bytes FROM photos WHERE id=?', [req.params.pid])
+router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Đối chiếu cả memory_id lẫn family_id (qua JOIN memories) — không chỉ id ảnh — để không xoá
+  // được ảnh của memory/gia đình khác.
+  const photo = await queryOne<{ file_size_bytes: number }>(
+    `SELECT p.file_size_bytes FROM photos p
+     INNER JOIN memories m ON p.memory_id = m.id
+     WHERE p.id=? AND p.memory_id=? AND m.family_id=?`,
+    [req.params.pid, req.params.mid, req.params.fid]
+  )
+  if (!photo) { res.status(404).json({ success: false, error: 'Không tìm thấy ảnh' }); return }
   await query('DELETE FROM photos WHERE id=?', [req.params.pid])
-  if (photo?.file_size_bytes) {
+  if (photo.file_size_bytes) {
     await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [photo.file_size_bytes, req.params.fid])
   }
   res.json({ success: true, data: { message: 'Đã xoá ảnh' } })
 })
 
-async function _memoryRow(mid: string) {
+async function _memoryRow(mid: string, fid?: string) {
   return queryOne(
     `SELECT m.id, m.family_id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
             m.location, m.cover_photo_url, m.created_by, m.created_at, m.updated_at,
             u.id AS creator_id, u.name AS creator_name
-     FROM memories m LEFT JOIN users u ON m.created_by=u.id WHERE m.id=?`, [mid]
+     FROM memories m LEFT JOIN users u ON m.created_by=u.id WHERE m.id=?${fid ? ' AND m.family_id=?' : ''}`,
+    fid ? [mid, fid] : [mid],
   )
 }
 
@@ -142,8 +155,8 @@ uploadPresignedRouter.post('/presigned', requireAuth, async (req: Request, res: 
   const publicUrl = `${BASE_URL}/static/${fileName}`
 
   await query(
-    'INSERT INTO upload_tokens (id, file_name, public_url, expires_at) VALUES (?, ?, ?, ?)',
-    [fileId, fileName, publicUrl, new Date(Date.now() + 15 * 60_000)]
+    'INSERT INTO upload_tokens (id, file_name, public_url, created_by, expires_at) VALUES (?, ?, ?, ?, ?)',
+    [fileId, fileName, publicUrl, req.user!.id, new Date(Date.now() + 15 * 60_000)]
   )
   res.json({ success: true, data: { upload_url: uploadUrl, file_key: fileName, public_url: publicUrl, expires_in_seconds: 900 } })
 })

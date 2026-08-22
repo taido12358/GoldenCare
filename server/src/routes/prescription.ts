@@ -7,12 +7,26 @@ import { todayISO, addDaysISO } from '../utils/dateUtils'
 
 const router = Router()
 
+/** Cùng 1 gia đình (hoặc chính mình) — dùng chung ranh giới với health.ts. */
+async function sameFamily(userA: string, userB: string): Promise<boolean> {
+  if (userA === userB) return true
+  const row = await queryOne(
+    `SELECT 1 FROM family_members a INNER JOIN family_members b ON a.family_id = b.family_id
+     WHERE a.user_id=? AND b.user_id=? LIMIT 1`,
+    [userA, userB],
+  )
+  return !!row
+}
+
 // POST /v1/health/prescriptions/scan — nhận văn bản đã đọc được từ ảnh đơn thuốc (OCR chạy
 // NGAY TRÊN ĐIỆN THOẠI qua Google ML Kit — miễn phí, xem src/services/ocrService.ts phía app),
 // tách thành danh sách thuốc gợi ý để người dùng xem lại/sửa. KHÔNG lưu vào bảng `medications` ở bước này.
 router.post('/prescriptions/scan', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { user_id, image_url, raw_text } = req.body as { user_id?: string; image_url?: string; raw_text?: string }
   if (!user_id) { res.status(400).json({ success: false, error: 'user_id là bắt buộc' }); return }
+  if (!(await sameFamily(req.user!.id, user_id))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền quét đơn thuốc cho người này' }); return
+  }
   if (!image_url) { res.status(400).json({ success: false, error: 'image_url là bắt buộc' }); return }
   if (!raw_text?.trim()) {
     res.status(422).json({ success: false, error: 'Không nhận dạng được chữ trong ảnh — hãy chụp rõ nét, đủ sáng rồi thử lại' })
@@ -47,6 +61,9 @@ router.post('/prescriptions/:scanId/confirm', requireAuth, async (req: Request, 
     'SELECT id, user_id, status FROM prescription_scans WHERE id=?', [req.params.scanId]
   )
   if (!scan) { res.status(404).json({ success: false, error: 'Không tìm thấy lượt quét' }); return }
+  if (!(await sameFamily(req.user!.id, scan.user_id))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền xác nhận lượt quét này' }); return
+  }
   if (scan.status === 'confirmed') { res.status(409).json({ success: false, error: 'Lượt quét này đã được lưu trước đó' }); return }
 
   const { medications } = req.body as {
@@ -76,6 +93,11 @@ router.post('/prescriptions/:scanId/confirm', requireAuth, async (req: Request, 
 
 // DELETE /v1/health/prescriptions/:scanId — bỏ qua kết quả quét (không tạo lịch thuốc nào)
 router.delete('/prescriptions/:scanId', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const scan = await queryOne<{ user_id: string }>('SELECT user_id FROM prescription_scans WHERE id=?', [req.params.scanId])
+  if (!scan) { res.status(404).json({ success: false, error: 'Không tìm thấy lượt quét' }); return }
+  if (!(await sameFamily(req.user!.id, scan.user_id))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền bỏ qua lượt quét này' }); return
+  }
   await query('UPDATE prescription_scans SET status=? WHERE id=?', ['discarded', req.params.scanId])
   res.json({ success: true, data: { message: 'Đã bỏ qua lượt quét' } })
 })

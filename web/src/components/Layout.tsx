@@ -27,7 +27,11 @@ export function Layout({ children }: LayoutProps) {
 
   const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
   const navItems = [
-    ...NAV_ITEMS.map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item)),
+    ...NAV_ITEMS
+      // NavItem.roles trước đây được khai báo nhưng không bao giờ dùng để lọc — mọi mục hiện ra
+      // cho mọi role kể cả khi được đánh dấu roles. Áp dụng lại đúng vai trò của nó ở đây.
+      .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
+      .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item)),
     // Quản trị hệ thống — chỉ hiện với user có is_admin
     ...(user?.is_admin ? [{ to: '/admin', icon: '🛡️', label: 'Quản trị' }] : []),
   ]
