@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { subscriptionService, PaymentTransaction } from '../../services/subscriptionService'
 import { useFamilyStore } from '../../store/useFamilyStore'
+import { useAuthStore } from '../../store/useAuthStore'
 import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
@@ -15,6 +16,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: 'green' | 'yellow' |
 
 export default function TransactionHistoryPage() {
   const { currentFamily } = useFamilyStore()
+  const { user } = useAuthStore()
   const [txns, setTxns] = useState<PaymentTransaction[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -22,6 +24,13 @@ export default function TransactionHistoryPage() {
     if (!currentFamily) { setLoading(false); return }
     subscriptionService.getTransactions(currentFamily.id).then(r => setTxns(r.data.data.transactions)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily])
+
+  // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán
+  if (user?.role === 'elder') return (
+    <div className="page-container text-center py-12">
+      <p className="text-muted">Tính năng này không khả dụng.</p>
+    </div>
+  )
 
   return (
     <div className="page-container animate-fade-in space-y-6">

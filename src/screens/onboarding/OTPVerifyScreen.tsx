@@ -16,6 +16,7 @@ import type {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
@@ -266,7 +267,7 @@ export default function OTPVerifyScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <FadeInView style={styles.container}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}>
@@ -348,7 +349,7 @@ export default function OTPVerifyScreen() {
             />
           </View>
         )}
-      </View>
+      </FadeInView>
     </SafeAreaView>
   );
 }

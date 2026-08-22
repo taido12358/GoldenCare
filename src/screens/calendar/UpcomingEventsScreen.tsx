@@ -19,6 +19,7 @@ import {formatLunarDate} from '../../utils/lunarCalendar';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
+import ListReveal from '../../components/ListReveal';
 
 const EVENT_ICONS: Record<EventType, string> = {
   death_anniversary: '🕯',
@@ -266,12 +267,13 @@ export default function UpcomingEventsScreen() {
                 {getDaysLabel(group.daysUntil)}
               </Text>
             </View>
-            {group.events.map(event => (
-              <SwipeableEventItem
-                key={event.id}
-                event={event}
-                onDelete={handleDelete}
-              />
+            {group.events.map((event, index) => (
+              <ListReveal key={event.id} index={index}>
+                <SwipeableEventItem
+                  event={event}
+                  onDelete={handleDelete}
+                />
+              </ListReveal>
             ))}
           </View>
         )}

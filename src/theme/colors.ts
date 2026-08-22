@@ -44,7 +44,9 @@ export const Colors = {
   // Text — nâu ấm thay xám xanh (đọc êm trên nền kem)
   textPrimary: '#3B2A20',
   textSecondary: '#7A6455',
-  textMuted: '#A8917E',
+  // #A8917E (giá trị cũ) chỉ đạt ~2.7:1 trên nền kem/trắng — dưới ngưỡng
+  // WCAG AA 4.5:1 bắt buộc theo luật UX ông bà. #7E6D5F đạt ~4.5–5:1.
+  textMuted: '#7E6D5F',
   textOnPrimary: '#FFFFFF',
   textOnDark: '#FFF9F0',
 
@@ -56,8 +58,8 @@ export const Colors = {
   tintPurple: '#F5F3FF',
   tintCyan: '#ECFEFF',
 
-  // Aliases for backward compatibility
-  textLight: '#A8917E',
+  // Aliases for backward compatibility — giữ khớp textMuted (xem lý do ở trên)
+  textLight: '#7E6D5F',
   cardShadow: 'rgba(194,65,12,0.10)',
 
   // Shadows — softer, slightly brand-tinted for a cohesive depth

@@ -1,5 +1,13 @@
-import React, {useEffect, useRef} from 'react';
-import {Animated, Easing, StyleProp, ViewStyle} from 'react-native';
+import React, {useEffect} from 'react';
+import {StyleProp, ViewStyle} from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 interface FadeInViewProps {
   children: React.ReactNode;
@@ -14,8 +22,8 @@ interface FadeInViewProps {
 }
 
 /**
- * Fade-in + trượt lên nhẹ khi mount — chỉ animate opacity/transform với
- * useNativeDriver (chạy trên UI thread, không đụng layout) nên không tốn hiệu năng.
+ * Fade-in + trượt lên nhẹ khi mount — chạy hoàn toàn trên UI thread qua
+ * Reanimated (worklet) nên mượt kể cả khi JS thread đang bận (gọi API, list dài).
  * Dùng bọc các khối nội dung chính; so le bằng `delay` (60–80ms/khối, tối đa ~5 khối).
  */
 export default function FadeInView({
@@ -26,39 +34,22 @@ export default function FadeInView({
   pop = false,
   style,
 }: FadeInViewProps) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(pop ? 0 : offset)).current;
-  const scale = useRef(new Animated.Value(pop ? 0.6 : 1)).current;
+  const progress = useSharedValue(0);
 
   useEffect(() => {
-    const fade = Animated.timing(opacity, {
-      toValue: 1,
-      duration: pop ? 200 : duration,
-      delay,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
-    const move = pop
-      ? Animated.spring(scale, {
-          toValue: 1,
-          delay,
-          speed: 18,
-          bounciness: 9,
-          useNativeDriver: true,
-        })
-      : Animated.timing(translateY, {
-          toValue: 0,
-          duration,
-          delay,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        });
-    Animated.parallel([fade, move]).start();
-  }, [opacity, translateY, scale, delay, duration, pop]);
+    progress.value = pop
+      ? withDelay(delay, withSpring(1, {damping: 14, stiffness: 180}))
+      : withDelay(delay, withTiming(1, {duration, easing: Easing.out(Easing.cubic)}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [delay, duration, pop]);
 
-  return (
-    <Animated.View style={[{opacity, transform: [{translateY}, {scale}]}, style]}>
-      {children}
-    </Animated.View>
-  );
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [
+      {translateY: pop ? 0 : (1 - progress.value) * offset},
+      {scale: pop ? 0.6 + progress.value * 0.4 : 1},
+    ],
+  }));
+
+  return <Animated.View style={[animatedStyle, style]}>{children}</Animated.View>;
 }

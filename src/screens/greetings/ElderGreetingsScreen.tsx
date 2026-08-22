@@ -17,6 +17,9 @@ import GreetingCard from '../../components/GreetingCard';
 import EmptyState from '../../components/EmptyState';
 import Avatar from '../../components/Avatar';
 import Card from '../../components/Card';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
+import ListReveal from '../../components/ListReveal';
 
 const REACTIONS = [
   {key: 'heart' as const, icon: '❤️', label: 'Cảm ơn con'},
@@ -127,6 +130,11 @@ export default function ElderGreetingsScreen() {
   const user = useAuthStore(s => s.user);
   // Ông bà giữ giao diện tối giản (chỉ Đã nhận); con cháu có thêm tab Đã gửi như web.
   const isElder = user?.role === 'elder';
+  // "Cỡ chữ" chỉ áp dụng cho trải nghiệm Ông/Bà — con cháu giữ cỡ chữ cố định.
+  const fontSizeScale = useFontSizeScale();
+  const headerTitleSize = isElder
+    ? scaledElderFontSize(24, fontSizeScale, 'headline')
+    : undefined;
 
   const [tab, setTab] = useState<GreetingTab>('received');
   const [greetings, setGreetings] = useState<Greeting[]>([]);
@@ -232,11 +240,12 @@ export default function ElderGreetingsScreen() {
     }
   }, [loadingMore, hasMore, page, fetchGreetings]);
 
-  const renderGreeting = ({item}: {item: Greeting}) => {
+  const renderGreeting = ({item, index}: {item: Greeting; index: number}) => {
     const isReacted = item.reaction !== null;
     const reacted = isReacted;
 
     return (
+      <ListReveal index={index}>
       <GreetingCard
         senderName={item.sender.name}
         senderAvatar={item.sender.avatar_url}
@@ -255,6 +264,7 @@ export default function ElderGreetingsScreen() {
         }
         style={styles.greetingCard}
       />
+      </ListReveal>
     );
   };
 
@@ -286,9 +296,10 @@ export default function ElderGreetingsScreen() {
 
   const sentGroups = groupSent(sentGreetings);
 
-  const renderSentGroup = ({item}: {item: SentGroup}) => {
+  const renderSentGroup = ({item, index}: {item: SentGroup; index: number}) => {
     const reactedCount = item.recipients.filter(r => r.reaction).length;
     return (
+      <ListReveal index={index}>
       <Card style={styles.sentCard}>
         <View style={styles.sentCardHeader}>
           {item.occasion ? (
@@ -326,13 +337,14 @@ export default function ElderGreetingsScreen() {
           );
         })}
       </Card>
+      </ListReveal>
     );
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>
+        <Text style={[styles.headerTitle, headerTitleSize != null && {fontSize: headerTitleSize}]}>
           {isElder ? 'Lời chúc từ gia đình' : 'Hộp thư lời chúc'}
         </Text>
         <View style={styles.headerIcon}>

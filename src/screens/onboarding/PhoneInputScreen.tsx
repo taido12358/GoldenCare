@@ -18,6 +18,7 @@ import type {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {signInWithGoogle, isGoogleSignInAvailable} from '../../services/googleSignIn';
 import {useAuthStore} from '../../store/useAuthStore';
@@ -166,7 +167,7 @@ export default function PhoneInputScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <View style={styles.container}>
+          <FadeInView style={styles.container}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => navigation.goBack()}>
@@ -241,7 +242,7 @@ export default function PhoneInputScreen() {
               Bằng cách tiếp tục, bạn đồng ý với{' '}
               <Text style={styles.termsLink}>Điều khoản & Chính sách bảo mật</Text>
             </Text>
-          </View>
+          </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -26,6 +26,8 @@ import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 import {memoryService, MemoryDetail, Photo} from '../../services/memoryService';
 import type {
   TimelineStackParamList,
@@ -171,6 +173,7 @@ export default function MemoryDetailScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -206,21 +209,22 @@ export default function MemoryDetailScreen() {
         ) : (
           <View style={styles.photoGrid}>
             {photos.map((photo, index) => (
-              <TouchableOpacity
-                key={photo.id}
-                style={[
-                  styles.photoCell,
-                  isElderMode && styles.photoCellElder,
-                ]}
-                onPress={() => handlePhotoTap(index)}
-                onLongPress={() => handlePhotoLongPress(photo)}
-                activeOpacity={0.7}>
-                <Image
-                  source={{uri: photo.thumbnail_url || photo.original_url}}
-                  style={styles.photoThumb}
-                  resizeMode="cover"
-                />
-              </TouchableOpacity>
+              <ListReveal key={photo.id} index={index}>
+                <TouchableOpacity
+                  style={[
+                    styles.photoCell,
+                    isElderMode && styles.photoCellElder,
+                  ]}
+                  onPress={() => handlePhotoTap(index)}
+                  onLongPress={() => handlePhotoLongPress(photo)}
+                  activeOpacity={0.7}>
+                  <Image
+                    source={{uri: photo.thumbnail_url || photo.original_url}}
+                    style={styles.photoThumb}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
+              </ListReveal>
             ))}
           </View>
         )}
@@ -268,6 +272,7 @@ export default function MemoryDetailScreen() {
             style={styles.addPhotoButton}
           />
         )}
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

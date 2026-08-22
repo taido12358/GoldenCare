@@ -10,6 +10,7 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import {
   calendarService, CalendarEvent, EventTodo, EventInvitee, Recurrence,
 } from '../../services/calendarService'
+import { palette } from '../../config/theme'
 
 const RECURRENCE_LABELS: Record<Recurrence, string> = {
   none: 'Không lặp', daily: 'Hằng ngày', weekly: 'Hằng tuần',
@@ -114,7 +115,7 @@ export default function EventDetailPage() {
         <Card padding="md" className="bg-wood-soft flex flex-wrap items-center gap-2">
           {event.category_name && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold"
-              style={{ backgroundColor: (event.category_color || '#0d9488') + '22', color: event.category_color || '#0d9488' }}>
+              style={{ backgroundColor: (event.category_color || palette.primary.DEFAULT) + '22', color: event.category_color || palette.primary.DEFAULT }}>
               {event.category_icon} {event.category_name}
             </span>
           )}
@@ -145,7 +146,7 @@ export default function EventDetailPage() {
                   <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)}
                     className="rounded border-border w-5 h-5 text-success focus:ring-success/20 cursor-pointer" />
                   <span className={`flex-1 text-sm font-medium ${isDone(t) ? 'line-through text-ink-faint' : 'text-ink'}`}>{t.title}</span>
-                  <button onClick={() => removeTodo(t.id)} className="text-muted hover:text-danger font-bold">✕</button>
+                  <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="text-muted hover:text-danger font-bold">✕</button>
                 </div>
               ))}
             </div>
@@ -174,7 +175,7 @@ export default function EventDetailPage() {
                   <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 flex-shrink-0">
                     {STATUS_LABELS[inv.status]}
                   </button>
-                  <button onClick={() => removeInvitee(inv.id)} className="text-muted hover:text-danger font-bold flex-shrink-0">✕</button>
+                  <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="text-muted hover:text-danger font-bold flex-shrink-0">✕</button>
                 </div>
               ))}
             </div>

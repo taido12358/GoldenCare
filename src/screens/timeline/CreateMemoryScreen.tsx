@@ -18,6 +18,7 @@ import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
+import FadeInView from '../../components/FadeInView';
 import {memoryService} from '../../services/memoryService';
 import {
   pickFromLibrary,
@@ -167,6 +168,7 @@ export default function CreateMemoryScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
+        <FadeInView>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -332,6 +334,7 @@ export default function CreateMemoryScreen() {
           disabled={!canSubmit}
           style={styles.submitButton}
         />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

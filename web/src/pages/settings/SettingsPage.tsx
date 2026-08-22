@@ -20,29 +20,48 @@ export default function SettingsPage() {
     logout(); clearFamily(); navigate('/login')
   }
 
-  const sections: { title: string; items: SettingItem[] }[] = [
-    {
-      title: 'Tài khoản',
-      items: [
-        { label: 'Hồ sơ cá nhân', icon: '👤', to: '/settings/profile' },
-        { label: 'Gói đăng ký', icon: '💎', to: '/subscription', badge: (currentFamily?.subscription_plan ?? 'free').toUpperCase() },
-        { label: 'Lịch sử giao dịch', icon: '🧾', to: '/subscription/history' },
-      ],
-    },
-    {
-      title: 'Gia đình',
-      items: [
-        { label: 'Thành viên', icon: '👨‍👩‍👧', to: '/settings/members' },
-      ],
-    },
-    {
-      title: 'Ứng dụng',
-      items: [
-        { label: 'Chính sách bảo mật', icon: '🔒', to: '/privacy' },
-        { label: 'Đăng xuất', icon: '🚪', action: handleLogout, danger: true },
-      ],
-    },
-  ]
+  // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán/dung lượng
+  // (gói đăng ký, lịch sử giao dịch) hay quản lý thành viên — chỉ hồ sơ cá nhân.
+  const isElder = user?.role === 'elder'
+
+  const sections: { title: string; items: SettingItem[] }[] = isElder
+    ? [
+        {
+          title: 'Tài khoản',
+          items: [
+            { label: 'Hồ sơ cá nhân', icon: '👤', to: '/settings/profile' },
+          ],
+        },
+        {
+          title: 'Ứng dụng',
+          items: [
+            { label: 'Đăng xuất', icon: '🚪', action: handleLogout, danger: true },
+          ],
+        },
+      ]
+    : [
+        {
+          title: 'Tài khoản',
+          items: [
+            { label: 'Hồ sơ cá nhân', icon: '👤', to: '/settings/profile' },
+            { label: 'Gói đăng ký', icon: '💎', to: '/subscription', badge: (currentFamily?.subscription_plan ?? 'free').toUpperCase() },
+            { label: 'Lịch sử giao dịch', icon: '🧾', to: '/subscription/history' },
+          ],
+        },
+        {
+          title: 'Gia đình',
+          items: [
+            { label: 'Thành viên', icon: '👨‍👩‍👧', to: '/settings/members' },
+          ],
+        },
+        {
+          title: 'Ứng dụng',
+          items: [
+            { label: 'Chính sách bảo mật', icon: '🔒', to: '/privacy' },
+            { label: 'Đăng xuất', icon: '🚪', action: handleLogout, danger: true },
+          ],
+        },
+      ]
 
   return (
     <div className="page-container space-y-8 animate-fade-in">

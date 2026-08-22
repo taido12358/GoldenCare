@@ -2,7 +2,7 @@ import React, {useEffect, useRef} from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import type {NavigatorScreenParams} from '@react-navigation/native';
-import {Animated, Text, View} from 'react-native';
+import {Animated, Text} from 'react-native';
 import {useAuthStore} from '../store/useAuthStore';
 import {Colors} from '../theme/colors';
 
@@ -187,7 +187,7 @@ const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 
 function AuthNavigator() {
   return (
-    <AuthStack.Navigator screenOptions={{headerShown: false}}>
+    <AuthStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <AuthStack.Screen name="RoleSelection" component={RoleSelectionScreen} />
       <AuthStack.Screen name="PhoneInput" component={PhoneInputScreen} />
       <AuthStack.Screen name="OTPVerify" component={OTPVerifyScreen} />
@@ -207,20 +207,36 @@ function HomeStackNavigator() {
   const isElder = user?.role === 'elder';
 
   return (
-    <HomeStack.Navigator screenOptions={{headerShown: false}}>
+    <HomeStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       {isElder ? (
         <>
           <HomeStack.Screen name="ElderHome" component={ElderHomeScreen} />
-          <HomeStack.Screen name="ElderGreetings" component={ElderGreetingsScreen} />
-          <HomeStack.Screen name="SendHeart" component={SendHeartScreen} />
+          <HomeStack.Screen
+            name="ElderGreetings"
+            component={ElderGreetingsScreen}
+            options={{animation: 'slide_from_bottom'}}
+          />
+          <HomeStack.Screen
+            name="SendHeart"
+            component={SendHeartScreen}
+            options={{animation: 'slide_from_bottom'}}
+          />
           <HomeStack.Screen name="ElderUpcomingEvents" component={ElderUpcomingEventsScreen} />
         </>
       ) : (
         <>
           <HomeStack.Screen name="GrandchildHome" component={GrandchildHomeScreen} />
-          <HomeStack.Screen name="SendHeart" component={SendHeartScreen} />
+          <HomeStack.Screen
+            name="SendHeart"
+            component={SendHeartScreen}
+            options={{animation: 'slide_from_bottom'}}
+          />
           <HomeStack.Screen name="TemplateBrowser" component={TemplateBrowserScreen} />
-          <HomeStack.Screen name="ComposeGreeting" component={ComposeGreetingScreen} />
+          <HomeStack.Screen
+            name="ComposeGreeting"
+            component={ComposeGreetingScreen}
+            options={{animation: 'slide_from_bottom'}}
+          />
         </>
       )}
     </HomeStack.Navigator>
@@ -231,9 +247,13 @@ function HomeStackNavigator() {
 
 function TimelineStackNavigator() {
   return (
-    <TimelineStack.Navigator screenOptions={{headerShown: false}}>
+    <TimelineStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <TimelineStack.Screen name="Timeline" component={TimelineScreen} />
-      <TimelineStack.Screen name="CreateMemory" component={CreateMemoryScreen} />
+      <TimelineStack.Screen
+        name="CreateMemory"
+        component={CreateMemoryScreen}
+        options={{animation: 'slide_from_bottom'}}
+      />
       <TimelineStack.Screen name="UploadPhotos" component={UploadPhotosScreen} />
       <TimelineStack.Screen name="MemoryDetail" component={MemoryDetailScreen} />
     </TimelineStack.Navigator>
@@ -244,9 +264,13 @@ function TimelineStackNavigator() {
 
 function CalendarStackNavigator() {
   return (
-    <CalendarStack.Navigator screenOptions={{headerShown: false}}>
+    <CalendarStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <CalendarStack.Screen name="Calendar" component={CalendarScreen} />
-      <CalendarStack.Screen name="AddEvent" component={AddEventScreen} />
+      <CalendarStack.Screen
+        name="AddEvent"
+        component={AddEventScreen}
+        options={{animation: 'slide_from_bottom'}}
+      />
       <CalendarStack.Screen name="UpcomingEvents" component={UpcomingEventsScreen} />
       <CalendarStack.Screen name="EventDetail" component={EventDetailScreen} />
       <CalendarStack.Screen name="SearchEvents" component={SearchEventsScreen} />
@@ -258,7 +282,7 @@ function CalendarStackNavigator() {
 
 function HealthStackNavigator() {
   return (
-    <HealthStack.Navigator screenOptions={{headerShown: false}}>
+    <HealthStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <HealthStack.Screen name="HealthDashboard" component={HealthDashboardScreen} />
       <HealthStack.Screen name="StepCounter" component={StepCounterScreen} />
       <HealthStack.Screen name="BMITDEE" component={BMITDEEScreen} />
@@ -267,9 +291,14 @@ function HealthStackNavigator() {
       <HealthStack.Screen
         name="ElderMedicationReminder"
         component={ElderMedicationReminderScreen}
+        options={{animation: 'slide_from_bottom'}}
       />
       <HealthStack.Screen name="MedicationLog" component={MedicationLogScreen} />
-      <HealthStack.Screen name="PrescriptionScan" component={PrescriptionScanScreen} />
+      <HealthStack.Screen
+        name="PrescriptionScan"
+        component={PrescriptionScanScreen}
+        options={{animation: 'slide_from_bottom'}}
+      />
       <HealthStack.Screen name="PrescriptionReview" component={PrescriptionReviewScreen} />
     </HealthStack.Navigator>
   );
@@ -279,15 +308,23 @@ function HealthStackNavigator() {
 
 function SettingsStackNavigator() {
   return (
-    <SettingsStack.Navigator screenOptions={{headerShown: false}}>
+    <SettingsStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <SettingsStack.Screen name="Settings" component={SettingsScreen} />
       <SettingsStack.Screen name="Profile" component={ProfileScreen} />
       <SettingsStack.Screen name="MemberManagement" component={MemberManagementScreen} />
       <SettingsStack.Screen name="MemberSetupList" component={MemberListScreen} />
       <SettingsStack.Screen name="ElderSetup" component={ElderSetupScreen} />
       <SettingsStack.Screen name="Plans" component={PlansScreen} />
-      <SettingsStack.Screen name="PaymentMethod" component={PaymentMethodScreen} />
-      <SettingsStack.Screen name="PaymentResult" component={PaymentResultScreen} />
+      <SettingsStack.Screen
+        name="PaymentMethod"
+        component={PaymentMethodScreen}
+        options={{animation: 'slide_from_bottom'}}
+      />
+      <SettingsStack.Screen
+        name="PaymentResult"
+        component={PaymentResultScreen}
+        options={{animation: 'fade'}}
+      />
       <SettingsStack.Screen name="TransactionHistory" component={TransactionHistoryScreen} />
       <SettingsStack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
     </SettingsStack.Navigator>
@@ -408,7 +445,7 @@ function MainTabNavigator() {
 
 export default function AppNavigator() {
   return (
-    <RootStack.Navigator screenOptions={{headerShown: false}}>
+    <RootStack.Navigator screenOptions={{headerShown: false, animation: 'fade'}}>
       <RootStack.Screen name="Splash" component={SplashScreen} />
       <RootStack.Screen name="Auth" component={AuthNavigator} />
       <RootStack.Screen name="Main" component={MainTabNavigator} />

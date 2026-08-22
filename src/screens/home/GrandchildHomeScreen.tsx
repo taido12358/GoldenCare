@@ -25,6 +25,7 @@ import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
+import FadeInView from '../../components/FadeInView';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
@@ -208,7 +209,7 @@ export default function GrandchildHomeScreen() {
         }>
 
         {/* ── Header ── */}
-        <View style={styles.header}>
+        <FadeInView style={styles.header}>
           <View style={styles.headerBg}>
             <View style={styles.glowOne} />
             <View style={styles.glowTwo} />
@@ -234,14 +235,14 @@ export default function GrandchildHomeScreen() {
               </View>
             ) : null}
           </View>
-        </View>
+        </FadeInView>
 
         <View style={styles.body}>
           {/* ── Nhắc bằng giọng nói hôm nay ── */}
           {familyId ? <VoiceReminderCard familyId={familyId} /> : null}
 
           {/* ── Quick actions ── */}
-          <View style={styles.quickRow}>
+          <FadeInView delay={70} style={styles.quickRow}>
             {([
               {icon: '📷', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
               {icon: '📅', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
@@ -255,9 +256,10 @@ export default function GrandchildHomeScreen() {
                 <Text style={[styles.quickLabel, {color: item.color}]}>{item.label}</Text>
               </Pressable>
             ))}
-          </View>
+          </FadeInView>
 
           {/* ── Upcoming Events ── */}
+          <FadeInView delay={140}>
           <SectionHeader title="Sắp tới" emoji="📅" badge={hasUrgentEvents ? 'GẤP' : undefined} />
           <Card style={hasUrgentEvents ? {...styles.card, ...styles.cardUrgent} : styles.card} elevation="low">
             {upcomingEvents.length === 0 ? (
@@ -291,8 +293,10 @@ export default function GrandchildHomeScreen() {
               </>
             )}
           </Card>
+          </FadeInView>
 
           {/* ── Elder Health ── */}
+          <FadeInView delay={200}>
           <SectionHeader title="Sức khoẻ Ông Bà hôm nay" emoji="❤️" />
           <Card style={styles.card} elevation="low">
             {elderHealth.length === 0 ? (
@@ -327,8 +331,10 @@ export default function GrandchildHomeScreen() {
               })
             )}
           </Card>
+          </FadeInView>
 
           {/* ── Recent Memories ── */}
+          <FadeInView delay={260}>
           <SectionHeader title="Kỷ niệm mới nhất" emoji="📷" />
           <Card style={styles.card} elevation="low">
             {recentMemories.length === 0 ? (
@@ -375,10 +381,11 @@ export default function GrandchildHomeScreen() {
               </TouchableOpacity>
             )}
           </Card>
+          </FadeInView>
 
           {/* ── Recent Greetings ── */}
           {recentGreetings.length > 0 && (
-            <>
+            <FadeInView delay={320}>
               <SectionHeader title="Lời chúc gần đây" emoji="💌" />
               <Card style={styles.card} elevation="low">
                 {recentGreetings.map((g, i) => (
@@ -392,7 +399,7 @@ export default function GrandchildHomeScreen() {
                   </View>
                 ))}
               </Card>
-            </>
+            </FadeInView>
           )}
         </View>
       </ScrollView>

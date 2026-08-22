@@ -91,7 +91,7 @@ export default function GrandchildHomePage() {
           <span>⚡</span> Thao tác nhanh
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {QUICK_ACTIONS.map((a, i) => (
+          {QUICK_ACTIONS.map((a) => (
             <button
               key={a.to}
               onClick={() => navigate(a.to)}

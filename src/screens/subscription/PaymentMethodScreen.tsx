@@ -17,6 +17,8 @@ import {logger} from '../../utils/logger';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 type PaymentMethod = 'momo' | 'zalopay' | 'vnpay' | 'bank_card';
 
@@ -145,6 +147,7 @@ export default function PaymentMethodScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         <Text style={styles.title}>Thanh toán</Text>
 
         <Card style={styles.planInfoCard}>
@@ -158,9 +161,9 @@ export default function PaymentMethodScreen() {
           Chọn phương thức thanh toán:
         </Text>
 
-        {PAYMENT_METHODS.map(method => (
+        {PAYMENT_METHODS.map((method, index) => (
+          <ListReveal key={method.id} index={index}>
           <TouchableOpacity
-            key={method.id}
             activeOpacity={0.7}
             onPress={() => setSelectedMethod(method.id)}>
             <Card
@@ -186,6 +189,7 @@ export default function PaymentMethodScreen() {
               </View>
             </Card>
           </TouchableOpacity>
+          </ListReveal>
         ))}
 
         <Button
@@ -203,6 +207,7 @@ export default function PaymentMethodScreen() {
             Thanh toán an toàn & bảo mật
           </Text>
         </View>
+        </FadeInView>
       </ScrollView>
     </View>
   );

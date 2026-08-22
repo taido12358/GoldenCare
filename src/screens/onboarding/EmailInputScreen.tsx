@@ -15,6 +15,7 @@ import type {AuthScreenNavigationProp} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,7 +66,7 @@ export default function EmailInputScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <View style={styles.container}>
+          <FadeInView style={styles.container}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => navigation.goBack()}>
@@ -112,7 +113,7 @@ export default function EmailInputScreen() {
             <TouchableOpacity onPress={() => navigation.navigate('PhoneInput')}>
               <Text style={styles.altLink}>Dùng số điện thoại thay thế</Text>
             </TouchableOpacity>
-          </View>
+          </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

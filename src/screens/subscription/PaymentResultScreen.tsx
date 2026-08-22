@@ -5,6 +5,7 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 function storageGbForPlan(planName: string): number {
@@ -49,7 +50,10 @@ export default function PaymentResultScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.content}>
-          <Text style={styles.successIcon}>✅</Text>
+          <FadeInView pop>
+            <Text style={styles.successIcon}>✅</Text>
+          </FadeInView>
+          <FadeInView delay={120}>
           <Text style={styles.successTitle}>
             THANH TOÁN THÀNH CÔNG!
           </Text>
@@ -80,6 +84,7 @@ export default function PaymentResultScreen() {
             onPress={handleGoHome}
             style={styles.primaryButton}
           />
+          </FadeInView>
         </View>
       </View>
     );
@@ -88,7 +93,10 @@ export default function PaymentResultScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.failureIcon}>❌</Text>
+        <FadeInView pop>
+          <Text style={styles.failureIcon}>❌</Text>
+        </FadeInView>
+        <FadeInView delay={120}>
         <Text style={styles.failureTitle}>Thanh toán thất bại</Text>
         <Text style={styles.failureMessage}>{errorMessage}</Text>
 
@@ -106,6 +114,7 @@ export default function PaymentResultScreen() {
             style={styles.halfButton}
           />
         </View>
+        </FadeInView>
       </View>
     </View>
   );

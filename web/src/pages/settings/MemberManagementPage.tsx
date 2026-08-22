@@ -8,6 +8,7 @@ import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
+import { EmptyState } from '../../components/EmptyState'
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   admin: { label: 'Quản trị', color: 'blue' },
@@ -20,20 +21,28 @@ export default function MemberManagementPage() {
   const { user } = useAuthStore()
   const [members, setLocalMembers] = useState<FamilyMember[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
 
-  useEffect(() => {
+  const fetchMembers = () => {
     if (!currentFamily) { setLoading(false); return }
+    setError(false)
     familyService.getMembers(currentFamily.id).then(r => {
       setLocalMembers(r.data.data.members)
       setMembers(r.data.data.members)
-    }).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily, setMembers])
+    }).catch(() => setError(true)).finally(() => setLoading(false))
+  }
+
+  useEffect(fetchMembers, [currentFamily, setMembers])
 
   const handleRemove = async (mid: string) => {
     if (!currentFamily || !confirm('Xoá thành viên này khỏi nhóm?')) return
-    await familyService.removeMember(currentFamily.id, mid)
-    setLocalMembers(prev => prev.filter(m => m.id !== mid))
+    try {
+      await familyService.removeMember(currentFamily.id, mid)
+      setLocalMembers(prev => prev.filter(m => m.id !== mid))
+    } catch {
+      alert('Không thể xoá thành viên, vui lòng thử lại.')
+    }
   }
 
   const handleRoleChange = async (mid: string, role: string) => {
@@ -47,6 +56,19 @@ export default function MemberManagementPage() {
   }
 
   if (loading) return <PageLoader />
+
+  if (error) {
+    return (
+      <div className="page-container animate-fade-in">
+        <EmptyState
+          icon="⚠️"
+          title="Không tải được danh sách thành viên"
+          message="Có lỗi xảy ra, vui lòng thử lại."
+          action={<Button onClick={fetchMembers} variant="outline">Thử lại</Button>}
+        />
+      </div>
+    )
+  }
 
   const isAdmin = currentFamily?.my_role === 'admin'
 
@@ -79,7 +101,7 @@ export default function MemberManagementPage() {
                   <option value="member">Thành viên</option>
                   <option value="elder">Ông bà</option>
                 </select>
-                <button onClick={() => handleRemove(m.id)} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all font-bold flex-shrink-0">✕</button>
+                <button onClick={() => handleRemove(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all font-bold flex-shrink-0">✕</button>
               </div>
             )}
           </div>

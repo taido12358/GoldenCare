@@ -17,6 +17,9 @@ import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 export default function MemberManagementScreen() {
   const {
@@ -30,6 +33,7 @@ export default function MemberManagementScreen() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const isAdmin = myRole === 'admin';
 
@@ -38,10 +42,13 @@ export default function MemberManagementScreen() {
       return;
     }
     try {
+      setError(null);
       const res = await familyService.getMembers(familyId);
       updateMembers(res.data?.data?.members ?? []);
     } catch (err: unknown) {
-      void err;
+      const message =
+        err instanceof Error ? err.message : 'Không thể tải danh sách thành viên';
+      setError(message);
     }
   }, [familyId, updateMembers]);
 
@@ -71,7 +78,7 @@ export default function MemberManagementScreen() {
         message: `Tham gia nhóm "${familyName}" trên Golden Memories! Mã mời: ${inviteCode}`,
       });
     } catch (err: unknown) {
-      void err;
+      void err; // Người dùng tự huỷ hộp thoại chia sẻ — không phải lỗi
     }
   }, [inviteCode, familyName]);
 
@@ -152,6 +159,10 @@ export default function MemberManagementScreen() {
     return <LoadingScreen message="Đang tải danh sách thành viên..." />;
   }
 
+  if (error && members.length === 0) {
+    return <ErrorState message={error} onRetry={fetchMembers} />;
+  }
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -160,6 +171,7 @@ export default function MemberManagementScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={styles.title}>Thành viên nhóm</Text>
 
         <Card style={styles.inviteCard}>
@@ -194,8 +206,9 @@ export default function MemberManagementScreen() {
             message="Mời thành viên tham gia nhóm gia đình"
           />
         ) : (
-          members.map(member => (
-            <Card key={member.user_id} style={styles.memberCard}>
+          members.map((member, index) => (
+            <ListReveal key={member.user_id} index={index}>
+            <Card style={styles.memberCard}>
               <View style={styles.memberRow}>
                 <Avatar name={member.name} size={44} />
                 <View style={styles.memberInfo}>
@@ -246,6 +259,7 @@ export default function MemberManagementScreen() {
                 </View>
               )}
             </Card>
+            </ListReveal>
           ))
         )}
 
@@ -257,6 +271,7 @@ export default function MemberManagementScreen() {
             <Text style={styles.inviteMoreText}>+ Mời thêm thành viên</Text>
           </TouchableOpacity>
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );

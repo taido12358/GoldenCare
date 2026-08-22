@@ -25,6 +25,8 @@ import FadeInView from '../../components/FadeInView';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 import {widgetService} from '../../services/widgetService';
 import {healthService, HealthRecord, MedicationLog} from '../../services/healthService';
 import {syncMedicationReminders} from '../../services/medicationReminderService';
@@ -58,6 +60,14 @@ export default function ElderHomeScreen() {
   const navigation = useNavigation<ElderNavProp>();
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(s => s.familyId);
+  // "Cỡ chữ" đã chọn ở Cài đặt — co giãn các chữ chính trên màn hình này theo
+  // đúng tỉ lệ (xem `scaledElderFontSize`), không đổi hình dạng ở mức x-large mặc định.
+  const fontSizeScale = useFontSizeScale();
+  const fs = useCallback(
+    (basePx: number, key: Parameters<typeof scaledElderFontSize>[2] = 'body1') =>
+      scaledElderFontSize(basePx, fontSizeScale, key),
+    [fontSizeScale],
+  );
   // Chỉ subscribe action persist — tránh re-render/loop khi state widget đổi.
   const persistWidget = useWidgetStore(s => s.setWidgetData);
 
@@ -206,8 +216,8 @@ export default function ElderHomeScreen() {
             <View style={styles.glowTwo} />
           </View>
           <View style={styles.headerContent}>
-            <Text style={styles.headerSub}>{timeEmoji} Nhà mình</Text>
-            <Text style={styles.headerName}>Chào {firstName}!</Text>
+            <Text style={[styles.headerSub, {fontSize: fs(18, 'subtitle')}]}>{timeEmoji} Nhà mình</Text>
+            <Text style={[styles.headerName, {fontSize: fs(36, 'headline')}]}>Chào {firstName}!</Text>
           </View>
         </View>
 
@@ -220,7 +230,7 @@ export default function ElderHomeScreen() {
           {eventReminder ? (
             <View style={styles.reminderCard}>
               <Text style={styles.reminderIcon}>📅</Text>
-              <Text style={styles.reminderText}>{eventReminder}</Text>
+              <Text style={[styles.reminderText, {fontSize: fs(20, 'subtitle')}]}>{eventReminder}</Text>
             </View>
           ) : null}
 
@@ -231,12 +241,12 @@ export default function ElderHomeScreen() {
                 💊
               </Animated.Text>
               <View style={styles.medTextBlock}>
-                <Text style={styles.medTitle}>
+                <Text style={[styles.medTitle, {fontSize: fs(18, 'subtitle')}]}>
                   Đến giờ {pendingMed.scheduled_time} uống{' '}
                   {pendingMed.medication_name ?? 'thuốc'} rồi ạ!
                 </Text>
                 {pendingMed.dosage ? (
-                  <Text style={styles.medDosage}>{pendingMed.dosage}</Text>
+                  <Text style={[styles.medDosage, {fontSize: fs(15, 'body2')}]}>{pendingMed.dosage}</Text>
                 ) : null}
               </View>
               <TouchableOpacity
@@ -269,8 +279,8 @@ export default function ElderHomeScreen() {
                 {EVENT_TYPE_ICON[nextEvent.event_type] ?? '📅'}
               </Text>
               <View style={styles.medTextBlock}>
-                <Text style={styles.eventTitle}>{nextEvent.title}</Text>
-                <Text style={styles.eventSub}>
+                <Text style={[styles.eventTitle, {fontSize: fs(18, 'subtitle')}]}>{nextEvent.title}</Text>
+                <Text style={[styles.eventSub, {fontSize: fs(14, 'body2')}]}>
                   {formatLunarDate(nextEvent.lunar_month, nextEvent.lunar_day, nextEvent.is_leap_month)}
                   {'  ·  '}
                   {nextEvent.days_until === 0
@@ -303,7 +313,7 @@ export default function ElderHomeScreen() {
             )}
 
             <View style={styles.greetingBox}>
-              <Text style={styles.greetingQuote}>
+              <Text style={[styles.greetingQuote, {fontSize: fs(22, 'title')}]}>
                 "{widgetData.greetingContent ?? `Chúc ${firstName} một ngày an vui và khoẻ mạnh!`}"
               </Text>
               <View style={styles.greetingFrom}>

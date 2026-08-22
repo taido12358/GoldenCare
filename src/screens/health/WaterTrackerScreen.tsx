@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -16,6 +17,8 @@ import Card from '../../components/Card';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 interface WaterLog {
   time: string;
@@ -111,15 +114,14 @@ export default function WaterTrackerScreen() {
 
   const handleAddWater = useCallback(
     async (ml: number) => {
+      // Ghi optimistic (cập nhật giao diện ngay) — lỡ lưu server thất bại thì
+      // hoàn tác lại để không hiển thị sai số đã uống thật.
+      const prevWaterMl = useHealthStore.getState().waterMl;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      addWater(ml);
+      setTodayLogs(prev => [{time: timeStr, amountMl: ml}, ...prev]);
       try {
-        addWater(ml);
-        const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        setTodayLogs(prev => [
-          {time: timeStr, amountMl: ml},
-          ...prev,
-        ]);
-
         // Ngày LOCAL — phải khớp với ngày đang đọc ở fetchData (toYMD), không dùng UTC.
         const today = toYMD(new Date());
         const total = useHealthStore.getState().waterMl;
@@ -128,7 +130,13 @@ export default function WaterTrackerScreen() {
           prev.map(d => (d.date === today ? {...d, intakeMl: total} : d)),
         );
       } catch (err: unknown) {
-        void err;
+        // Lưu thất bại — hoàn tác về trạng thái trước đó, báo cho người dùng biết.
+        useHealthStore.getState().setWaterData(prevWaterMl, useHealthStore.getState().waterGoal);
+        setTodayLogs(prev => prev.slice(1));
+        Alert.alert(
+          'Không lưu được',
+          err instanceof Error ? err.message : 'Không lưu được lượng nước. Vui lòng thử lại.',
+        );
       }
     },
     [addWater],
@@ -137,17 +145,31 @@ export default function WaterTrackerScreen() {
   // Hoàn tác cốc vừa uống (lỡ bấm nhầm) — trừ 1 phần nước và lưu lại server.
   const handleUndo = useCallback(async () => {
     const state = useHealthStore.getState();
-    const next = Math.max(0, state.waterMl - UNDO_PORTION_ML);
+    const prevWaterMl = state.waterMl;
+    const next = Math.max(0, prevWaterMl - UNDO_PORTION_ML);
+    let removedLog: WaterLog | undefined;
+    state.setWaterData(next, state.waterGoal);
+    setTodayLogs(prev => {
+      removedLog = prev[0];
+      return prev.slice(1);
+    });
     try {
-      state.setWaterData(next, state.waterGoal);
-      setTodayLogs(prev => prev.slice(1));
       const today = toYMD(new Date());
       await healthService.upsertRecord(today, {water_intake_ml: next});
       setHistory(prev =>
         prev.map(d => (d.date === today ? {...d, intakeMl: next} : d)),
       );
     } catch (err: unknown) {
-      void err;
+      // Lưu thất bại — hoàn tác về trạng thái trước đó, báo cho người dùng biết.
+      useHealthStore.getState().setWaterData(prevWaterMl, state.waterGoal);
+      if (removedLog) {
+        const restored = removedLog;
+        setTodayLogs(prev => [restored, ...prev]);
+      }
+      Alert.alert(
+        'Không lưu được',
+        err instanceof Error ? err.message : 'Không hoàn tác được. Vui lòng thử lại.',
+      );
     }
   }, []);
 
@@ -173,6 +195,7 @@ export default function WaterTrackerScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={[styles.title, isElder && styles.elderTitle]}>
           Uống nước
         </Text>
@@ -292,13 +315,14 @@ export default function WaterTrackerScreen() {
             </Text>
           ) : (
             todayLogs.map((log, idx) => (
-              <View key={idx} style={styles.logRow}>
+              <ListReveal key={idx} index={idx} style={styles.logRow}>
                 <Text style={styles.logTime}>🕐 {log.time}</Text>
                 <Text style={styles.logAmount}>+{log.amountMl}ml</Text>
-              </View>
+              </ListReveal>
             ))
           )}
         </Card>
+        </FadeInView>
       </ScrollView>
     </View>
   );

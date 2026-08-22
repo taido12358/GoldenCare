@@ -2,6 +2,7 @@ import React, {useCallback, useState} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, Alert} from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
+import FadeInView from '../../components/FadeInView';
 
 type PermissionType = 'camera' | 'notification' | 'health';
 
@@ -77,7 +78,10 @@ export default function PermissionScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.icon}>{config.icon}</Text>
+        <FadeInView pop>
+          <Text style={styles.icon}>{config.icon}</Text>
+        </FadeInView>
+        <FadeInView delay={100}>
         <Text style={styles.title}>{config.description}</Text>
         <View style={styles.privacyBox}>
           <Text style={styles.privacyIcon}>🔒</Text>
@@ -103,6 +107,7 @@ export default function PermissionScreen() {
         <Text style={styles.footerText}>
           Ông/Bà có thể thay đổi cài đặt này bất cứ lúc nào
         </Text>
+        </FadeInView>
       </View>
     </View>
   );

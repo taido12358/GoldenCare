@@ -18,6 +18,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
@@ -264,7 +265,7 @@ export default function JoinFamilyScreen() {
   // ---- INPUT STATE ----
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <FadeInView style={styles.container}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}>
@@ -335,7 +336,7 @@ export default function JoinFamilyScreen() {
             variant="primary"
           />
         </View>
-      </View>
+      </FadeInView>
     </SafeAreaView>
   );
 }

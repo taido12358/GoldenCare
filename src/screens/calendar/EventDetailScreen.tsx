@@ -25,6 +25,8 @@ import {
 import {formatShort} from '../../utils/dateFormatter';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 
 const RECURRENCE_LABELS: Record<Recurrence, string> = {
@@ -219,6 +221,7 @@ export default function EventDetailScreen() {
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Thông tin sự kiện */}
+        <FadeInView>
         <Card style={styles.card}>
           <View style={styles.titleRow}>
             <Text style={styles.eventIcon}>{event?.category_icon || '📅'}</Text>
@@ -253,6 +256,7 @@ export default function EventDetailScreen() {
           )}
           {event?.notes ? <Text style={styles.notes}>{event.notes}</Text> : null}
         </Card>
+        </FadeInView>
 
         {isHoliday ? (
           <Text style={styles.holidayNote}>
@@ -275,10 +279,10 @@ export default function EventDetailScreen() {
               {todos.length === 0 ? (
                 <Text style={styles.emptyText}>Chưa có việc nào. Thêm mới hoặc dùng mẫu gợi ý.</Text>
               ) : (
-                todos.map(todo => {
+                todos.map((todo, index) => {
                   const done = todo.is_done === 1 || todo.is_done === true;
                   return (
-                    <View key={todo.id} style={styles.todoRow}>
+                    <ListReveal key={todo.id} index={index} style={styles.todoRow}>
                       <TouchableOpacity
                         style={styles.todoCheck}
                         onPress={() => toggleTodo(todo)}
@@ -288,10 +292,14 @@ export default function EventDetailScreen() {
                         </View>
                         <Text style={[styles.todoText, done && styles.todoDone]}>{todo.title}</Text>
                       </TouchableOpacity>
-                      <TouchableOpacity onPress={() => removeTodo(todo.id)} hitSlop={8}>
+                      <TouchableOpacity
+                        onPress={() => removeTodo(todo.id)}
+                        hitSlop={8}
+                        accessibilityLabel={`Xoá việc "${todo.title}"`}
+                        accessibilityRole="button">
                         <Text style={styles.removeText}>✕</Text>
                       </TouchableOpacity>
-                    </View>
+                    </ListReveal>
                   );
                 })
               )}
@@ -319,8 +327,8 @@ export default function EventDetailScreen() {
               {invitees.length === 0 ? (
                 <Text style={styles.emptyText}>Chưa có ai trong danh sách mời.</Text>
               ) : (
-                invitees.map(inv => (
-                  <View key={inv.id} style={styles.todoRow}>
+                invitees.map((inv, index) => (
+                  <ListReveal key={inv.id} index={index} style={styles.todoRow}>
                     <View style={styles.flex1}>
                       <Text style={styles.todoText}>{inv.name}</Text>
                       {inv.phone ? <Text style={styles.subText}>{inv.phone}</Text> : null}
@@ -331,10 +339,14 @@ export default function EventDetailScreen() {
                       hitSlop={6}>
                       <Text style={styles.statusText}>{STATUS_LABELS[inv.status]}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => removeInvitee(inv.id)} hitSlop={8}>
+                    <TouchableOpacity
+                      onPress={() => removeInvitee(inv.id)}
+                      hitSlop={8}
+                      accessibilityLabel={`Xoá ${inv.name} khỏi danh sách mời`}
+                      accessibilityRole="button">
                       <Text style={styles.removeText}>✕</Text>
                     </TouchableOpacity>
-                  </View>
+                  </ListReveal>
                 ))
               )}
               <View style={styles.addRow}>

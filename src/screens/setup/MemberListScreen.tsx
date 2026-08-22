@@ -15,6 +15,7 @@ import Avatar from '../../components/Avatar';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
+import ListReveal from '../../components/ListReveal';
 
 interface ElderSetupProgress {
   userId: string;
@@ -79,15 +80,15 @@ export default function MemberListScreen() {
             message="Mời Ông/Bà tham gia nhóm để bắt đầu thiết lập"
           />
         ) : (
-          elders.map(elder => {
+          elders.map((elder, index) => {
             const progress = setupProgress[elder.user_id];
             const percent = progress
               ? progress.completedItems / progress.totalItems
               : 0;
 
             return (
+              <ListReveal key={elder.user_id} index={index}>
               <TouchableOpacity
-                key={elder.user_id}
                 activeOpacity={0.7}
                 onPress={() => navigateToSetup(elder.user_id)}>
                 <Card style={styles.memberCard}>
@@ -112,6 +113,7 @@ export default function MemberListScreen() {
                   </View>
                 </Card>
               </TouchableOpacity>
+              </ListReveal>
             );
           })
         )}

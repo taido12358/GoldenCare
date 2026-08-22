@@ -15,6 +15,7 @@ import type {AuthScreenNavigationProp} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 
@@ -107,7 +108,7 @@ export default function CompleteProfileScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <View style={styles.container}>
+          <FadeInView style={styles.container}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => navigation.goBack()}>
@@ -171,7 +172,7 @@ export default function CompleteProfileScreen() {
                 variant="primary"
               />
             </View>
-          </View>
+          </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

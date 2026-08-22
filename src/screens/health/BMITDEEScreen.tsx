@@ -16,6 +16,7 @@ import {authService} from '../../services/authService';
 import {calcAge} from '../../utils/age';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 
 const TREND_DAYS = 90;
 
@@ -153,6 +154,7 @@ export default function BMITDEEScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, isElder && styles.elderScrollContent]}
         keyboardShouldPersistTaps="handled">
+        <FadeInView>
         <Text style={[styles.title, isElder && styles.elderTitle]}>
           BMI & TDEE
         </Text>
@@ -362,6 +364,7 @@ export default function BMITDEEScreen() {
             </View>
           </Card>
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );

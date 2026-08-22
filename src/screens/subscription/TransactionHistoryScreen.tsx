@@ -17,6 +17,8 @@ import Card from '../../components/Card';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 interface TransactionGroup {
   month: string;
@@ -76,6 +78,7 @@ export default function TransactionHistoryScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={styles.title}>Lịch sử thanh toán</Text>
 
         {groups.length === 0 ? (
@@ -88,8 +91,9 @@ export default function TransactionHistoryScreen() {
           groups.map(group => (
             <View key={group.month}>
               <Text style={styles.monthHeader}>{group.month}</Text>
-              {group.transactions.map(tx => (
-                <Card key={tx.id} style={styles.txCard}>
+              {group.transactions.map((tx, index) => (
+                <ListReveal key={tx.id} index={index}>
+                <Card style={styles.txCard}>
                   <View style={styles.txHeader}>
                     <Text style={styles.txPlan}>
                       💎 {tx.plan} —{' '}
@@ -113,10 +117,12 @@ export default function TransactionHistoryScreen() {
                     )}
                   </View>
                 </Card>
+                </ListReveal>
               ))}
             </View>
           ))
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );

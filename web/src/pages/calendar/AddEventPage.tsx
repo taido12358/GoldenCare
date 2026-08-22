@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, EventType, Recurrence, EventCategory } from '../../services/calendarService'
 import { EVENT_TYPES } from '../../config/constants'
+import { palette } from '../../config/theme'
 import { isoToLunar, lunarToISO } from '../../utils/lunarCalendar'
 
 const RECURRENCE_OPTIONS: { value: Recurrence; label: string }[] = [
@@ -41,7 +42,7 @@ export default function AddEventPage() {
   const [showCatForm, setShowCatForm] = useState(false)
   const [catName, setCatName] = useState('')
   const [catIcon, setCatIcon] = useState('📅')
-  const [catColor, setCatColor] = useState('#0d9488')
+  const [catColor, setCatColor] = useState<string>(palette.primary.DEFAULT)
 
   useEffect(() => {
     if (!currentFamily) return

@@ -24,6 +24,7 @@ import {
 } from '../../services/calendarService';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 
 interface RecurrenceChip {
   value: Recurrence;
@@ -62,6 +63,16 @@ const LUNAR_DAYS = Array.from({length: 30}, (_, i) => i + 1);
 
 // Bảng chọn nhanh khi tạo phân loại mới (khớp bộ màu/icon của web).
 const CATEGORY_COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#DB2777'];
+// Tên tiếng Việt cho từng mã màu ở trên — dùng làm accessibilityLabel (đọc màn hình
+// không "thấy" được ô màu, cần tên bằng lời).
+const CATEGORY_COLOR_NAMES: Record<string, string> = {
+  '#2563EB': 'Xanh dương',
+  '#DC2626': 'Đỏ',
+  '#16A34A': 'Xanh lá',
+  '#D97706': 'Cam',
+  '#7C3AED': 'Tím',
+  '#DB2777': 'Hồng',
+};
 const CATEGORY_ICONS = ['📅', '🎂', '🕯', '💍', '🎄', '⭐', '🏠', '💊'];
 
 export default function AddEventScreen() {
@@ -232,6 +243,7 @@ export default function AddEventScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         <Text style={styles.label}>Loại sự kiện *</Text>
         <ScrollView
           horizontal
@@ -561,6 +573,7 @@ export default function AddEventScreen() {
           loading={isSubmitting}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
 
       {/* Modal tạo phân loại mới */}
@@ -595,6 +608,9 @@ export default function AddEventScreen() {
                   ]}
                   onPress={() => setCatColor(c)}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Màu ${CATEGORY_COLOR_NAMES[c] ?? c}`}
+                  accessibilityState={{selected: catColor === c}}
                 />
               ))}
             </View>

@@ -147,7 +147,6 @@ MYSQL_ROOT_PASSWORD=<root-password-manh>
 
 # --- Bảo mật token đăng nhập ---
 JWT_SECRET=<chuoi-ngau-nhien-dai>
-JWT_REFRESH_SECRET=<chuoi-ngau-nhien-dai-khac>
 
 # --- Lưu trữ ảnh ---
 # Giai đoạn đầu dùng 'local': ảnh lưu vào volume bền của server (uploads/), serve qua /static.
@@ -194,7 +193,7 @@ TTS_PROVIDER=none
 Sinh secret ngẫu nhiên nhanh:
 
 ```bash
-openssl rand -hex 32   # chạy vài lần, lấy cho JWT_SECRET, JWT_REFRESH_SECRET, mật khẩu DB
+openssl rand -hex 32   # chạy vài lần, lấy cho JWT_SECRET, mật khẩu DB
 ```
 
 > Gợi ý nâng cấp sau này: muốn ảnh có CDN + độ bền cao → đổi sang **Cloudflare R2** bằng cách set `STORAGE_PROVIDER=r2` cộng các biến `R2_*`. **Chỉ đổi `.env`, không phải sửa code.** Giai đoạn đầu cứ dùng `local` cho đơn giản.

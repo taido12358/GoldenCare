@@ -16,6 +16,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
+import FadeInView from '../../components/FadeInView';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 
 interface OccasionChip {
@@ -136,6 +137,7 @@ export default function ComposeGreetingScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         <Text style={styles.label}>Gửi đến:</Text>
         <TouchableOpacity
           style={styles.receiverSelector}
@@ -268,6 +270,7 @@ export default function ComposeGreetingScreen() {
           loading={isSending}
           style={styles.sendButton}
         />
+        </FadeInView>
       </ScrollView>
     </View>
   );

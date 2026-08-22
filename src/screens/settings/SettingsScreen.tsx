@@ -22,6 +22,8 @@ import {logger} from '../../utils/logger';
 import type {RootScreenNavigationProp} from '../../navigation/types';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -146,13 +148,14 @@ export default function SettingsScreen() {
           styles.scrollContent,
           isElder && styles.elderScrollContent,
         ]}>
+        <FadeInView>
         <Text style={[styles.title, isElder && styles.elderTitle]}>
           Cài đặt
         </Text>
 
         {menuItems.map((item, idx) => (
+          <ListReveal key={idx} index={idx}>
           <TouchableOpacity
-            key={idx}
             style={[styles.menuItem, isElder && styles.elderMenuItem]}
             onPress={() => handleNavigation(item.screen)}
             activeOpacity={0.6}>
@@ -166,6 +169,7 @@ export default function SettingsScreen() {
               ›
             </Text>
           </TouchableOpacity>
+          </ListReveal>
         ))}
 
         {isElder && (
@@ -228,6 +232,7 @@ export default function SettingsScreen() {
         </TouchableOpacity>
 
         <Text style={styles.versionText}>Phiên bản 1.0.0</Text>
+        </FadeInView>
       </ScrollView>
     </View>
   );

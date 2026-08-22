@@ -1,76 +1,16 @@
+import { palette } from './src/config/theme'
+
 /** @type {import('tailwindcss').Config} */
 // ─── MÀU SẮC TẬP TRUNG ────────────────────────────────────────────────────────
-// Thay đổi các giá trị hex tại đây → toàn bộ ứng dụng cập nhật.
+// Nguồn thật của mọi giá trị hex là `src/config/theme.ts` (palette) — sửa màu
+// thương hiệu ở đó, KHÔNG sửa hex trực tiếp ở đây. File này chỉ ánh xạ sang
+// class Tailwind (bg-primary, text-danger...).
 // ──────────────────────────────────────────────────────────────────────────────
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      colors: {
-        // "Ấm Gia Đình" — cam đào (CTA/thương hiệu chính), vàng đồng (lễ/celebratory),
-        // xanh lá sage (sức khoẻ/tin cậy). Nguồn: Rule/02-mau-sac-web.md.
-        primary: {
-          DEFAULT: '#C2410C', // Cam đào đậm — nút chính, link, nav active
-          dark: '#9A3412',
-          light: '#FFE4D2', // Cam đào pastel — nền/badge
-          mid: '#EA580C', // Điểm sáng gradient
-        },
-        secondary: {
-          DEFAULT: '#A66A00', // Vàng đồng — lễ tết, lời chúc, Premium
-          light: '#FFEFC2',
-          dark: '#7A4E00',
-        },
-        // Xanh lá sage — sức khoẻ, tin cậy, "kỷ niệm" trong Lịch Âm Dương
-        sage: {
-          DEFAULT: '#2F6B44',
-          light: '#DCEEDF',
-          dark: '#1F4E30',
-        },
-        success: {
-          DEFAULT: '#10b981',
-          light: '#ecfdf5',
-        },
-        danger: {
-          DEFAULT: '#f43f5e',
-          light: '#fff1f2',
-        },
-        warning: {
-          DEFAULT: '#f59e0b',
-          light: '#fffbeb',
-        },
-        info: {
-          DEFAULT: '#0ea5e9',
-          light: '#f0f9ff',
-        },
-        surface: '#FFFCF8', // Trắng ấm rất nhẹ — vẫn AAA, nhưng hoà cùng tông gỗ/kem thay vì trắng lạnh
-        bg: '#FFF8F2', // Kem đào ấm — nền trang
-        border: '#F0E2D3', // Viền ấm
-        muted: '#8A7A68', // Chữ phụ ấm
-        ink: {
-          DEFAULT: '#2B2118', // Đen ấm — đạt AAA trên nền kem/trắng
-          soft: '#5B4A3A',
-          faint: '#8A7A68',
-        },
-        // Thang trung tính ấm — thay slate/gray trong toàn bộ web
-        warm: {
-          50: '#FFF8F2',
-          100: '#FBEDE0',
-          200: '#F0E2D3',
-          300: '#DFC9AE',
-          400: '#C2A688',
-          500: '#A88B6C',
-          900: '#3A2F22',
-          950: '#2B2118',
-        },
-        tint: {
-          blue: '#eff6ff',
-          green: '#f0fdf4',
-          yellow: '#fffbeb',
-          red: '#fff1f2',
-          purple: '#faf5ff',
-          cyan: '#ecfeff',
-        },
-      },
+      colors: {...palette},
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
         display: ['"Baloo 2"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],

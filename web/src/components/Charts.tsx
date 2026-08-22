@@ -1,4 +1,5 @@
 /** Biểu đồ nhẹ bằng CSS/SVG thuần — không phụ thuộc thư viện. */
+import { palette } from '../config/theme'
 
 function fmt(n: number) { return n.toLocaleString('vi-VN') }
 
@@ -51,7 +52,7 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140 
 
 export interface Point { label: string; value: number }
 
-export function LineChart({ data, height = 120, stroke = '#0d9488' }: { data: Point[]; height?: number; stroke?: string }) {
+export function LineChart({ data, height = 120, stroke = palette.primary.DEFAULT }: { data: Point[]; height?: number; stroke?: string }) {
   if (data.length === 0) return null
   const vals = data.map(d => d.value)
   const min = Math.min(...vals), max = Math.max(...vals)
@@ -77,7 +78,7 @@ export function Ring({ value, max, color, size = 80, children }: { value: number
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90">
-        <circle cx="40" cy="40" r={r} stroke="#E2E8F0" strokeWidth="7" fill="none" />
+        <circle cx="40" cy="40" r={r} stroke={palette.warm[200]} strokeWidth="7" fill="none" />
         <circle cx="40" cy="40" r={r} stroke={color} strokeWidth="7" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} strokeLinecap="round" />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>

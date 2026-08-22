@@ -14,6 +14,7 @@ import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Logo from '../../components/Logo';
+import FadeInView from '../../components/FadeInView';
 
 export default function RoleSelectionScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
@@ -38,7 +39,7 @@ export default function RoleSelectionScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.container}>
+        <FadeInView style={styles.container}>
           <Logo size={72} style={styles.logo} />
           <Text style={styles.title}>Chào mừng đến với</Text>
           <Text style={styles.brandName}>Golden Memories!</Text>
@@ -120,7 +121,7 @@ export default function RoleSelectionScreen() {
               variant="primary"
             />
           </View>
-        </View>
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

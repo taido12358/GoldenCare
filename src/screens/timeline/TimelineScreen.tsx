@@ -22,6 +22,8 @@ import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 import {memoryService, Memory, MemorySort} from '../../services/memoryService';
 import {formatMedium} from '../../utils/dateFormatter';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
@@ -166,8 +168,8 @@ export default function TimelineScreen() {
     );
   }
 
-  const renderTimelineItem = ({item}: {item: TimelineItem}) => (
-    <View style={styles.timelineRow}>
+  const renderTimelineItem = ({item, index}: {item: TimelineItem; index: number}) => (
+    <ListReveal index={index} style={styles.timelineRow}>
       {/* Timeline left: dot + line */}
       <View style={styles.timelineLeft}>
         <View style={styles.timelineDot} />
@@ -235,7 +237,7 @@ export default function TimelineScreen() {
           </Text>
         </View>
       </TouchableOpacity>
-    </View>
+    </ListReveal>
   );
 
   const renderFooter = () => {
@@ -259,7 +261,7 @@ export default function TimelineScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <FadeInView style={styles.header}>
         <Text style={styles.headerTitle}>Dòng thời gian</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -279,7 +281,7 @@ export default function TimelineScreen() {
             <Text style={[styles.headerButtonIcon, isElderMode && styles.headerButtonIconElder]}>📅</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </FadeInView>
 
       {/* Month Picker */}
       <TouchableOpacity

@@ -15,6 +15,7 @@ import {useFamilyStore} from '../store/useFamilyStore';
 import {loadMyFamily} from '../store/loadFamily';
 import {authService} from '../services/authService';
 import Logo from '../components/Logo';
+import FadeInView from '../components/FadeInView';
 import type {RootStackParamList} from '../navigation/AppNavigator';
 
 interface SplashState {
@@ -139,14 +140,18 @@ export default function SplashScreen() {
         backgroundColor={Colors.primaryDark}
       />
       <View style={styles.content}>
-        <View style={styles.logoContainer}>
-          <Logo size={96} />
-          <Text style={styles.logoText}>GOLDEN MEMORIES</Text>
-        </View>
+        <FadeInView pop duration={280}>
+          <View style={styles.logoContainer}>
+            <Logo size={96} />
+            <Text style={styles.logoText}>GOLDEN MEMORIES</Text>
+          </View>
+        </FadeInView>
 
-        <Text style={styles.tagline}>Trợ lý hiếu thảo</Text>
+        <FadeInView delay={150}>
+          <Text style={styles.tagline}>Trợ lý hiếu thảo</Text>
+        </FadeInView>
 
-        <View style={styles.loadingContainer}>
+        <FadeInView delay={300} style={styles.loadingContainer}>
           {state.isLoading ? (
             <>
               <ActivityIndicator
@@ -157,7 +162,7 @@ export default function SplashScreen() {
               <Text style={styles.loadingText}>Đang tải...</Text>
             </>
           ) : null}
-        </View>
+        </FadeInView>
       </View>
     </View>
   );

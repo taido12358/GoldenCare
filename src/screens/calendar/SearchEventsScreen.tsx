@@ -17,6 +17,7 @@ import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {formatShort} from '../../utils/dateFormatter';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
+import ListReveal from '../../components/ListReveal';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 
 export default function SearchEventsScreen() {
@@ -108,24 +109,25 @@ export default function SearchEventsScreen() {
           <Text style={styles.hint}>Nhập từ khoá để tìm sự kiện trong cả gia đình.</Text>
         )}
 
-        {results.map(event => (
-          <TouchableOpacity
-            key={event.id}
-            activeOpacity={0.7}
-            onPress={() =>
-              navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
-            }>
-            <Card style={styles.resultCard}>
-              <Text style={styles.resultIcon}>{event.category_icon || '📅'}</Text>
-              <View style={styles.flex1}>
-                <Text style={styles.resultTitle}>{event.title}</Text>
-                <Text style={styles.resultDate}>{formatShort(event.solar_date)}</Text>
-              </View>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{formatDaysUntil(event.days_until)}</Text>
-              </View>
-            </Card>
-          </TouchableOpacity>
+        {results.map((event, index) => (
+          <ListReveal key={event.id} index={index}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
+              }>
+              <Card style={styles.resultCard}>
+                <Text style={styles.resultIcon}>{event.category_icon || '📅'}</Text>
+                <View style={styles.flex1}>
+                  <Text style={styles.resultTitle}>{event.title}</Text>
+                  <Text style={styles.resultDate}>{formatShort(event.solar_date)}</Text>
+                </View>
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{formatDaysUntil(event.days_until)}</Text>
+                </View>
+              </Card>
+            </TouchableOpacity>
+          </ListReveal>
         ))}
       </ScrollView>
     </View>

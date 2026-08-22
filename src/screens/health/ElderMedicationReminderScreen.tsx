@@ -15,6 +15,8 @@ import {Spacing} from '../../theme/spacing';
 import {healthService} from '../../services/healthService';
 import {logger} from '../../utils/logger';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 
 type ReminderRoute = RouteProp<HealthStackParamList, 'ElderMedicationReminder'>;
 
@@ -22,6 +24,13 @@ export default function ElderMedicationReminderScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<HealthStackParamList>>();
   const {params} = useRoute<ReminderRoute>();
+  // "Cỡ chữ" đã chọn ở Cài đặt — màn nhắc thuốc phải rõ chữ nhất trong app.
+  const fontSizeScale = useFontSizeScale();
+  const fs = useCallback(
+    (basePx: number, key: Parameters<typeof scaledElderFontSize>[2] = 'body1') =>
+      scaledElderFontSize(basePx, fontSizeScale, key),
+    [fontSizeScale],
+  );
 
   const [actionTaken, setActionTaken] = useState(false);
   const [successAnim] = useState(new Animated.Value(0));
@@ -88,8 +97,8 @@ export default function ElderMedicationReminderScreen() {
             ]}>
             <Text style={styles.checkmark}>✅</Text>
           </Animated.View>
-          <Text style={styles.successTitle}>Đã ghi nhận!</Text>
-          <Text style={styles.successMessage}>
+          <Text style={[styles.successTitle, {fontSize: fs(30, 'headline')}]}>Đã ghi nhận!</Text>
+          <Text style={[styles.successMessage, {fontSize: fs(20, 'subtitle')}]}>
             Cảm ơn Ông/Bà đã uống thuốc đúng giờ ạ!
           </Text>
         </View>
@@ -106,25 +115,25 @@ export default function ElderMedicationReminderScreen() {
           <Text style={styles.icon}>💊</Text>
         )}
 
-        <Text style={styles.greeting}>Ông/Bà ơi, đến giờ uống</Text>
-        <Text style={styles.medicationName}>{params.medicationName}</Text>
-        <Text style={styles.greetingSuffix}>rồi ạ!</Text>
+        <Text style={[styles.greeting, {fontSize: fs(24, 'title')}]}>Ông/Bà ơi, đến giờ uống</Text>
+        <Text style={[styles.medicationName, {fontSize: fs(28, 'headline')}]}>{params.medicationName}</Text>
+        <Text style={[styles.greetingSuffix, {fontSize: fs(24, 'title')}]}>rồi ạ!</Text>
 
         <View style={styles.detailCard}>
           <View style={styles.detailRow}>
             <Text style={styles.detailIcon}>🕐</Text>
-            <Text style={styles.detailLabel}>{params.scheduledTime}</Text>
+            <Text style={[styles.detailLabel, {fontSize: fs(20, 'subtitle')}]}>{params.scheduledTime}</Text>
           </View>
           {params.dosage ? (
             <View style={styles.detailRow}>
               <Text style={styles.detailIcon}>💊</Text>
-              <Text style={styles.detailLabel}>{params.dosage}</Text>
+              <Text style={[styles.detailLabel, {fontSize: fs(20, 'subtitle')}]}>{params.dosage}</Text>
             </View>
           ) : null}
           {params.notes ? (
             <View style={styles.detailRow}>
               <Text style={styles.detailIcon}>📝</Text>
-              <Text style={styles.detailLabel}>{params.notes}</Text>
+              <Text style={[styles.detailLabel, {fontSize: fs(20, 'subtitle')}]}>{params.notes}</Text>
             </View>
           ) : null}
         </View>

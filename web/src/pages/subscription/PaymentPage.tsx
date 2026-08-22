@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { subscriptionService } from '../../services/subscriptionService'
 import { useFamilyStore } from '../../store/useFamilyStore'
+import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
@@ -16,6 +17,7 @@ export default function PaymentPage() {
   const planId = ((location.state as { planId?: string })?.planId ?? 'premium') as PlanId
   const plan = PLANS[planId] ?? PLANS.premium
   const { currentFamily } = useFamilyStore()
+  const { user } = useAuthStore()
   const [method, setMethod] = useState<string>(PAYMENT_METHODS[0].id)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -34,6 +36,13 @@ export default function PaymentPage() {
       setError('Không thể tạo giao dịch. Vui lòng thử lại.')
     } finally { setLoading(false) }
   }
+
+  // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán
+  if (user?.role === 'elder') return (
+    <div className="page-container text-center py-12">
+      <p className="text-muted">Tính năng này không khả dụng.</p>
+    </div>
+  )
 
   return (
     <div className="page-container max-w-md animate-fade-in space-y-6">

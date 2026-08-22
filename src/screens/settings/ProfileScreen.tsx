@@ -20,6 +20,7 @@ import {logger} from '../../utils/logger';
 import {calcAge} from '../../utils/age';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 
 export default function ProfileScreen() {
   const user = useAuthStore(s => s.user);
@@ -131,6 +132,7 @@ export default function ProfileScreen() {
           isElder && styles.elderScrollContent,
         ]}
         keyboardShouldPersistTaps="handled">
+        <FadeInView>
         <Text style={[styles.title, isElder && styles.elderTitle]}>
           Hồ sơ cá nhân
         </Text>
@@ -227,6 +229,7 @@ export default function ProfileScreen() {
           disabled={saving || name.trim().length < 2}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
     </KeyboardAvoidingView>
   );

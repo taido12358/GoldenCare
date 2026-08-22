@@ -13,6 +13,9 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import Card from '../../components/Card';
+import ListReveal from '../../components/ListReveal';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 
 const EVENT_ICONS: Record<EventType, string> = {
@@ -28,6 +31,12 @@ export default function ElderUpcomingEventsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const familyId = useFamilyStore(s => s.familyId);
+  const fontSizeScale = useFontSizeScale();
+  const fs = useCallback(
+    (basePx: number, key: Parameters<typeof scaledElderFontSize>[2] = 'body1') =>
+      scaledElderFontSize(basePx, fontSizeScale, key),
+    [fontSizeScale],
+  );
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,9 +73,9 @@ export default function ElderUpcomingEventsScreen() {
           style={styles.backButton}
           activeOpacity={0.8}
           onPress={() => navigation.goBack()}>
-          <Text style={styles.backText}>‹ Quay lại</Text>
+          <Text style={[styles.backText, {fontSize: fs(20, 'subtitle')}]}>‹ Quay lại</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Sự kiện sắp tới</Text>
+        <Text style={[styles.headerTitle, {fontSize: fs(28, 'headline')}]}>Sự kiện sắp tới</Text>
       </View>
 
       {events.length === 0 ? (
@@ -80,27 +89,29 @@ export default function ElderUpcomingEventsScreen() {
           data={events}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.list}
-          renderItem={({item}) => (
-            <Card style={styles.eventCard} elevation="low">
-              <Text style={styles.eventIcon}>
-                {EVENT_ICONS[item.event_type] ?? '📅'}
-              </Text>
-              <View style={styles.eventTextBlock}>
-                <Text style={styles.eventTitle}>{item.title}</Text>
-                <Text style={styles.eventDate}>
-                  {formatShort(item.solar_date)}
-                  {'  ·  '}
-                  {formatLunarDate(item.lunar_month, item.lunar_day, item.is_leap_month)}
+          renderItem={({item, index}) => (
+            <ListReveal index={index}>
+              <Card style={styles.eventCard} elevation="low">
+                <Text style={styles.eventIcon}>
+                  {EVENT_ICONS[item.event_type] ?? '📅'}
                 </Text>
-                <Text style={styles.eventDays}>
-                  {item.days_until === 0
-                    ? 'Hôm nay'
-                    : item.days_until === 1
-                      ? 'Ngày mai'
-                      : `Còn ${item.days_until} ngày`}
-                </Text>
-              </View>
-            </Card>
+                <View style={styles.eventTextBlock}>
+                  <Text style={[styles.eventTitle, {fontSize: fs(20, 'subtitle')}]}>{item.title}</Text>
+                  <Text style={[styles.eventDate, {fontSize: fs(16, 'body1')}]}>
+                    {formatShort(item.solar_date)}
+                    {'  ·  '}
+                    {formatLunarDate(item.lunar_month, item.lunar_day, item.is_leap_month)}
+                  </Text>
+                  <Text style={[styles.eventDays, {fontSize: fs(16, 'body1')}]}>
+                    {item.days_until === 0
+                      ? 'Hôm nay'
+                      : item.days_until === 1
+                        ? 'Ngày mai'
+                        : `Còn ${item.days_until} ngày`}
+                  </Text>
+                </View>
+              </Card>
+            </ListReveal>
           )}
         />
       )}

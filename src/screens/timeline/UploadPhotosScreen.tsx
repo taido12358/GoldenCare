@@ -17,6 +17,8 @@ import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 import {
   pickFromLibrary,
   takePhoto,
@@ -130,6 +132,7 @@ export default function UploadPhotosScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -164,8 +167,8 @@ export default function UploadPhotosScreen() {
             )}
 
             {/* Selected photos */}
-            {selectedPhotos.map(photo => (
-              <View key={photo.id} style={styles.photoCell}>
+            {selectedPhotos.map((photo, index) => (
+              <ListReveal key={photo.id} index={index} style={styles.photoCell}>
                 <Image
                   source={{uri: photo.uri}}
                   style={styles.photoThumb}
@@ -179,7 +182,7 @@ export default function UploadPhotosScreen() {
                     <Text style={styles.removePhotoIcon}>✕</Text>
                   </TouchableOpacity>
                 )}
-              </View>
+              </ListReveal>
             ))}
 
             {/* Fill remaining grid cells */}
@@ -219,6 +222,7 @@ export default function UploadPhotosScreen() {
           disabled={!canUpload}
           style={styles.uploadButton}
         />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

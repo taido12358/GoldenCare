@@ -8,6 +8,7 @@ import {
   Modal,
   TextInput,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -16,6 +17,7 @@ import {useHealthStore} from '../../store/useHealthStore';
 import {healthService} from '../../services/healthService';
 import {readTodayStepsFromSensor} from '../../services/stepSensorService';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
@@ -158,8 +160,12 @@ export default function StepCounterScreen() {
       setNewGoal('');
       setNewSteps('');
       await fetchData();
-    } catch {
-      // giữ modal mở để người dùng thử lại
+    } catch (err: unknown) {
+      // Giữ modal mở để người dùng thử lại
+      Alert.alert(
+        'Không lưu được',
+        err instanceof Error ? err.message : 'Không lưu được bước chân/mục tiêu. Vui lòng thử lại.',
+      );
     } finally {
       setSaving(false);
     }
@@ -173,6 +179,7 @@ export default function StepCounterScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={[styles.sectionTitle, isElder && styles.elderSectionTitle]}>
           HÔM NAY
         </Text>
@@ -271,6 +278,7 @@ export default function StepCounterScreen() {
           activeOpacity={0.8}>
           <Text style={styles.goalButtonText}>CẬP NHẬT BƯỚC CHÂN & MỤC TIÊU</Text>
         </TouchableOpacity>
+        </FadeInView>
       </ScrollView>
 
       <Modal

@@ -17,6 +17,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
+import FadeInView from '../../components/FadeInView';
 import {healthService} from '../../services/healthService';
 import {recognizeTextFromImage} from '../../services/ocrService';
 import {
@@ -113,6 +114,7 @@ export default function PrescriptionScanScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
@@ -158,6 +160,7 @@ export default function PrescriptionScanScreen() {
           disabled={!photo}
           style={styles.scanButton}
         />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

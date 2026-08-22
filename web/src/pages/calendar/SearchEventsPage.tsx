@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { Input } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'

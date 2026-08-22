@@ -7,6 +7,7 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { BarChart, LineChart, Ring } from '../../components/Charts'
 import { HEALTH_DEFAULTS } from '../../config/constants'
+import { palette } from '../../config/theme'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -99,7 +100,7 @@ export default function HealthDashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <button onClick={() => navigate('/health/steps')} className="text-left">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
-              <Ring value={steps} max={stepGoal} color="#0d9488" size={68}><span className="text-lg">🚶</span></Ring>
+              <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><span className="text-lg">🚶</span></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
                 <p className="text-xs font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
@@ -109,7 +110,7 @@ export default function HealthDashboardPage() {
 
           <button onClick={() => navigate('/health/water')} className="text-left">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
-              <Ring value={water} max={waterGoal} color="#0ea5e9" size={68}><span className="text-lg">💧</span></Ring>
+              <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><span className="text-lg">💧</span></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{water}</p>
                 <p className="text-xs font-bold text-muted mt-1">/ {waterGoal} ml</p>

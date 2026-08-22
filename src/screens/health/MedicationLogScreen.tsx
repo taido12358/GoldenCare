@@ -21,6 +21,8 @@ import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 interface LogGroup {
   date: string;
@@ -125,6 +127,7 @@ export default function MedicationLogScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={styles.title}>Lịch sử uống thuốc</Text>
 
         {!isElder && elders.length > 0 && (
@@ -255,8 +258,8 @@ export default function MedicationLogScreen() {
             <View key={group.date}>
               {gIdx > 0 && <View style={styles.divider} />}
               <Text style={styles.groupDate}>📅 {group.date}</Text>
-              {group.logs.map(log => (
-                <View key={log.id} style={styles.logRow}>
+              {group.logs.map((log, lIdx) => (
+                <ListReveal key={log.id} index={lIdx} style={styles.logRow}>
                   <Text style={styles.logStatus}>
                     {getStatusIcon(log.status)}
                   </Text>
@@ -271,11 +274,12 @@ export default function MedicationLogScreen() {
                       {log.taken_at ? `  (${log.taken_at})` : ''}
                     </Text>
                   </View>
-                </View>
+                </ListReveal>
               ))}
             </View>
           ))
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );

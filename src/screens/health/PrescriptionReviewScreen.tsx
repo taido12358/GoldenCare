@@ -16,6 +16,8 @@ import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 import {healthService, type PrescriptionMedicationCandidate} from '../../services/healthService';
 import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
@@ -148,6 +150,7 @@ export default function PrescriptionReviewScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <FadeInView>
         <View style={styles.header}>
           <TouchableOpacity onPress={handleDiscard} disabled={discarding}>
             <Text style={styles.discardText}>Bỏ qua</Text>
@@ -170,7 +173,8 @@ export default function PrescriptionReviewScreen() {
         )}
 
         {medications.map((med, idx) => (
-          <Card key={med._key} style={styles.medCard}>
+          <ListReveal key={med._key} index={idx}>
+          <Card style={styles.medCard}>
             <View style={styles.medCardHeader}>
               <Text style={styles.medIndex}>Thuốc {idx + 1}</Text>
               <TouchableOpacity onPress={() => removeMed(med._key)}>
@@ -253,6 +257,7 @@ export default function PrescriptionReviewScreen() {
               numberOfLines={2}
             />
           </Card>
+          </ListReveal>
         ))}
 
         <TouchableOpacity style={styles.addMedButton} onPress={addMed}>
@@ -277,6 +282,7 @@ export default function PrescriptionReviewScreen() {
           disabled={saving || medications.length === 0}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );

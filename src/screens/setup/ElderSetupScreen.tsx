@@ -16,6 +16,8 @@ import {useHealthStore} from '../../store/useHealthStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
+import FadeInView from '../../components/FadeInView';
+import {getTypography} from '../../theme/typography';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -126,8 +128,9 @@ export default function ElderSetupScreen() {
     return <LoadingScreen message="Đang tải cấu hình..." />;
   }
 
-  const previewTextSize =
-    fontSize === 'normal' ? 14 : fontSize === 'large' ? 18 : 22;
+  // Cùng thang chữ thật (theme/typography.ts) mà toàn app dùng để hiển thị —
+  // xem trước ở đây khớp với những gì Ông/Bà thực sự thấy ở các màn khác.
+  const previewTextSize = getTypography(fontSize).body1;
 
   return (
     <View style={styles.container}>
@@ -135,6 +138,7 @@ export default function ElderSetupScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
+        <FadeInView>
         <Text style={styles.title}>Thiết lập cho Ông Năm</Text>
 
         <CollapsibleSection
@@ -313,6 +317,7 @@ export default function ElderSetupScreen() {
           disabled={saving}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
     </View>
   );

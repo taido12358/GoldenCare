@@ -21,6 +21,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -113,7 +114,7 @@ export default function CreateFamilyScreen() {
     return (
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.successScroll}>
-          <View style={styles.successContainer}>
+          <FadeInView pop style={styles.successContainer}>
             <Text style={styles.successEmoji}>🎉</Text>
             <Text style={styles.successTitle}>Tuyệt vời!</Text>
 
@@ -153,7 +154,7 @@ export default function CreateFamilyScreen() {
                 variant="primary"
               />
             </View>
-          </View>
+          </FadeInView>
         </ScrollView>
       </SafeAreaView>
     );
@@ -168,7 +169,7 @@ export default function CreateFamilyScreen() {
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
-          <View style={styles.container}>
+          <FadeInView style={styles.container}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => navigation.goBack()}>
@@ -215,7 +216,7 @@ export default function CreateFamilyScreen() {
                 variant="primary"
               />
             </View>
-          </View>
+          </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

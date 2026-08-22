@@ -15,6 +15,7 @@ import {Spacing} from '../../theme/spacing';
 import {greetingService, GreetingTemplate} from '../../services/greetingService';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
+import ListReveal from '../../components/ListReveal';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 
 interface OccasionChip {
@@ -107,23 +108,25 @@ export default function TemplateBrowserScreen() {
     return s ? s.label : style;
   };
 
-  const renderTemplateCard = ({item}: {item: GreetingTemplate}) => (
-    <Card style={styles.templateCard}>
-      <Text style={styles.templateContent}>{item.content}</Text>
-      <View style={styles.templateFooter}>
-        <View style={styles.styleBadge}>
-          <Text style={styles.styleBadgeText}>
-            🏷 {getStyleLabel(item.style)}
-          </Text>
+  const renderTemplateCard = ({item, index}: {item: GreetingTemplate; index: number}) => (
+    <ListReveal index={index}>
+      <Card style={styles.templateCard}>
+        <Text style={styles.templateContent}>{item.content}</Text>
+        <View style={styles.templateFooter}>
+          <View style={styles.styleBadge}>
+            <Text style={styles.styleBadgeText}>
+              🏷 {getStyleLabel(item.style)}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.selectButton}
+            onPress={() => handleSelectTemplate(item.content)}
+            activeOpacity={0.7}>
+            <Text style={styles.selectButtonText}>Chọn mẫu</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={styles.selectButton}
-          onPress={() => handleSelectTemplate(item.content)}
-          activeOpacity={0.7}>
-          <Text style={styles.selectButtonText}>Chọn mẫu</Text>
-        </TouchableOpacity>
-      </View>
-    </Card>
+      </Card>
+    </ListReveal>
   );
 
   return (

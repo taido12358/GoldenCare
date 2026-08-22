@@ -19,6 +19,8 @@ import ProgressBar from '../../components/ProgressBar';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 export default function PlansScreen() {
   const navigation =
@@ -120,6 +122,7 @@ export default function PlansScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={styles.title}>Gói Family Cloud</Text>
 
         <Card style={styles.storageCard}>
@@ -149,13 +152,15 @@ export default function PlansScreen() {
 
         <Text style={styles.selectTitle}>Chọn gói phù hợp:</Text>
 
-        {displayPlans.map(plan => {
+        {displayPlans.map((plan, planIndex) => {
           const isCurrentPlan = currentPlanNorm === plan.id;
           const isPopular = plan.id === 'premium';
+          const isDowngradeTarget =
+            currentPlanNorm === 'family_plus' && plan.id !== 'family_plus';
           const {features, audience, memberLimit} = getPlanDetails(plan.id);
 
           return (
-            <View key={plan.id} style={styles.planWrapper}>
+            <ListReveal key={plan.id} index={planIndex} style={styles.planWrapper}>
               {isPopular && (
                 <View style={styles.popularBanner}>
                   <Text style={styles.popularBannerText}>⭐ PHỔ BIẾN NHẤT</Text>
@@ -219,17 +224,19 @@ export default function PlansScreen() {
                 ) : (
                   <Button
                     title={
-                      currentPlanNorm === 'family_plus' && plan.id !== 'family_plus'
+                      isDowngradeTarget
                         ? `HẠ CẤP VỀ ${plan.name}`
                         : `ĐĂNG KÝ ${plan.name}`
                     }
                     variant={isPopular ? 'primary' : 'outline'}
-                    onPress={() => handleUpgrade(plan.id)}
+                    onPress={() =>
+                      isDowngradeTarget ? handleDowngrade() : handleUpgrade(plan.id)
+                    }
                     style={styles.planButton}
                   />
                 )}
               </Card>
-            </View>
+            </ListReveal>
           );
         })}
 
@@ -244,6 +251,7 @@ export default function PlansScreen() {
             🔄 Có thể đổi gói bất kỳ lúc nào
           </Text>
         </View>
+        </FadeInView>
       </ScrollView>
     </View>
   );

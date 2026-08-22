@@ -16,6 +16,8 @@ import {solarToLunar} from '../../utils/lunarCalendar';
 import {formatShort} from '../../utils/dateFormatter';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 
 const MONTH_NAMES = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
@@ -253,7 +255,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <FadeInView style={styles.header}>
         <Text style={styles.title}>Lịch gia đình</Text>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -269,12 +271,13 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             <Text style={styles.addButtonText}>+ Thêm</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </FadeInView>
 
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView delay={70}>
         <Card style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <TouchableOpacity
@@ -365,6 +368,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             ))}
           </View>
         </Card>
+        </FadeInView>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
@@ -380,9 +384,9 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             style={styles.emptyEvents}
           />
         ) : (
-          currentMonthEvents.map(event => (
+          currentMonthEvents.map((event, index) => (
+            <ListReveal key={`${event.id}-${event.solar_date}`} index={index}>
             <TouchableOpacity
-              key={`${event.id}-${event.solar_date}`}
               activeOpacity={0.7}
               onPress={() =>
                 navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
@@ -412,6 +416,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                 </View>
               </Card>
             </TouchableOpacity>
+            </ListReveal>
           ))
         )}
       </ScrollView>
