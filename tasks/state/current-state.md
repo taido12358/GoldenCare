@@ -1,0 +1,40 @@
+# Current State
+
+## Project Phase
+
+→ chi tiết: [current-phase.md](current-phase.md). Tóm tắt: FEATURE_DEVELOPMENT (sau GĐ0 kết nối local + GĐ1 upload ảnh thật + GĐ2 hạ tầng deploy cấu hình xong).
+
+## Architecture
+
+Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã định hình, ổn định. Xem [`../../docs/architecture/overview.md`](../../docs/architecture/overview.md).
+
+## Implemented (VERIFIED — có test/chạy thật)
+
+- Auth (SĐT+OTP, Google Sign-In, OTP qua email), navigation đầy đủ, Zustand stores + persist MMKV.
+- Upload ảnh thật (nén 2 cỡ, presigned upload) cho `src/` và `web/`.
+- Timeline, Calendar (Âm lịch), Greetings, Health (Steps/BMI/Water/Medication nhập tay), Subscription, Settings, chế độ Ông bà.
+- Backend đầy đủ route khớp SRS, chạy `:3000/v1`, migration tới `011_medication_photo.sql`.
+- Web redesign "Ấm Gia Đình" hoàn chỉnh (LazyImage, resize ảnh client-side, avatar đổi được, birth_date tự tính tuổi).
+- OCR đơn thuốc trên máy (ML Kit, không cần Google Vision API — đã gỡ dependency đó).
+- Hạ tầng deploy mini PC + Cloudflare Tunnel: cấu hình code xong (Dockerfile, compose, PM2 docs).
+
+## In Progress (IN_PROGRESS — chưa commit, xem `git status`)
+
+- **Bước chân từ cảm biến thật (native Android)**: `StepCounterModule.kt` + `StepCounterPackage.kt` mới, `stepSensorService.ts` mới, sửa `StepCounterScreen`, `HealthDashboardScreen`, `MedicationManagerScreen`, `ElderHomeScreen`, `colors.ts`, `AndroidManifest.xml`, `MainApplication.kt`, `android/build.gradle`. Kèm `FadeInView.tsx` mới (animation dùng ở Elder Home). Chưa build/test thật — xem [current-task.md](../active/current-task.md).
+
+## Scaffolded / Chưa hoàn chỉnh (TODO thật sự)
+
+- Widget màn hình chính (native module iOS/Android) — backend có endpoint, thiếu native module.
+- Push notification thật (FCM/APNs + `@notifee/react-native`) — backend đã lưu push token.
+- Thanh toán thật (MoMo có sẵn ở `mock`; chưa nối ZaloPay/VNPay).
+- Storage R2, SMS/Email provider thật, đều đang ở chế độ dev (`local`/`console`/`mock`) — chỉ cần đổi `.env`, không cần sửa code.
+- Test coverage hẹp — chỉ có `lunarCalendar.test.ts`.
+- Deploy thật lên mini PC — cấu hình xong, cần xác minh thực tế đang chạy hay chưa (xem [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md)).
+
+## Known Issues
+
+Không có issue mở nào được ghi nhận chính thức tại thời điểm khởi tạo hệ thống tài liệu này (2026-08-22). Nếu phát hiện bug khi làm việc, ghi vào `logs/incidents/` hoặc tạo task mới tại `tasks/backlog/`.
+
+## Next Priority
+
+Hoàn thiện + test native step counter đang dở (xem [current-task.md](../active/current-task.md)), sau đó theo thứ tự backlog: widget native → push notification thật → thanh toán thật.

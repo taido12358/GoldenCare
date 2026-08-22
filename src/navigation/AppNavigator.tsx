@@ -1,8 +1,8 @@
-import React from 'react';
+import React, {useEffect, useRef} from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import type {NavigatorScreenParams} from '@react-navigation/native';
-import {Text, View} from 'react-native';
+import {Animated, Text, View} from 'react-native';
 import {useAuthStore} from '../store/useAuthStore';
 import {Colors} from '../theme/colors';
 
@@ -298,15 +298,26 @@ function SettingsStackNavigator() {
 
 function TabIcon({emoji, focused, isElder}: {emoji: string; focused: boolean; isElder: boolean}) {
   const size = isElder ? (focused ? 30 : 26) : (focused ? 25 : 22);
+  // Nhún nhẹ khi tab được chọn — native driver, không tốn hiệu năng.
+  const scale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (focused) {
+      Animated.sequence([
+        Animated.spring(scale, {toValue: 1.15, speed: 40, bounciness: 12, useNativeDriver: true}),
+        Animated.spring(scale, {toValue: 1, speed: 30, bounciness: 6, useNativeDriver: true}),
+      ]).start();
+    }
+  }, [focused, scale]);
   return (
-    <View style={{
+    <Animated.View style={{
       alignItems: 'center', justifyContent: 'center',
       width: isElder ? 56 : 48, height: isElder ? 40 : 34,
       borderRadius: isElder ? 16 : 13,
       backgroundColor: focused ? Colors.primarySoft : 'transparent',
+      transform: [{scale}],
     }}>
       <Text style={{fontSize: size, opacity: focused ? 1 : 0.5}}>{emoji}</Text>
-    </View>
+    </Animated.View>
   );
 }
 

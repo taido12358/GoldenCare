@@ -23,6 +23,7 @@ import {
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
+import FadeInView from '../../components/FadeInView';
 import {
   pickFromLibrary,
   takePhoto,
@@ -311,8 +312,9 @@ export default function MedicationManagerScreen() {
           />
         )}
 
-        {medications.map(med => (
-          <Card key={med.id} style={styles.medCard}>
+        {medications.map((med, medIdx) => (
+          <FadeInView key={med.id} delay={Math.min(medIdx * 60, 300)}>
+          <Card style={styles.medCard}>
             <View style={styles.medHeader}>
               {med.photo_url ? (
                 <Image source={{uri: med.photo_url}} style={styles.medPhotoThumb} resizeMode="cover" />
@@ -407,6 +409,7 @@ export default function MedicationManagerScreen() {
               </TouchableOpacity>
             </View>
           </Card>
+          </FadeInView>
         ))}
       </ScrollView>
 
@@ -428,29 +431,33 @@ export default function MedicationManagerScreen() {
       )}
 
       {selectedElder && !showForm && (
-        <TouchableOpacity
-          style={styles.scanFab}
-          onPress={() =>
-            navigation.navigate('PrescriptionScan', {
-              elderId: selectedElderId,
-              elderName: selectedElder.name,
-            })
-          }
-          activeOpacity={0.8}>
-          <Text style={styles.scanFabText}>📷</Text>
-        </TouchableOpacity>
+        <FadeInView pop delay={120} style={styles.scanFabWrap}>
+          <TouchableOpacity
+            style={styles.scanFab}
+            onPress={() =>
+              navigation.navigate('PrescriptionScan', {
+                elderId: selectedElderId,
+                elderName: selectedElder.name,
+              })
+            }
+            activeOpacity={0.8}>
+            <Text style={styles.scanFabText}>📷</Text>
+          </TouchableOpacity>
+        </FadeInView>
       )}
 
       {selectedElder && !showForm && (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => {
-            setEditingMed(null);
-            setShowForm(true);
-          }}
-          activeOpacity={0.8}>
-          <Text style={styles.fabText}>+</Text>
-        </TouchableOpacity>
+        <FadeInView pop delay={60} style={styles.fabWrap}>
+          <TouchableOpacity
+            style={styles.fab}
+            onPress={() => {
+              setEditingMed(null);
+              setShowForm(true);
+            }}
+            activeOpacity={0.8}>
+            <Text style={styles.fabText}>+</Text>
+          </TouchableOpacity>
+        </FadeInView>
       )}
     </View>
   );
@@ -990,10 +997,14 @@ const styles = StyleSheet.create({
   deleteText: {
     color: Colors.danger,
   },
-  scanFab: {
+  // Vị trí tách khỏi hình khối: wrapper (FadeInView) giữ position absolute,
+  // nút bên trong chỉ lo kích thước/màu — animation transform không phá định vị.
+  scanFabWrap: {
     position: 'absolute',
     bottom: Spacing.lg + 56 + Spacing.md,
     right: Spacing.lg,
+  },
+  scanFab: {
     width: 56,
     height: 56,
     borderRadius: 28,
@@ -1009,10 +1020,12 @@ const styles = StyleSheet.create({
   scanFabText: {
     fontSize: 26,
   },
-  fab: {
+  fabWrap: {
     position: 'absolute',
     bottom: Spacing.lg,
     right: Spacing.lg,
+  },
+  fab: {
     width: 56,
     height: 56,
     borderRadius: 28,

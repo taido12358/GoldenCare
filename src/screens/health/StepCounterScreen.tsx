@@ -14,6 +14,7 @@ import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {healthService} from '../../services/healthService';
+import {readTodayStepsFromSensor} from '../../services/stepSensorService';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -53,14 +54,22 @@ export default function StepCounterScreen() {
       const today = toYMD(now);
       const from = toYMD(new Date(now.getTime() - (HISTORY_DAYS - 1) * 86400000));
 
-      const [recordRes, historyRes] = await Promise.all([
+      const [recordRes, historyRes, sensorSteps] = await Promise.all([
         healthService.getRecord(today),
         healthService.getRecords(from, today),
+        readTodayStepsFromSensor(), // null nếu không có cảm biến/quyền → dùng số server
       ]);
 
       const record = recordRes.data?.data;
+      let steps = record?.steps ?? 0;
+      // Cảm biến đếm được nhiều hơn số đang lưu → đồng bộ lên server (giữ max để
+      // không ghi đè số nhập tay cao hơn, vd đi bộ lúc không mang điện thoại).
+      if (sensorSteps !== null && sensorSteps > steps) {
+        steps = sensorSteps;
+        healthService.upsertRecord(today, {steps}).catch(() => {});
+      }
       if (record) {
-        setTodaySteps(record.steps);
+        setTodaySteps(steps);
         if (record.step_goal) {
           setStepGoal(record.step_goal);
         }
@@ -78,7 +87,7 @@ export default function StepCounterScreen() {
         days.push({
           date: dateStr,
           dayLabel: i === 0 ? 'H.nay' : DAY_NAMES[d.getDay()],
-          steps: i === 0 ? (record?.steps ?? recMap.get(dateStr) ?? 0) : recMap.get(dateStr) ?? 0,
+          steps: i === 0 ? steps : recMap.get(dateStr) ?? 0,
         });
       }
       setWeeklyHistory(days);

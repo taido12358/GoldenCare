@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   RefreshControl,
   Image,
   TouchableOpacity,
+  Animated,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
@@ -20,12 +21,14 @@ import {Colors} from '../../theme/colors';
 import {Spacing, Radius} from '../../theme/spacing';
 import Card from '../../components/Card';
 import ProgressBar from '../../components/ProgressBar';
+import FadeInView from '../../components/FadeInView';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
 import {widgetService} from '../../services/widgetService';
 import {healthService, HealthRecord, MedicationLog} from '../../services/healthService';
 import {syncMedicationReminders} from '../../services/medicationReminderService';
+import {readTodayStepsFromSensor} from '../../services/stepSensorService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {formatLunarDate} from '../../utils/lunarCalendar';
 import {todayYMD} from '../../utils/dateFormatter';
@@ -80,18 +83,36 @@ export default function ElderHomeScreen() {
   const [pendingMed, setPendingMed] = useState<MedicationLog | null>(null);
   const [nextEvent, setNextEvent] = useState<CalendarEvent | null>(null);
 
+  // Icon 💊 "thở" nhẹ (scale 1↔1.08) để hút mắt ông bà vào việc quan trọng nhất.
+  // Vòng lặp native driver — chạy trên UI thread, không tốn JS frame nào.
+  const medPulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!pendingMed) {
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(medPulse, {toValue: 1.08, duration: 900, useNativeDriver: true}),
+        Animated.timing(medPulse, {toValue: 1, duration: 900, useNativeDriver: true}),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pendingMed, medPulse]);
+
   const fetchData = useCallback(async () => {
     if (!user?.id || !familyId) {return;}
     try {
       setError(null);
       // Widget ghép từ API thật (ảnh + lời chúc + sự kiện); sức khỏe/thuốc/sự kiện lấy
       // song song, lỗi từng phần không kéo sập cả màn hình.
-      const [wData, healthRes, medRes, eventsRes, medListRes] = await Promise.all([
+      const [wData, healthRes, medRes, eventsRes, medListRes, sensorSteps] = await Promise.all([
         widgetService.getWidgetData(familyId),
         healthService.getRecord(todayYMD()).catch(() => null),
         healthService.getMedicationsToday(user.id).catch(() => null),
         calendarService.getUpcomingEvents(familyId, 14).catch(() => null),
         healthService.getMedications(user.id).catch(() => null),
+        readTodayStepsFromSensor(), // tự đếm từ cảm biến — null nếu máy không hỗ trợ
       ]);
 
       // Đặt/đồng bộ lịch nhắc uống thuốc cục bộ trên máy (notifee) — reo cả khi
@@ -119,8 +140,15 @@ export default function ElderHomeScreen() {
       }
 
       const hData: HealthRecord | undefined = healthRes?.data?.data;
+      let steps = hData?.steps ?? 0;
+      // Cảm biến đếm nhiều hơn số server → lấy số cảm biến + đồng bộ lên server để
+      // con cháu xem cũng thấy (giữ max, không ghi đè số nhập tay cao hơn).
+      if (sensorSteps !== null && sensorSteps > steps) {
+        steps = sensorSteps;
+        healthService.upsertRecord(todayYMD(), {steps}).catch(() => {});
+      }
+      setTodaySteps(steps);
       if (hData) {
-        setTodaySteps(hData.steps ?? 0);
         setStepGoal(hData.step_goal ?? 5000);
       }
 
@@ -185,6 +213,7 @@ export default function ElderHomeScreen() {
 
         <View style={styles.body}>
           {/* ── Nhắc bằng giọng nói hôm nay ── */}
+          <FadeInView>
           {familyId ? <VoiceReminderCard familyId={familyId} isElder /> : null}
 
           {/* ── Event reminder (widget) ── */}
@@ -198,7 +227,9 @@ export default function ElderHomeScreen() {
           {/* ── Lịch uống thuốc hôm nay ── */}
           {pendingMed ? (
             <View style={styles.medCard}>
-              <Text style={styles.medIcon}>💊</Text>
+              <Animated.Text style={[styles.medIcon, {transform: [{scale: medPulse}]}]}>
+                💊
+              </Animated.Text>
               <View style={styles.medTextBlock}>
                 <Text style={styles.medTitle}>
                   Đến giờ {pendingMed.scheduled_time} uống{' '}
@@ -252,8 +283,10 @@ export default function ElderHomeScreen() {
               <Text style={styles.eventChevron}>›</Text>
             </TouchableOpacity>
           ) : null}
+          </FadeInView>
 
           {/* ── Family Photo + Greeting ── */}
+          <FadeInView delay={80}>
           <Card style={styles.photoCard} elevation="mid" padding={0}>
             {widgetData.photoUrl ? (
               <Image
@@ -281,8 +314,10 @@ export default function ElderHomeScreen() {
               </View>
             </View>
           </Card>
+          </FadeInView>
 
           {/* ── Step Counter ── */}
+          <FadeInView delay={160}>
           <Card style={styles.stepCard} elevation="low">
             <Text style={styles.stepTitle}>🚶 Hôm nay {firstName} đã đi</Text>
             <View style={styles.stepValueRow}>
@@ -302,6 +337,7 @@ export default function ElderHomeScreen() {
               </Text>
             </View>
           </Card>
+          </FadeInView>
         </View>
       </ScrollView>
     </SafeAreaView>

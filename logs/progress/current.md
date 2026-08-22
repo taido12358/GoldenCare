@@ -1,0 +1,27 @@
+# Current Progress
+
+## Phase
+
+FEATURE_DEVELOPMENT — chi tiết: [`../../tasks/state/current-phase.md`](../../tasks/state/current-phase.md)
+
+## Completed
+
+- Nền tảng monorepo, auth đầy đủ, upload ảnh thật, Timeline/Calendar/Greetings/Health (nhập tay)/Subscription/Settings/chế độ Ông bà.
+- Web redesign "Ấm Gia Đình" hoàn chỉnh.
+- OCR đơn thuốc trên máy (ML Kit).
+- Cấu hình hạ tầng deploy mini PC + Cloudflare Tunnel.
+- **Hệ thống tài liệu AI-agent này** (`CLAUDE.md` index-only + `rules/` + `docs/` + `tasks/` + `logs/`) — khởi tạo 2026-08-22.
+
+## In Progress
+
+- Native step counter Android (bước chân từ cảm biến thật) — xem [`../../tasks/active/current-task.md`](../../tasks/active/current-task.md). Code đã viết, **chưa build/test trên thiết bị thật**, chưa commit.
+
+## Blocked
+
+Không có — xem [`../../tasks/state/blockers.md`](../../tasks/state/blockers.md) cho việc đang chờ người dùng (không phải blocker cứng).
+
+## Next
+
+1. Build + test native step counter trên thiết bị/emulator thật, commit khi verified.
+2. Widget màn hình chính (native module).
+3. Push notification thật.

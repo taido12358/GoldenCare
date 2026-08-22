@@ -20,6 +20,7 @@ import {logger} from '../../utils/logger';
 import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
 import HealthStat from '../../components/HealthStat';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -235,6 +236,7 @@ export default function HealthDashboardScreen() {
           </ScrollView>
         )}
 
+        <FadeInView>
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => navigation.navigate('StepCounter')}>
@@ -246,8 +248,10 @@ export default function HealthDashboardScreen() {
             isElderMode={isElder}
           />
         </TouchableOpacity>
+        </FadeInView>
 
         {!isElder && (
+          <FadeInView delay={80}>
           <View style={styles.statRow}>
             <View style={styles.statHalf}>
               <TouchableOpacity
@@ -289,6 +293,7 @@ export default function HealthDashboardScreen() {
               </TouchableOpacity>
             </View>
           </View>
+          </FadeInView>
         )}
 
         {isElder && firstPendingMed && (
