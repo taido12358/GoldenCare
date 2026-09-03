@@ -2,7 +2,9 @@
 
 Việc đã xác định, chưa bắt đầu (chưa có file task riêng — tạo `TASK-XXX.md` khi bắt đầu làm thật).
 
-Thứ tự ưu tiên giảm dần (theo [current-state.md](../state/current-state.md)):
+> Sáng kiến lớn riêng — nâng cấp UI/UX + chức năng còn thiếu (PROPOSED, chưa tách task): xem [`../../docs/project/ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md) mục 6 "Lộ trình triển khai" để lấy thứ tự làm khi bắt đầu.
+
+Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 
 1. Widget màn hình chính — native module iOS/Android (backend đã có endpoint).
 2. Push notification thật — FCM/APNs + `@notifee/react-native` (backend đã lưu push token).
