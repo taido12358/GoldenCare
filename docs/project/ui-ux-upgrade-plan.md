@@ -123,7 +123,7 @@ Sắp theo ưu tiên đề xuất (P0 = nên làm sớm nhất, giá trị cao/c
 | Ưu tiên | Chức năng | Vì sao nên có | Ghi chú kỹ thuật |
 |---|---|---|---|
 | **P0** | Trung tâm thông báo trong app (Notification Inbox) | Có push token backend nhưng không có nơi xem lại — thông báo bỏ lỡ là mất luôn | Bảng `notifications` mới, badge chuông ở header/tab bar 2 nền tảng |
-| **P0** | "Ngày này năm xưa" (On this day) | Đúng lõi cảm xúc "Golden Memories", chi phí thấp (chỉ query `memories`/`calendar_events` theo ngày-tháng qua các năm) | Không cần bảng mới, thêm 1 endpoint + 1 card ở Home/Timeline |
+| **P0** | ✅ **IMPLEMENTED** — "Ngày này năm xưa" (On this day) | Đúng lõi cảm xúc "Golden Memories", chi phí thấp (chỉ query `memories` theo ngày-tháng qua các năm) | [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md) — 1 endpoint mới + card ở Home/Timeline, chỉ giao diện Con cháu |
 | **P0** | Thay `Alert.alert`/`alert()` bằng Toast hệ thống | Nền tảng cho "cảm giác cao cấp" toàn app, không phải 1 màn hình riêng lẻ | Component dùng chung, áp dần theo màn hình |
 | **P1** | Tìm kiếm toàn cục (kỷ niệm, ảnh, thành viên, lời chúc) | Dữ liệu tích luỹ nhiều năm, tìm theo tên sự kiện thôi không đủ | Có thể dùng MySQL FULLTEXT trước, chưa cần Elasticsearch |
 | **P1** | Video ngắn trong Timeline | Hành vi lưu kỷ niệm hiện đại đã chuyển nhiều sang video | Cần giới hạn thời lượng/dung lượng, tính vào quota lưu trữ hiện có |
@@ -151,7 +151,7 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 3. ✅ **IMPLEMENTED** — Mở rộng token: `motion.ts` (app) + dark token (web). Chi tiết: [`../../tasks/backlog/TASK-003.md`](../../tasks/backlog/TASK-003.md). Chưa bật dark mode UI thật — chỉ token + `darkMode: 'class'` (cơ chế), chưa có trang nào dùng `dark:` variant.
 
 **Giai đoạn B — Tính năng cảm xúc lõi (giá trị cao, chi phí vừa phải)**
-4. "Ngày này năm xưa" ở Home + Timeline.
+4. ✅ **IMPLEMENTED** — "Ngày này năm xưa" ở Home + Timeline. Chi tiết: [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md). Chỉ giao diện Con cháu — không gắn vào Ông bà (Rule 05).
 5. Trung tâm thông báo trong app.
 6. Nâng cấp photo viewer (gesture, shared element).
 

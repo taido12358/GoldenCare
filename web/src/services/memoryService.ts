@@ -6,6 +6,9 @@ export interface MemoryDetail extends Memory { description: string | null; photo
 
 export type MemorySort = 'newest' | 'oldest'
 
+/** Kỷ niệm cùng ngày-tháng ở 1 năm trước ("Ngày này năm xưa"). */
+export interface OnThisDayMemory extends Memory { years_ago: number }
+
 export const memoryService = {
   getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest') =>
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
@@ -28,4 +31,8 @@ export const memoryService = {
 
   deleteMemory: (fid: string, mid: string) =>
     api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}`),
+
+  /** Kỷ niệm cùng ngày-tháng hôm nay ở các năm trước — dùng cho thẻ "Ngày này năm xưa". */
+  getOnThisDay: (fid: string) =>
+    api.get<{ success: boolean; data: { memories: OnThisDayMemory[] } }>(`/families/${fid}/memories/on-this-day`),
 }

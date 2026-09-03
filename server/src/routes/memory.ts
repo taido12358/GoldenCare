@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid'
 import path from 'path'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { todayISO, parseISO } from '../utils/dateUtils'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
@@ -58,6 +59,27 @@ router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Requ
   )
   const memory = await _memoryRow(mid, req.params.fid)
   res.status(201).json({ success: true, data: { memory } })
+})
+
+// GET /v1/families/:fid/memories/on-this-day — kỷ niệm cùng ngày-tháng ở các năm trước ("Ngày này
+// năm xưa"). Đăng ký TRƯỚC route /:mid bên dưới — cùng shape path nên Express khớp theo thứ tự
+// khai báo, đăng ký sau "on-this-day" sẽ bị route /:mid nuốt mất (coi "on-this-day" là mid).
+router.get('/:fid/memories/on-this-day', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Ngày LOCAL giờ VN (todayISO) — không dùng CURDATE() của MySQL vì có thể lệch timezone server DB.
+  const { year, month, day } = parseISO(todayISO())
+  const memories = await query<Record<string, unknown>>(
+    `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
+            m.location, m.cover_photo_url,
+            (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
+            (? - YEAR(m.event_date)) AS years_ago
+     FROM memories m
+     WHERE m.family_id=? AND m.event_date IS NOT NULL
+       AND MONTH(m.event_date)=? AND DAY(m.event_date)=? AND YEAR(m.event_date)<?
+     ORDER BY m.event_date DESC
+     LIMIT 10`,
+    [year, req.params.fid, month, day, year]
+  )
+  res.json({ success: true, data: { memories } })
 })
 
 // GET /v1/families/:fid/memories/:mid

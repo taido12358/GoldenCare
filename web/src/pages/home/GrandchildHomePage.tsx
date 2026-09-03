@@ -5,6 +5,7 @@ import { Badge } from '../../components/Badge'
 import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
+import { OnThisDayCard } from '../../components/OnThisDayCard'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
@@ -91,6 +92,9 @@ export default function GrandchildHomePage() {
 
       {/* Nhắc bằng giọng nói hôm nay */}
       {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
+
+      {/* Ngày này năm xưa */}
+      {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
 
       {/* Quick actions */}
       <div>

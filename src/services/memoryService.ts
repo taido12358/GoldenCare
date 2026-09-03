@@ -38,6 +38,11 @@ export interface PresignedUrlResponse {
 
 export type MemorySort = 'newest' | 'oldest';
 
+/** Kỷ niệm cùng ngày-tháng ở 1 năm trước ("Ngày này năm xưa"). */
+export interface OnThisDayMemory extends Memory {
+  years_ago: number;
+}
+
 export const memoryService = {
   getMemories: (
     familyId: string,
@@ -87,4 +92,10 @@ export const memoryService = {
 
   deleteMemory: (familyId: string, memoryId: string) =>
     apiClient.delete<{success: boolean}>(`/families/${familyId}/memories/${memoryId}`),
+
+  /** Kỷ niệm cùng ngày-tháng hôm nay ở các năm trước — dùng cho thẻ "Ngày này năm xưa". */
+  getOnThisDay: (familyId: string) =>
+    apiClient.get<{success: boolean; data: {memories: OnThisDayMemory[]}}>(
+      `/families/${familyId}/memories/on-this-day`,
+    ),
 };

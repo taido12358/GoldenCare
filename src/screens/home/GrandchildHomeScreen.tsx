@@ -25,6 +25,7 @@ import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
+import OnThisDayCard from '../../components/OnThisDayCard';
 import FadeInView from '../../components/FadeInView';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
@@ -240,6 +241,16 @@ export default function GrandchildHomeScreen() {
         <View style={styles.body}>
           {/* ── Nhắc bằng giọng nói hôm nay ── */}
           {familyId ? <VoiceReminderCard familyId={familyId} /> : null}
+
+          {/* ── Ngày này năm xưa ── */}
+          {familyId ? (
+            <OnThisDayCard
+              familyId={familyId}
+              onPressMemory={memoryId =>
+                navigation.navigate('TimelineTab', {screen: 'MemoryDetail', params: {memoryId}})
+              }
+            />
+          ) : null}
 
           {/* ── Quick actions ── */}
           <FadeInView delay={70} style={styles.quickRow}>

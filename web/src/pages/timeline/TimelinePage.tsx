@@ -8,6 +8,7 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
+import { OnThisDayCard } from '../../components/OnThisDayCard'
 
 /** Minh hoạ tối giản khi kỷ niệm chưa có ảnh bìa hoặc ảnh lỗi/không tải được. */
 function CoverPlaceholder() {
@@ -66,6 +67,8 @@ export default function TimelinePage() {
           </Button>
         }
       />
+
+      {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
 
       {memories.length === 0 ? (
         <EmptyState
