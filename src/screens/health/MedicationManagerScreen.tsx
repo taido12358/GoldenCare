@@ -15,6 +15,7 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {toast} from '../../store/useToastStore';
 import {
   healthService,
   type Medication,
@@ -186,7 +187,7 @@ export default function MedicationManagerScreen() {
         });
         await fetchMedications();
       } catch (err: unknown) {
-        Alert.alert('Lỗi', 'Không thể cập nhật trạng thái thuốc');
+        toast.error('Không thể cập nhật trạng thái thuốc');
       }
     },
     [fetchMedications],
@@ -207,7 +208,7 @@ export default function MedicationManagerScreen() {
                 await healthService.deleteMedication(med.id);
                 await fetchMedications();
               } catch (err: unknown) {
-                Alert.alert('Lỗi', 'Không thể xoá thuốc');
+                toast.error('Không thể xoá thuốc');
               }
             },
           },
@@ -517,7 +518,7 @@ function MedicationForm({
               setPhotoUri(p.uri);
             }
           } catch (err: unknown) {
-            Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
+            toast.error(err instanceof Error ? err.message : 'Không mở được camera');
           }
         },
       },
@@ -601,7 +602,7 @@ function MedicationForm({
       }
       onSaved();
     } catch (err: unknown) {
-      Alert.alert('Lỗi', 'Không thể lưu lịch thuốc');
+      toast.error('Không thể lưu lịch thuốc');
     } finally {
       setSaving(false);
     }

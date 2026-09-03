@@ -13,6 +13,7 @@ import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { toast } from '../../store/useToastStore'
 
 // Ngày LOCAL "YYYY-MM-DD" — không dùng toISOString() (ngày UTC, lệch 1 ngày lúc 0h–7h sáng VN)
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -91,7 +92,7 @@ export default function MedicationPage() {
       setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '', quantity: '' })
       setPhotoFile(null)
       loadToday()
-    } catch { alert('Không thể thêm thuốc') }
+    } catch { toast.error('Không thể thêm thuốc') }
     finally { setSaving(false) }
   }
 
@@ -105,7 +106,7 @@ export default function MedicationPage() {
       await healthService.updateMedication(med.id, { is_active: !med.is_active })
     } catch {
       setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: med.is_active } : m))
-      alert('Không thể cập nhật thuốc. Vui lòng thử lại.')
+      toast.error('Không thể cập nhật thuốc. Vui lòng thử lại.')
     }
   }
 
@@ -118,7 +119,7 @@ export default function MedicationPage() {
       await healthService.deleteMedication(id)
     } catch {
       setMeds(prevMeds)
-      alert('Không thể xoá thuốc. Vui lòng thử lại.')
+      toast.error('Không thể xoá thuốc. Vui lòng thử lại.')
     }
   }
 

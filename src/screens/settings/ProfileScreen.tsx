@@ -18,6 +18,7 @@ import {authService} from '../../services/authService';
 import {pickFromLibrary, takePhoto, uploadAvatar} from '../../services/photoService';
 import {logger} from '../../utils/logger';
 import {calcAge} from '../../utils/age';
+import {toast} from '../../store/useToastStore';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
   const doUploadAvatar = useCallback(
     async (pick: () => Promise<{uri: string; fileName: string; fileSize: number; id: string} | null>) => {
       if (!familyId) {
-        Alert.alert('Lỗi', 'Bạn cần thuộc một gia đình để đổi ảnh đại diện.');
+        toast.error('Bạn cần thuộc một gia đình để đổi ảnh đại diện.');
         return;
       }
       try {
@@ -61,7 +62,7 @@ export default function ProfileScreen() {
         }
       } catch (err: unknown) {
         logger.warn('ProfileScreen: đổi avatar thất bại', err);
-        Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không đổi được ảnh đại diện');
+        toast.error(err instanceof Error ? err.message : 'Không đổi được ảnh đại diện');
       } finally {
         setUploadingAvatar(false);
       }
@@ -89,7 +90,7 @@ export default function ProfileScreen() {
 
   const handleSave = useCallback(async () => {
     if (name.trim().length < 2) {
-      Alert.alert('Lỗi', 'Tên hiển thị phải có ít nhất 2 ký tự');
+      toast.error('Tên hiển thị phải có ít nhất 2 ký tự');
       return;
     }
     if (!user?.role) {
@@ -105,10 +106,10 @@ export default function ProfileScreen() {
         birth_date: birthDate || null,
       });
       setUser(pr.data.data.user);
-      Alert.alert('Thành công!', 'Đã cập nhật hồ sơ cá nhân', [{text: 'OK'}]);
+      toast.success('Đã cập nhật hồ sơ cá nhân');
     } catch (err: unknown) {
       logger.warn('ProfileScreen: lưu hồ sơ thất bại', err);
-      Alert.alert('Lỗi', 'Không thể lưu thay đổi. Vui lòng thử lại.');
+      toast.error('Không thể lưu thay đổi. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }

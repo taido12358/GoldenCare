@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   TextInput,
   Switch,
-  Alert,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -18,6 +17,7 @@ import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import FadeInView from '../../components/FadeInView';
 import {getTypography} from '../../theme/typography';
+import {toast} from '../../store/useToastStore';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -112,13 +112,9 @@ export default function ElderSetupScreen() {
         setStepGoal(newStepGoal);
       }
 
-      Alert.alert(
-        'Thành công!',
-        'Đã đồng bộ cấu hình cho Ông/Bà!',
-        [{text: 'OK'}],
-      );
+      toast.success('Đã đồng bộ cấu hình cho Ông/Bà!');
     } catch (err: unknown) {
-      Alert.alert('Lỗi', 'Không thể lưu cấu hình. Vui lòng thử lại.');
+      toast.error('Không thể lưu cấu hình. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }

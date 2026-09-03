@@ -4,6 +4,7 @@ import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
 import { Layout } from './components/Layout'
 import { PageLoader } from './components/Spinner'
+import { ToastHost } from './components/Toast'
 import { trackWebVisit } from './services/adminService'
 import { authService } from './services/authService'
 
@@ -102,6 +103,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ToastHost />
       <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
         <Routes>
           {/* Auth */}

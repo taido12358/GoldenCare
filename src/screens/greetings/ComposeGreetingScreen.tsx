@@ -14,6 +14,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
+import {toast} from '../../store/useToastStore';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
 import FadeInView from '../../components/FadeInView';
@@ -112,13 +113,12 @@ export default function ComposeGreetingScreen() {
 
       if (response.data.success) {
         const receiverName = selectedReceiver?.name || 'Ông/Bà';
-        Alert.alert('Thành công', `Đã gửi lời chúc đến ${receiverName}! ❤️`, [
-          {text: 'OK', onPress: () => navigation.goBack()},
-        ]);
+        toast.success(`Đã gửi lời chúc đến ${receiverName}! ❤️`);
+        navigation.goBack();
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Không thể gửi lời chúc';
-      Alert.alert('Lỗi', message);
+      toast.error(message);
     } finally {
       setIsSending(false);
     }

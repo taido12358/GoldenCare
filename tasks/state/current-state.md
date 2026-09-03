@@ -18,6 +18,10 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - OCR đơn thuốc trên máy (ML Kit, không cần Google Vision API — đã gỡ dependency đó).
 - Hạ tầng deploy mini PC + Cloudflare Tunnel: cấu hình code xong (Dockerfile, compose, PM2 docs).
 
+## Implemented — chưa verified thật (IMPLEMENTED)
+
+- **Toast/Snackbar dùng chung 2 nền tảng** (Giai đoạn A, mục 1 của [`ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md)): thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận, giữ nguyên cho dialog xác nhận/action-sheet. Chi tiết: [`../backlog/TASK-002.md`](../backlog/TASK-002.md). `tsc`/`eslint`/`build` sạch, **chưa chạy thử thật trên thiết bị/trình duyệt**.
+
 ## In Progress (IN_PROGRESS — chưa commit, xem `git status`)
 
 - **Bước chân từ cảm biến thật (native Android)**: `StepCounterModule.kt` + `StepCounterPackage.kt` mới, `stepSensorService.ts` mới, sửa `StepCounterScreen`, `HealthDashboardScreen`, `MedicationManagerScreen`, `ElderHomeScreen`, `colors.ts`, `AndroidManifest.xml`, `MainApplication.kt`, `android/build.gradle`. Kèm `FadeInView.tsx` mới (animation dùng ở Elder Home). Chưa build/test thật — xem [current-task.md](../active/current-task.md).

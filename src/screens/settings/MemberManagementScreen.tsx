@@ -14,6 +14,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore, FamilyMember} from '../../store/useFamilyStore';
 import {familyService} from '../../services/familyService';
+import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -69,7 +70,7 @@ export default function MemberManagementScreen() {
       // Trước đây chỉ hiện thông báo "Đã sao chép!" mà không hề gọi Clipboard — dán ra sẽ rỗng
       // hoặc nội dung clipboard cũ, không phải mã mời.
       Clipboard.setString(inviteCode);
-      Alert.alert('Đã sao chép!', `Mã mời "${inviteCode}" đã được sao chép`);
+      toast.success(`Đã sao chép mã mời "${inviteCode}"`);
     }
   }, [inviteCode]);
 
@@ -96,7 +97,7 @@ export default function MemberManagementScreen() {
         await fetchMembers();
       } catch (err: unknown) {
         void err;
-        Alert.alert('Lỗi', 'Không thể đổi vai trò. Vui lòng thử lại.');
+        toast.error('Không thể đổi vai trò. Vui lòng thử lại.');
       }
     },
     [familyId, fetchMembers],
@@ -129,7 +130,7 @@ export default function MemberManagementScreen() {
   const handleRemoveMember = useCallback(
     (member: FamilyMember) => {
       if (!isAdmin || member.role === 'admin') {
-        Alert.alert('Không thể xoá', 'Bạn không thể xoá quản trị viên khác');
+        toast.warning('Không thể xoá — bạn không thể xoá quản trị viên khác.');
         return;
       }
       Alert.alert(
@@ -149,7 +150,7 @@ export default function MemberManagementScreen() {
                 await fetchMembers();
               } catch (err: unknown) {
                 void err;
-                Alert.alert('Lỗi', 'Không thể xoá thành viên. Vui lòng thử lại.');
+                toast.error('Không thể xoá thành viên. Vui lòng thử lại.');
               }
             },
           },

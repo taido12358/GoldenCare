@@ -7,7 +7,6 @@ import {
   Animated,
   Dimensions,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -15,6 +14,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
+import {toast} from '../../store/useToastStore';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
 
@@ -286,15 +286,12 @@ export default function SendHeartScreen() {
       ]).start();
 
       setTimeout(() => {
-        Alert.alert(
-          'Đã gửi tim! ❤️',
-          `${elderName} sẽ nhận được thông báo và thấy thật vui!`,
-          [{text: 'Tuyệt vời!', onPress: () => navigation.goBack()}],
-        );
+        toast.success(`Đã gửi tim! ${elderName} sẽ nhận được thông báo và thấy thật vui! ❤️`);
+        navigation.goBack();
       }, 1500);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Không thể gửi tim';
-      Alert.alert('Lỗi', message);
+      toast.error(message);
     } finally {
       setIsSending(false);
     }

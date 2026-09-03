@@ -23,6 +23,7 @@ import {
   Recurrence,
 } from '../../services/calendarService';
 import {formatShort} from '../../utils/dateFormatter';
+import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
@@ -87,7 +88,7 @@ export default function EventDetailScreen() {
         setInvitees(inRes.data.data.invitees);
       }
     } catch {
-      Alert.alert('Lỗi', 'Không tải được chi tiết sự kiện');
+      toast.error('Không tải được chi tiết sự kiện');
     } finally {
       setLoading(false);
     }

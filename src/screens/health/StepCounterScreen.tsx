@@ -8,7 +8,6 @@ import {
   Modal,
   TextInput,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -16,6 +15,7 @@ import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {healthService} from '../../services/healthService';
 import {readTodayStepsFromSensor} from '../../services/stepSensorService';
+import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import Button from '../../components/Button';
@@ -162,10 +162,7 @@ export default function StepCounterScreen() {
       await fetchData();
     } catch (err: unknown) {
       // Giữ modal mở để người dùng thử lại
-      Alert.alert(
-        'Không lưu được',
-        err instanceof Error ? err.message : 'Không lưu được bước chân/mục tiêu. Vui lòng thử lại.',
-      );
+      toast.error(err instanceof Error ? err.message : 'Không lưu được bước chân/mục tiêu. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }

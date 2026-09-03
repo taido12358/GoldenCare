@@ -5,6 +5,7 @@ import { Badge } from '../../components/Badge'
 import { Avatar } from '../../components/Avatar'
 import { PageLoader } from '../../components/Spinner'
 import { BarChart } from '../../components/Charts'
+import { toast } from '../../store/useToastStore'
 import {
   adminService,
   type AdminOverview, type AdminSeriesPoint, type AdminUser, type AdminFamily,
@@ -87,7 +88,7 @@ export default function AdminDashboardPage() {
       await adminService.updateUser(u.id, patch)
       await loadUsers(search)
     } catch {
-      alert('Thao tác thất bại. Vui lòng thử lại.')
+      toast.error('Thao tác thất bại. Vui lòng thử lại.')
     } finally {
       setBusy(null)
     }

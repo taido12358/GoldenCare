@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
-  Alert,
   Modal,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -15,6 +14,7 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {toast} from '../../store/useToastStore';
 import {
   calendarService,
   EventType,
@@ -166,7 +166,7 @@ export default function AddEventScreen() {
         setCatName('');
       }
     } catch (err: unknown) {
-      Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không tạo được phân loại');
+      toast.error(err instanceof Error ? err.message : 'Không tạo được phân loại');
     } finally {
       setCatSaving(false);
     }
@@ -201,13 +201,12 @@ export default function AddEventScreen() {
 
       const response = await calendarService.createEvent(familyId, payload);
       if (response.data.success) {
-        Alert.alert('Thành công', 'Đã thêm sự kiện mới!', [
-          {text: 'OK', onPress: () => navigation.goBack()},
-        ]);
+        toast.success('Đã thêm sự kiện mới!');
+        navigation.goBack();
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Không thể lưu sự kiện';
-      Alert.alert('Lỗi', message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

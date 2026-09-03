@@ -146,7 +146,7 @@ Sắp theo ưu tiên đề xuất (P0 = nên làm sớm nhất, giá trị cao/c
 Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùng/AI agent) — chia theo **giai đoạn phụ thuộc lẫn nhau**, không phải theo tuần:
 
 **Giai đoạn A — Nền tảng thiết kế (làm trước, mọi thứ sau phụ thuộc vào đây)**
-1. Toast/Snackbar 2 nền tảng (thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận).
+1. ✅ **IMPLEMENTED** — Toast/Snackbar 2 nền tảng (thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận). Chi tiết: [`../../tasks/backlog/TASK-002.md`](../../tasks/backlog/TASK-002.md). Còn giữ nguyên `Alert.alert` cho dialog xác nhận phá huỷ, action-sheet nhiều lựa chọn, nội dung cần đọc kỹ, và 2 màn hình elder-facing (`ElderGreetingsScreen`, `PermissionScreen`) — đúng nguyên tắc mục 3.3.
 2. Bộ icon line/duotone thay emoji ở nav/nút hành động chính (giữ emoji ở nội dung văn hoá).
 3. Mở rộng token: `motion.ts` (app) + dark token (web) — chưa cần bật dark mode UI vội, chỉ chuẩn bị token.
 

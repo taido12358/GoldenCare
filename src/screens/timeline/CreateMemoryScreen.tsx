@@ -20,6 +20,7 @@ import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
 import FadeInView from '../../components/FadeInView';
 import {memoryService} from '../../services/memoryService';
+import {toast} from '../../store/useToastStore';
 import {
   pickFromLibrary,
   takePhoto,
@@ -46,7 +47,7 @@ export default function CreateMemoryScreen() {
 
   const handleAddPhotos = () => {
     if (remainingSlots <= 0) {
-      Alert.alert('Đã đủ ảnh', `Tối đa ${MAX_PHOTOS} ảnh mỗi kỷ niệm.`);
+      toast.info(`Đã đủ ảnh — tối đa ${MAX_PHOTOS} ảnh mỗi kỷ niệm.`);
       return;
     }
     Alert.alert(
@@ -60,7 +61,7 @@ export default function CreateMemoryScreen() {
               const photo = await takePhoto();
               if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
             } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
+              toast.error(err instanceof Error ? err.message : 'Không mở được camera');
             }
           },
         },
@@ -73,7 +74,7 @@ export default function CreateMemoryScreen() {
                 setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
               }
             } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+              toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
             }
           },
         },
@@ -148,12 +149,11 @@ export default function CreateMemoryScreen() {
       const msg = failed > 0
         ? `Đã tạo kỷ niệm! (${failed}/${totalPhotos} ảnh tải lỗi)`
         : 'Đã tạo kỷ niệm!';
-      Alert.alert('Thành công', msg, [
-        {text: 'OK', onPress: () => navigation.goBack()},
-      ]);
+      toast.success(msg);
+      navigation.goBack();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Lỗi tạo kỷ niệm';
-      Alert.alert('Lỗi', message);
+      toast.error(message);
     } finally {
       setIsUploading(false);
     }

@@ -6,13 +6,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {healthService} from '../../services/healthService';
+import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
@@ -133,10 +133,7 @@ export default function WaterTrackerScreen() {
         // Lưu thất bại — hoàn tác về trạng thái trước đó, báo cho người dùng biết.
         useHealthStore.getState().setWaterData(prevWaterMl, useHealthStore.getState().waterGoal);
         setTodayLogs(prev => prev.slice(1));
-        Alert.alert(
-          'Không lưu được',
-          err instanceof Error ? err.message : 'Không lưu được lượng nước. Vui lòng thử lại.',
-        );
+        toast.error(err instanceof Error ? err.message : 'Không lưu được lượng nước. Vui lòng thử lại.');
       }
     },
     [addWater],
@@ -166,10 +163,7 @@ export default function WaterTrackerScreen() {
         const restored = removedLog;
         setTodayLogs(prev => [restored, ...prev]);
       }
-      Alert.alert(
-        'Không lưu được',
-        err instanceof Error ? err.message : 'Không hoàn tác được. Vui lòng thử lại.',
-      );
+      toast.error(err instanceof Error ? err.message : 'Không hoàn tác được. Vui lòng thử lại.');
     }
   }, []);
 
