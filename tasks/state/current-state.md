@@ -21,6 +21,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 ## Implemented — chưa verified thật (IMPLEMENTED)
 
 - **Toast/Snackbar dùng chung 2 nền tảng** (Giai đoạn A, mục 1 của [`ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md)): thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận, giữ nguyên cho dialog xác nhận/action-sheet. Chi tiết: [`../backlog/TASK-002.md`](../backlog/TASK-002.md). `tsc`/`eslint`/`build` sạch, **chưa chạy thử thật trên thiết bị/trình duyệt**.
+- **Token `motion.ts` (app) + dark token chuẩn bị (web)** (Giai đoạn A, mục 3): chi tiết [`../backlog/TASK-003.md`](../backlog/TASK-003.md). Không đổi giao diện hiện tại — dark mode web chưa bật ở trang nào. `tsc`/`eslint`/`build` sạch.
 
 ## In Progress (IN_PROGRESS — chưa commit, xem `git status`)
 

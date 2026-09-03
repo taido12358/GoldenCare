@@ -4,6 +4,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useToastStore, ToastVariant} from '../store/useToastStore';
 import {Colors} from '../theme/colors';
 import {Radius, Spacing, Elevation} from '../theme/spacing';
+import {Duration, Curve, Spring} from '../theme/motion';
 
 const VARIANT_STYLE: Record<ToastVariant, {bg: string; icon: string}> = {
   success: {bg: Colors.success, icon: '✓'},
@@ -36,8 +37,8 @@ export default function ToastHost() {
   const dismiss = () => {
     if (timerRef.current) {clearTimeout(timerRef.current);}
     Animated.parallel([
-      Animated.timing(translateY, {toValue: 24, duration: 160, useNativeDriver: true}),
-      Animated.timing(opacity, {toValue: 0, duration: 160, useNativeDriver: true}),
+      Animated.timing(translateY, {toValue: 24, duration: Duration.fast, easing: Curve.accelerate, useNativeDriver: true}),
+      Animated.timing(opacity, {toValue: 0, duration: Duration.fast, easing: Curve.accelerate, useNativeDriver: true}),
     ]).start(() => hide());
   };
 
@@ -46,8 +47,8 @@ export default function ToastHost() {
     translateY.setValue(24);
     opacity.setValue(0);
     Animated.parallel([
-      Animated.spring(translateY, {toValue: 0, useNativeDriver: true, speed: 20, bounciness: 6}),
-      Animated.timing(opacity, {toValue: 1, duration: 180, useNativeDriver: true}),
+      Animated.spring(translateY, {toValue: 0, useNativeDriver: true, ...Spring.gentle}),
+      Animated.timing(opacity, {toValue: 1, duration: Duration.fast, easing: Curve.decelerate, useNativeDriver: true}),
     ]).start();
 
     if (timerRef.current) {clearTimeout(timerRef.current);}
