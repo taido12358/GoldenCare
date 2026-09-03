@@ -8,6 +8,7 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
+import { toast } from '../../store/useToastStore'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
@@ -34,7 +35,7 @@ export default function MemoryDetailPage() {
     setUploading(true)
     try {
       for (const file of Array.from(files)) {
-        if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { alert(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); continue }
+        if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { toast.error(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); continue }
 
         // Nén thành 2 cỡ (thumbnail cho lưới, full cho xem chi tiết) trước khi upload —
         // tránh phục vụ ảnh gốc cho mọi kích thước hiển thị (chậm, tốn băng thông).
@@ -60,7 +61,7 @@ export default function MemoryDetailPage() {
         })
         setMemory(prev => prev ? { ...prev, photos: [...prev.photos, res.data.data.photo] } : prev)
       }
-    } catch { alert('Tải lên thất bại') }
+    } catch { toast.error('Tải lên thất bại') }
     finally { setUploading(false) }
   }
 

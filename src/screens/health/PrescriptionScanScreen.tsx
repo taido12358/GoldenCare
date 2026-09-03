@@ -19,6 +19,7 @@ import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import FadeInView from '../../components/FadeInView';
 import {healthService} from '../../services/healthService';
+import {toast} from '../../store/useToastStore';
 import {recognizeTextFromImage} from '../../services/ocrService';
 import {
   pickFromLibrary,
@@ -50,7 +51,7 @@ export default function PrescriptionScanScreen() {
               setError(null);
             }
           } catch (err: unknown) {
-            Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
+            toast.error(err instanceof Error ? err.message : 'Không mở được camera');
           }
         },
       },
@@ -64,7 +65,7 @@ export default function PrescriptionScanScreen() {
               setError(null);
             }
           } catch (err: unknown) {
-            Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+            toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
           }
         },
       },

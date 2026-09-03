@@ -15,6 +15,7 @@ import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useHealthStore} from '../../store/useHealthStore';
+import {toast} from '../../store/useToastStore';
 import {authService} from '../../services/authService';
 import {requestNotificationPermission} from '../../services/permissionService';
 import {cancelMedicationReminders} from '../../services/medicationReminderService';
@@ -103,10 +104,7 @@ export default function SettingsScreen() {
       const granted = await requestNotificationPermission();
       setNotificationEnabled(granted);
       if (!granted) {
-        Alert.alert(
-          'Chưa bật được thông báo',
-          'Vui lòng cho phép thông báo trong Cài đặt hệ thống để nhận nhắc nhở.',
-        );
+        toast.warning('Chưa bật được thông báo — vui lòng cho phép trong Cài đặt hệ thống.');
       }
     } else {
       setNotificationEnabled(false);

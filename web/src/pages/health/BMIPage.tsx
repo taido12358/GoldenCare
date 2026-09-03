@@ -13,6 +13,7 @@ import { Card } from '../../components/Card'
 import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/PageHeader'
 import { LineChart } from '../../components/Charts'
+import { toast } from '../../store/useToastStore'
 import { ACTIVITY_LEVELS } from '../../config/constants'
 
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -76,7 +77,7 @@ export default function BMIPage() {
       await putToPresignedUrl(upload_url, thumbnail.blob)
       const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, avatar_url: public_url })
       setUser(res.data.data.user)
-    } catch { alert('Không thể cập nhật ảnh đại diện. Vui lòng thử lại.') }
+    } catch { toast.error('Không thể cập nhật ảnh đại diện. Vui lòng thử lại.') }
     finally { setAvatarUploading(false) }
   }
 

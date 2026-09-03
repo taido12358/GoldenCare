@@ -9,6 +9,7 @@ import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { toast } from '../../store/useToastStore'
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   admin: { label: 'Quản trị', color: 'blue' },
@@ -41,7 +42,7 @@ export default function MemberManagementPage() {
       await familyService.removeMember(currentFamily.id, mid)
       setLocalMembers(prev => prev.filter(m => m.id !== mid))
     } catch {
-      alert('Không thể xoá thành viên, vui lòng thử lại.')
+      toast.error('Không thể xoá thành viên, vui lòng thử lại.')
     }
   }
 
@@ -51,7 +52,7 @@ export default function MemberManagementPage() {
       await familyService.updateMemberRole(currentFamily.id, mid, role)
       setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
     } catch {
-      alert('Không thể cập nhật vai trò, vui lòng thử lại.')
+      toast.error('Không thể cập nhật vai trò, vui lòng thử lại.')
     }
   }
 

@@ -15,6 +15,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
+import {toast} from '../../store/useToastStore';
 import {formatLunarDate} from '../../utils/lunarCalendar';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
@@ -173,7 +174,7 @@ export default function UpcomingEventsScreen() {
             .filter(g => g.events.length > 0),
         );
       } catch (err: unknown) {
-        Alert.alert('Lỗi', 'Không thể xoá sự kiện');
+        toast.error('Không thể xoá sự kiện');
       }
     },
     [familyId],

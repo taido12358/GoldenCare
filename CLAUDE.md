@@ -17,6 +17,9 @@ Business rules bắt buộc (Âm lịch, gia đình, ảnh, widget, thanh toán)
 Tài liệu SRS gốc (đặc tả yêu cầu chi tiết):
 → [taido/doc/SRS/SRS.md](taido/doc/SRS/SRS.md)
 
+Kế hoạch nâng cấp UI/UX lên tầm cao mới + chức năng còn thiếu (PROPOSED):
+→ [docs/project/ui-ux-upgrade-plan.md](docs/project/ui-ux-upgrade-plan.md)
+
 ---
 
 ## Rules

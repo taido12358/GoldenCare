@@ -19,6 +19,7 @@ import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import {healthService, type PrescriptionMedicationCandidate} from '../../services/healthService';
+import {toast} from '../../store/useToastStore';
 import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 
@@ -118,7 +119,7 @@ export default function PrescriptionReviewScreen() {
       m => m.medication_name.trim() && m.reminder_times.length > 0 && m.start_date,
     );
     if (valid.length === 0) {
-      Alert.alert('Thiếu thông tin', 'Cần ít nhất 1 thuốc có tên và giờ uống để lưu.');
+      toast.warning('Cần ít nhất 1 thuốc có tên và giờ uống để lưu.');
       return;
     }
     setSaving(true);
@@ -134,14 +135,10 @@ export default function PrescriptionReviewScreen() {
           notes: m.notes?.trim() || undefined,
         })),
       );
-      Alert.alert('Thành công', `Đã tạo lịch cho ${valid.length} thuốc.`, [
-        {text: 'OK', onPress: () => navigation.goBack()},
-      ]);
+      toast.success(`Đã tạo lịch cho ${valid.length} thuốc.`);
+      navigation.goBack();
     } catch (err: unknown) {
-      Alert.alert(
-        'Lỗi',
-        err instanceof Error ? err.message : 'Không lưu được lịch thuốc, vui lòng thử lại',
-      );
+      toast.error(err instanceof Error ? err.message : 'Không lưu được lịch thuốc, vui lòng thử lại');
     } finally {
       setSaving(false);
     }

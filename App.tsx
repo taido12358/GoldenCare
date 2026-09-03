@@ -5,6 +5,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {NavigationContainer} from '@react-navigation/native';
 import AppNavigator from './src/navigation/AppNavigator';
 import ErrorBoundary from './src/components/ErrorBoundary';
+import ToastHost from './src/components/Toast';
 import {Colors} from './src/theme/colors';
 
 export default function App() {
@@ -16,6 +17,8 @@ export default function App() {
           <NavigationContainer>
             <AppNavigator />
           </NavigationContainer>
+          {/* Mount 1 lần ở gốc — toast.success/error/... gọi được từ bất kỳ màn hình nào */}
+          <ToastHost />
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ErrorBoundary>

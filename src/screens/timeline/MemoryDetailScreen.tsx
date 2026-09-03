@@ -18,6 +18,7 @@ import {
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {toast} from '../../store/useToastStore';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
@@ -138,10 +139,7 @@ export default function MemoryDetailScreen() {
               await memoryService.deletePhoto(familyId, memoryId, photo.id);
               setPhotos(prev => prev.filter(p => p.id !== photo.id));
             } catch (err: unknown) {
-              Alert.alert(
-                'Lỗi',
-                err instanceof Error ? err.message : 'Không xoá được ảnh. Thử lại nhé!',
-              );
+              toast.error(err instanceof Error ? err.message : 'Không xoá được ảnh. Thử lại nhé!');
             }
           },
         },

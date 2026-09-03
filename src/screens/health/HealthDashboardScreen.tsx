@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -16,6 +15,7 @@ import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {healthService} from '../../services/healthService';
+import {toast} from '../../store/useToastStore';
 import {logger} from '../../utils/logger';
 import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
@@ -137,7 +137,7 @@ export default function HealthDashboardScreen() {
   const handleMarkMedication = useCallback(
     async (logId: string | null, status: 'taken' | 'skipped') => {
       if (!logId) {
-        Alert.alert('Chưa thể cập nhật', 'Lịch uống thuốc hôm nay chưa sẵn sàng.');
+        toast.warning('Lịch uống thuốc hôm nay chưa sẵn sàng.');
         return;
       }
       try {
@@ -145,7 +145,7 @@ export default function HealthDashboardScreen() {
         await fetchData();
       } catch (err: unknown) {
         logger.warn('HealthDashboard: cập nhật log thuốc thất bại', err);
-        Alert.alert('Lỗi', 'Không cập nhật được. Vui lòng thử lại.');
+        toast.error('Không cập nhật được. Vui lòng thử lại.');
       }
     },
     [fetchData],

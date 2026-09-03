@@ -19,6 +19,7 @@ import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import {toast} from '../../store/useToastStore';
 import {
   pickFromLibrary,
   takePhoto,
@@ -44,7 +45,7 @@ export default function UploadPhotosScreen() {
 
   const handleAddPhotos = () => {
     if (remainingSlots <= 0) {
-      Alert.alert('Đã đủ ảnh', `Tối đa ${MAX_PHOTOS} ảnh.`);
+      toast.info(`Đã đủ ảnh — tối đa ${MAX_PHOTOS} ảnh.`);
       return;
     }
     Alert.alert(
@@ -58,7 +59,7 @@ export default function UploadPhotosScreen() {
               const photo = await takePhoto();
               if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
             } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
+              toast.error(err instanceof Error ? err.message : 'Không mở được camera');
             }
           },
         },
@@ -71,7 +72,7 @@ export default function UploadPhotosScreen() {
                 setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
               }
             } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+              toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
             }
           },
         },
@@ -113,9 +114,8 @@ export default function UploadPhotosScreen() {
       const msg = failed > 0
         ? `Đã thêm ${totalPhotos - failed}/${totalPhotos} ảnh (một số ảnh lỗi).`
         : `Đã thêm ${totalPhotos} ảnh vào kỷ niệm!`;
-      Alert.alert('Thành công', msg, [
-        {text: 'OK', onPress: () => navigation.goBack()},
-      ]);
+      toast.success(msg);
+      navigation.goBack();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Lỗi tải ảnh lên';
       setError(message);

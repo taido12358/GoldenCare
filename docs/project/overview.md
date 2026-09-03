@@ -23,3 +23,7 @@ Danh sách chức năng đã code chi tiết (nguồn cập nhật thường xuy
 ## Đặc tả yêu cầu gốc (SRS)
 
 → [`../../taido/doc/SRS/SRS.md`](../../taido/doc/SRS/SRS.md), sơ đồ ngữ cảnh: [`../../taido/doc/SRS/ContextDiagram.md`](../../taido/doc/SRS/ContextDiagram.md)
+
+## Kế hoạch nâng cấp UI/UX & chức năng còn thiếu
+
+→ [ui-ux-upgrade-plan.md](ui-ux-upgrade-plan.md) — đánh giá hiện trạng, Design System 2.0 cho cả 2 nền tảng, danh sách chức năng đề xuất bổ sung, lộ trình triển khai theo giai đoạn.

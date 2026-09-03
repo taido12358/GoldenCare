@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
   Share,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -24,6 +23,7 @@ import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {toast} from '../../store/useToastStore';
 import Clipboard from '@react-native-clipboard/clipboard';
 
 const MIN_FAMILY_NAME_LENGTH = 3;
@@ -77,9 +77,9 @@ export default function CreateFamilyScreen() {
     }
     try {
       Clipboard.setString(createdFamily.invite_code);
-      Alert.alert('Đã sao chép!', 'Mã mời đã được sao chép vào clipboard.');
+      toast.success('Đã sao chép mã mời vào clipboard.');
     } catch {
-      Alert.alert('Lỗi', 'Không thể sao chép mã. Vui lòng thử lại.');
+      toast.error('Không thể sao chép mã. Vui lòng thử lại.');
     }
   }, [createdFamily]);
 
