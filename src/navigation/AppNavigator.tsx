@@ -22,6 +22,7 @@ import GrandchildHomeScreen from '../screens/home/GrandchildHomeScreen';
 import ElderHomeScreen from '../screens/home/ElderHomeScreen';
 import ElderUpcomingEventsScreen from '../screens/home/ElderUpcomingEventsScreen';
 import NotificationsScreen from '../screens/notifications/NotificationsScreen';
+import GlobalSearchScreen from '../screens/search/GlobalSearchScreen';
 
 // Timeline screens
 import TimelineScreen from '../screens/timeline/TimelineScreen';
@@ -120,6 +121,7 @@ export type HomeStackParamList = {
   ComposeGreeting: {prefillContent?: string; prefillOccasion?: string; prefillReceiverId?: string} | undefined;
   ElderUpcomingEvents: undefined;
   Notifications: undefined;
+  GlobalSearch: undefined;
 };
 
 export type TimelineStackParamList = {
@@ -229,6 +231,7 @@ function HomeStackNavigator() {
         <>
           <HomeStack.Screen name="GrandchildHome" component={GrandchildHomeScreen} />
           <HomeStack.Screen name="Notifications" component={NotificationsScreen} />
+          <HomeStack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
           <HomeStack.Screen
             name="SendHeart"
             component={SendHeartScreen}

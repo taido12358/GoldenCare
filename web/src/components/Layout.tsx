@@ -6,6 +6,7 @@ import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 import { NotificationBell } from './NotificationBell'
+import { useSearchModalStore } from '../store/useSearchModalStore'
 
 interface NavItem { to: string; icon: string; label: string; roles?: string[] }
 
@@ -25,6 +26,7 @@ export function Layout({ children }: LayoutProps) {
   const { currentFamily, clearFamily } = useFamilyStore()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const openSearch = useSearchModalStore(s => s.open)
 
   const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
   const navItems = [
@@ -58,7 +60,19 @@ export function Layout({ children }: LayoutProps) {
                 <p className="text-xs font-medium text-muted mt-1 truncate max-w-[130px]">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
               </div>
             </div>
-            {user?.role !== 'elder' && <NotificationBell className="flex-shrink-0" />}
+            {user?.role !== 'elder' && (
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <button
+                  onClick={openSearch}
+                  className="p-2 rounded-xl text-ink-soft hover:bg-primary-light/40 hover:text-primary transition-colors"
+                  aria-label="Tìm kiếm (⌘K)"
+                  title="Tìm kiếm (⌘K)"
+                >
+                  <span className="text-xl leading-none">🔍</span>
+                </button>
+                <NotificationBell />
+              </div>
+            )}
           </div>
         </div>
 
@@ -157,7 +171,14 @@ export function Layout({ children }: LayoutProps) {
           </button>
           <p className="font-display font-bold text-ink text-base tracking-tight text-gradient-primary">Golden Memories</p>
           <div className="flex items-center gap-1.5">
-            {user?.role !== 'elder' && <NotificationBell />}
+            {user?.role !== 'elder' && (
+              <>
+                <button onClick={openSearch} className="p-1.5 text-ink-soft hover:bg-warm-100 rounded-xl transition-colors" aria-label="Tìm kiếm">
+                  <span className="text-lg leading-none">🔍</span>
+                </button>
+                <NotificationBell />
+              </>
+            )}
             <NavLink to="/settings/profile">
               <Avatar src={user?.avatar_url} name={user?.name} size="sm" className="hover:ring-2 hover:ring-primary/20 transition-all" />
             </NavLink>

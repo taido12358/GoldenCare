@@ -223,6 +223,13 @@ export default function GrandchildHomeScreen() {
                 <Text style={styles.userName}>{firstName} 👋</Text>
               </View>
               <View style={styles.headerActions}>
+                <TouchableOpacity
+                  style={styles.searchBtn}
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate('GlobalSearch')}
+                  accessibilityLabel="Tìm kiếm">
+                  <Text style={styles.searchIcon}>🔍</Text>
+                </TouchableOpacity>
                 <NotificationBell onPress={() => navigation.navigate('Notifications')} />
                 <TouchableOpacity
                   style={styles.avatarBtn}
@@ -466,6 +473,12 @@ const styles = StyleSheet.create({
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: 16},
   headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   headerActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  searchBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: Colors.overlayOnDark,
+  },
+  searchIcon: {fontSize: 18},
   greeting: {fontSize: 13, color: Colors.primaryLight, fontWeight: '500'},
   userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1, letterSpacing: 0.2},
   avatarBtn: {

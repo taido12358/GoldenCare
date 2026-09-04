@@ -27,6 +27,7 @@ import uploadRouter          from './routes/upload'
 import adminRouter           from './routes/admin'
 import trackRouter           from './routes/track'
 import { notificationRouter } from './routes/notification'
+import searchRouter             from './routes/search'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query }       from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
@@ -85,6 +86,7 @@ app.use('/v1/upload',        uploadRouter)            // PUT  /v1/upload/:filena
 app.use('/v1/admin',         adminRouter)             // quản trị hệ thống (is_admin)
 app.use('/v1/track',         trackRouter)             // ghi lượt truy cập (public)
 app.use('/v1/notifications', notificationRouter)      // trung tâm thông báo trong app
+app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))

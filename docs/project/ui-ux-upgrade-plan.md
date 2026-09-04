@@ -125,7 +125,7 @@ Sắp theo ưu tiên đề xuất (P0 = nên làm sớm nhất, giá trị cao/c
 | **P0** | ✅ **IMPLEMENTED** — Trung tâm thông báo trong app (Notification Inbox) | Có push token backend nhưng không có nơi xem lại — thông báo bỏ lỡ là mất luôn | [`../../tasks/backlog/TASK-005.md`](../../tasks/backlog/TASK-005.md) — bảng `notifications` mới, badge chuông + màn danh sách 2 nền tảng, chỉ giao diện Con cháu |
 | **P0** | ✅ **IMPLEMENTED** — "Ngày này năm xưa" (On this day) | Đúng lõi cảm xúc "Golden Memories", chi phí thấp (chỉ query `memories` theo ngày-tháng qua các năm) | [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md) — 1 endpoint mới + card ở Home/Timeline, chỉ giao diện Con cháu |
 | **P0** | Thay `Alert.alert`/`alert()` bằng Toast hệ thống | Nền tảng cho "cảm giác cao cấp" toàn app, không phải 1 màn hình riêng lẻ | Component dùng chung, áp dần theo màn hình |
-| **P1** | Tìm kiếm toàn cục (kỷ niệm, ảnh, thành viên, lời chúc) | Dữ liệu tích luỹ nhiều năm, tìm theo tên sự kiện thôi không đủ | Có thể dùng MySQL FULLTEXT trước, chưa cần Elasticsearch |
+| **P1** | ✅ **IMPLEMENTED** — Tìm kiếm toàn cục (kỷ niệm, sự kiện, thành viên, lời chúc) | Dữ liệu tích luỹ nhiều năm, tìm theo tên sự kiện thôi không đủ | [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md) — dùng `LIKE` (chưa cần FULLTEXT/Elasticsearch ở quy mô hiện tại), ⌘K trên web + màn riêng trên app, chỉ Con cháu |
 | **P1** | Video ngắn trong Timeline | Hành vi lưu kỷ niệm hiện đại đã chuyển nhiều sang video | Cần giới hạn thời lượng/dung lượng, tính vào quota lưu trữ hiện có |
 | **P1** | Bình luận/thả tim trên từng kỷ niệm | Tăng tương tác nhiều thế hệ ngoài lời chúc | Bảng `memory_comments`/`memory_reactions` mới |
 | **P1** | Xuất `.ics` / đồng bộ Google Calendar | Con cháu bận rộn không phụ thuộc mở app để nhớ giỗ | Chỉ cần sinh file `.ics` từ occurrence đã khai triển sẵn |
@@ -156,7 +156,7 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 6. ✅ **IMPLEMENTED một phần** — Nâng cấp photo viewer: pinch-to-zoom, pan khi zoom, vuốt xuống để đóng (ảnh thu nhỏ dần — "parallax" nhẹ), double-tap thả tim. Chi tiết: [`../../tasks/backlog/TASK-006.md`](../../tasks/backlog/TASK-006.md). Dùng `react-native-gesture-handler`/`react-native-reanimated` **đã có sẵn** trong dự án — không thêm dependency. **Chưa làm**: shared-element transition (thumbnail → ảnh toàn màn) — cần thêm thư viện mới (`react-native-shared-element` hoặc tương đương), để lại cho lượt sau khi được duyệt thêm dependency.
 
 **Giai đoạn C — Mở rộng chức năng**
-7. Tìm kiếm toàn cục.
+7. ✅ **IMPLEMENTED** — Tìm kiếm toàn cục. Chi tiết: [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md).
 8. Video ngắn trong Timeline + bình luận/thả tim kỷ niệm.
 9. Xuất `.ics`/đồng bộ lịch ngoài.
 10. Dark mode Con cháu (web trước, app sau — Tailwind `class` dễ làm hơn Reanimated theme switch).
