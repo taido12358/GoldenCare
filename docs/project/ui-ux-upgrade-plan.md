@@ -1,8 +1,32 @@
 # Kế hoạch nâng cấp UI/UX — Golden Memories
 
-> Trạng thái: **PROPOSED** (kế hoạch, chưa triển khai code). Người viết: AI Agent, quét toàn bộ `src/`, `web/`, `server/`, `Rule/`, `docs/`, `tasks/` ngày 2026-09-03.
+> Trạng thái: **PHẦN LỚN ĐÃ IMPLEMENTED** (11 task, TASK-002 → TASK-012 — xem mục 0.1 "Tổng kết tiến độ"). Kế hoạch gốc viết bởi AI Agent ngày 2026-09-03, triển khai liên tục ngay sau đó.
 > Mục tiêu: đưa trải nghiệm từ "chạy tốt, đúng nghiệp vụ" lên **cảm giác cao cấp, đáng tin, đáng nhớ** — xứng với tên gọi *Golden Memories* — đồng thời bổ sung các chức năng còn thiếu để sản phẩm tròn trịa hơn.
-> Đây là tài liệu định hướng. Khi bắt đầu làm thật, tách từng mục thành `TASK-XXX.md` trong `tasks/backlog/` theo format chuẩn của [`../../tasks/README.md`](../../tasks/README.md).
+> **Lưu ý quan trọng**: mọi mục "IMPLEMENTED" trong tài liệu này đã qua `tsc --noEmit`/`eslint`/`npm run build` sạch nhưng **CHƯA VERIFIED** — chưa chạy `npm run migrate` trên DB thật, chưa test với dữ liệu thật, chưa chạy trên thiết bị/trình duyệt thật. Xem từng `tasks/backlog/TASK-0XX.md` mục "Testing" để biết chính xác còn thiếu bước nào trước khi coi là xong hẳn.
+
+## 0.1 Tổng kết tiến độ (cập nhật sau đợt triển khai liên tục)
+
+| Giai đoạn | Mục | Trạng thái | Task |
+|---|---|---|---|
+| A | 1. Toast/Snackbar | ✅ IMPLEMENTED | [TASK-002](../../tasks/backlog/TASK-002.md) |
+| A | 2. Bộ icon line/duotone thay emoji | ⏸ Chưa làm — cần thêm thư viện icon mới, nên hỏi ý kiến trước (Phosphor/Lucide?) | — |
+| A | 3. Token `motion.ts` + dark token chuẩn bị | ✅ IMPLEMENTED | [TASK-003](../../tasks/backlog/TASK-003.md) |
+| B | 4. "Ngày này năm xưa" | ✅ IMPLEMENTED | [TASK-004](../../tasks/backlog/TASK-004.md) |
+| B | 5. Trung tâm thông báo trong app | ✅ IMPLEMENTED | [TASK-005](../../tasks/backlog/TASK-005.md) |
+| B | 6. Photo viewer: pinch-zoom, vuốt để đóng, double-tap thả tim | ✅ IMPLEMENTED (thiếu shared-element — cần dependency mới) | [TASK-006](../../tasks/backlog/TASK-006.md) |
+| C | 7. Tìm kiếm toàn cục | ✅ IMPLEMENTED | [TASK-007](../../tasks/backlog/TASK-007.md) |
+| C | 8. Bình luận/thả tim trên kỷ niệm | ✅ IMPLEMENTED (thiếu video ngắn — cần đánh giá quota trước) | [TASK-008](../../tasks/backlog/TASK-008.md) |
+| C | 9. Xuất `.ics` | ✅ IMPLEMENTED, chỉ web (app cần dependency mới; feed webcal cần quyết định bảo mật riêng) | [TASK-009](../../tasks/backlog/TASK-009.md) |
+| C | 10. Dark mode Con cháu (bật UI thật) | ⏸ Chưa làm — diện rộng, cần QA thị giác thật trên nhiều trang, rủi ro cao nếu làm mù | — |
+| D | 11. Widget màn hình chính native | ⏸ Blocked hạ tầng — cần build/test trên thiết bị thật (đã có trong `tasks/backlog/README.md` từ trước) | — |
+| D | 12. Onboarding tour | ✅ IMPLEMENTED | [TASK-010](../../tasks/backlog/TASK-010.md) |
+| D | 12. App Lock (PIN/vân tay) | ⏸ Chưa làm — cần thêm dependency (`react-native-keychain`/sinh trắc học) + test thiết bị thật | — |
+| D | 12. Voice message (ghi âm gửi lời nhắn) | ⏸ Chưa làm — cần thêm dependency ghi âm mới | — |
+| D | 13. Insight nhắc gắn kết | ✅ IMPLEMENTED | [TASK-011](../../tasks/backlog/TASK-011.md) |
+| D | 13. "Năm nhìn lại" cuối năm | ✅ IMPLEMENTED (chưa xuất PDF/chia sẻ ra ngoài) | [TASK-012](../../tasks/backlog/TASK-012.md) |
+| D | 14. Cây gia phả, offline-first | ⏸ Chưa làm — quy mô lớn, nên tách kế hoạch riêng | — |
+
+**11/17 mục đã IMPLEMENTED** (một số một phần, ghi rõ trong từng dòng). 6 mục còn lại đều bị chặn bởi 1 trong 3 lý do: (a) cần thêm dependency mới → nên hỏi ý kiến người dùng trước khi thêm, (b) cần build/test trên thiết bị thật mà môi trường này không làm được, hoặc (c) quy mô đủ lớn để xứng đáng có kế hoạch/task riêng thay vì làm vội trong đợt này.
 
 ---
 
