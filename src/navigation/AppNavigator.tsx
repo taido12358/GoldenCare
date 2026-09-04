@@ -30,6 +30,7 @@ import CreateMemoryScreen from '../screens/timeline/CreateMemoryScreen';
 import UploadPhotosScreen from '../screens/timeline/UploadPhotosScreen';
 import PhotoViewerScreen from '../screens/timeline/PhotoViewerScreen';
 import MemoryDetailScreen from '../screens/timeline/MemoryDetailScreen';
+import YearInReviewScreen from '../screens/timeline/YearInReviewScreen';
 
 // Calendar screens
 import CalendarScreen from '../screens/calendar/CalendarScreen';
@@ -129,6 +130,7 @@ export type TimelineStackParamList = {
   CreateMemory: undefined;
   UploadPhotos: {memoryId: string; memoryTitle: string};
   MemoryDetail: {memoryId: string};
+  YearInReview: undefined;
 };
 
 export type CalendarStackParamList = {
@@ -262,6 +264,7 @@ function TimelineStackNavigator() {
       />
       <TimelineStack.Screen name="UploadPhotos" component={UploadPhotosScreen} />
       <TimelineStack.Screen name="MemoryDetail" component={MemoryDetailScreen} />
+      <TimelineStack.Screen name="YearInReview" component={YearInReviewScreen} />
     </TimelineStack.Navigator>
   );
 }

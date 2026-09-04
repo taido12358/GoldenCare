@@ -28,6 +28,7 @@ import adminRouter           from './routes/admin'
 import trackRouter           from './routes/track'
 import { notificationRouter } from './routes/notification'
 import searchRouter             from './routes/search'
+import yearInReviewRouter       from './routes/yearInReview'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query }       from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
@@ -87,6 +88,7 @@ app.use('/v1/admin',         adminRouter)             // quản trị hệ thố
 app.use('/v1/track',         trackRouter)             // ghi lượt truy cập (public)
 app.use('/v1/notifications', notificationRouter)      // trung tâm thông báo trong app
 app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
+app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))

@@ -20,6 +20,7 @@ const JoinFamilyPage = lazy(() => import('./pages/auth/JoinFamilyPage'))
 const GrandchildHomePage = lazy(() => import('./pages/home/GrandchildHomePage'))
 const ElderHomePage = lazy(() => import('./pages/home/ElderHomePage'))
 const TimelinePage = lazy(() => import('./pages/timeline/TimelinePage'))
+const YearInReviewPage = lazy(() => import('./pages/timeline/YearInReviewPage'))
 const CreateMemoryPage = lazy(() => import('./pages/timeline/CreateMemoryPage'))
 const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
 const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'))
@@ -133,6 +134,7 @@ export default function App() {
 
                 {/* Timeline */}
                 <Route path="/memories" element={<TimelinePage />} />
+                <Route path="/memories/year-review" element={<YearInReviewPage />} />
                 <Route path="/memories/create" element={<CreateMemoryPage />} />
                 <Route path="/memories/:id" element={<MemoryDetailPage />} />
 

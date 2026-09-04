@@ -274,6 +274,15 @@ export default function TimelineScreen() {
       <FadeInView style={styles.header}>
         <Text style={styles.headerTitle}>Dòng thời gian</Text>
         <View style={styles.headerActions}>
+          {!isElderMode && (
+            <TouchableOpacity
+              style={styles.headerButton}
+              onPress={() => navigation.navigate('YearInReview')}
+              activeOpacity={0.7}
+              accessibilityLabel="Năm nhìn lại">
+              <Text style={styles.headerButtonIcon}>🎉</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.sortButton, isElderMode && styles.sortButtonElder]}
             onPress={() => setSort(s => (s === 'newest' ? 'oldest' : 'newest'))}

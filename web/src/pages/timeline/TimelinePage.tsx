@@ -62,9 +62,14 @@ export default function TimelinePage() {
         title="Dòng thời gian kỷ niệm"
         subtitle={`Gia đình bạn đã chia sẻ ${total} khoảnh khắc quý giá`}
         actions={
-          <Button onClick={() => navigate('/memories/create')} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
-            <span>+</span> Tạo kỷ niệm mới
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => navigate('/memories/year-review')} size="md" className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
+              🎉 Năm nhìn lại
+            </Button>
+            <Button onClick={() => navigate('/memories/create')} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
+              <span>+</span> Tạo kỷ niệm mới
+            </Button>
+          </>
         }
       />
 
