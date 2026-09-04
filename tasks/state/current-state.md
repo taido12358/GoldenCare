@@ -24,6 +24,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - **Token `motion.ts` (app) + dark token chuẩn bị (web)** (Giai đoạn A, mục 3): chi tiết [`../backlog/TASK-003.md`](../backlog/TASK-003.md). Không đổi giao diện hiện tại — dark mode web chưa bật ở trang nào. `tsc`/`eslint`/`build` sạch.
 - **"Ngày này năm xưa"** (Giai đoạn B, mục 4): endpoint mới `GET /families/:fid/memories/on-this-day` + card ở Home/Timeline (chỉ Con cháu). Chi tiết: [`../backlog/TASK-004.md`](../backlog/TASK-004.md). `tsc`/`eslint`/`build` sạch cả server/app/web, **chưa test với dữ liệu thật**.
 - **Trung tâm thông báo trong app** (Giai đoạn B, mục 5): bảng `notifications` mới (migration 013, chưa chạy `npm run migrate` trên DB thật) + route `/v1/notifications` + chuông/badge + màn danh sách 2 nền tảng (chỉ Con cháu). Chi tiết: [`../backlog/TASK-005.md`](../backlog/TASK-005.md). `tsc`/`eslint`/`build` sạch, **chưa test với dữ liệu thật**.
+- **Photo Viewer nâng cấp gesture** (Giai đoạn B, mục 6, chỉ phần app): pinch-zoom, pan khi zoom, vuốt xuống để đóng, double-tap thả tim — dùng `react-native-gesture-handler`/`react-native-reanimated` đã có sẵn. Chi tiết: [`../backlog/TASK-006.md`](../backlog/TASK-006.md). `tsc`/`eslint` sạch, **bắt buộc cần chạy thử tay trên thiết bị/emulator thật** (gesture không verify được qua type-check). Shared-element transition CHƯA làm (cần thêm dependency mới, để lại lượt sau).
 
 ## In Progress (IN_PROGRESS — chưa commit, xem `git status`)
 

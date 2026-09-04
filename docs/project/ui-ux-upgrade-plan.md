@@ -153,7 +153,7 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 **Giai đoạn B — Tính năng cảm xúc lõi (giá trị cao, chi phí vừa phải)**
 4. ✅ **IMPLEMENTED** — "Ngày này năm xưa" ở Home + Timeline. Chi tiết: [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md). Chỉ giao diện Con cháu — không gắn vào Ông bà (Rule 05).
 5. ✅ **IMPLEMENTED** — Trung tâm thông báo trong app. Chi tiết: [`../../tasks/backlog/TASK-005.md`](../../tasks/backlog/TASK-005.md). Chỉ giao diện Con cháu — không gắn vào Ông bà (Rule 05).
-6. Nâng cấp photo viewer (gesture, shared element).
+6. ✅ **IMPLEMENTED một phần** — Nâng cấp photo viewer: pinch-to-zoom, pan khi zoom, vuốt xuống để đóng (ảnh thu nhỏ dần — "parallax" nhẹ), double-tap thả tim. Chi tiết: [`../../tasks/backlog/TASK-006.md`](../../tasks/backlog/TASK-006.md). Dùng `react-native-gesture-handler`/`react-native-reanimated` **đã có sẵn** trong dự án — không thêm dependency. **Chưa làm**: shared-element transition (thumbnail → ảnh toàn màn) — cần thêm thư viện mới (`react-native-shared-element` hoặc tương đương), để lại cho lượt sau khi được duyệt thêm dependency.
 
 **Giai đoạn C — Mở rộng chức năng**
 7. Tìm kiếm toàn cục.
