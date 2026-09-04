@@ -5,6 +5,7 @@ import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { expandOccurrences, Recurrence, RecurringEvent } from '../utils/recurrence'
 import { holidaysInRange } from '../utils/holidays'
 import { todayISO, addDaysISO, daysBetween } from '../utils/dateUtils'
+import { buildIcs } from '../utils/ics'
 
 const router = Router()
 
@@ -162,6 +163,35 @@ router.get('/:fid/events/search', requireAuth, requireFamilyMember, async (req: 
   }
   const events = Array.from(byId.values()).sort((a, b) => a.days_until - b.days_until)
   res.json({ success: true, data: { events } })
+})
+
+// GET /v1/families/:fid/events/:eid/ics — xuất 1 sự kiện ra file .ics để nhập vào Google
+// Calendar/Outlook/Apple Calendar. Xem docs/project/ui-ux-upgrade-plan.md mục 5 (P1).
+router.get('/:fid/events/:eid/ics', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const today = todayISO()
+  // Cửa sổ 2 năm tới (khớp cửa sổ đã dùng ở UpcomingEvents "xa") — đủ cho nhu cầu xuất thực tế,
+  // không xuất vô hạn quá khứ/tương lai cho sự kiện lặp lại.
+  const all = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, 730))
+  const occurrences = all.filter(e => e.id === req.params.eid)
+  if (occurrences.length === 0) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
+
+  const ics = buildIcs(occurrences, occurrences[0].title)
+  const safeName = occurrences[0].title.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) || 'su-kien'
+  res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
+  res.setHeader('Content-Disposition', `attachment; filename="${safeName}.ics"`)
+  res.send(ics)
+})
+
+// GET /v1/families/:fid/calendar.ics — xuất TOÀN BỘ sự kiện sắp tới (2 năm) trong 1 file, để
+// nhập 1 lần vào lịch ngoài. Đây là export tải về (import thủ công), KHÔNG phải feed đăng ký
+// (webcal://) tự làm mới — feed cần token công khai riêng (không cần Bearer), để lại lượt sau.
+router.get('/:fid/calendar.ics', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const today = todayISO()
+  const all = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, 730))
+  const ics = buildIcs(all, 'Golden Memories')
+  res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
+  res.setHeader('Content-Disposition', 'attachment; filename="golden-memories-lich.ics"')
+  res.send(ics)
 })
 
 // GET /v1/families/:fid/events  (lọc theo ?month=YYYY-MM hoặc ?from=&to=)

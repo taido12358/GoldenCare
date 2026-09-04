@@ -2,23 +2,41 @@ import { useEffect, useState } from 'react'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { Badge } from '../../components/Badge'
+import { Button } from '../../components/Button'
 import { Select } from '../../components/Input'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { EVENT_TYPES, LIMITS } from '../../config/constants'
+import { downloadBlob } from '../../utils/downloadBlob'
+import { toast } from '../../store/useToastStore'
 
 export default function UpcomingEventsPage() {
   const { currentFamily } = useFamilyStore()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [days, setDays] = useState(String(LIMITS.calendarUpcomingDays))
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
     setLoading(true)
     calendarService.getUpcomingEvents(currentFamily.id, parseInt(days)).then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, days])
+
+  const handleExportAll = async () => {
+    if (!currentFamily) return
+    setExporting(true)
+    try {
+      const res = await calendarService.exportCalendarIcs(currentFamily.id)
+      downloadBlob(res.data, 'golden-memories-lich.ics')
+      toast.success('Đã tải file .ics — mở file để nhập vào Google/Outlook/Apple Calendar.')
+    } catch {
+      toast.error('Không thể xuất lịch. Vui lòng thử lại.')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <div className="page-container animate-fade-in space-y-6">
@@ -42,6 +60,7 @@ export default function UpcomingEventsPage() {
               ]}
               className="w-40"
             />
+            <Button variant="outline" size="sm" loading={exporting} onClick={handleExportAll}>📆 Xuất lịch (.ics)</Button>
           </div>
         }
       />
