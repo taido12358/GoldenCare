@@ -15,6 +15,16 @@ export interface Memory {
 export interface MemoryDetail extends Memory {
   description: string | null;
   photos: Photo[];
+  comment_count: number;
+  reaction_count: number;
+  user_reaction: 'heart' | 'smile' | 'wow' | null;
+}
+
+export interface MemoryComment {
+  id: string;
+  content: string;
+  created_at: string;
+  user: {id: string; name: string; avatar_url: string | null};
 }
 
 export interface Photo {
@@ -97,5 +107,28 @@ export const memoryService = {
   getOnThisDay: (familyId: string) =>
     apiClient.get<{success: boolean; data: {memories: OnThisDayMemory[]}}>(
       `/families/${familyId}/memories/on-this-day`,
+    ),
+
+  getComments: (familyId: string, memoryId: string) =>
+    apiClient.get<{success: boolean; data: {comments: MemoryComment[]}}>(
+      `/families/${familyId}/memories/${memoryId}/comments`,
+    ),
+
+  addComment: (familyId: string, memoryId: string, content: string) =>
+    apiClient.post<{success: boolean; data: {comment: MemoryComment}}>(
+      `/families/${familyId}/memories/${memoryId}/comments`,
+      {content},
+    ),
+
+  deleteComment: (familyId: string, memoryId: string, commentId: string) =>
+    apiClient.delete<{success: boolean}>(
+      `/families/${familyId}/memories/${memoryId}/comments/${commentId}`,
+    ),
+
+  /** Bấm lại CÙNG cảm xúc để bỏ (toggle) — server tự xử lý, trả về trạng thái mới nhất. */
+  toggleReaction: (familyId: string, memoryId: string, reaction: 'heart' | 'smile' | 'wow' = 'heart') =>
+    apiClient.post<{success: boolean; data: {user_reaction: string | null; reaction_count: number}}>(
+      `/families/${familyId}/memories/${memoryId}/reaction`,
+      {reaction},
     ),
 };

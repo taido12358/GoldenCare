@@ -23,6 +23,7 @@ const TYPE_ICON: Record<NotificationType, string> = {
   greeting: '💌',
   heart: '❤️',
   memory: '📸',
+  comment: '💬',
 };
 
 export default function NotificationsScreen() {
@@ -59,8 +60,10 @@ export default function NotificationsScreen() {
       setUnread(u => Math.max(0, u - 1));
       notificationService.markRead(n.id).catch(err => logger.warn('NotificationsScreen: đánh dấu đã đọc thất bại', err));
     }
+    // memory_id có mặt ở cả type 'memory', 'comment' và 'heart' (khi thả cảm xúc cho kỷ
+    // niệm) — chỉ 'heart' từ SendHeartScreen mới không có memory_id (có greeting_id).
     const memoryId = n.data?.memory_id;
-    if (n.type === 'memory' && typeof memoryId === 'string') {
+    if (typeof memoryId === 'string') {
       navigation.navigate('TimelineTab', {screen: 'MemoryDetail', params: {memoryId}});
     } else if (n.type === 'greeting' || n.type === 'heart') {
       // Chưa có màn hộp thư lời chúc riêng ở app (lời chúc gần đây hiện ngay ở Trang chủ) —

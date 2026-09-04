@@ -127,7 +127,7 @@ Sắp theo ưu tiên đề xuất (P0 = nên làm sớm nhất, giá trị cao/c
 | **P0** | Thay `Alert.alert`/`alert()` bằng Toast hệ thống | Nền tảng cho "cảm giác cao cấp" toàn app, không phải 1 màn hình riêng lẻ | Component dùng chung, áp dần theo màn hình |
 | **P1** | ✅ **IMPLEMENTED** — Tìm kiếm toàn cục (kỷ niệm, sự kiện, thành viên, lời chúc) | Dữ liệu tích luỹ nhiều năm, tìm theo tên sự kiện thôi không đủ | [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md) — dùng `LIKE` (chưa cần FULLTEXT/Elasticsearch ở quy mô hiện tại), ⌘K trên web + màn riêng trên app, chỉ Con cháu |
 | **P1** | Video ngắn trong Timeline | Hành vi lưu kỷ niệm hiện đại đã chuyển nhiều sang video | Cần giới hạn thời lượng/dung lượng, tính vào quota lưu trữ hiện có |
-| **P1** | Bình luận/thả tim trên từng kỷ niệm | Tăng tương tác nhiều thế hệ ngoài lời chúc | Bảng `memory_comments`/`memory_reactions` mới |
+| **P1** | ✅ **IMPLEMENTED** — Bình luận/thả tim trên từng kỷ niệm | Tăng tương tác nhiều thế hệ ngoài lời chúc | [`../../tasks/backlog/TASK-008.md`](../../tasks/backlog/TASK-008.md) — bảng `memory_comments`/`memory_reactions` mới, thả tim hiện cho cả 2 vai, bình luận chỉ Con cháu |
 | **P1** | Xuất `.ics` / đồng bộ Google Calendar | Con cháu bận rộn không phụ thuộc mở app để nhớ giỗ | Chỉ cần sinh file `.ics` từ occurrence đã khai triển sẵn |
 | **P1** | Khoá app bằng PIN/vân tay (App Lock) | App chứa ảnh riêng tư gia đình nhiều thế hệ, chưa có lớp bảo vệ khi mất điện thoại đã mở khoá | `react-native-keychain` + sinh trắc học hệ điều hành |
 | **P2** | Voice message (ghi âm gửi lời nhắn) | Ông bà ngại gõ chữ; tận dụng hạ tầng audio đã có cho TTS/OCR | Upload audio ngắn như ảnh, phát bằng player đã dùng cho TTS |
@@ -157,7 +157,7 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 
 **Giai đoạn C — Mở rộng chức năng**
 7. ✅ **IMPLEMENTED** — Tìm kiếm toàn cục. Chi tiết: [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md).
-8. Video ngắn trong Timeline + bình luận/thả tim kỷ niệm.
+8. ✅ **IMPLEMENTED một phần** — Bình luận/thả tim kỷ niệm xong, chi tiết: [`../../tasks/backlog/TASK-008.md`](../../tasks/backlog/TASK-008.md). Video ngắn trong Timeline **CHƯA làm** — cần thiết kế kỹ giới hạn thời lượng/dung lượng + ảnh hưởng quota lưu trữ trước khi code, để lại lượt sau.
 9. Xuất `.ics`/đồng bộ lịch ngoài.
 10. Dark mode Con cháu (web trước, app sau — Tailwind `class` dễ làm hơn Reanimated theme switch).
 

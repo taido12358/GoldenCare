@@ -1,13 +1,15 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams } from 'react-router-dom'
+import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
-import { memoryService, MemoryDetail, Photo } from '../../services/memoryService'
+import { memoryService, MemoryDetail, MemoryComment, Photo } from '../../services/memoryService'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
+import { Avatar } from '../../components/Avatar'
 import { toast } from '../../store/useToastStore'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
@@ -16,10 +18,15 @@ import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { currentFamily } = useFamilyStore()
+  const { user } = useAuthStore()
   const [memory, setMemory] = useState<MemoryDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [viewPhoto, setViewPhoto] = useState<Photo | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [comments, setComments] = useState<MemoryComment[]>([])
+  const [commentText, setCommentText] = useState('')
+  const [posting, setPosting] = useState(false)
+  const [reacting, setReacting] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -28,7 +35,61 @@ export default function MemoryDetailPage() {
       .then(r => setMemory(r.data.data.memory))
       .catch(() => {})
       .finally(() => setLoading(false))
+    memoryService.getComments(currentFamily.id, id)
+      .then(r => setComments(r.data.data.comments))
+      .catch(() => {})
   }, [currentFamily, id])
+
+  const handleToggleHeart = async () => {
+    if (!currentFamily || !id || !memory || reacting) return
+    setReacting(true)
+    const wasReacted = memory.user_reaction === 'heart'
+    // Optimistic update — server vẫn là nguồn sự thật cuối cùng, chỉ tránh cảm giác trễ khi bấm.
+    setMemory(prev => prev ? {
+      ...prev,
+      user_reaction: wasReacted ? null : 'heart',
+      reaction_count: prev.reaction_count + (wasReacted ? -1 : 1),
+    } : prev)
+    try {
+      const res = await memoryService.toggleReaction(currentFamily.id, id, 'heart')
+      setMemory(prev => prev ? {
+        ...prev,
+        user_reaction: res.data.data.user_reaction as MemoryDetail['user_reaction'],
+        reaction_count: res.data.data.reaction_count,
+      } : prev)
+    } catch {
+      toast.error('Không thể thả cảm xúc. Vui lòng thử lại.')
+      setMemory(prev => prev ? { ...prev, user_reaction: wasReacted ? 'heart' : null, reaction_count: memory.reaction_count } : prev)
+    } finally {
+      setReacting(false)
+    }
+  }
+
+  const handlePostComment = async () => {
+    if (!currentFamily || !id || !commentText.trim() || posting) return
+    setPosting(true)
+    try {
+      const res = await memoryService.addComment(currentFamily.id, id, commentText.trim())
+      setComments(prev => [...prev, res.data.data.comment])
+      setMemory(prev => prev ? { ...prev, comment_count: prev.comment_count + 1 } : prev)
+      setCommentText('')
+    } catch {
+      toast.error('Không thể gửi bình luận. Vui lòng thử lại.')
+    } finally {
+      setPosting(false)
+    }
+  }
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!currentFamily || !id) return
+    setComments(prev => prev.filter(c => c.id !== commentId))
+    setMemory(prev => prev ? { ...prev, comment_count: Math.max(0, prev.comment_count - 1) } : prev)
+    try {
+      await memoryService.deleteComment(currentFamily.id, id, commentId)
+    } catch {
+      toast.error('Không thể xoá bình luận.')
+    }
+  }
 
   const handleUpload = async (files: FileList | null) => {
     if (!files || !currentFamily || !id || !memory) return
@@ -97,6 +158,26 @@ export default function MemoryDetailPage() {
         </p>
       )}
 
+      {/* Thả cảm xúc + số bình luận */}
+      <div className="flex items-center gap-4">
+        <button
+          onClick={handleToggleHeart}
+          disabled={reacting}
+          className={`flex items-center gap-2 px-4 py-2 rounded-2xl border font-bold text-sm transition-all active:scale-95 disabled:opacity-60 ${
+            memory.user_reaction === 'heart'
+              ? 'bg-danger-light border-danger/30 text-danger'
+              : 'bg-wood-soft border-border/60 text-ink-soft hover:border-danger/30 hover:text-danger'
+          }`}
+        >
+          <span className="text-lg">{memory.user_reaction === 'heart' ? '❤️' : '🤍'}</span>
+          {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
+        </button>
+        <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-wood-soft text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-all">
+          <span className="text-lg">💬</span>
+          {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
+        </a>
+      </div>
+
       {/* Upload and Title */}
       <div className="flex items-center justify-between pt-2">
         <h2 className="text-lg font-bold text-ink flex items-center gap-2">
@@ -138,6 +219,51 @@ export default function MemoryDetailPage() {
           ))}
         </div>
       )}
+
+      {/* Bình luận */}
+      <div id="comments" className="pt-2 space-y-4 scroll-mt-6">
+        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+          <span>💬</span> Bình luận <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.comment_count}</span>
+        </h2>
+
+        <div className="flex items-start gap-3">
+          <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
+          <div className="flex-1 flex gap-2">
+            <input
+              value={commentText}
+              onChange={e => setCommentText(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') handlePostComment() }}
+              placeholder="Viết bình luận cho kỷ niệm này..."
+              className="flex-1 rounded-2xl border border-border/70 bg-wood-soft px-4 py-2.5 text-sm text-ink outline-none focus:border-primary/40 transition-colors"
+            />
+            <Button size="sm" onClick={handlePostComment} loading={posting} disabled={!commentText.trim()}>Gửi</Button>
+          </div>
+        </div>
+
+        {comments.length === 0 ? (
+          <p className="text-sm text-muted italic pl-1">Chưa có bình luận nào — hãy là người đầu tiên!</p>
+        ) : (
+          <div className="space-y-3">
+            {comments.map(c => (
+              <div key={c.id} className="flex items-start gap-3 group">
+                <Avatar src={c.user.avatar_url} name={c.user.name} size="sm" />
+                <div className="flex-1 bg-wood-soft border border-border/50 rounded-2xl px-4 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-ink">{c.user.name}</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-ink-faint">{new Date(c.created_at).toLocaleString('vi-VN')}</span>
+                      {c.user.id === user?.id && (
+                        <button onClick={() => handleDeleteComment(c.id)} className="text-xs font-bold text-danger opacity-0 group-hover:opacity-100 transition-opacity">Xoá</button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm text-ink-soft mt-0.5 whitespace-pre-wrap">{c.content}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Lightbox / Preview Modal */}
       <Modal open={!!viewPhoto} onClose={() => setViewPhoto(null)} size="lg" title="Chi tiết hình ảnh">

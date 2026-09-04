@@ -2,7 +2,20 @@ import api from './api'
 
 export interface Memory { id: string; title: string; event_date: string; cover_photo_url: string; photo_count: number; created_by: { id: string; name: string } }
 export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
-export interface MemoryDetail extends Memory { description: string | null; photos: Photo[] }
+export interface MemoryDetail extends Memory {
+  description: string | null
+  photos: Photo[]
+  comment_count: number
+  reaction_count: number
+  user_reaction: 'heart' | 'smile' | 'wow' | null
+}
+
+export interface MemoryComment {
+  id: string
+  content: string
+  created_at: string
+  user: { id: string; name: string; avatar_url: string | null }
+}
 
 export type MemorySort = 'newest' | 'oldest'
 
@@ -35,4 +48,18 @@ export const memoryService = {
   /** Kỷ niệm cùng ngày-tháng hôm nay ở các năm trước — dùng cho thẻ "Ngày này năm xưa". */
   getOnThisDay: (fid: string) =>
     api.get<{ success: boolean; data: { memories: OnThisDayMemory[] } }>(`/families/${fid}/memories/on-this-day`),
+
+  getComments: (fid: string, mid: string) =>
+    api.get<{ success: boolean; data: { comments: MemoryComment[] } }>(`/families/${fid}/memories/${mid}/comments`),
+
+  addComment: (fid: string, mid: string, content: string) =>
+    api.post<{ success: boolean; data: { comment: MemoryComment } }>(`/families/${fid}/memories/${mid}/comments`, { content }),
+
+  deleteComment: (fid: string, mid: string, cid: string) =>
+    api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}/comments/${cid}`),
+
+  /** Bấm lại CÙNG cảm xúc để bỏ (toggle) — server tự xử lý, trả về trạng thái mới nhất. */
+  toggleReaction: (fid: string, mid: string, reaction: 'heart' | 'smile' | 'wow' = 'heart') =>
+    api.post<{ success: boolean; data: { user_reaction: string | null; reaction_count: number } }>(
+      `/families/${fid}/memories/${mid}/reaction`, { reaction }),
 }
