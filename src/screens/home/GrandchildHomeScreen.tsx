@@ -27,6 +27,7 @@ import EmptyState from '../../components/EmptyState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
 import OnThisDayCard from '../../components/OnThisDayCard';
 import FadeInView from '../../components/FadeInView';
+import NotificationBell from '../../components/NotificationBell';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
@@ -221,12 +222,15 @@ export default function GrandchildHomeScreen() {
                 <Text style={styles.greeting}>{getGreetingByHour()},</Text>
                 <Text style={styles.userName}>{firstName} 👋</Text>
               </View>
-              <TouchableOpacity
-                style={styles.avatarBtn}
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('SettingsTab', {screen: 'Profile'})}>
-                <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={42} />
-              </TouchableOpacity>
+              <View style={styles.headerActions}>
+                <NotificationBell onPress={() => navigation.navigate('Notifications')} />
+                <TouchableOpacity
+                  style={styles.avatarBtn}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('SettingsTab', {screen: 'Profile'})}>
+                  <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={42} />
+                </TouchableOpacity>
+              </View>
             </View>
 
             {familyName ? (
@@ -461,6 +465,7 @@ const styles = StyleSheet.create({
   },
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: 16},
   headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  headerActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
   greeting: {fontSize: 13, color: Colors.primaryLight, fontWeight: '500'},
   userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1, letterSpacing: 0.2},
   avatarBtn: {

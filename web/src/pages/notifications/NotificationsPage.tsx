@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { PageHeader } from '../../components/PageHeader'
+import { Card } from '../../components/Card'
+import { Button } from '../../components/Button'
+import { PageLoader } from '../../components/Spinner'
+import { EmptyState } from '../../components/EmptyState'
+import { notificationService, AppNotification, NotificationType } from '../../services/notificationService'
+
+const TYPE_ICON: Record<NotificationType, string> = {
+  greeting: '💌',
+  heart: '❤️',
+  memory: '📸',
+}
+
+export default function NotificationsPage() {
+  const navigate = useNavigate()
+  const [items, setItems] = useState<AppNotification[]>([])
+  const [loading, setLoading] = useState(true)
+  const [unread, setUnread] = useState(0)
+
+  const load = useCallback(() => {
+    notificationService.list(1, 50).then(r => {
+      setItems(r.data.data.notifications)
+      setUnread(r.data.data.unread_count)
+    }).catch(() => {}).finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const openItem = async (n: AppNotification) => {
+    if (!n.is_read) {
+      setItems(prev => prev.map(i => i.id === n.id ? { ...i, is_read: true } : i))
+      setUnread(u => Math.max(0, u - 1))
+      notificationService.markRead(n.id).catch(() => {})
+    }
+    const memoryId = n.data?.memory_id
+    if (n.type === 'memory' && typeof memoryId === 'string') {
+      navigate(`/memories/${memoryId}`)
+    } else if (n.type === 'greeting' || n.type === 'heart') {
+      navigate('/greetings')
+    }
+  }
+
+  const markAllRead = () => {
+    setItems(prev => prev.map(i => ({ ...i, is_read: true })))
+    setUnread(0)
+    notificationService.markAllRead().catch(() => {})
+  }
+
+  if (loading) return <PageLoader />
+
+  return (
+    <div className="page-container max-w-2xl space-y-6 animate-fade-in">
+      <PageHeader
+        icon="🔔"
+        title="Thông báo"
+        subtitle={unread > 0 ? `Bạn có ${unread} thông báo chưa đọc` : 'Bạn đã xem hết thông báo'}
+        backTo="/home"
+        backLabel="Quay lại Trang chủ"
+        actions={unread > 0 ? <Button variant="outline" size="sm" onClick={markAllRead}>Đánh dấu tất cả đã đọc</Button> : undefined}
+      />
+
+      {items.length === 0 ? (
+        <EmptyState icon="🔔" title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
+      ) : (
+        <div className="space-y-3">
+          {items.map(n => (
+            <Card
+              key={n.id}
+              padding="md"
+              hoverLift
+              onClick={() => openItem(n)}
+              className={`flex items-start gap-3.5 cursor-pointer ${!n.is_read ? 'bg-primary-light/25 border-primary/20' : ''}`}
+            >
+              <div className="w-11 h-11 rounded-2xl bg-warm-50 flex items-center justify-center text-xl flex-shrink-0">
+                {TYPE_ICON[n.type]}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm ${!n.is_read ? 'font-extrabold text-ink' : 'font-bold text-ink-soft'}`}>{n.title}</p>
+                {n.body && <p className="text-sm text-muted mt-0.5 line-clamp-2">{n.body}</p>}
+                <p className="text-xs font-semibold text-ink-faint mt-1.5">{new Date(n.created_at).toLocaleString('vi-VN')}</p>
+              </div>
+              {!n.is_read && <span className="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5" />}
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

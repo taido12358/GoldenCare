@@ -4,6 +4,7 @@ import path from 'path'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { todayISO, parseISO } from '../utils/dateUtils'
+import { notifyOtherFamilyMembers } from '../utils/notify'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
@@ -58,6 +59,15 @@ router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Requ
     [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id]
   )
   const memory = await _memoryRow(mid, req.params.fid)
+  const creatorName = (memory as Record<string, unknown> | null)?.creator_name as string | undefined
+  await notifyOtherFamilyMembers({
+    familyId: req.params.fid,
+    excludeUserId: req.user!.id,
+    type: 'memory',
+    title: `${creatorName?.trim() || 'Người thân'} vừa thêm kỷ niệm mới 📸`,
+    body: title.trim(),
+    data: { memory_id: mid },
+  })
   res.status(201).json({ success: true, data: { memory } })
 })
 

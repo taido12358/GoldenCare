@@ -354,3 +354,20 @@ CREATE TABLE IF NOT EXISTS visit_logs (
   INDEX idx_visit_platform (platform, kind, created_at),
   INDEX idx_visit_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── THÔNG BÁO TRONG APP (migrations/013_notifications.sql) ──
+CREATE TABLE IF NOT EXISTS notifications (
+  id          VARCHAR(36)   NOT NULL PRIMARY KEY,
+  user_id     VARCHAR(36)   NOT NULL,
+  family_id   VARCHAR(36)   NOT NULL,
+  type        VARCHAR(40)   NOT NULL,
+  title       VARCHAR(200)  NOT NULL,
+  body        VARCHAR(500)  NULL,
+  data        JSON          NULL,
+  is_read     TINYINT(1)    NOT NULL DEFAULT 0,
+  created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_notifications_user (user_id, created_at),
+  INDEX idx_notifications_user_unread (user_id, is_read),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

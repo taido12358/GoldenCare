@@ -5,6 +5,7 @@ import { useFamilyStore } from '../store/useFamilyStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
+import { NotificationBell } from './NotificationBell'
 
 interface NavItem { to: string; icon: string; label: string; roles?: string[] }
 
@@ -49,12 +50,15 @@ export function Layout({ children }: LayoutProps) {
       <aside className="hidden md:flex flex-col w-64 bg-wood-soft border-r border-border/80 flex-shrink-0 shadow-sm relative z-20">
         {/* Logo */}
         <div className="px-6 py-6 border-b border-border/60">
-          <div className="flex items-center gap-3">
-            <Logo sizeClass="w-10 h-10" boxClass="text-base animate-pulse-subtle" />
-            <div>
-              <p className="font-display font-bold text-ink text-base tracking-tight leading-none text-gradient-primary">Golden Memories</p>
-              <p className="text-xs font-medium text-muted mt-1 truncate max-w-[150px]">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <Logo sizeClass="w-10 h-10" boxClass="text-base animate-pulse-subtle" />
+              <div className="min-w-0">
+                <p className="font-display font-bold text-ink text-base tracking-tight leading-none text-gradient-primary">Golden Memories</p>
+                <p className="text-xs font-medium text-muted mt-1 truncate max-w-[130px]">{currentFamily?.name ?? 'Chưa có gia đình'}</p>
+              </div>
             </div>
+            {user?.role !== 'elder' && <NotificationBell className="flex-shrink-0" />}
           </div>
         </div>
 
@@ -152,9 +156,12 @@ export function Layout({ children }: LayoutProps) {
             </svg>
           </button>
           <p className="font-display font-bold text-ink text-base tracking-tight text-gradient-primary">Golden Memories</p>
-          <NavLink to="/settings/profile">
-            <Avatar src={user?.avatar_url} name={user?.name} size="sm" className="hover:ring-2 hover:ring-primary/20 transition-all" />
-          </NavLink>
+          <div className="flex items-center gap-1.5">
+            {user?.role !== 'elder' && <NotificationBell />}
+            <NavLink to="/settings/profile">
+              <Avatar src={user?.avatar_url} name={user?.name} size="sm" className="hover:ring-2 hover:ring-primary/20 transition-all" />
+            </NavLink>
+          </div>
         </header>
 
         <main className="flex-1 overflow-y-auto focus:outline-none">
