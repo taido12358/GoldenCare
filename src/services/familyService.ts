@@ -55,4 +55,19 @@ export const familyService = {
       token,
       platform,
     }),
+
+  /** Chỉ admin gọi được — nhắc "cháu nào lâu chưa gửi lời chúc/ghé thăm". */
+  getEngagementInsight: (familyId: string) =>
+    apiClient.get<{success: boolean; data: {members: EngagementMember[]}}>(
+      `/families/${familyId}/engagement-insight`,
+    ),
 };
+
+export interface EngagementMember {
+  user_id: string;
+  name: string | null;
+  avatar_url: string | null;
+  days_since_active: number | null;
+  days_since_greeting: number | null;
+  needs_attention: boolean;
+}

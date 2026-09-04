@@ -22,6 +22,7 @@ import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import EngagementInsightCard from '../../components/EngagementInsightCard';
 
 export default function MemberManagementScreen() {
   const {
@@ -203,6 +204,8 @@ export default function MemberManagementScreen() {
             </View>
           )}
         </Card>
+
+        {isAdmin && familyId ? <EngagementInsightCard familyId={familyId} /> : null}
 
         {members.length === 0 ? (
           <EmptyState
