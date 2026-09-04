@@ -131,7 +131,7 @@ Sắp theo ưu tiên đề xuất (P0 = nên làm sớm nhất, giá trị cao/c
 | **P1** | ✅ **IMPLEMENTED một phần (web)** — Xuất `.ics` / đồng bộ Google Calendar | Con cháu bận rộn không phụ thuộc mở app để nhớ giỗ | [`../../tasks/backlog/TASK-009.md`](../../tasks/backlog/TASK-009.md) — sinh `.ics` từ occurrence đã khai triển sẵn, đúng gợi ý. App di động và feed đăng ký (webcal) chưa làm — xem task. |
 | **P1** | Khoá app bằng PIN/vân tay (App Lock) | App chứa ảnh riêng tư gia đình nhiều thế hệ, chưa có lớp bảo vệ khi mất điện thoại đã mở khoá | `react-native-keychain` + sinh trắc học hệ điều hành |
 | **P2** | Voice message (ghi âm gửi lời nhắn) | Ông bà ngại gõ chữ; tận dụng hạ tầng audio đã có cho TTS/OCR | Upload audio ngắn như ảnh, phát bằng player đã dùng cho TTS |
-| **P2** | Onboarding tour lần đầu (coachmark 4 tính năng lõi) | Người dùng lần đầu (cả con cháu lẫn khi hướng dẫn ông bà) không được dẫn dắt | Overlay 4-5 bước, chỉ hiện 1 lần (lưu flag ở `users`/local storage) |
+| **P2** | ✅ **IMPLEMENTED (chỉ Con cháu)** — Onboarding tour lần đầu (coachmark 4 tính năng lõi) | Người dùng lần đầu không được dẫn dắt | [`../../tasks/backlog/TASK-010.md`](../../tasks/backlog/TASK-010.md) — overlay 4 bước, cờ MMKV/localStorage. Ông bà không cần — đã có `ElderSetupScreen`/`PermissionScreen` riêng. |
 | **P2** | "Năm nhìn lại" cuối năm (family year-in-review) | Giá trị cảm xúc rất cao, đúng thương hiệu, có thể trở thành tính năng viral (chia sẻ ra ngoài) | Tổng hợp ảnh/sự kiện/lời chúc trong năm thành 1 trang/PDF |
 | **P2** | Insight nhắc gắn kết ("Cháu X lâu chưa gửi lời chúc/ghé thăm") | Đúng tinh thần sản phẩm kết nối gia đình, nhắc nhẹ không phán xét | Job định kỳ đơn giản, chỉ hiện cho admin gia đình |
 | **P3** | Cây gia phả trực quan (Family tree) | Danh sách thành viên hiện phẳng, gia đình nhiều thế hệ nên có sơ đồ quan hệ | UI phức tạp hơn, nên làm sau khi các mục trên ổn định |
@@ -163,7 +163,7 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 
 **Giai đoạn D — Chiều sâu & khác biệt hoá**
 11. Widget native (song song hạ tầng đã có trong backlog) — áp thiết kế mục 4.1.
-12. App Lock, voice message, onboarding tour.
+12. App Lock, voice message. ✅ **Onboarding tour IMPLEMENTED** — chi tiết: [`../../tasks/backlog/TASK-010.md`](../../tasks/backlog/TASK-010.md).
 13. "Năm nhìn lại" cuối năm, insight gắn kết.
 14. Cây gia phả, offline-first (nếu còn dư địa).
 

@@ -28,6 +28,7 @@ import VoiceReminderCard from '../../components/VoiceReminderCard';
 import OnThisDayCard from '../../components/OnThisDayCard';
 import FadeInView from '../../components/FadeInView';
 import NotificationBell from '../../components/NotificationBell';
+import OnboardingTour, {hasSeenOnboardingTour} from '../../components/OnboardingTour';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
@@ -84,6 +85,8 @@ export default function GrandchildHomeScreen() {
     return () => { mountedRef.current = false; };
   }, []);
 
+  // Đọc cờ MMKV 1 lần lúc mount — hiện tour giới thiệu nếu lần đầu mở app.
+  const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour());
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -202,7 +205,9 @@ export default function GrandchildHomeScreen() {
   const firstName = user?.name?.split(' ').pop() ?? 'bạn';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <>
+      {showTour && <OnboardingTour onDone={() => setShowTour(false)} />}
+      <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
@@ -426,6 +431,7 @@ export default function GrandchildHomeScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+    </>
   );
 }
 

@@ -6,6 +6,7 @@ import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
+import { OnboardingTour, hasSeenOnboardingTour } from '../../components/OnboardingTour'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
@@ -29,6 +30,7 @@ export default function GrandchildHomePage() {
   const [sub, setSub] = useState<Subscription | null>(null)
   const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
   const [loading, setLoading] = useState(true)
+  const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour())
 
   // Tự vệ thêm ở tầng component (không chỉ dựa vào route guard `RequireNotElder` ở App.tsx) — Ông bà
   // không bao giờ được gọi API/thấy dữ liệu thanh toán & dung lượng, kể cả nếu route guard sau này
@@ -61,7 +63,9 @@ export default function GrandchildHomePage() {
   ]
 
   return (
-    <div className="page-container space-y-8">
+    <>
+      {showTour && <OnboardingTour onDone={() => setShowTour(false)} />}
+      <div className="page-container space-y-8">
       {/* Greeting Banner */}
       <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
         <div className="absolute inset-0 bg-gradient-to-r from-primary-dark via-primary to-primary-mid opacity-80" />
@@ -248,5 +252,6 @@ export default function GrandchildHomePage() {
         </div>
       </div>
     </div>
+    </>
   )
 }
