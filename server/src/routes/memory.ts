@@ -345,9 +345,18 @@ async function _memoryRow(mid: string, fid?: string) {
 // ── Upload presigned ── (mount at /v1/upload/presigned)
 export const uploadPresignedRouter = Router()
 
+// Chỉ chấp nhận đuôi file ảnh raster thật (client luôn nén lại thành JPEG trước khi upload — xem
+// web/src/services/uploadService.ts). Trước đây nhận bất kỳ đuôi nào từ file_name, kể cả .svg — SVG
+// có thể chứa <script>/onload, được lưu và phục vụ lại qua express.static với Content-Type
+// image/svg+xml đúng như khai báo, browser thực thi script khi mở link trực tiếp (stored XSS).
+// Phát hiện khi thử PUT 1 file .svg chứa <script> qua API thật, xác nhận server lưu & trả về y
+// nguyên với Content-Type image/svg+xml.
+const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
+
 uploadPresignedRouter.post('/presigned', requireAuth, presignedLimiter, async (req: Request, res: Response): Promise<void> => {
   const { file_name } = req.body as { file_name?: string }
-  const ext      = path.extname(file_name || 'file.jpg')
+  const requestedExt = path.extname(file_name || 'file.jpg').toLowerCase()
+  const ext      = ALLOWED_UPLOAD_EXTENSIONS.has(requestedExt) ? requestedExt : '.jpg'
   const fileId   = uuid()
   const fileName = `${fileId}${ext}`
   const uploadUrl = `${BASE_URL}/v1/upload/${fileName}`

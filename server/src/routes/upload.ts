@@ -31,9 +31,13 @@ router.put('/:filename', requireAuth, async (req: Request, res: Response): Promi
     return
   }
 
+  // Whitelist rõ ràng thay vì chỉ check startsWith('image/') — 'image/svg+xml' cũng bắt đầu bằng
+  // "image/" nhưng SVG có thể chứa <script>/onload, browser thực thi khi mở link trực tiếp (stored
+  // XSS). Xem chú thích ALLOWED_UPLOAD_EXTENSIONS ở memory.ts POST /presigned (chặn từ gốc bằng đuôi
+  // file) — whitelist Content-Type ở đây là lớp phòng thủ thứ 2 cho cùng lỗ hổng.
   const contentType = req.headers['content-type'] || ''
-  if (!contentType.startsWith('image/')) {
-    res.status(415).json({ success: false, error: 'Chỉ chấp nhận file ảnh' })
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(contentType)) {
+    res.status(415).json({ success: false, error: 'Chỉ chấp nhận file ảnh JPEG/PNG/WEBP' })
     return
   }
   const contentLength = parseInt(String(req.headers['content-length'] || '0'), 10)
