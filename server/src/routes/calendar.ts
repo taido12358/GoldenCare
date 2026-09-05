@@ -327,23 +327,45 @@ router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Reques
 })
 
 // PUT /v1/families/:fid/events/:eid
+// Trước đây bind thẳng mọi trường từ body (không fallback về giá trị hiện tại) — trong khi
+// calendarService.ts (cả web lẫn mobile) khai báo payload là `Partial<CreateEventPayload>`, tức API
+// tự hứa hỗ trợ cập nhật 1 phần. `title` là NOT NULL nên PUT chỉ gửi {is_private} (thao tác hợp lý:
+// chỉ đổi riêng tư, không đụng tiêu đề) làm title=undefined, mysql2 ném lỗi không có `.code` nên rơi
+// vào nhánh 500 "Lỗi server nội bộ"; mọi trường khác (solar_date, notes, category_id...) còn tệ hơn —
+// im lặng bị NULL/reset về mặc định thay vì giữ nguyên. Phát hiện khi test PUT chỉ với {is_private}
+// qua API thật. Sửa bằng cách đọc bản ghi hiện tại trước, fallback đúng nghĩa "cập nhật 1 phần".
 router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as EventBody
   const invalidLunar = validateLunarDate(b)
   if (invalidLunar) { res.status(400).json({ success: false, error: invalidLunar }); return }
   const invalidRecurrence = validateRecurrenceFields(b)
   if (invalidRecurrence) { res.status(400).json({ success: false, error: invalidRecurrence }); return }
-  const recurrence = resolveRecurrence(b)
+  // DATE_FORMAT tránh việc mysql2 trả solar_date/recurrence_end_date về JS Date object (không set
+  // dateStrings ở pool) rồi lệch múi giờ khi đưa thẳng lại vào UPDATE ở dưới.
+  const cur = await queryOne<EventRow>(
+    `SELECT id, family_id, title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date,
+            lunar_month, lunar_day, is_leap_month, recurrence, recurrence_interval, recurrence_weekday,
+            recurrence_week_of_month, DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date,
+            category_id, is_private, remind_days_before, remind_morning, notes
+     FROM calendar_events WHERE id=? AND family_id=?`, [req.params.eid, req.params.fid],
+  )
+  if (!cur) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
+  const recurrence = b.recurrence || b.repeat_yearly != null ? resolveRecurrence(b) : cur.recurrence
   await query(
     `UPDATE calendar_events SET title=?, event_type=?, solar_date=?, lunar_month=?, lunar_day=?, is_leap_month=?,
       recurrence=?, recurrence_interval=?, recurrence_weekday=?, recurrence_week_of_month=?, recurrence_end_date=?,
       category_id=?, is_private=?, remind_days_before=?, remind_morning=?, notes=?
      WHERE id=? AND family_id=?`,
     [
-      b.title, b.event_type, b.solar_date ?? null, b.lunar_month ?? null, b.lunar_day ?? null, b.is_leap_month ? 1 : 0,
-      recurrence, b.recurrence_interval ?? 1, b.recurrence_weekday ?? null, b.recurrence_week_of_month ?? null,
-      b.recurrence_end_date ?? null, b.category_id ?? null, b.is_private ? 1 : 0,
-      b.remind_days_before ?? 3, b.remind_morning !== false ? 1 : 0, b.notes ?? null,
+      b.title?.trim() || cur.title, b.event_type ?? cur.event_type, b.solar_date ?? cur.solar_date,
+      b.lunar_month ?? cur.lunar_month, b.lunar_day ?? cur.lunar_day,
+      b.is_leap_month != null ? (b.is_leap_month ? 1 : 0) : cur.is_leap_month,
+      recurrence, b.recurrence_interval ?? cur.recurrence_interval, b.recurrence_weekday ?? cur.recurrence_weekday,
+      b.recurrence_week_of_month ?? cur.recurrence_week_of_month, b.recurrence_end_date ?? cur.recurrence_end_date,
+      b.category_id ?? cur.category_id, b.is_private != null ? (b.is_private ? 1 : 0) : cur.is_private,
+      b.remind_days_before ?? cur.remind_days_before,
+      b.remind_morning != null ? (b.remind_morning ? 1 : 0) : cur.remind_morning,
+      b.notes ?? cur.notes,
       req.params.eid, req.params.fid,
     ],
   )
