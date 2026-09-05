@@ -200,5 +200,11 @@ app.listen(PORT, async () => {
     if (process.env.PAYMENT_PROVIDER === 'mock') {
       logger.warn('🚨 PAYMENT_PROVIDER=mock trên production — thanh toán thật KHÔNG hoạt động (route /subscriptions/checkout đã tự chặn), cần nối cổng thanh toán thật trước khi tính phí người dùng.')
     }
+    // CORS_ALLOWED_ORIGINS rỗng → cors({origin: true}) phản chiếu MỌI origin (xem app.use(cors(...))
+    // phía trên) — mặc định hợp lý cho dev, nhưng production nên chỉ whitelist domain web thật.
+    if (allowedOrigins.length === 0) {
+      logger.warn('🚨 CORS_ALLOWED_ORIGINS chưa được đặt trên production — API đang chấp nhận request từ MỌI origin.')
+      logger.warn('    → Đặt CORS_ALLOWED_ORIGINS=https://<domain-web-thật> (phân tách bằng dấu phẩy nếu nhiều domain) trong .env rồi khởi động lại.')
+    }
   }
 })
