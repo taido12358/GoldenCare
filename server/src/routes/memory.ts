@@ -262,6 +262,15 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
     original_url: string; thumbnail_url?: string; file_size_bytes?: number; taken_at?: string
   }
   if (!original_url) { res.status(400).json({ success: false, error: 'original_url là bắt buộc' }); return }
+  // file_size_bytes âm trước đây lọt thẳng vào UPDATE storage_used_bytes=storage_used_bytes+? bên
+  // dưới — vì cộng số âm, đây thực chất là TRỪ, nên client gửi 1 số âm đủ lớn có thể đẩy
+  // storage_used_bytes xuống âm hàng chục tỷ, sau đó tải bao nhiêu ảnh thật cũng không bao giờ chạm
+  // lại quota. Vô hiệu hoàn toàn mô hình thu phí theo dung lượng — nghiêm trọng hơn cả lỗ hổng quota
+  // đã vá trước đó vì cho phép ĐIỀU KHIỂN trực tiếp bộ đếm, không chỉ bỏ qua kiểm tra. Phát hiện khi
+  // test biên qua API thật (file_size_bytes=-9999999999 → storage_used_bytes thành -9994945103).
+  if (file_size_bytes != null && (typeof file_size_bytes !== 'number' || file_size_bytes < 0)) {
+    res.status(400).json({ success: false, error: 'file_size_bytes không hợp lệ' }); return
+  }
 
   // :mid phải thuộc đúng :fid — chặn "chèn ảnh" vào memory của gia đình khác qua URL thủ công.
   const memory = await queryOne<{ id: string }>('SELECT id FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
