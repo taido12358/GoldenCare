@@ -66,10 +66,41 @@ router.get('/records/:date', requireAuth, async (req: Request, res: Response): P
   res.json({ success: true, data: record })
 })
 
+// Trước đây không kiểm tra khoảng giá trị hợp lý — số bước/cân nặng âm hoặc phi thực tế (vd
+// steps=-5000, weight_kg=-70) được ghi thẳng vào DB, phá UI (phần trăm tiến độ âm, biểu đồ TB
+// âm, BMI vô nghĩa). Phát hiện khi test biên qua API thật.
+function validateHealthRecordInput(input: {
+  steps?: unknown; step_goal?: unknown; water_intake_ml?: unknown; water_goal_ml?: unknown
+  weight_kg?: unknown; height_cm?: unknown
+}): string | null {
+  const { steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm } = input
+  if (steps !== undefined && steps !== null && (typeof steps !== 'number' || steps < 0)) {
+    return 'Số bước chân không hợp lệ'
+  }
+  if (step_goal !== undefined && step_goal !== null && (typeof step_goal !== 'number' || step_goal <= 0)) {
+    return 'Mục tiêu bước chân không hợp lệ'
+  }
+  if (water_intake_ml !== undefined && water_intake_ml !== null && (typeof water_intake_ml !== 'number' || water_intake_ml < 0)) {
+    return 'Lượng nước uống không hợp lệ'
+  }
+  if (water_goal_ml !== undefined && water_goal_ml !== null && (typeof water_goal_ml !== 'number' || water_goal_ml <= 0)) {
+    return 'Mục tiêu nước uống không hợp lệ'
+  }
+  if (weight_kg !== undefined && weight_kg !== null && (typeof weight_kg !== 'number' || weight_kg <= 0 || weight_kg > 500)) {
+    return 'Cân nặng không hợp lệ'
+  }
+  if (height_cm !== undefined && height_cm !== null && (typeof height_cm !== 'number' || height_cm <= 0 || height_cm > 300)) {
+    return 'Chiều cao không hợp lệ'
+  }
+  return null
+}
+
 // PUT /v1/health/records/:date — luôn ghi cho CHÍNH người gọi (không nhận user_id ở body/query,
 // tránh 1 người ghi đè số liệu sức khoẻ của người khác qua route này).
 router.put('/records/:date', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm } = req.body as Record<string, number | null>
+  const invalid = validateHealthRecordInput({ steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm })
+  if (invalid) { res.status(400).json({ success: false, error: invalid }); return }
   const existing = await queryOne<{ id: string }>('SELECT id FROM health_records WHERE user_id=? AND record_date=?', [req.user!.id, req.params.date])
 
   if (existing) {
