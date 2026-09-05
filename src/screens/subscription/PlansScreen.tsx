@@ -21,6 +21,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function PlansScreen() {
   const navigation =
@@ -46,9 +47,7 @@ export default function PlansScreen() {
       setPlans(plansRes.data?.data?.plans ?? []);
       setCurrentSub(subRes.data?.data ?? null);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tải gói cước';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải gói cước'));
     }
   }, [familyId]);
 

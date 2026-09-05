@@ -21,6 +21,7 @@ import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const EVENT_ICONS: Record<EventType, string> = {
   death_anniversary: '🕯',
@@ -150,7 +151,7 @@ export default function UpcomingEventsScreen() {
         setEventGroups(grouped);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải sự kiện');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải sự kiện'));
     } finally {
       setLoading(false);
     }

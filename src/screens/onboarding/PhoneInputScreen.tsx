@@ -23,6 +23,7 @@ import {authService} from '../../services/authService';
 import {signInWithGoogle, isGoogleSignInAvailable} from '../../services/googleSignIn';
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const VALID_VIETNAM_PREFIXES = [
   '03', '05', '07', '08', '09',
@@ -149,11 +150,7 @@ export default function PhoneInputScreen() {
         }
       }
     } catch (err: unknown) {
-      const axiosErr = err as {response?: {data?: {error?: string}}};
-      setError(
-        axiosErr?.response?.data?.error ||
-          (err instanceof Error ? err.message : 'Không đăng nhập được bằng Google.'),
-      );
+      setError(getFriendlyErrorMessage(err, 'Không đăng nhập được bằng Google.'));
     } finally {
       setIsGoogleLoading(false);
     }

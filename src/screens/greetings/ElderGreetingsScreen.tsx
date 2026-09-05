@@ -20,6 +20,7 @@ import Card from '../../components/Card';
 import {useFontSizeScale} from '../../components/ElderText';
 import {scaledElderFontSize} from '../../theme/typography';
 import ListReveal from '../../components/ListReveal';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const REACTIONS = [
   {key: 'heart' as const, icon: '❤️', label: 'Cảm ơn con'},
@@ -169,7 +170,7 @@ export default function ElderGreetingsScreen() {
         setHasMore(newGreetings.length === PAGE_SIZE);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải lời chúc');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải lời chúc'));
     } finally {
       setLoading(false);
       setLoadingMore(false);

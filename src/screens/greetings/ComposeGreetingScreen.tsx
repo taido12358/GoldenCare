@@ -26,6 +26,7 @@ import {
   type PickedPhoto,
 } from '../../services/photoService';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface OccasionChip {
   key: string;
@@ -92,7 +93,7 @@ export default function ComposeGreetingScreen() {
             const photos = await pickFromLibrary(1);
             if (photos[0]) {setAttachedPhoto(photos[0]);}
           } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được thư viện ảnh'));
           }
         }},
         {text: 'Chụp ảnh', onPress: async () => {
@@ -100,7 +101,7 @@ export default function ComposeGreetingScreen() {
             const photo = await takePhoto();
             if (photo) {setAttachedPhoto(photo);}
           } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Không mở được camera');
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được camera'));
           }
         }},
         {text: 'Huỷ', style: 'cancel'},
@@ -134,8 +135,7 @@ export default function ComposeGreetingScreen() {
         navigation.goBack();
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể gửi lời chúc';
-      toast.error(message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể gửi lời chúc'));
     } finally {
       setIsSending(false);
     }

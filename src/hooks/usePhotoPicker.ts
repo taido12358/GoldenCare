@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Alert} from 'react-native';
 import {pickFromLibrary, takePhoto, type PickedPhoto} from '../services/photoService';
 import {toast} from '../store/useToastStore';
+import {getFriendlyErrorMessage} from '../utils/errorMessage';
 
 interface UsePhotoPickerOptions {
   maxPhotos: number;
@@ -35,7 +36,7 @@ export function usePhotoPicker({maxPhotos, limitReachedMessage, pickerPromptMess
               const photo = await takePhoto();
               if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
             } catch (err: unknown) {
-              toast.error(err instanceof Error ? err.message : 'Không mở được camera');
+              toast.error(getFriendlyErrorMessage(err, 'Không mở được camera'));
             }
           },
         },
@@ -48,7 +49,7 @@ export function usePhotoPicker({maxPhotos, limitReachedMessage, pickerPromptMess
                 setSelectedPhotos(prev => [...prev, ...photos].slice(0, maxPhotos));
               }
             } catch (err: unknown) {
-              toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+              toast.error(getFriendlyErrorMessage(err, 'Không mở được thư viện ảnh'));
             }
           },
         },

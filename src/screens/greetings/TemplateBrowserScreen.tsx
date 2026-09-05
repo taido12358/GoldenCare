@@ -17,6 +17,7 @@ import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface OccasionChip {
   key: string;
@@ -74,7 +75,7 @@ export default function TemplateBrowserScreen() {
         setTemplates(response.data.data.templates);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải kho mẫu');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải kho mẫu'));
     } finally {
       setLoading(false);
     }

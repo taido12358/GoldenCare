@@ -22,6 +22,7 @@ import {toast} from '../../store/useToastStore';
 import {uploadPhotoToMemory} from '../../services/photoService';
 import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const MAX_PHOTOS = 20;
 
@@ -68,8 +69,7 @@ export default function UploadPhotosScreen() {
       toast.success(msg);
       navigation.goBack();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi tải ảnh lên';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải ảnh lên. Vui lòng thử lại.'));
     } finally {
       setIsUploading(false);
     }

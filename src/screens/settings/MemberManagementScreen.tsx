@@ -23,6 +23,7 @@ import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import EngagementInsightCard from '../../components/EngagementInsightCard';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function MemberManagementScreen() {
   const {
@@ -49,9 +50,7 @@ export default function MemberManagementScreen() {
       const res = await familyService.getMembers(familyId);
       updateMembers(res.data?.data?.members ?? []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tải danh sách thành viên';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải danh sách thành viên'));
     }
   }, [familyId, updateMembers]);
 

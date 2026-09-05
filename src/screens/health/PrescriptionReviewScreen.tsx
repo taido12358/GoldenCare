@@ -22,6 +22,7 @@ import {healthService, type PrescriptionMedicationCandidate} from '../../service
 import {toast} from '../../store/useToastStore';
 import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 // Khung giờ gợi ý — bao phủ mọi khung giờ mà bộ tách văn bản OCR có thể đề xuất.
 const TIME_OPTIONS = [
@@ -138,7 +139,7 @@ export default function PrescriptionReviewScreen() {
       toast.success(`Đã tạo lịch cho ${valid.length} thuốc.`);
       navigation.goBack();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không lưu được lịch thuốc, vui lòng thử lại');
+      toast.error(getFriendlyErrorMessage(err, 'Không lưu được lịch thuốc, vui lòng thử lại'));
     } finally {
       setSaving(false);
     }

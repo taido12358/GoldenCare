@@ -23,6 +23,7 @@ import {toast} from '../../store/useToastStore';
 import {uploadPhotoToMemory} from '../../services/photoService';
 import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const MAX_PHOTOS = 20;
 
@@ -108,8 +109,7 @@ export default function CreateMemoryScreen() {
       toast.success(msg);
       navigation.goBack();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi tạo kỷ niệm';
-      toast.error(message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo kỷ niệm. Vui lòng thử lại.'));
     } finally {
       setIsUploading(false);
     }
