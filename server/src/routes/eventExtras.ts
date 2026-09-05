@@ -58,11 +58,19 @@ router.post('/:fid/categories', requireAuth, requireFamilyMember, async (req: Re
 })
 
 // PUT /v1/families/:fid/categories/:cid
+// Trước đây bind thẳng name/color/icon từ body (không fallback về giá trị hiện tại) — cả 3 cột đều
+// NOT NULL nên PUT chỉ gửi {name} (thao tác đổi tên rất phổ biến, không đụng đến color/icon) làm
+// color/icon thành `undefined`, mysql2 ném lỗi không có `.code` nên rơi thẳng vào nhánh 500 "Lỗi
+// server nội bộ" thay vì cập nhật đúng. Phát hiện khi test PUT category chỉ với {name} qua API thật.
 router.put('/:fid/categories/:cid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { name, color, icon } = req.body as { name?: string; color?: string; icon?: string }
+  const cur = await queryOne<{ name: string; color: string; icon: string }>(
+    'SELECT name, color, icon FROM event_categories WHERE id=? AND family_id=?', [req.params.cid, req.params.fid])
+  if (!cur) { res.status(404).json({ success: false, error: 'Không tìm thấy phân loại' }); return }
+  const newName = name?.trim() || cur.name
   await query(
     'UPDATE event_categories SET name=?, color=?, icon=? WHERE id=? AND family_id=?',
-    [name, color, icon, req.params.cid, req.params.fid],
+    [newName, color ?? cur.color, icon ?? cur.icon, req.params.cid, req.params.fid],
   )
   res.json({ success: true, data: { message: 'Đã cập nhật phân loại' } })
 })
@@ -142,6 +150,8 @@ router.delete('/:fid/events/:eid/todos/:tid', requireAuth, requireFamilyMember, 
 
 // ── Người cần mời ───────────────────────────────────────────────────────────
 
+const VALID_INVITEE_STATUS = ['pending', 'invited', 'confirmed', 'declined']
+
 // GET /v1/families/:fid/events/:eid/invitees
 router.get('/:fid/events/:eid/invitees', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const invitees = await query(
@@ -155,6 +165,9 @@ router.get('/:fid/events/:eid/invitees', requireAuth, requireFamilyMember, requi
 router.post('/:fid/events/:eid/invitees', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { name, phone, status, note } = req.body as { name?: string; phone?: string; status?: string; note?: string }
   if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên người mời là bắt buộc' }); return }
+  if (status != null && !VALID_INVITEE_STATUS.includes(status)) {
+    res.status(400).json({ success: false, error: 'Trạng thái không hợp lệ' }); return
+  }
   const id = uuid()
   await query(
     'INSERT INTO event_invitees (id, event_id, name, phone, status, note, created_by) VALUES (?,?,?,?,?,?,?)',
@@ -167,6 +180,9 @@ router.post('/:fid/events/:eid/invitees', requireAuth, requireFamilyMember, requ
 // PUT /v1/families/:fid/events/:eid/invitees/:iid
 router.put('/:fid/events/:eid/invitees/:iid', requireAuth, requireFamilyMember, requireEventInFamily, async (req: Request, res: Response): Promise<void> => {
   const { name, phone, status, note } = req.body as { name?: string; phone?: string; status?: string; note?: string }
+  if (status != null && !VALID_INVITEE_STATUS.includes(status)) {
+    res.status(400).json({ success: false, error: 'Trạng thái không hợp lệ' }); return
+  }
   const cur = await queryOne<{ name: string; phone: string | null; status: string; note: string | null }>(
     'SELECT name, phone, status, note FROM event_invitees WHERE id=? AND event_id=?', [req.params.iid, req.params.eid])
   if (!cur) { res.status(404).json({ success: false, error: 'Không tìm thấy người mời' }); return }
