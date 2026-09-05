@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   glowTwo: {
     position: 'absolute', bottom: -60, left: -40,
     width: 160, height: 160, borderRadius: 80,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: Colors.glowSoft,
   },
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: 16},
   headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},

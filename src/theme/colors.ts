@@ -15,6 +15,8 @@ export const Colors = {
   // Soft brand wash for tinted surfaces / pressed states
   primarySoft: '#FFF4E8',
   primaryGlow: 'rgba(255,255,255,0.14)',
+  // Glow trang trí nhạt hơn primaryGlow — dùng cho hoạ tiết vòng tròn thứ 2 trên header brand.
+  glowSoft: 'rgba(255,255,255,0.08)',
 
   // Vàng hổ phách — ống khói logo
   secondary: '#D97706',
@@ -78,5 +80,6 @@ export const Colors = {
   // White overlays for elements sitting on top of primary/brand backgrounds
   overlayOnDark: 'rgba(255,255,255,0.15)',
   overlayOnDarkMid: 'rgba(255,255,255,0.18)',
+  overlayOnDarkStrong: 'rgba(255,255,255,0.28)',
   overlayOnDarkBorder: 'rgba(255,255,255,0.5)',
 };

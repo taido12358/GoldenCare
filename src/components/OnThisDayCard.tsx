@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 6,
     left: 6,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: Colors.overlayDarker,
     borderRadius: 8,
     paddingHorizontal: 6,
     paddingVertical: 2,

@@ -17,6 +17,7 @@ Dùng qua `import {Colors} from '../theme/colors'`. **Không hardcode mã hex tr
 | `Colors.primarySoft` | `#FFF4E8` | Nền tint rất nhạt, trạng thái pressed, ghost button |
 | `Colors.primaryGradTop` / `primaryGradBottom` | `#E8702E` / `#C2410C` | Gradient header brand (trên → dưới) |
 | `Colors.primaryGlow` | `rgba(255,255,255,0.14)` | Vòng sáng trang trí trên header brand |
+| `Colors.glowSoft` | `rgba(255,255,255,0.08)` | Vòng sáng trang trí thứ 2 (nhạt hơn `primaryGlow`) |
 | `Colors.secondary` | `#D97706` | Vàng hổ phách — ống khói logo, nhấn phụ |
 | `Colors.secondaryLight` | `#FEF3C7` | Nền vàng nhạt |
 
@@ -52,7 +53,7 @@ Dùng qua `import {Colors} from '../theme/colors'`. **Không hardcode mã hex tr
 `shadow rgba(120,53,15,0.07)` · `shadowMd …0.10` · `shadowLg …0.14` · `shadowBrand rgba(194,65,12,0.30)` (glow dưới nút primary).
 
 ## Overlay (nền tối cho header brand / photo viewer / modal)
-`overlay rgba(46,26,13,0.4)` · `overlayLight rgba(46,26,13,0.15)` · `overlayDimmer rgba(0,0,0,0.4)` · `overlayDark rgba(0,0,0,0.5)` · `overlayDarker rgba(0,0,0,0.6)` · `overlayOnDark(Mid/Border) rgba(255,255,255,…)` cho chữ/viền trên nền brand tối.
+`overlay rgba(46,26,13,0.4)` · `overlayLight rgba(46,26,13,0.15)` · `overlayDimmer rgba(0,0,0,0.4)` · `overlayDark rgba(0,0,0,0.5)` · `overlayDarker rgba(0,0,0,0.6)` · `overlayOnDark rgba(255,255,255,0.15)` · `overlayOnDarkMid rgba(255,255,255,0.18)` · `overlayOnDarkStrong rgba(255,255,255,0.28)` · `overlayOnDarkBorder rgba(255,255,255,0.5)` — dùng cho chữ/nền phụ/viền trên nền brand tối.
 
 → Dùng qua preset **`Elevation`** trong `src/theme/spacing.ts` (`low/mid/high/brand`), **không tự viết shadow rời**.
 → Bo góc dùng **`Radius`** (`xs8 sm10 md14 lg18 xl24 pill999`), khoảng cách dùng **`Spacing`** (`xs4 sm8 md16 lg24 xl32 xxl48`).

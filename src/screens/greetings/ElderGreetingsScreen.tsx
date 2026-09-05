@@ -7,12 +7,12 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Animated,
-  Alert,
 } from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {greetingService, Greeting, SentGreeting} from '../../services/greetingService';
+import {toast} from '../../store/useToastStore';
 import GreetingCard from '../../components/GreetingCard';
 import EmptyState from '../../components/EmptyState';
 import Avatar from '../../components/Avatar';
@@ -218,13 +218,11 @@ export default function ElderGreetingsScreen() {
 
         const greeting = greetings.find(g => g.id === greetingId);
         const senderName = greeting?.sender.name || 'con cháu';
-        Alert.alert(
-          'Đã gửi phản hồi',
+        toast.success(
           `Đã gửi lời cảm ơn đến ${senderName}! ${REACTIONS.find(r => r.key === reaction)?.icon || '❤️'}`,
-          [{text: 'OK'}],
         );
       } catch (err: unknown) {
-        Alert.alert('Lỗi', 'Không thể gửi phản hồi, thử lại nhé!');
+        toast.error('Không thể gửi phản hồi, thử lại nhé!');
       } finally {
         setReactingId(null);
       }
