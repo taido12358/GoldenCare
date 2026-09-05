@@ -19,8 +19,24 @@ const CLIENT_INPUT_DB_ERRORS: Record<string, string> = {
   ER_ROW_IS_REFERENCED_2: 'Không thể xoá vì dữ liệu đang được sử dụng ở nơi khác.',
 }
 
-export function errorHandler(err: Error & { code?: string }, _req: Request, res: Response, _next: NextFunction): void {
+// Lỗi do express.json() (body-parser) ném ra TRƯỚC KHI vào tới route nào — request quá lớn (vượt
+// limit '10mb' ở index.ts) hoặc JSON sai cú pháp. Các lỗi này đã tự mang theo status/type hợp lệ
+// (từ package `http-errors`/`raw-body`) nhưng trước đây không được nhận diện ở đây nên rơi thẳng vào
+// nhánh 500 "Lỗi server nội bộ" — sai và gây hiểu lầm (client tưởng lỗi server, thật ra lỗi input).
+// Phát hiện khi test biên body >10MB và JSON cú pháp sai qua API thật.
+const BODY_PARSER_MESSAGES: Record<string, string> = {
+  'entity.too.large': 'Dữ liệu gửi lên quá lớn. Vui lòng thử lại với nội dung nhỏ hơn.',
+  'entity.parse.failed': 'Dữ liệu gửi lên không đúng định dạng.',
+}
+
+export function errorHandler(err: Error & { code?: string; status?: number; statusCode?: number; type?: string }, _req: Request, res: Response, _next: NextFunction): void {
   logger.error(err.message, err.stack)
+
+  if (err.type && BODY_PARSER_MESSAGES[err.type]) {
+    res.status(err.status ?? err.statusCode ?? 400).json({ success: false, error: BODY_PARSER_MESSAGES[err.type] })
+    return
+  }
+
   const friendlyMessage = err.code ? CLIENT_INPUT_DB_ERRORS[err.code] : undefined
   if (friendlyMessage) {
     res.status(400).json({ success: false, error: friendlyMessage })
