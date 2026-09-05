@@ -261,10 +261,27 @@ function resolveRecurrence(b: EventBody): Recurrence {
   return 'none'
 }
 
+// Trước đây không kiểm tra khoảng giá trị — lunar_month=13 hoặc lunar_day=32 (không tồn tại trong
+// bất kỳ năm âm lịch nào) vẫn được lưu và đưa vào lunarToSolarISO(), thuật toán không có bước kiểm
+// tra hợp lệ nên vẫn "tính" ra 1 ngày dương nào đó bằng phép chia dư — kết quả không có ý nghĩa
+// (không phải lỗi tính toán, mà là input vô nghĩa được diễn giải như hợp lệ). Phát hiện khi test
+// biên qua API thật. Tháng âm luôn 1–12, ngày âm luôn 1–30 (không tháng nào quá 30 ngày).
+function validateLunarDate(b: EventBody): string | null {
+  if (b.lunar_month != null && (b.lunar_month < 1 || b.lunar_month > 12)) {
+    return 'Tháng âm lịch không hợp lệ (1–12)'
+  }
+  if (b.lunar_day != null && (b.lunar_day < 1 || b.lunar_day > 30)) {
+    return 'Ngày âm lịch không hợp lệ (1–30)'
+  }
+  return null
+}
+
 // POST /v1/families/:fid/events
 router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as EventBody
   if (!b.title) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
+  const invalidLunar = validateLunarDate(b)
+  if (invalidLunar) { res.status(400).json({ success: false, error: invalidLunar }); return }
   const eid = uuid()
   const recurrence = resolveRecurrence(b)
   await query(
@@ -294,6 +311,8 @@ router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Reques
 // PUT /v1/families/:fid/events/:eid
 router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as EventBody
+  const invalidLunar = validateLunarDate(b)
+  if (invalidLunar) { res.status(400).json({ success: false, error: invalidLunar }); return }
   const recurrence = resolveRecurrence(b)
   await query(
     `UPDATE calendar_events SET title=?, event_type=?, solar_date=?, lunar_month=?, lunar_day=?, is_leap_month=?,
