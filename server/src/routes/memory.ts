@@ -276,14 +276,20 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
   const memory = await queryOne<{ id: string }>('SELECT id FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
 
-  // Chặn upload khi vượt quota gói — trước đây chỉ cộng dồn storage_used_bytes mà không bao giờ
-  // kiểm tra storage_limit_bytes, khiến gói Free upload được không giới hạn (vô hiệu mô hình thu phí).
+  // Chặn upload khi vượt quota gói bằng 1 UPDATE atomic (điều kiện ngay trong WHERE, tính TRƯỚC khi
+  // insert ảnh) thay vì SELECT-kiểm-tra-rồi-UPDATE-riêng như trước — cách cũ có khoảng hở race
+  // condition: 2 request tải ảnh đồng thời có thể cùng đọc storage_used_bytes TRƯỚC khi request kia
+  // commit UPDATE, cả hai cùng "thấy" còn đủ chỗ và cùng vượt qua kiểm tra dù gộp lại vượt quota.
+  // Gộp check+cộng dồn thành 1 câu lệnh để MySQL tự khoá dòng khi UPDATE, loại bỏ cửa sổ race này.
+  // Phát hiện (chưa chứng minh được overshoot cụ thể, nhưng xác nhận đúng là code cũ có TOCTOU) khi
+  // test bắn 5 request tải ảnh đồng thời qua API thật.
   const size = file_size_bytes ?? 0
   if (size > 0) {
-    const sub = await queryOne<{ storage_used_bytes: number; storage_limit_bytes: number }>(
-      'SELECT storage_used_bytes, storage_limit_bytes FROM subscriptions WHERE family_id=?', [req.params.fid]
-    )
-    if (sub && sub.storage_used_bytes + size > sub.storage_limit_bytes) {
+    const result = await query(
+      'UPDATE subscriptions SET storage_used_bytes=storage_used_bytes+? WHERE family_id=? AND storage_used_bytes+? <= storage_limit_bytes',
+      [size, req.params.fid, size]
+    ) as unknown as { affectedRows: number }
+    if (result.affectedRows === 0) {
       res.status(413).json({ success: false, error: 'Đã hết dung lượng lưu trữ. Vui lòng nâng cấp gói để tiếp tục tải ảnh lên.' })
       return
     }
@@ -296,10 +302,6 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
   )
   // Cập nhật ảnh bìa nếu chưa có
   await query('UPDATE memories SET cover_photo_url=? WHERE id=? AND cover_photo_url IS NULL', [thumbnail_url ?? original_url, req.params.mid])
-  // Cập nhật dung lượng đã dùng
-  if (file_size_bytes) {
-    await query('UPDATE subscriptions SET storage_used_bytes=storage_used_bytes+? WHERE family_id=?', [file_size_bytes, req.params.fid])
-  }
   const rawPhoto = await queryOne<Record<string, unknown>>(
     `SELECT p.*, u.id AS uploader_id, u.name AS uploader_name
      FROM photos p LEFT JOIN users u ON p.uploaded_by = u.id WHERE p.id=?`, [pid]
