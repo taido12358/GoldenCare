@@ -13,3 +13,4 @@ export {default as FadeInView} from './FadeInView';
 export {default as ListReveal} from './ListReveal';
 export {default as Skeleton} from './Skeleton';
 export {default as ToastHost} from './Toast';
+export {default as OnThisDayCard} from './OnThisDayCard';

@@ -354,3 +354,44 @@ CREATE TABLE IF NOT EXISTS visit_logs (
   INDEX idx_visit_platform (platform, kind, created_at),
   INDEX idx_visit_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── THÔNG BÁO TRONG APP (migrations/013_notifications.sql) ──
+CREATE TABLE IF NOT EXISTS notifications (
+  id          VARCHAR(36)   NOT NULL PRIMARY KEY,
+  user_id     VARCHAR(36)   NOT NULL,
+  family_id   VARCHAR(36)   NOT NULL,
+  type        VARCHAR(40)   NOT NULL,
+  title       VARCHAR(200)  NOT NULL,
+  body        VARCHAR(500)  NULL,
+  data        JSON          NULL,
+  is_read     TINYINT(1)    NOT NULL DEFAULT 0,
+  created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_notifications_user (user_id, created_at),
+  INDEX idx_notifications_user_unread (user_id, is_read),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── BÌNH LUẬN + THẢ TIM KỶ NIỆM (migrations/014_memory_comments.sql) ──
+CREATE TABLE IF NOT EXISTS memory_comments (
+  id          VARCHAR(36)   NOT NULL PRIMARY KEY,
+  memory_id   VARCHAR(36)   NOT NULL,
+  family_id   VARCHAR(36)   NOT NULL,
+  user_id     VARCHAR(36)   NOT NULL,
+  content     VARCHAR(1000) NOT NULL,
+  created_at  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_memory_comments_memory (memory_id, created_at),
+  FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE CASCADE,
+  FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id)   REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS memory_reactions (
+  memory_id   VARCHAR(36) NOT NULL,
+  user_id     VARCHAR(36) NOT NULL,
+  reaction    ENUM('heart','smile','wow') NOT NULL DEFAULT 'heart',
+  created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (memory_id, user_id),
+  FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id)   REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

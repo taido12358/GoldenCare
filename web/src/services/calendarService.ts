@@ -127,4 +127,12 @@ export const calendarService = {
   getVoiceReminderToday: (fid: string, refresh = false) =>
     api.get<{ success: boolean; data: { reminder: VoiceReminder; tts_enabled: boolean } }>(
       `/families/${fid}/voice-reminder/today`, { params: refresh ? { refresh: 1 } : {} }),
+
+  // ── Xuất .ics (tải về, nhập thủ công vào Google/Outlook/Apple Calendar) ─────
+  // responseType 'blob' — nội dung .ics không phải JSON, axios không tự parse.
+  exportEventIcs: (fid: string, eid: string) =>
+    api.get<Blob>(`/families/${fid}/events/${eid}/ics`, { responseType: 'blob' }),
+
+  exportCalendarIcs: (fid: string) =>
+    api.get<Blob>(`/families/${fid}/calendar.ics`, { responseType: 'blob' }),
 }

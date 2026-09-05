@@ -75,4 +75,23 @@ export const palette = {
     purple: '#faf5ff',
     cyan: '#ecfeff',
   },
+  // Dark mode ấm (chuẩn bị token — CHƯA bật UI, xem docs/project/ui-ux-upgrade-plan.md
+  // mục "Giai đoạn A, mục 3" và mục 3.2 "Web — Dark mode ấm"). Nền nâu than thay vì
+  // xám lạnh, giữ đúng tinh thần "Ấm Gia Đình". Chỉ dùng cho giao diện Con cháu khi
+  // dark mode thật sự được bật ở Giai đoạn C — trang Ông bà giữ nguyên cố định sáng
+  // theo Rule 05. `primary`/`secondary`/`sage` được làm sáng hơn bản gốc để đủ tương
+  // phản khi dùng làm màu chữ/link trên nền tối — giá trị ước lượng, tinh chỉnh bằng
+  // ảnh/thiết kế thật khi thực sự nối vào UI.
+  dark: {
+    bg: '#1E160F',
+    surface: '#2B2118', // = ink.DEFAULT hiện tại — tái dùng có chủ đích
+    surfaceAlt: '#342819',
+    border: '#4A3B29',
+    ink: '#FDF6EC',
+    inkSoft: '#E4D3BC',
+    inkFaint: '#B39B7E',
+    primary: '#FB8A5C',
+    secondary: '#E8B84B',
+    sage: '#5FAE79',
+  },
 } as const

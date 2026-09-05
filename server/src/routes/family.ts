@@ -110,6 +110,47 @@ router.delete('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFam
   res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
 })
 
+// GET /v1/families/:fid/engagement-insight — nhắc nhẹ admin gia đình "cháu nào lâu chưa
+// gửi lời chúc/ghé thăm" (Giai đoạn D, mục 13 của docs/project/ui-ux-upgrade-plan.md).
+// Chỉ admin xem được (không phải thông tin ai cũng cần thấy); chỉ tính con cháu
+// (admin/member) — Ông bà không phải đối tượng "cần nhắc gửi lời chúc".
+router.get('/:fid/engagement-insight', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
+  const INACTIVE_DAYS = 14
+  const NO_GREETING_DAYS = 30
+
+  const rows = await query<{
+    user_id: string; name: string | null; avatar_url: string | null
+    last_active_at: string | null; last_greeting_sent_at: string | null
+  }>(
+    `SELECT fm.user_id, u.name, u.avatar_url, u.last_active_at,
+            (SELECT MAX(g.created_at) FROM greetings g WHERE g.sender_id = fm.user_id AND g.family_id = fm.family_id) AS last_greeting_sent_at
+     FROM family_members fm
+     INNER JOIN users u ON fm.user_id = u.id
+     WHERE fm.family_id=? AND fm.role IN ('admin','member')`,
+    [req.params.fid],
+  )
+
+  const daysSince = (ts: string | null): number | null =>
+    ts ? Math.floor((Date.now() - new Date(ts).getTime()) / 86_400_000) : null
+
+  const members = rows.map(r => {
+    const daysSinceActive = daysSince(r.last_active_at)
+    const daysSinceGreeting = daysSince(r.last_greeting_sent_at)
+    const needsAttention = daysSinceActive === null || daysSinceActive > INACTIVE_DAYS
+      || daysSinceGreeting === null || daysSinceGreeting > NO_GREETING_DAYS
+    return {
+      user_id: r.user_id,
+      name: r.name,
+      avatar_url: r.avatar_url,
+      days_since_active: daysSinceActive,
+      days_since_greeting: daysSinceGreeting,
+      needs_attention: needsAttention,
+    }
+  }).sort((a, b) => Number(b.needs_attention) - Number(a.needs_attention))
+
+  res.json({ success: true, data: { members } })
+})
+
 async function _getFamilyWithStorage(fid: string) {
   return queryOne(
     `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,1073741824) AS storage_limit_bytes

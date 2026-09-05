@@ -8,6 +8,11 @@ import { palette } from './src/config/theme'
 // ──────────────────────────────────────────────────────────────────────────────
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // 'class' (không phải mặc định 'media') — dark mode bật bằng class `.dark` trên
+  // <html>, để người dùng tự chọn thay vì áp theo hệ điều hành. CHƯA có nơi nào gắn
+  // class này hay dùng `dark:` variant — chỉ mở khoá cơ chế, chưa bật UI. Xem
+  // docs/project/ui-ux-upgrade-plan.md mục "Giai đoạn A, mục 3" + mục 3.2.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {...palette},

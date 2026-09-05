@@ -11,6 +11,8 @@ import {
   calendarService, CalendarEvent, EventTodo, EventInvitee, Recurrence,
 } from '../../services/calendarService'
 import { palette } from '../../config/theme'
+import { downloadBlob } from '../../utils/downloadBlob'
+import { toast } from '../../store/useToastStore'
 
 const RECURRENCE_LABELS: Record<Recurrence, string> = {
   none: 'Không lặp', daily: 'Hằng ngày', weekly: 'Hằng tuần',
@@ -101,6 +103,17 @@ export default function EventDetailPage() {
     navigate('/calendar')
   }
 
+  const handleExportIcs = async () => {
+    if (!fid) return
+    try {
+      const res = await calendarService.exportEventIcs(fid, id)
+      downloadBlob(res.data, `${(event?.title || 'su-kien').replace(/[^\p{L}\p{N} _-]/gu, '')}.ics`)
+      toast.success('Đã tải file .ics — mở file để thêm vào Google/Outlook/Apple Calendar.')
+    } catch {
+      toast.error('Không thể xuất lịch. Vui lòng thử lại.')
+    }
+  }
+
   return (
     <div className="page-container max-w-2xl animate-fade-in space-y-6">
       <PageHeader
@@ -109,6 +122,7 @@ export default function EventDetailPage() {
         subtitle={event ? `Dương: ${new Date(event.solar_date).toLocaleDateString('vi-VN')}${event.lunar_month ? ` · Âm: ${event.lunar_day}/${event.lunar_month}${event.is_leap_month ? ' (nhuận)' : ''}` : ''}` : ''}
         backTo="/calendar"
         backLabel="Quay lại Lịch"
+        actions={event || isHoliday ? <Button variant="outline" size="sm" onClick={handleExportIcs}>📆 Thêm vào lịch (.ics)</Button> : undefined}
       />
 
       {event && (

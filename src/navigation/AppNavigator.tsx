@@ -21,6 +21,8 @@ import JoinFamilyScreen from '../screens/onboarding/JoinFamilyScreen';
 import GrandchildHomeScreen from '../screens/home/GrandchildHomeScreen';
 import ElderHomeScreen from '../screens/home/ElderHomeScreen';
 import ElderUpcomingEventsScreen from '../screens/home/ElderUpcomingEventsScreen';
+import NotificationsScreen from '../screens/notifications/NotificationsScreen';
+import GlobalSearchScreen from '../screens/search/GlobalSearchScreen';
 
 // Timeline screens
 import TimelineScreen from '../screens/timeline/TimelineScreen';
@@ -28,6 +30,7 @@ import CreateMemoryScreen from '../screens/timeline/CreateMemoryScreen';
 import UploadPhotosScreen from '../screens/timeline/UploadPhotosScreen';
 import PhotoViewerScreen from '../screens/timeline/PhotoViewerScreen';
 import MemoryDetailScreen from '../screens/timeline/MemoryDetailScreen';
+import YearInReviewScreen from '../screens/timeline/YearInReviewScreen';
 
 // Calendar screens
 import CalendarScreen from '../screens/calendar/CalendarScreen';
@@ -118,6 +121,8 @@ export type HomeStackParamList = {
   TemplateBrowser: {initialOccasion?: string} | undefined;
   ComposeGreeting: {prefillContent?: string; prefillOccasion?: string; prefillReceiverId?: string} | undefined;
   ElderUpcomingEvents: undefined;
+  Notifications: undefined;
+  GlobalSearch: undefined;
 };
 
 export type TimelineStackParamList = {
@@ -125,6 +130,7 @@ export type TimelineStackParamList = {
   CreateMemory: undefined;
   UploadPhotos: {memoryId: string; memoryTitle: string};
   MemoryDetail: {memoryId: string};
+  YearInReview: undefined;
 };
 
 export type CalendarStackParamList = {
@@ -226,6 +232,8 @@ function HomeStackNavigator() {
       ) : (
         <>
           <HomeStack.Screen name="GrandchildHome" component={GrandchildHomeScreen} />
+          <HomeStack.Screen name="Notifications" component={NotificationsScreen} />
+          <HomeStack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
           <HomeStack.Screen
             name="SendHeart"
             component={SendHeartScreen}
@@ -256,6 +264,7 @@ function TimelineStackNavigator() {
       />
       <TimelineStack.Screen name="UploadPhotos" component={UploadPhotosScreen} />
       <TimelineStack.Screen name="MemoryDetail" component={MemoryDetailScreen} />
+      <TimelineStack.Screen name="YearInReview" component={YearInReviewScreen} />
     </TimelineStack.Navigator>
   );
 }

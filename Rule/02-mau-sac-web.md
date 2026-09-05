@@ -52,6 +52,12 @@ Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã 
 `warm-50 #FFF8F2` · `warm-100 #FBEDE0` · `warm-200 #F0E2D3` · `warm-300 #DFC9AE` · `warm-400 #C2A688` · `warm-500 #A88B6C` · `warm-900 #3A2F22` · `warm-950 #2B2118`.
 Dùng `bg-warm-50/100/…`, `border-warm-100/200` thay cho `bg-slate-50` v.v. — **không dùng `slate-*`/`gray-*` trực tiếp trong `web/`**.
 
+## Dark mode (token đã chuẩn bị — CHƯA bật UI)
+
+`darkMode: 'class'` đã bật trong `tailwind.config.ts` (không có nơi nào gắn class `.dark` hay dùng `dark:` variant — chỉ mở khoá cơ chế). Token nền/chữ tối nằm ở `palette.dark`:
+`dark-bg #1E160F` · `dark-surface #2B2118` · `dark-surfaceAlt #342819` · `dark-border #4A3B29` · `dark-ink #FDF6EC` · `dark-inkSoft #E4D3BC` · `dark-inkFaint #B39B7E` · `dark-primary #FB8A5C` · `dark-secondary #E8B84B` · `dark-sage #5FAE79` (2 nhóm cuối là bản sáng hơn của `primary`/`secondary`/`sage` gốc — dùng làm màu chữ/link đủ tương phản trên nền tối; giá trị ước lượng, tinh chỉnh khi thực sự nối vào UI).
+Xem [docs/project/ui-ux-upgrade-plan.md](../docs/project/ui-ux-upgrade-plan.md) mục 3.2 — khi bật thật: chỉ áp cho giao diện Con cháu, **không** áp cho trang Ông bà (giữ cố định sáng theo Rule 05).
+
 ## Tint nền icon/badge
 `tint-blue #eff6ff` · `tint-green #f0fdf4` · `tint-yellow #fffbeb` · `tint-red #fff1f2` · `tint-purple #faf5ff` · `tint-cyan #ecfeff`
 

@@ -25,7 +25,10 @@ import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
+import OnThisDayCard from '../../components/OnThisDayCard';
 import FadeInView from '../../components/FadeInView';
+import NotificationBell from '../../components/NotificationBell';
+import OnboardingTour, {hasSeenOnboardingTour} from '../../components/OnboardingTour';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
 import {healthService, HealthRecord} from '../../services/healthService';
@@ -82,6 +85,8 @@ export default function GrandchildHomeScreen() {
     return () => { mountedRef.current = false; };
   }, []);
 
+  // Đọc cờ MMKV 1 lần lúc mount — hiện tour giới thiệu nếu lần đầu mở app.
+  const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour());
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -200,7 +205,9 @@ export default function GrandchildHomeScreen() {
   const firstName = user?.name?.split(' ').pop() ?? 'bạn';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <>
+      {showTour && <OnboardingTour onDone={() => setShowTour(false)} />}
+      <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
@@ -220,12 +227,22 @@ export default function GrandchildHomeScreen() {
                 <Text style={styles.greeting}>{getGreetingByHour()},</Text>
                 <Text style={styles.userName}>{firstName} 👋</Text>
               </View>
-              <TouchableOpacity
-                style={styles.avatarBtn}
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('SettingsTab', {screen: 'Profile'})}>
-                <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={42} />
-              </TouchableOpacity>
+              <View style={styles.headerActions}>
+                <TouchableOpacity
+                  style={styles.searchBtn}
+                  activeOpacity={0.7}
+                  onPress={() => navigation.navigate('GlobalSearch')}
+                  accessibilityLabel="Tìm kiếm">
+                  <Text style={styles.searchIcon}>🔍</Text>
+                </TouchableOpacity>
+                <NotificationBell onPress={() => navigation.navigate('Notifications')} />
+                <TouchableOpacity
+                  style={styles.avatarBtn}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('SettingsTab', {screen: 'Profile'})}>
+                  <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={42} />
+                </TouchableOpacity>
+              </View>
             </View>
 
             {familyName ? (
@@ -240,6 +257,16 @@ export default function GrandchildHomeScreen() {
         <View style={styles.body}>
           {/* ── Nhắc bằng giọng nói hôm nay ── */}
           {familyId ? <VoiceReminderCard familyId={familyId} /> : null}
+
+          {/* ── Ngày này năm xưa ── */}
+          {familyId ? (
+            <OnThisDayCard
+              familyId={familyId}
+              onPressMemory={memoryId =>
+                navigation.navigate('TimelineTab', {screen: 'MemoryDetail', params: {memoryId}})
+              }
+            />
+          ) : null}
 
           {/* ── Quick actions ── */}
           <FadeInView delay={70} style={styles.quickRow}>
@@ -404,6 +431,7 @@ export default function GrandchildHomeScreen() {
         </View>
       </ScrollView>
     </SafeAreaView>
+    </>
   );
 }
 
@@ -450,6 +478,13 @@ const styles = StyleSheet.create({
   },
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: 16},
   headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
+  headerActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  searchBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: Colors.overlayOnDark,
+  },
+  searchIcon: {fontSize: 18},
   greeting: {fontSize: 13, color: Colors.primaryLight, fontWeight: '500'},
   userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1, letterSpacing: 0.2},
   avatarBtn: {

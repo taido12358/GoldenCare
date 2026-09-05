@@ -3,6 +3,8 @@ import { v4 as uuid } from 'uuid'
 import path from 'path'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { todayISO, parseISO } from '../utils/dateUtils'
+import { createNotification, notifyOtherFamilyMembers } from '../utils/notify'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
@@ -57,7 +59,37 @@ router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Requ
     [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id]
   )
   const memory = await _memoryRow(mid, req.params.fid)
+  const creatorName = (memory as Record<string, unknown> | null)?.creator_name as string | undefined
+  await notifyOtherFamilyMembers({
+    familyId: req.params.fid,
+    excludeUserId: req.user!.id,
+    type: 'memory',
+    title: `${creatorName?.trim() || 'Người thân'} vừa thêm kỷ niệm mới 📸`,
+    body: title.trim(),
+    data: { memory_id: mid },
+  })
   res.status(201).json({ success: true, data: { memory } })
+})
+
+// GET /v1/families/:fid/memories/on-this-day — kỷ niệm cùng ngày-tháng ở các năm trước ("Ngày này
+// năm xưa"). Đăng ký TRƯỚC route /:mid bên dưới — cùng shape path nên Express khớp theo thứ tự
+// khai báo, đăng ký sau "on-this-day" sẽ bị route /:mid nuốt mất (coi "on-this-day" là mid).
+router.get('/:fid/memories/on-this-day', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Ngày LOCAL giờ VN (todayISO) — không dùng CURDATE() của MySQL vì có thể lệch timezone server DB.
+  const { year, month, day } = parseISO(todayISO())
+  const memories = await query<Record<string, unknown>>(
+    `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
+            m.location, m.cover_photo_url,
+            (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
+            (? - YEAR(m.event_date)) AS years_ago
+     FROM memories m
+     WHERE m.family_id=? AND m.event_date IS NOT NULL
+       AND MONTH(m.event_date)=? AND DAY(m.event_date)=? AND YEAR(m.event_date)<?
+     ORDER BY m.event_date DESC
+     LIMIT 10`,
+    [year, req.params.fid, month, day, year]
+  )
+  res.json({ success: true, data: { memories } })
 })
 
 // GET /v1/families/:fid/memories/:mid
@@ -76,7 +108,129 @@ router.get('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: 
     ...p,
     uploaded_by: { id: p.uploader_id, name: p.uploader_name },
   }))
-  res.json({ success: true, data: { memory: { ...memory, photos } } })
+
+  const [commentCountRow, reactionCountRow, myReaction] = await Promise.all([
+    queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM memory_comments WHERE memory_id=?', [req.params.mid]),
+    queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM memory_reactions WHERE memory_id=?', [req.params.mid]),
+    queryOne<{ reaction: string }>('SELECT reaction FROM memory_reactions WHERE memory_id=? AND user_id=?', [req.params.mid, req.user!.id]),
+  ])
+
+  res.json({
+    success: true,
+    data: {
+      memory: {
+        ...memory,
+        photos,
+        comment_count: commentCountRow?.total ?? 0,
+        reaction_count: reactionCountRow?.total ?? 0,
+        user_reaction: myReaction?.reaction ?? null,
+      },
+    },
+  })
+})
+
+// GET /v1/families/:fid/memories/:mid/comments
+router.get('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const comments = await query<Record<string, unknown>>(
+    `SELECT c.id, c.content, c.created_at, u.id AS user_id, u.name AS user_name, u.avatar_url AS user_avatar_url
+     FROM memory_comments c INNER JOIN users u ON c.user_id = u.id
+     WHERE c.memory_id=? ORDER BY c.created_at ASC`,
+    [req.params.mid],
+  )
+  const shaped = comments.map(c => ({
+    id: c.id,
+    content: c.content,
+    created_at: c.created_at,
+    user: { id: c.user_id, name: c.user_name, avatar_url: c.user_avatar_url },
+  }))
+  res.json({ success: true, data: { comments: shaped } })
+})
+
+// POST /v1/families/:fid/memories/:mid/comments
+router.post('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const { content } = req.body as { content?: string }
+  if (!content?.trim()) { res.status(400).json({ success: false, error: 'content là bắt buộc' }); return }
+
+  const memory = await queryOne<{ id: string; created_by: string; title: string }>(
+    'SELECT id, created_by, title FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid],
+  )
+  if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+
+  const cid = uuid()
+  await query(
+    'INSERT INTO memory_comments (id, memory_id, family_id, user_id, content) VALUES (?, ?, ?, ?, ?)',
+    [cid, req.params.mid, req.params.fid, req.user!.id, content.trim().slice(0, 1000)],
+  )
+  const row = await queryOne<Record<string, unknown>>(
+    `SELECT c.id, c.content, c.created_at, u.id AS user_id, u.name AS user_name, u.avatar_url AS user_avatar_url
+     FROM memory_comments c INNER JOIN users u ON c.user_id = u.id WHERE c.id=?`, [cid],
+  )
+  const comment = row ? {
+    id: row.id, content: row.content, created_at: row.created_at,
+    user: { id: row.user_id, name: row.user_name, avatar_url: row.user_avatar_url },
+  } : null
+
+  // Chỉ báo cho người tạo kỷ niệm (không phải cả gia đình) — tránh spam thông báo khi
+  // 1 kỷ niệm có nhiều bình luận qua lại giữa những người khác không phải chủ kỷ niệm.
+  if (memory.created_by !== req.user!.id) {
+    const commenterName = (comment?.user as {name?: string} | undefined)?.name?.trim() || 'Người thân'
+    await createNotification({
+      userId: memory.created_by,
+      familyId: req.params.fid,
+      type: 'comment',
+      title: `${commenterName} vừa bình luận về "${memory.title}" 💬`,
+      body: content.trim().slice(0, 200),
+      data: { memory_id: req.params.mid },
+    })
+  }
+  res.status(201).json({ success: true, data: { comment } })
+})
+
+// DELETE /v1/families/:fid/memories/:mid/comments/:cid — chỉ chính người bình luận mới xoá được.
+router.delete('/:fid/memories/:mid/comments/:cid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  await query('DELETE FROM memory_comments WHERE id=? AND memory_id=? AND user_id=?', [req.params.cid, req.params.mid, req.user!.id])
+  res.json({ success: true, data: { message: 'Đã xoá bình luận' } })
+})
+
+// POST /v1/families/:fid/memories/:mid/reaction — bấm lại CÙNG cảm xúc để bỏ (toggle),
+// bấm cảm xúc khác để đổi. Mặc định 'heart' nếu không truyền.
+router.post('/:fid/memories/:mid/reaction', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const reaction = (req.body as {reaction?: string}).reaction || 'heart'
+  if (!['heart', 'smile', 'wow'].includes(reaction)) {
+    res.status(400).json({ success: false, error: 'reaction không hợp lệ' }); return
+  }
+  const memory = await queryOne<{ created_by: string; title: string }>(
+    'SELECT created_by, title FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid],
+  )
+  if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+
+  const existing = await queryOne<{ reaction: string }>(
+    'SELECT reaction FROM memory_reactions WHERE memory_id=? AND user_id=?', [req.params.mid, req.user!.id],
+  )
+  let userReaction: string | null
+  if (existing?.reaction === reaction) {
+    await query('DELETE FROM memory_reactions WHERE memory_id=? AND user_id=?', [req.params.mid, req.user!.id])
+    userReaction = null
+  } else {
+    await query(
+      'INSERT INTO memory_reactions (memory_id, user_id, reaction) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE reaction=VALUES(reaction)',
+      [req.params.mid, req.user!.id, reaction],
+    )
+    userReaction = reaction
+    if (memory.created_by !== req.user!.id) {
+      const reactor = await queryOne<{ name: string | null }>('SELECT name FROM users WHERE id=?', [req.user!.id])
+      const reactorName = reactor?.name?.trim() || 'Người thân'
+      await createNotification({
+        userId: memory.created_by,
+        familyId: req.params.fid,
+        type: 'heart',
+        title: `${reactorName} vừa thả cảm xúc cho "${memory.title}" ❤️`,
+        data: { memory_id: req.params.mid },
+      })
+    }
+  }
+  const countRow = await queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM memory_reactions WHERE memory_id=?', [req.params.mid])
+  res.json({ success: true, data: { user_reaction: userReaction, reaction_count: countRow?.total ?? 0 } })
 })
 
 // DELETE /v1/families/:fid/memories/:mid

@@ -2,7 +2,7 @@
 
 Việc đã xác định, chưa bắt đầu (chưa có file task riêng — tạo `TASK-XXX.md` khi bắt đầu làm thật).
 
-> Sáng kiến lớn riêng — nâng cấp UI/UX + chức năng còn thiếu (PROPOSED, chưa tách task): xem [`../../docs/project/ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md) mục 6 "Lộ trình triển khai" để lấy thứ tự làm khi bắt đầu.
+> Sáng kiến lớn riêng — nâng cấp UI/UX + chức năng còn thiếu: **11/17 mục đã IMPLEMENTED** (`TASK-002` → `TASK-012`, chưa VERIFIED — xem mục "Testing" mỗi task). Xem [`../../docs/project/ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md) mục 0.1 "Tổng kết tiến độ" để biết mục nào xong, mục nào còn chặn và vì sao (cần thêm dependency mới / cần test thiết bị thật / quy mô lớn nên tách kế hoạch riêng).
 
 Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 

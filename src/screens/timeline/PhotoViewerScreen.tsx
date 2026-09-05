@@ -5,7 +5,6 @@ import {
   FlatList,
   StyleSheet,
   TouchableOpacity,
-  Image,
   Dimensions,
   Animated,
 } from 'react-native';
@@ -15,6 +14,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {formatFull} from '../../utils/dateFormatter';
 import {useAuthStore} from '../../store/useAuthStore';
+import ZoomableImage from '../../components/ZoomableImage';
 import type {RootStackParamList} from '../../navigation/AppNavigator';
 
 interface PhotoItem {
@@ -38,6 +38,7 @@ export default function PhotoViewerScreen() {
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [isZoomed, setIsZoomed] = useState(false);
   const [hearts, setHearts] = useState<{id: number; x: number; y: number}[]>(
     [],
   );
@@ -45,7 +46,6 @@ export default function PhotoViewerScreen() {
 
   const flatListRef = useRef<FlatList<PhotoItem>>(null);
   const headerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTapRef = useRef<number>(0);
   const heartIdCounter = useRef(0);
 
   const resetHeaderTimer = useCallback(() => {
@@ -77,59 +77,25 @@ export default function PhotoViewerScreen() {
 
   const viewabilityConfig = useRef({itemVisiblePercentThreshold: 50}).current;
 
-  const handleDoubleTap = (event: {nativeEvent: {locationX: number; locationY: number}}) => {
-    const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300;
-
-    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Double tap detected - spawn heart
-      const photo = photos[currentIndex];
-      if (photo) {
-        const heartId = heartIdCounter.current++;
-        setHearts(prev => [
-          ...prev,
-          {
-            id: heartId,
-            x: event.nativeEvent.locationX,
-            y: event.nativeEvent.locationY,
-          },
-        ]);
-
-        // Remove heart after animation
-        setTimeout(() => {
-          setHearts(prev => prev.filter(h => h.id !== heartId));
-        }, 1000);
-
-        // Mark photo as liked
-        setLikedPhotos(prev => {
-          const next = new Set(prev);
-          next.add(photo.id);
-          return next;
-        });
-      }
-    }
-    lastTapRef.current = now;
-  };
-
-  const handleHeartPress = () => {
-    const photo = photos[currentIndex];
-    if (!photo) {return;}
-
+  // Dùng chung cho double-tap (react-native-gesture-handler, xem ZoomableImage) và nút tim.
+  const spawnHeart = useCallback((photo: PhotoItem, x: number, y: number) => {
+    const heartId = heartIdCounter.current++;
+    setHearts(prev => [...prev, {id: heartId, x, y}]);
+    setTimeout(() => {
+      setHearts(prev => prev.filter(h => h.id !== heartId));
+    }, 1000);
     setLikedPhotos(prev => {
       const next = new Set(prev);
       next.add(photo.id);
       return next;
     });
+  }, []);
 
-    // Spawn heart at center-right (near the heart button)
-    const heartId = heartIdCounter.current++;
-    setHearts(prev => [
-      ...prev,
-      {id: heartId, x: SCREEN_WIDTH - 60, y: 60},
-    ]);
-    setTimeout(() => {
-      setHearts(prev => prev.filter(h => h.id !== heartId));
-    }, 1000);
+  const handleHeartPress = () => {
+    const photo = photos[currentIndex];
+    if (!photo) {return;}
+    // Thả tim gần nút tim (góc trên phải) — khác vị trí double-tap (giữa nơi vừa bấm).
+    spawnHeart(photo, SCREEN_WIDTH - 60, 60);
   };
 
   const handleClose = () => {
@@ -142,19 +108,15 @@ export default function PhotoViewerScreen() {
 
   const renderPhoto = ({item}: {item: PhotoItem}) => (
     <View style={styles.photoContainer}>
-      <TouchableOpacity
-        activeOpacity={1}
-        onPress={event => {
-          handleScreenPress();
-          handleDoubleTap(event);
-        }}
-        style={styles.photoTouchable}>
-        <Image
-          source={{uri: item.uri}}
-          style={styles.fullScreenPhoto}
-          resizeMode="contain"
-        />
-      </TouchableOpacity>
+      <ZoomableImage
+        uri={item.uri}
+        width={SCREEN_WIDTH}
+        height={SCREEN_HEIGHT * 0.75}
+        onSingleTap={handleScreenPress}
+        onDoubleTap={() => spawnHeart(item, SCREEN_WIDTH / 2 - 20, SCREEN_HEIGHT / 2 - 20)}
+        onDismiss={handleClose}
+        onZoomChange={setIsZoomed}
+      />
     </View>
   );
 
@@ -171,6 +133,7 @@ export default function PhotoViewerScreen() {
         renderItem={renderPhoto}
         horizontal
         pagingEnabled
+        scrollEnabled={!isZoomed}
         showsHorizontalScrollIndicator={false}
         initialScrollIndex={initialIndex}
         getItemLayout={(_, index) => ({
@@ -311,16 +274,6 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  photoTouchable: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fullScreenPhoto: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.75,
   },
   // Header
   header: {

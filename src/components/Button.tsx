@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import {Colors} from '../theme/colors';
 import {Radius, Elevation} from '../theme/spacing';
+import {Spring} from '../theme/motion';
 
 interface ButtonProps {
   title: string;
@@ -38,21 +39,11 @@ export default function Button({
   const isDisabled = disabled || loading;
 
   const onPressIn = () => {
-    Animated.spring(scale, {
-      toValue: 0.96,
-      useNativeDriver: true,
-      speed: 50,
-      bounciness: 0,
-    }).start();
+    Animated.spring(scale, {toValue: 0.96, useNativeDriver: true, ...Spring.press}).start();
   };
 
   const onPressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      useNativeDriver: true,
-      speed: 30,
-      bounciness: 4,
-    }).start();
+    Animated.spring(scale, {toValue: 1, useNativeDriver: true, ...Spring.release}).start();
   };
 
   const sizeStyle = sizeStyles[size];

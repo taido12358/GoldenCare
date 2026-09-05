@@ -47,6 +47,7 @@ Dùng qua `import {Colors} from '../theme/colors'`. **Không hardcode mã hex tr
 
 → Dùng qua preset **`Elevation`** trong `src/theme/spacing.ts` (`low/mid/high/brand`), **không tự viết shadow rời**.
 → Bo góc dùng **`Radius`** (`xs8 sm10 md14 lg18 xl24 pill999`), khoảng cách dùng **`Spacing`** (`xs4 sm8 md16 lg24 xl32 xxl48`).
+→ Chuyển động dùng preset **`Duration`/`Curve`/`Spring`** trong `src/theme/motion.ts` (vd `Spring.press`/`Spring.release` cho phản hồi chạm, `Duration.fast/base/slow` cho `Animated.timing`) — **không tự đặt số `speed`/`bounciness`/`duration` rời rạc** ở từng màn hình.
 
 ---
 

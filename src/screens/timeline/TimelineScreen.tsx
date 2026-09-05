@@ -24,6 +24,7 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import OnThisDayCard from '../../components/OnThisDayCard';
 import {memoryService, Memory, MemorySort} from '../../services/memoryService';
 import {formatMedium} from '../../utils/dateFormatter';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
@@ -258,12 +259,30 @@ export default function TimelineScreen() {
     />
   );
 
+  // Chỉ Con cháu — giữ màn Ông bà tối giản theo Rule 05, không thêm khối mới.
+  const renderHeader = () =>
+    !isElderMode && familyId ? (
+      <OnThisDayCard
+        familyId={familyId}
+        onPressMemory={memoryId => navigation.navigate('MemoryDetail', {memoryId})}
+      />
+    ) : null;
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <FadeInView style={styles.header}>
         <Text style={styles.headerTitle}>Dòng thời gian</Text>
         <View style={styles.headerActions}>
+          {!isElderMode && (
+            <TouchableOpacity
+              style={styles.headerButton}
+              onPress={() => navigation.navigate('YearInReview')}
+              activeOpacity={0.7}
+              accessibilityLabel="Năm nhìn lại">
+              <Text style={styles.headerButtonIcon}>🎉</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.sortButton, isElderMode && styles.sortButtonElder]}
             onPress={() => setSort(s => (s === 'newest' ? 'oldest' : 'newest'))}
@@ -334,6 +353,7 @@ export default function TimelineScreen() {
         data={memories}
         keyExtractor={item => item.id}
         renderItem={renderTimelineItem}
+        ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
         contentContainerStyle={styles.listContent}

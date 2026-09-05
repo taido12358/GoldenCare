@@ -12,4 +12,17 @@ export const familyService = {
   join: (invite_code: string) => api.post<{ success: boolean; data: { family: Family; member_role: string } }>('/families/join', { invite_code }),
   updateMemberRole: (fid: string, mid: string, role: string) => api.put<{ success: boolean }>(`/families/${fid}/members/${mid}`, { role }),
   removeMember: (fid: string, mid: string) => api.delete<{ success: boolean }>(`/families/${fid}/members/${mid}`),
+
+  /** Chỉ admin gọi được — nhắc "cháu nào lâu chưa gửi lời chúc/ghé thăm". */
+  getEngagementInsight: (fid: string) =>
+    api.get<{ success: boolean; data: { members: EngagementMember[] } }>(`/families/${fid}/engagement-insight`),
+}
+
+export interface EngagementMember {
+  user_id: string
+  name: string | null
+  avatar_url: string | null
+  days_since_active: number | null
+  days_since_greeting: number | null
+  needs_attention: boolean
 }

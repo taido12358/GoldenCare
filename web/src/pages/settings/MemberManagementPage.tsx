@@ -9,6 +9,7 @@ import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { EngagementInsightCard } from '../../components/EngagementInsightCard'
 import { toast } from '../../store/useToastStore'
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
@@ -82,6 +83,8 @@ export default function MemberManagementPage() {
         backTo="/settings"
         actions={isAdmin ? <Button size="sm" onClick={() => setShowInvite(true)}><span>＋</span> Mời thành viên</Button> : undefined}
       />
+
+      {isAdmin && currentFamily && <EngagementInsightCard familyId={currentFamily.id} />}
 
       <div className="grid gap-3.5">
         {members.map(m => (

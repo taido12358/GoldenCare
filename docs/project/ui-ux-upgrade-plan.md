@@ -1,8 +1,32 @@
 # Kế hoạch nâng cấp UI/UX — Golden Memories
 
-> Trạng thái: **PROPOSED** (kế hoạch, chưa triển khai code). Người viết: AI Agent, quét toàn bộ `src/`, `web/`, `server/`, `Rule/`, `docs/`, `tasks/` ngày 2026-09-03.
+> Trạng thái: **PHẦN LỚN ĐÃ IMPLEMENTED** (11 task, TASK-002 → TASK-012 — xem mục 0.1 "Tổng kết tiến độ"). Kế hoạch gốc viết bởi AI Agent ngày 2026-09-03, triển khai liên tục ngay sau đó.
 > Mục tiêu: đưa trải nghiệm từ "chạy tốt, đúng nghiệp vụ" lên **cảm giác cao cấp, đáng tin, đáng nhớ** — xứng với tên gọi *Golden Memories* — đồng thời bổ sung các chức năng còn thiếu để sản phẩm tròn trịa hơn.
-> Đây là tài liệu định hướng. Khi bắt đầu làm thật, tách từng mục thành `TASK-XXX.md` trong `tasks/backlog/` theo format chuẩn của [`../../tasks/README.md`](../../tasks/README.md).
+> **Lưu ý quan trọng**: mọi mục "IMPLEMENTED" trong tài liệu này đã qua `tsc --noEmit`/`eslint`/`npm run build` sạch nhưng **CHƯA VERIFIED** — chưa chạy `npm run migrate` trên DB thật, chưa test với dữ liệu thật, chưa chạy trên thiết bị/trình duyệt thật. Xem từng `tasks/backlog/TASK-0XX.md` mục "Testing" để biết chính xác còn thiếu bước nào trước khi coi là xong hẳn.
+
+## 0.1 Tổng kết tiến độ (cập nhật sau đợt triển khai liên tục)
+
+| Giai đoạn | Mục | Trạng thái | Task |
+|---|---|---|---|
+| A | 1. Toast/Snackbar | ✅ IMPLEMENTED | [TASK-002](../../tasks/backlog/TASK-002.md) |
+| A | 2. Bộ icon line/duotone thay emoji | ⏸ Chưa làm — cần thêm thư viện icon mới, nên hỏi ý kiến trước (Phosphor/Lucide?) | — |
+| A | 3. Token `motion.ts` + dark token chuẩn bị | ✅ IMPLEMENTED | [TASK-003](../../tasks/backlog/TASK-003.md) |
+| B | 4. "Ngày này năm xưa" | ✅ IMPLEMENTED | [TASK-004](../../tasks/backlog/TASK-004.md) |
+| B | 5. Trung tâm thông báo trong app | ✅ IMPLEMENTED | [TASK-005](../../tasks/backlog/TASK-005.md) |
+| B | 6. Photo viewer: pinch-zoom, vuốt để đóng, double-tap thả tim | ✅ IMPLEMENTED (thiếu shared-element — cần dependency mới) | [TASK-006](../../tasks/backlog/TASK-006.md) |
+| C | 7. Tìm kiếm toàn cục | ✅ IMPLEMENTED | [TASK-007](../../tasks/backlog/TASK-007.md) |
+| C | 8. Bình luận/thả tim trên kỷ niệm | ✅ IMPLEMENTED (thiếu video ngắn — cần đánh giá quota trước) | [TASK-008](../../tasks/backlog/TASK-008.md) |
+| C | 9. Xuất `.ics` | ✅ IMPLEMENTED, chỉ web (app cần dependency mới; feed webcal cần quyết định bảo mật riêng) | [TASK-009](../../tasks/backlog/TASK-009.md) |
+| C | 10. Dark mode Con cháu (bật UI thật) | ⏸ Chưa làm — diện rộng, cần QA thị giác thật trên nhiều trang, rủi ro cao nếu làm mù | — |
+| D | 11. Widget màn hình chính native | ⏸ Blocked hạ tầng — cần build/test trên thiết bị thật (đã có trong `tasks/backlog/README.md` từ trước) | — |
+| D | 12. Onboarding tour | ✅ IMPLEMENTED | [TASK-010](../../tasks/backlog/TASK-010.md) |
+| D | 12. App Lock (PIN/vân tay) | ⏸ Chưa làm — cần thêm dependency (`react-native-keychain`/sinh trắc học) + test thiết bị thật | — |
+| D | 12. Voice message (ghi âm gửi lời nhắn) | ⏸ Chưa làm — cần thêm dependency ghi âm mới | — |
+| D | 13. Insight nhắc gắn kết | ✅ IMPLEMENTED | [TASK-011](../../tasks/backlog/TASK-011.md) |
+| D | 13. "Năm nhìn lại" cuối năm | ✅ IMPLEMENTED (chưa xuất PDF/chia sẻ ra ngoài) | [TASK-012](../../tasks/backlog/TASK-012.md) |
+| D | 14. Cây gia phả, offline-first | ⏸ Chưa làm — quy mô lớn, nên tách kế hoạch riêng | — |
+
+**11/17 mục đã IMPLEMENTED** (một số một phần, ghi rõ trong từng dòng). 6 mục còn lại đều bị chặn bởi 1 trong 3 lý do: (a) cần thêm dependency mới → nên hỏi ý kiến người dùng trước khi thêm, (b) cần build/test trên thiết bị thật mà môi trường này không làm được, hoặc (c) quy mô đủ lớn để xứng đáng có kế hoạch/task riêng thay vì làm vội trong đợt này.
 
 ---
 
@@ -122,18 +146,18 @@ Sắp theo ưu tiên đề xuất (P0 = nên làm sớm nhất, giá trị cao/c
 
 | Ưu tiên | Chức năng | Vì sao nên có | Ghi chú kỹ thuật |
 |---|---|---|---|
-| **P0** | Trung tâm thông báo trong app (Notification Inbox) | Có push token backend nhưng không có nơi xem lại — thông báo bỏ lỡ là mất luôn | Bảng `notifications` mới, badge chuông ở header/tab bar 2 nền tảng |
-| **P0** | "Ngày này năm xưa" (On this day) | Đúng lõi cảm xúc "Golden Memories", chi phí thấp (chỉ query `memories`/`calendar_events` theo ngày-tháng qua các năm) | Không cần bảng mới, thêm 1 endpoint + 1 card ở Home/Timeline |
+| **P0** | ✅ **IMPLEMENTED** — Trung tâm thông báo trong app (Notification Inbox) | Có push token backend nhưng không có nơi xem lại — thông báo bỏ lỡ là mất luôn | [`../../tasks/backlog/TASK-005.md`](../../tasks/backlog/TASK-005.md) — bảng `notifications` mới, badge chuông + màn danh sách 2 nền tảng, chỉ giao diện Con cháu |
+| **P0** | ✅ **IMPLEMENTED** — "Ngày này năm xưa" (On this day) | Đúng lõi cảm xúc "Golden Memories", chi phí thấp (chỉ query `memories` theo ngày-tháng qua các năm) | [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md) — 1 endpoint mới + card ở Home/Timeline, chỉ giao diện Con cháu |
 | **P0** | Thay `Alert.alert`/`alert()` bằng Toast hệ thống | Nền tảng cho "cảm giác cao cấp" toàn app, không phải 1 màn hình riêng lẻ | Component dùng chung, áp dần theo màn hình |
-| **P1** | Tìm kiếm toàn cục (kỷ niệm, ảnh, thành viên, lời chúc) | Dữ liệu tích luỹ nhiều năm, tìm theo tên sự kiện thôi không đủ | Có thể dùng MySQL FULLTEXT trước, chưa cần Elasticsearch |
+| **P1** | ✅ **IMPLEMENTED** — Tìm kiếm toàn cục (kỷ niệm, sự kiện, thành viên, lời chúc) | Dữ liệu tích luỹ nhiều năm, tìm theo tên sự kiện thôi không đủ | [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md) — dùng `LIKE` (chưa cần FULLTEXT/Elasticsearch ở quy mô hiện tại), ⌘K trên web + màn riêng trên app, chỉ Con cháu |
 | **P1** | Video ngắn trong Timeline | Hành vi lưu kỷ niệm hiện đại đã chuyển nhiều sang video | Cần giới hạn thời lượng/dung lượng, tính vào quota lưu trữ hiện có |
-| **P1** | Bình luận/thả tim trên từng kỷ niệm | Tăng tương tác nhiều thế hệ ngoài lời chúc | Bảng `memory_comments`/`memory_reactions` mới |
-| **P1** | Xuất `.ics` / đồng bộ Google Calendar | Con cháu bận rộn không phụ thuộc mở app để nhớ giỗ | Chỉ cần sinh file `.ics` từ occurrence đã khai triển sẵn |
+| **P1** | ✅ **IMPLEMENTED** — Bình luận/thả tim trên từng kỷ niệm | Tăng tương tác nhiều thế hệ ngoài lời chúc | [`../../tasks/backlog/TASK-008.md`](../../tasks/backlog/TASK-008.md) — bảng `memory_comments`/`memory_reactions` mới, thả tim hiện cho cả 2 vai, bình luận chỉ Con cháu |
+| **P1** | ✅ **IMPLEMENTED một phần (web)** — Xuất `.ics` / đồng bộ Google Calendar | Con cháu bận rộn không phụ thuộc mở app để nhớ giỗ | [`../../tasks/backlog/TASK-009.md`](../../tasks/backlog/TASK-009.md) — sinh `.ics` từ occurrence đã khai triển sẵn, đúng gợi ý. App di động và feed đăng ký (webcal) chưa làm — xem task. |
 | **P1** | Khoá app bằng PIN/vân tay (App Lock) | App chứa ảnh riêng tư gia đình nhiều thế hệ, chưa có lớp bảo vệ khi mất điện thoại đã mở khoá | `react-native-keychain` + sinh trắc học hệ điều hành |
 | **P2** | Voice message (ghi âm gửi lời nhắn) | Ông bà ngại gõ chữ; tận dụng hạ tầng audio đã có cho TTS/OCR | Upload audio ngắn như ảnh, phát bằng player đã dùng cho TTS |
-| **P2** | Onboarding tour lần đầu (coachmark 4 tính năng lõi) | Người dùng lần đầu (cả con cháu lẫn khi hướng dẫn ông bà) không được dẫn dắt | Overlay 4-5 bước, chỉ hiện 1 lần (lưu flag ở `users`/local storage) |
-| **P2** | "Năm nhìn lại" cuối năm (family year-in-review) | Giá trị cảm xúc rất cao, đúng thương hiệu, có thể trở thành tính năng viral (chia sẻ ra ngoài) | Tổng hợp ảnh/sự kiện/lời chúc trong năm thành 1 trang/PDF |
-| **P2** | Insight nhắc gắn kết ("Cháu X lâu chưa gửi lời chúc/ghé thăm") | Đúng tinh thần sản phẩm kết nối gia đình, nhắc nhẹ không phán xét | Job định kỳ đơn giản, chỉ hiện cho admin gia đình |
+| **P2** | ✅ **IMPLEMENTED (chỉ Con cháu)** — Onboarding tour lần đầu (coachmark 4 tính năng lõi) | Người dùng lần đầu không được dẫn dắt | [`../../tasks/backlog/TASK-010.md`](../../tasks/backlog/TASK-010.md) — overlay 4 bước, cờ MMKV/localStorage. Ông bà không cần — đã có `ElderSetupScreen`/`PermissionScreen` riêng. |
+| **P2** | ✅ **IMPLEMENTED một phần** — "Năm nhìn lại" cuối năm (family year-in-review) | Giá trị cảm xúc rất cao, đúng thương hiệu | [`../../tasks/backlog/TASK-012.md`](../../tasks/backlog/TASK-012.md) — trang/màn tổng hợp trong app, chưa xuất PDF/chia sẻ ra ngoài |
+| **P2** | ✅ **IMPLEMENTED** — Insight nhắc gắn kết ("Cháu X lâu chưa gửi lời chúc/ghé thăm") | Đúng tinh thần sản phẩm kết nối gia đình, nhắc nhẹ không phán xét | [`../../tasks/backlog/TASK-011.md`](../../tasks/backlog/TASK-011.md) — tính trực tiếp lúc gọi API (chưa cần job định kỳ riêng), chỉ admin gia đình thấy |
 | **P3** | Cây gia phả trực quan (Family tree) | Danh sách thành viên hiện phẳng, gia đình nhiều thế hệ nên có sơ đồ quan hệ | UI phức tạp hơn, nên làm sau khi các mục trên ổn định |
 | **P3** | Chế độ ngoại tuyến (offline-first cơ bản) | Ông bà ở vùng mạng yếu; cache đọc Timeline/Calendar + hàng đợi gửi khi có mạng lại | Chi phí kỹ thuật cao nhất trong danh sách, cân nhắc kỹ trước khi làm |
 
@@ -148,23 +172,23 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 **Giai đoạn A — Nền tảng thiết kế (làm trước, mọi thứ sau phụ thuộc vào đây)**
 1. ✅ **IMPLEMENTED** — Toast/Snackbar 2 nền tảng (thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận). Chi tiết: [`../../tasks/backlog/TASK-002.md`](../../tasks/backlog/TASK-002.md). Còn giữ nguyên `Alert.alert` cho dialog xác nhận phá huỷ, action-sheet nhiều lựa chọn, nội dung cần đọc kỹ, và 2 màn hình elder-facing (`ElderGreetingsScreen`, `PermissionScreen`) — đúng nguyên tắc mục 3.3.
 2. Bộ icon line/duotone thay emoji ở nav/nút hành động chính (giữ emoji ở nội dung văn hoá).
-3. Mở rộng token: `motion.ts` (app) + dark token (web) — chưa cần bật dark mode UI vội, chỉ chuẩn bị token.
+3. ✅ **IMPLEMENTED** — Mở rộng token: `motion.ts` (app) + dark token (web). Chi tiết: [`../../tasks/backlog/TASK-003.md`](../../tasks/backlog/TASK-003.md). Chưa bật dark mode UI thật — chỉ token + `darkMode: 'class'` (cơ chế), chưa có trang nào dùng `dark:` variant.
 
 **Giai đoạn B — Tính năng cảm xúc lõi (giá trị cao, chi phí vừa phải)**
-4. "Ngày này năm xưa" ở Home + Timeline.
-5. Trung tâm thông báo trong app.
-6. Nâng cấp photo viewer (gesture, shared element).
+4. ✅ **IMPLEMENTED** — "Ngày này năm xưa" ở Home + Timeline. Chi tiết: [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md). Chỉ giao diện Con cháu — không gắn vào Ông bà (Rule 05).
+5. ✅ **IMPLEMENTED** — Trung tâm thông báo trong app. Chi tiết: [`../../tasks/backlog/TASK-005.md`](../../tasks/backlog/TASK-005.md). Chỉ giao diện Con cháu — không gắn vào Ông bà (Rule 05).
+6. ✅ **IMPLEMENTED một phần** — Nâng cấp photo viewer: pinch-to-zoom, pan khi zoom, vuốt xuống để đóng (ảnh thu nhỏ dần — "parallax" nhẹ), double-tap thả tim. Chi tiết: [`../../tasks/backlog/TASK-006.md`](../../tasks/backlog/TASK-006.md). Dùng `react-native-gesture-handler`/`react-native-reanimated` **đã có sẵn** trong dự án — không thêm dependency. **Chưa làm**: shared-element transition (thumbnail → ảnh toàn màn) — cần thêm thư viện mới (`react-native-shared-element` hoặc tương đương), để lại cho lượt sau khi được duyệt thêm dependency.
 
 **Giai đoạn C — Mở rộng chức năng**
-7. Tìm kiếm toàn cục.
-8. Video ngắn trong Timeline + bình luận/thả tim kỷ niệm.
-9. Xuất `.ics`/đồng bộ lịch ngoài.
+7. ✅ **IMPLEMENTED** — Tìm kiếm toàn cục. Chi tiết: [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md).
+8. ✅ **IMPLEMENTED một phần** — Bình luận/thả tim kỷ niệm xong, chi tiết: [`../../tasks/backlog/TASK-008.md`](../../tasks/backlog/TASK-008.md). Video ngắn trong Timeline **CHƯA làm** — cần thiết kế kỹ giới hạn thời lượng/dung lượng + ảnh hưởng quota lưu trữ trước khi code, để lại lượt sau.
+9. ✅ **IMPLEMENTED một phần (web)** — Xuất `.ics`/đồng bộ lịch ngoài. Chi tiết: [`../../tasks/backlog/TASK-009.md`](../../tasks/backlog/TASK-009.md). App di động chưa làm (cần thư viện lưu file/share mới); feed đăng ký webcal chưa làm (cần token công khai, quyết định bảo mật riêng).
 10. Dark mode Con cháu (web trước, app sau — Tailwind `class` dễ làm hơn Reanimated theme switch).
 
 **Giai đoạn D — Chiều sâu & khác biệt hoá**
 11. Widget native (song song hạ tầng đã có trong backlog) — áp thiết kế mục 4.1.
-12. App Lock, voice message, onboarding tour.
-13. "Năm nhìn lại" cuối năm, insight gắn kết.
+12. App Lock, voice message. ✅ **Onboarding tour IMPLEMENTED** — chi tiết: [`../../tasks/backlog/TASK-010.md`](../../tasks/backlog/TASK-010.md).
+13. ✅ **IMPLEMENTED** — "Năm nhìn lại" cuối năm ([`../../tasks/backlog/TASK-012.md`](../../tasks/backlog/TASK-012.md), chưa xuất PDF/chia sẻ ra ngoài) và Insight gắn kết ([`../../tasks/backlog/TASK-011.md`](../../tasks/backlog/TASK-011.md)).
 14. Cây gia phả, offline-first (nếu còn dư địa).
 
 Mỗi mục khi bắt đầu làm thật → tạo `tasks/backlog/TASK-XXX.md` theo format chuẩn, cập nhật `tasks/state/current-state.md`.

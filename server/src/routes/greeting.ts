@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { createNotification } from '../utils/notify'
 
 // Router gắn vào /v1/greetings
 export const greetingRouter = Router()
@@ -91,5 +92,16 @@ familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, a
      FROM greetings g INNER JOIN users s ON g.sender_id=s.id WHERE g.id=?`, [gid]
   )
   if (row) row.sender = typeof row.sender === 'string' ? JSON.parse(row.sender as string) : row.sender
+  const senderName = (row?.sender as {name?: string} | undefined)?.name?.trim() || 'Người thân'
+  // occasion 'goal_achieved' = "gửi tim" nhanh từ SendHeartScreen (không phải lời chúc soạn tay).
+  const isHeart = occasion === 'goal_achieved'
+  await createNotification({
+    userId: receiver_id,
+    familyId: req.params.fid,
+    type: isHeart ? 'heart' : 'greeting',
+    title: isHeart ? `${senderName} vừa gửi cho bạn một trái tim ❤️` : `${senderName} vừa gửi lời chúc cho bạn 💌`,
+    body: content.trim().slice(0, 200),
+    data: { greeting_id: gid },
+  })
   res.status(201).json({ success: true, data: { greeting: row } })
 })

@@ -5,6 +5,7 @@ import { useFamilyStore } from './store/useFamilyStore'
 import { Layout } from './components/Layout'
 import { PageLoader } from './components/Spinner'
 import { ToastHost } from './components/Toast'
+import { GlobalSearchModal } from './components/GlobalSearchModal'
 import { trackWebVisit } from './services/adminService'
 import { authService } from './services/authService'
 
@@ -19,6 +20,7 @@ const JoinFamilyPage = lazy(() => import('./pages/auth/JoinFamilyPage'))
 const GrandchildHomePage = lazy(() => import('./pages/home/GrandchildHomePage'))
 const ElderHomePage = lazy(() => import('./pages/home/ElderHomePage'))
 const TimelinePage = lazy(() => import('./pages/timeline/TimelinePage'))
+const YearInReviewPage = lazy(() => import('./pages/timeline/YearInReviewPage'))
 const CreateMemoryPage = lazy(() => import('./pages/timeline/CreateMemoryPage'))
 const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
 const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'))
@@ -42,6 +44,7 @@ const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
 const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
 const TransactionHistoryPage = lazy(() => import('./pages/subscription/TransactionHistoryPage'))
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
+const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
 
 function RequireAuth() {
   const { isAuthenticated } = useAuthStore()
@@ -104,6 +107,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ToastHost />
+      <GlobalSearchModal />
       <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
         <Routes>
           {/* Auth */}
@@ -124,11 +128,13 @@ export default function App() {
                 <Route path="/" element={<HomeRedirect />} />
                 <Route element={<RequireNotElder />}>
                   <Route path="/home" element={<GrandchildHomePage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
                 </Route>
                 <Route path="/elder-home" element={<ElderHomePage />} />
 
                 {/* Timeline */}
                 <Route path="/memories" element={<TimelinePage />} />
+                <Route path="/memories/year-review" element={<YearInReviewPage />} />
                 <Route path="/memories/create" element={<CreateMemoryPage />} />
                 <Route path="/memories/:id" element={<MemoryDetailPage />} />
 

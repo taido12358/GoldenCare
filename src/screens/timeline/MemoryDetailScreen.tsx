@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  TextInput,
   Image,
   Alert,
 } from 'react-native';
@@ -29,7 +30,7 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
-import {memoryService, MemoryDetail, Photo} from '../../services/memoryService';
+import {memoryService, MemoryComment, MemoryDetail, Photo} from '../../services/memoryService';
 import type {
   TimelineStackParamList,
   RootStackParamList,
@@ -61,6 +62,10 @@ export default function MemoryDetailScreen() {
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [comments, setComments] = useState<MemoryComment[]>([]);
+  const [commentText, setCommentText] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [reacting, setReacting] = useState(false);
 
   const fetchMemoryDetail = useCallback(async () => {
     if (!familyId) {return;}
@@ -100,10 +105,63 @@ export default function MemoryDetailScreen() {
     }
   }, [familyId, memoryId]);
 
+  const fetchComments = useCallback(async () => {
+    if (!familyId) {return;}
+    try {
+      const res = await memoryService.getComments(familyId, memoryId);
+      setComments(res.data?.data?.comments ?? []);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không tải được bình luận');
+    }
+  }, [familyId, memoryId]);
+
   useEffect(() => {
     setIsLoading(true);
     fetchMemoryDetail().finally(() => setIsLoading(false));
-  }, [fetchMemoryDetail]);
+    fetchComments();
+  }, [fetchMemoryDetail, fetchComments]);
+
+  const handleToggleHeart = useCallback(async () => {
+    if (!familyId || !memory || reacting) {return;}
+    setReacting(true);
+    const wasReacted = memory.user_reaction === 'heart';
+    // Cập nhật lạc quan — vẫn lấy server làm nguồn sự thật cuối cùng, chỉ tránh cảm giác trễ.
+    setMemory(prev => prev ? {
+      ...prev,
+      user_reaction: wasReacted ? null : 'heart',
+      reaction_count: prev.reaction_count + (wasReacted ? -1 : 1),
+    } : prev);
+    try {
+      const res = await memoryService.toggleReaction(familyId, memoryId, 'heart');
+      setMemory(prev => prev ? {
+        ...prev,
+        user_reaction: (res.data?.data?.user_reaction ?? null) as MemoryDetail['user_reaction'],
+        reaction_count: res.data?.data?.reaction_count ?? prev.reaction_count,
+      } : prev);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không thể thả cảm xúc. Vui lòng thử lại.');
+      setMemory(prev => prev ? {...prev, user_reaction: wasReacted ? 'heart' : null} : prev);
+    } finally {
+      setReacting(false);
+    }
+  }, [familyId, memoryId, memory, reacting]);
+
+  const handlePostComment = useCallback(async () => {
+    if (!familyId || !commentText.trim() || posting) {return;}
+    setPosting(true);
+    try {
+      const res = await memoryService.addComment(familyId, memoryId, commentText.trim());
+      if (res.data?.data?.comment) {
+        setComments(prev => [...prev, res.data.data.comment]);
+        setMemory(prev => prev ? {...prev, comment_count: prev.comment_count + 1} : prev);
+      }
+      setCommentText('');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không thể gửi bình luận. Vui lòng thử lại.');
+    } finally {
+      setPosting(false);
+    }
+  }, [familyId, memoryId, commentText, posting]);
 
   const handlePhotoTap = (index: number) => {
     navigation.navigate('PhotoViewer', {
@@ -197,6 +255,28 @@ export default function MemoryDetailScreen() {
           ) : null}
         </Card>
 
+        {/* Thả cảm xúc — hiện cho cả 2 vai (giống nút tim ở SendHeartScreen/PhotoViewer) */}
+        <View style={styles.reactionRow}>
+          <TouchableOpacity
+            style={[styles.heartBtn, memory.user_reaction === 'heart' && styles.heartBtnActive, isElderMode && styles.heartBtnElder]}
+            activeOpacity={0.8}
+            disabled={reacting}
+            onPress={handleToggleHeart}
+            accessibilityLabel="Thả tim">
+            <Text style={[styles.heartBtnIcon, isElderMode && styles.heartBtnIconElder]}>
+              {memory.user_reaction === 'heart' ? '❤️' : '🤍'}
+            </Text>
+            <Text style={[styles.heartBtnText, memory.user_reaction === 'heart' && styles.heartBtnTextActive, isElderMode && styles.heartBtnTextElder]}>
+              {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
+            </Text>
+          </TouchableOpacity>
+          {!isElderMode && (
+            <View style={styles.commentBadge}>
+              <Text style={styles.commentBadgeText}>💬 {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}</Text>
+            </View>
+          )}
+        </View>
+
         {/* Photo Grid */}
         {photos.length === 0 ? (
           <EmptyState
@@ -229,6 +309,37 @@ export default function MemoryDetailScreen() {
 
         {!isElderMode && photos.length > 0 && (
           <Text style={styles.deleteHint}>Chạm để xem lớn · Nhấn giữ để xoá ảnh</Text>
+        )}
+
+        {/* Bình luận — chỉ Con cháu (Ông bà ngại gõ chữ, chỉ có nút thả tim ở trên) */}
+        {!isElderMode && (
+          <Card style={styles.commentsSection}>
+            <Text style={styles.sectionTitle}>💬 Bình luận ({memory.comment_count})</Text>
+            <View style={styles.commentInputRow}>
+              <TextInput
+                style={styles.commentInput}
+                value={commentText}
+                onChangeText={setCommentText}
+                placeholder="Viết bình luận..."
+                placeholderTextColor={Colors.textLight}
+                multiline
+              />
+              <Button title="Gửi" onPress={handlePostComment} loading={posting} disabled={!commentText.trim()} fullWidth={false} size="sm" style={styles.commentSendBtn} />
+            </View>
+            {comments.length === 0 ? (
+              <Text style={styles.noCommentText}>Chưa có bình luận nào — hãy là người đầu tiên!</Text>
+            ) : (
+              comments.map(c => (
+                <View key={c.id} style={styles.commentRow}>
+                  <Avatar uri={c.user.avatar_url} name={c.user.name} size={30} />
+                  <View style={styles.commentTextBlock}>
+                    <Text style={styles.commentAuthor}>{c.user.name}</Text>
+                    <Text style={styles.commentContent}>{c.content}</Text>
+                  </View>
+                </View>
+              ))
+            )}
+          </Card>
         )}
 
         {/* Contributors */}
@@ -396,4 +507,86 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     marginTop: Spacing.md,
   },
+  // Reaction row
+  reactionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    marginBottom: Spacing.md,
+  },
+  heartBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  heartBtnActive: {
+    backgroundColor: Colors.dangerLight,
+    borderColor: Colors.danger,
+  },
+  heartBtnElder: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 12,
+    minHeight: 56,
+  },
+  heartBtnIcon: {fontSize: 17},
+  heartBtnIconElder: {fontSize: 24},
+  heartBtnText: {fontSize: 13, fontWeight: '700', color: Colors.textSecondary},
+  heartBtnTextActive: {color: Colors.danger},
+  heartBtnTextElder: {fontSize: 18},
+  commentBadge: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 9,
+    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  commentBadgeText: {fontSize: 13, fontWeight: '700', color: Colors.textSecondary},
+  // Comments
+  commentsSection: {
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.md,
+  },
+  commentInputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  commentInput: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: Colors.textPrimary,
+    maxHeight: 90,
+  },
+  commentSendBtn: {
+    minWidth: 64,
+  },
+  noCommentText: {
+    fontSize: 13,
+    color: Colors.textMuted,
+    fontStyle: 'italic',
+  },
+  commentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: Spacing.xs,
+    gap: Spacing.sm,
+  },
+  commentTextBlock: {flex: 1},
+  commentAuthor: {fontSize: 13, fontWeight: '700', color: Colors.textPrimary},
+  commentContent: {fontSize: 13, color: Colors.textSecondary, marginTop: 2, lineHeight: 18},
 });
