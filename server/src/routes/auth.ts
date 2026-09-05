@@ -47,8 +47,16 @@ const ADMIN_LIST = (process.env.ADMIN_EMAILS || '')
 function signAccess(u: UserRow) {
   return jwt.sign({ id: u.id, phone: u.phone, role: u.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES })
 }
+// jti (JWT ID) ngẫu nhiên — trước đây payload chỉ có {sub} nên jwt.sign() (HS256, không có thành
+// phần ngẫu nhiên nào khác) với CÙNG userId trong CÙNG 1 GIÂY (iat trùng nhau) tạo ra chuỗi JWT
+// GIỐNG HỆT NHAU. refresh_tokens.token có UNIQUE KEY nên 2+ request đăng nhập/refresh đồng thời cho
+// cùng 1 user (double-tap nút đăng nhập, app tự động retry, refresh song song) làm request thứ 2 trở
+// đi bị lỗi ER_DUP_ENTRY → "Dữ liệu này đã tồn tại." thay vì đăng nhập thành công — ảnh hưởng MỌI
+// luồng cấp phiên (OTP SĐT, OTP email, Google, refresh token). Phát hiện khi test đăng nhập đồng thời
+// qua API thật (10 request cùng lúc cho 1 SĐT mới — chỉ 1 thành công, 9 báo lỗi "đã tồn tại"), xác
+// nhận nguyên nhân gốc bằng cách ký cùng payload 2 lần liên tiếp trong Node — cho ra 2 chuỗi y hệt.
 function signRefresh(userId: string) {
-  return jwt.sign({ sub: userId }, JWT_SECRET + '_refresh', { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
+  return jwt.sign({ sub: userId, jti: uuid() }, JWT_SECRET + '_refresh', { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
 }
 function safeUser(u: UserRow) {
   return {
@@ -91,10 +99,15 @@ async function issueSession(user: UserRow, isNewUser: boolean) {
 async function findOrCreateUserByEmail(email: string): Promise<{ user: UserRow; isNewUser: boolean }> {
   const existing = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE email=?`, [email])
   if (existing) return { user: existing, isNewUser: false }
-  const id = uuid()
-  await query('INSERT INTO users (id, email) VALUES (?, ?)', [id, email])
+  // INSERT IGNORE + SELECT lại — cùng lý do/cùng fix với nhánh SĐT ở POST /otp/verify phía trên
+  // (2 request xác thực đồng thời cho CÙNG 1 email MỚI). users.email trước đây KHÔNG có UNIQUE (xem
+  // migration 017_users_email_unique.sql) nên race này còn tệ hơn — tạo hẳn 2 tài khoản trùng email
+  // thay vì báo lỗi, lần đăng nhập sau SELECT...WHERE email=? (không ORDER BY) trả về ngẫu nhiên 1
+  // trong 2. Thêm UNIQUE rồi mới áp dụng INSERT IGNORE ở đây được.
+  await query('INSERT IGNORE INTO users (id, email) VALUES (?, ?)', [uuid(), email])
+  const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE email=?`, [email]) as UserRow
   return {
-    user: { id, phone: null, name: null, role: 'grandchild', avatar_url: null, birth_date: null, font_size: 'normal', google_id: null, email },
+    user,
     isNewUser: true,
   }
 }
@@ -144,9 +157,14 @@ router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response)
   let user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE phone=?`, [phone])
   const isNewUser = !user
   if (!user) {
-    const id = uuid()
-    await query('INSERT INTO users (id, phone) VALUES (?, ?)', [id, phone])
-    user = { id, phone, name: null, role: 'grandchild', avatar_url: null, font_size: 'normal', birth_date: null, google_id: null, email: null }
+    // INSERT IGNORE + SELECT lại — trước đây SELECT-rồi-INSERT không atomic: 2 request xác thực OTP
+    // đồng thời cho CÙNG 1 SĐT MỚI (double-tap nút xác nhận, app tự động retry khi mạng chậm) cùng
+    // thấy user===null, request thứ 2 INSERT trùng phone (UNIQUE) ra ER_DUP_ENTRY → đăng nhập thất
+    // bại dù OTP đúng. Phát hiện khi test 10 request xác thực đồng thời cho 1 SĐT mới qua API thật —
+    // chỉ 1 thành công, 9 báo lỗi "Dữ liệu này đã tồn tại." INSERT IGNORE làm request thua cuộc không
+    // lỗi, SELECT lại lấy đúng bản ghi (của mình hoặc của request đã thắng) — luôn đăng nhập thành công.
+    await query('INSERT IGNORE INTO users (id, phone) VALUES (?, ?)', [uuid(), phone])
+    user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE phone=?`, [phone]) as UserRow
   }
 
   if (!(await checkLoginAllowed(user, res))) return
@@ -257,14 +275,21 @@ router.post('/google', googleLoginLimiter, async (req: Request, res: Response): 
 
   if (!user) {
     isNewUser = true
-    const id = uuid()
+    // INSERT IGNORE + SELECT lại — cùng lý do/cùng fix với 2 nhánh SĐT/email phía trên (2 request
+    // đăng nhập Google đồng thời cho CÙNG 1 tài khoản Google mới, vd double-tap nút "Đăng nhập bằng
+    // Google"). google_id có UNIQUE nên trước đây request thứ 2 gây ER_DUP_ENTRY thay vì đăng nhập
+    // thành công.
     await query(
-      'INSERT INTO users (id, google_id, email, name, avatar_url) VALUES (?, ?, ?, ?, ?)',
-      [id, googleId, email, payload.name ?? null, payload.picture ?? null],
+      'INSERT IGNORE INTO users (id, google_id, email, name, avatar_url) VALUES (?, ?, ?, ?, ?)',
+      [uuid(), googleId, email, payload.name ?? null, payload.picture ?? null],
     )
-    user = {
-      id, phone: null, name: payload.name ?? null, role: 'grandchild', avatar_url: payload.picture ?? null,
-      font_size: 'normal', birth_date: null, google_id: googleId, email,
+    user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE google_id=?`, [googleId])
+    if (!user) {
+      // Cực hiếm: INSERT IGNORE bị bỏ qua do TRÙNG EMAIL với 1 tài khoản khác (không phải trùng
+      // google_id — trường hợp đó re-SELECT ở trên đã tìm thấy) — không phải race timing, mà là
+      // xung đột dữ liệu thật. Báo lỗi rõ ràng thay vì để checkLoginAllowed/issueSession nhận user
+      // undefined rồi crash.
+      res.status(409).json({ success: false, error: 'Email này đã được dùng cho một tài khoản khác' }); return
     }
   }
 
