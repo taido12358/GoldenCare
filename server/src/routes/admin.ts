@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { query, queryOne } from '../config/db'
-import { requireAuth, requireAdmin, requireReportAccess } from '../middleware/auth'
+import { requireAuth, requireAdmin, requireReportAccess, invalidateLockCache } from '../middleware/auth'
 
 // ── Quản trị hệ thống (users.is_admin) ───────────────────────────────────────
 // Mọi route đều yêu cầu đăng nhập. Các route CHỈ ĐỌC (overview/timeseries/users/families) dùng
@@ -128,6 +128,9 @@ router.patch('/users/:id', requireAdmin, async (req: Request, res: Response): Pr
     await query('UPDATE users SET is_locked=? WHERE id=?', [is_locked ? 1 : 0, targetId])
     // Khóa thì thu hồi luôn refresh token — hết hạn access token là văng ra hẳn
     if (is_locked) await query('DELETE FROM refresh_tokens WHERE user_id=?', [targetId])
+    // Xoá cache is_locked của requireAuth ngay — khoá/mở khoá có hiệu lực NGAY cho access token đang
+    // dùng, thay vì chờ tối đa 30s (LOCK_CHECK_INTERVAL_MS) mới tra lại DB.
+    invalidateLockCache(targetId)
   }
   if (typeof is_admin === 'boolean') {
     await query('UPDATE users SET is_admin=? WHERE id=?', [is_admin ? 1 : 0, targetId])
