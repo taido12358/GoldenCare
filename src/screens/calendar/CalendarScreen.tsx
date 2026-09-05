@@ -14,6 +14,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
 import {solarToLunar} from '../../utils/lunarCalendar';
 import {formatShort} from '../../utils/dateFormatter';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
@@ -92,7 +93,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
         setEvents(response.data.data.events);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải sự kiện');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải sự kiện. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
