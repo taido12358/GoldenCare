@@ -62,9 +62,18 @@ greetingRouter.get('/sent', requireAuth, async (req: Request, res: Response): Pr
   res.json({ success: true, data: { greetings: parsed } })
 })
 
+const VALID_GREETING_REACTIONS = ['heart', 'smile', 'thanks']
+
 // PUT /v1/greetings/:gid/react
+// Trước đây không validate `reaction` — body rỗng/thiếu field làm `reaction`=undefined, mysql2 ném
+// lỗi bind param không có `.code` nên rơi thẳng vào nhánh 500 "Lỗi server nội bộ" (cùng root cause
+// với PUT category ở eventExtras.ts) thay vì báo rõ thiếu dữ liệu. Phát hiện khi test PUT react với
+// body {} qua API thật.
 greetingRouter.put('/:gid/react', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { reaction } = req.body as { reaction?: string }
+  if (!reaction || !VALID_GREETING_REACTIONS.includes(reaction)) {
+    res.status(400).json({ success: false, error: 'Phản hồi không hợp lệ' }); return
+  }
   await query(
     'UPDATE greetings SET reaction=?, read_at=COALESCE(read_at,NOW()) WHERE id=? AND receiver_id=?',
     [reaction, req.params.gid, req.user!.id]
