@@ -128,9 +128,13 @@ export default function MemoryDetailPage() {
 
   const handleDelete = async (photoId: string) => {
     if (!currentFamily || !id || !confirm('Xoá ảnh này?')) return
-    await memoryService.deletePhoto(currentFamily.id, id, photoId)
-    setMemory(prev => prev ? { ...prev, photos: prev.photos.filter(p => p.id !== photoId) } : prev)
-    setViewPhoto(null)
+    try {
+      await memoryService.deletePhoto(currentFamily.id, id, photoId)
+      setMemory(prev => prev ? { ...prev, photos: prev.photos.filter(p => p.id !== photoId) } : prev)
+      setViewPhoto(null)
+    } catch {
+      toast.error('Không thể xoá ảnh. Vui lòng thử lại.')
+    }
   }
 
   if (loading) return <PageLoader />
