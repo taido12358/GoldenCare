@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   headerActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
   searchBtn: {
-    width: 40, height: 40, borderRadius: 20,
+    width: 44, height: 44, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: Colors.overlayOnDark,
   },

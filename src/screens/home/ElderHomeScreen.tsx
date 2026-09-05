@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   medButton: {
     backgroundColor: Colors.danger, borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm,
-    minHeight: 44, justifyContent: 'center',
+    minHeight: 56, justifyContent: 'center',
   },
   medButtonText: {fontSize: 15, fontWeight: '700', color: Colors.white},
 
