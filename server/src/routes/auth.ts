@@ -8,6 +8,7 @@ import { JWT_SECRET } from '../config/jwt'
 import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
+import { logger } from '../utils/logger'
 
 const router = Router()
 
@@ -25,6 +26,9 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
 const WEB_BASE_URL = process.env.WEB_BASE_URL || 'http://localhost:5175'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// SĐT Việt Nam: 10 số, bắt đầu bằng 0 (đầu số di động 03/05/07/08/09) — chấp nhận rộng đầu số
+// để không chặn nhầm nhà mạng mới, chỉ chặn chuỗi rác rõ ràng không phải số điện thoại.
+const PHONE_RE = /^0\d{9}$/
 
 interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
@@ -98,6 +102,7 @@ async function findOrCreateUserByEmail(email: string): Promise<{ user: UserRow; 
 router.post('/otp/request', otpRequestLimiter, async (req: Request, res: Response): Promise<void> => {
   const { phone } = req.body as { phone?: string }
   if (!phone) { res.status(400).json({ success: false, error: 'phone là bắt buộc' }); return }
+  if (!PHONE_RE.test(phone)) { res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ' }); return }
 
   // Vô hiệu hoá mọi OTP cũ chưa dùng của số này trước khi phát mã mới — trước đây nhiều mã hợp lệ
   // có thể cùng tồn tại song song cho 1 số điện thoại, làm brute-force dễ hơn (nhiều mã đúng cùng
@@ -108,7 +113,8 @@ router.post('/otp/request', otpRequestLimiter, async (req: Request, res: Respons
   await query('INSERT INTO otp_codes (phone, code, expires_at) VALUES (?, ?, ?)', [phone, code, expiresAt])
 
   if (process.env.SMS_PROVIDER !== 'esms') {
-    console.log(`\n====== OTP cho ${phone}: ${code} ======\n`)
+    // debug-only: KHÔNG bao giờ in mã OTP ra log production, kể cả khi quên cấu hình SMS_PROVIDER thật.
+    logger.debug(`OTP cho ${phone}: ${code}`)
   }
 
   res.json({ success: true, data: { message: 'OTP đã gửi', expires_in_seconds: 600 } })
@@ -161,7 +167,7 @@ router.post('/email/request', emailRequestLimiter, async (req: Request, res: Res
   try {
     await sendOtpEmail(email, code, magicLink)
   } catch (e) {
-    console.error('[EMAIL SEND ERROR]', e)
+    logger.error('[EMAIL SEND ERROR]', e)
     // 500 chứ KHÔNG dùng 502: Cloudflare thay response 502 của origin bằng trang lỗi
     // riêng (không có header CORS) → trình duyệt báo nhầm thành lỗi CORS.
     res.status(500).json({ success: false, error: 'Không gửi được email. Vui lòng thử lại sau.' }); return

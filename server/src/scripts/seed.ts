@@ -6,6 +6,12 @@ import dotenv from 'dotenv'
 dotenv.config()
 
 async function seed() {
+  // 002_sample_users.sql chèn OTP dev '111111' dùng lại nhiều lần cho vài số mẫu — không được
+  // chạy nhầm lên database production (xem review bảo mật).
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Từ chối chạy seed dữ liệu mẫu khi NODE_ENV=production (chứa OTP dev cố định 111111).')
+  }
+
   const conn = await mysql.createConnection({
     host:               process.env.DB_HOST     || '127.0.0.1',
     port:               parseInt(process.env.DB_PORT || '3306'),

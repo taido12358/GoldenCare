@@ -33,6 +33,7 @@ import { errorHandler }      from './middleware/errorHandler'
 import { pool, query }       from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
 import { todayISO }          from './utils/dateUtils'
+import { logger }            from './utils/logger'
 
 const app  = express()
 const PORT = parseInt(process.env.PORT || '3000')
@@ -98,7 +99,7 @@ app.use(errorHandler)
 
 // ── Cron 23:00 — cập nhật widget_state ──────────────────────────────────────
 cron.schedule('0 23 * * *', async () => {
-  console.log('[CRON] Đang cập nhật widget state...')
+  logger.info('[CRON] Đang cập nhật widget state...')
   try {
     const families = await query<{ id: string }>('SELECT id FROM families')
     for (const f of families) {
@@ -112,15 +113,15 @@ cron.schedule('0 23 * * *', async () => {
         [f.id, data, data]
       )
     }
-    console.log('[CRON] Xong — đã cập nhật', families.length, 'gia đình')
+    logger.info('[CRON] Xong — đã cập nhật', families.length, 'gia đình')
   } catch (e) {
-    console.error('[CRON ERROR]', e)
+    logger.error('[CRON ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 
 // ── Cron 08:00 — soạn câu nhắc giọng nói cho hôm nay (Commad.md #8) ──────────
 cron.schedule('0 8 * * *', async () => {
-  console.log('[CRON] Đang soạn nhắc giọng nói buổi sáng...')
+  logger.info('[CRON] Đang soạn nhắc giọng nói buổi sáng...')
   try {
     const families = await query<{ id: string }>('SELECT id FROM families')
     const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10)
@@ -128,9 +129,9 @@ cron.schedule('0 8 * * *', async () => {
       // userId='' → chỉ tính sự kiện dùng chung (không gồm sự kiện riêng tư).
       await ensureVoiceReminder(f.id, '', today, true)
     }
-    console.log('[CRON] Xong nhắc giọng nói cho', families.length, 'gia đình')
+    logger.info('[CRON] Xong nhắc giọng nói cho', families.length, 'gia đình')
   } catch (e) {
-    console.error('[CRON VOICE ERROR]', e)
+    logger.error('[CRON VOICE ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 
@@ -142,10 +143,10 @@ cron.schedule('*/30 * * * *', async () => {
     await ensureLogsForAllUsers(todayISO())
     const missed = await markOverdueAsMissed(2)
     if (missed > 0) {
-      console.log('[CRON] Đã đánh dấu', missed, 'liều thuốc bỏ lỡ')
+      logger.info('[CRON] Đã đánh dấu', missed, 'liều thuốc bỏ lỡ')
     }
   } catch (e) {
-    console.error('[CRON MEDICATION ERROR]', e)
+    logger.error('[CRON MEDICATION ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 
@@ -154,36 +155,37 @@ app.listen(PORT, async () => {
   try {
     const conn = await pool.getConnection()
     conn.release()
-    console.log('✅ Kết nối database thành công')
+    logger.info('✅ Kết nối database thành công')
   } catch (e) {
-    console.error('❌ Không kết nối được database:', (e as Error).message)
-    console.error('   → Kiểm tra Laragon đang chạy và .env đúng cấu hình')
+    logger.error('❌ Không kết nối được database:', (e as Error).message)
+    logger.error('   → Kiểm tra Laragon đang chạy và .env đúng cấu hình')
   }
-  console.log(`🚀 Server chạy tại http://localhost:${PORT}`)
-  console.log(`   API: http://localhost:${PORT}/v1`)
-  console.log(`   Ảnh: http://localhost:${PORT}/static/<tên-file>`)
+  logger.info(`🚀 Server chạy tại http://localhost:${PORT}`)
+  logger.info(`   API: http://localhost:${PORT}/v1`)
+  logger.info(`   Ảnh: http://localhost:${PORT}/static/<tên-file>`)
 
   // Cảnh báo cấu hình dễ gây lỗi "upload thất bại / ảnh không hiện" trên thiết bị khác:
   // upload_url và public_url được dựng từ PUBLIC_BASE_URL — nếu còn localhost khi chạy
   // production thì mọi thiết bị KHÁC máy chủ sẽ không PUT/tải được ảnh.
   const publicBase = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
   if (process.env.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(publicBase)) {
-    console.warn(`⚠️  PUBLIC_BASE_URL=${publicBase} — upload ảnh & hiển thị ảnh sẽ HỎNG trên thiết bị khác máy chủ.`)
-    console.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.taido.fun) trong .env rồi khởi động lại.')
+    logger.warn(`⚠️  PUBLIC_BASE_URL=${publicBase} — upload ảnh & hiển thị ảnh sẽ HỎNG trên thiết bị khác máy chủ.`)
+    logger.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.taido.fun) trong .env rồi khởi động lại.')
   }
 
   // Cảnh báo cấu hình dev-mode đang bật nhầm ở production — 2 tổ hợp này từng chạy thật trên
   // production mà không ai để ý (xem review bảo mật): SMS_PROVIDER=console khiến OTP không gửi SMS
-  // thật (chỉ in ra log server — lộ OTP nếu log bị lộ, và đăng nhập SĐT không hoạt động cho người
-  // dùng thật); PAYMENT_PROVIDER=mock bị CHẶN CỨNG ở route checkout khi production (subscription.ts)
-  // nên chỉ cảnh báo ở đây để dễ nhận ra nguyên nhân "sao không thanh toán được".
+  // thật (đăng nhập SĐT không hoạt động cho người dùng thật; mã OTP không còn bị in ra log production
+  // — xem logger.debug trong routes/auth.ts — nhưng đăng nhập vẫn không dùng được cho tới khi đổi
+  // sang provider thật); PAYMENT_PROVIDER=mock bị CHẶN CỨNG ở route checkout khi production
+  // (subscription.ts) nên chỉ cảnh báo ở đây để dễ nhận ra nguyên nhân "sao không thanh toán được".
   if (process.env.NODE_ENV === 'production') {
     if (process.env.SMS_PROVIDER !== 'esms') {
-      console.warn(`🚨 SMS_PROVIDER=${process.env.SMS_PROVIDER || 'console'} trên production — OTP KHÔNG được gửi SMS thật, chỉ in ra log server.`)
-      console.warn('    → Đăng nhập bằng số điện thoại sẽ không dùng được cho người dùng thật cho tới khi đổi SMS_PROVIDER sang nhà cung cấp thật (vd esms) trong .env.')
+      logger.warn(`🚨 SMS_PROVIDER=${process.env.SMS_PROVIDER || 'console'} trên production — OTP KHÔNG được gửi SMS thật.`)
+      logger.warn('    → Đăng nhập bằng số điện thoại sẽ không dùng được cho người dùng thật cho tới khi đổi SMS_PROVIDER sang nhà cung cấp thật (vd esms) trong .env.')
     }
     if (process.env.PAYMENT_PROVIDER === 'mock') {
-      console.warn('🚨 PAYMENT_PROVIDER=mock trên production — thanh toán thật KHÔNG hoạt động (route /subscriptions/checkout đã tự chặn), cần nối cổng thanh toán thật trước khi tính phí người dùng.')
+      logger.warn('🚨 PAYMENT_PROVIDER=mock trên production — thanh toán thật KHÔNG hoạt động (route /subscriptions/checkout đã tự chặn), cần nối cổng thanh toán thật trước khi tính phí người dùng.')
     }
   }
 })

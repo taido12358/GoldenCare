@@ -3,6 +3,7 @@ import path from 'path'
 import fs from 'fs'
 import { queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
+import { logger } from '../utils/logger'
 
 const router = Router()
 
@@ -67,7 +68,7 @@ router.put('/:filename', requireAuth, async (req: Request, res: Response): Promi
     if (!aborted) res.status(200).send('OK')
   })
   stream.on('error', (err) => {
-    console.error('[UPLOAD ERROR]', err)
+    logger.error('[UPLOAD ERROR]', err)
     if (!res.headersSent) res.status(500).json({ success: false, error: 'Lưu file thất bại' })
   })
 })

@@ -14,6 +14,7 @@
  * giống cách SMS_PROVIDER=console in OTP điện thoại.
  */
 import nodemailer, { Transporter } from 'nodemailer'
+import { logger } from '../utils/logger'
 
 const PROVIDER = process.env.EMAIL_PROVIDER || 'console'
 
@@ -61,7 +62,8 @@ function renderHtml(code: string, magicLink: string): string {
  */
 export async function sendOtpEmail(email: string, code: string, magicLink: string): Promise<void> {
   if (PROVIDER !== 'smtp') {
-    console.log(`\n====== Email OTP cho ${email} ======\n  Mã: ${code}\n  Link: ${magicLink}\n====================================\n`)
+    // debug-only: KHÔNG bao giờ in mã OTP ra log production, kể cả khi quên cấu hình EMAIL_PROVIDER thật.
+    logger.debug(`Email OTP cho ${email} — mã: ${code}, link: ${magicLink}`)
     return
   }
   const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@goldenmemories.app'
