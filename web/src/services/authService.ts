@@ -6,8 +6,10 @@ export interface User {
   birth_date?: string | null
   role: 'grandchild' | 'elder' | null
   font_size: 'normal' | 'large' | 'x-large'
-  /** Quản trị hệ thống (khác admin của 1 gia đình) — thấy trang /admin */
+  /** Quản trị hệ thống (khác admin của 1 gia đình) — thấy trang /admin, có mọi quyền thao tác */
   is_admin?: boolean
+  /** Chỉ xem báo cáo/thống kê hệ thống — thấy trang /admin nhưng KHÔNG khoá tài khoản/cấp quyền */
+  can_view_reports?: boolean
 }
 
 export const authService = {

@@ -34,10 +34,10 @@ interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
   avatar_url: string | null; font_size: string; birth_date: string | null
   google_id: string | null; email: string | null
-  is_admin?: number; is_locked?: number
+  is_admin?: number; is_locked?: number; can_view_reports?: number
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_admin, is_locked"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_admin, is_locked, can_view_reports"
 
 // Danh sách email/SĐT được tự cấp quyền admin hệ thống khi đăng nhập (cấu hình trong .env,
 // phân tách bằng dấu phẩy). Cách bootstrap admin đầu tiên mà không cần sửa DB bằng tay.
@@ -55,6 +55,7 @@ function safeUser(u: UserRow) {
     id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url,
     font_size: u.font_size, birth_date: u.birth_date, email: u.email,
     is_admin: !!u.is_admin,
+    can_view_reports: !!u.can_view_reports,
   }
 }
 

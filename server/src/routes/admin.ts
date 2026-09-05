@@ -1,18 +1,21 @@
 import { Router, Request, Response } from 'express'
 import { query, queryOne } from '../config/db'
-import { requireAuth, requireAdmin } from '../middleware/auth'
+import { requireAuth, requireAdmin, requireReportAccess } from '../middleware/auth'
 
 // ── Quản trị hệ thống (users.is_admin) ───────────────────────────────────────
-// Toàn bộ route yêu cầu đăng nhập + là admin hệ thống.
+// Mọi route đều yêu cầu đăng nhập. Các route CHỈ ĐỌC (overview/timeseries/users/families) dùng
+// requireReportAccess — is_admin=1 hoặc users.can_view_reports=1 đều xem được (tách quyền "chỉ xem
+// báo cáo" khỏi quyền quản trị đầy đủ). Route THAY ĐỔI dữ liệu (khoá/mở khoá, cấp/thu quyền admin)
+// bắt buộc requireAdmin riêng — người chỉ có can_view_reports không gọi được.
 const router = Router()
-router.use(requireAuth, requireAdmin)
+router.use(requireAuth)
 
 interface CountRow { n: number }
 const count = async (sql: string, params: unknown[] = []): Promise<number> =>
   (await queryOne<CountRow>(sql, params))?.n ?? 0
 
 // GET /v1/admin/overview — số liệu tổng quan toàn hệ thống
-router.get('/overview', async (_req: Request, res: Response): Promise<void> => {
+router.get('/overview', requireReportAccess, async (_req: Request, res: Response): Promise<void> => {
   const [
     totalUsers, newUsers7d, activeUsers7d, lockedUsers, adminUsers,
     totalFamilies, totalMemories, totalPhotos, totalGreetings, totalEvents,
@@ -51,7 +54,7 @@ router.get('/overview', async (_req: Request, res: Response): Promise<void> => {
 })
 
 // GET /v1/admin/timeseries?days=14 — số liệu theo ngày cho biểu đồ (7–60 ngày)
-router.get('/timeseries', async (req: Request, res: Response): Promise<void> => {
+router.get('/timeseries', requireReportAccess, async (req: Request, res: Response): Promise<void> => {
   const days = Math.min(60, Math.max(7, parseInt(String(req.query.days)) || 14))
 
   const [newUsers, visits, activeUsers] = await Promise.all([
@@ -81,7 +84,7 @@ router.get('/timeseries', async (req: Request, res: Response): Promise<void> => 
 })
 
 // GET /v1/admin/users?search=&limit=&offset= — danh sách người dùng
-router.get('/users', async (req: Request, res: Response): Promise<void> => {
+router.get('/users', requireReportAccess, async (req: Request, res: Response): Promise<void> => {
   const search = String(req.query.search ?? '').trim()
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit))  || 50))
   // offset cực lớn nội suy vào SQL LIMIT/OFFSET dạng số khoa học gây crash 500 — xem chú thích chi
@@ -95,7 +98,7 @@ router.get('/users', async (req: Request, res: Response): Promise<void> => {
   const params = search ? Array(3).fill(`%${escapedSearch}%`) : []
 
   const users = await query(
-    `SELECT u.id, u.name, u.phone, u.email, u.role, u.avatar_url, u.is_admin, u.is_locked,
+    `SELECT u.id, u.name, u.phone, u.email, u.role, u.avatar_url, u.is_admin, u.is_locked, u.can_view_reports,
             DATE_FORMAT(u.created_at,'%Y-%m-%d') AS created_at,
             DATE_FORMAT(u.last_active_at,'%Y-%m-%d %H:%i') AS last_active_at,
             (SELECT COUNT(*) FROM family_members fm WHERE fm.user_id=u.id) AS family_count
@@ -107,9 +110,12 @@ router.get('/users', async (req: Request, res: Response): Promise<void> => {
   res.json({ success: true, data: { users, total } })
 })
 
-// PATCH /v1/admin/users/:id — khóa/mở tài khoản, cấp/thu quyền admin
-router.patch('/users/:id', async (req: Request, res: Response): Promise<void> => {
-  const { is_locked, is_admin } = req.body as { is_locked?: boolean; is_admin?: boolean }
+// PATCH /v1/admin/users/:id — khóa/mở tài khoản, cấp/thu quyền admin, cấp/thu quyền chỉ-xem-báo-cáo.
+// Chỉ requireAdmin (full quyền) mới gọi được — người chỉ có can_view_reports không tự cấp/thu quyền
+// cho bất kỳ ai, kể cả chính mình, dù đọc được danh sách người dùng qua GET /users ở trên.
+router.patch('/users/:id', requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const { is_locked, is_admin, can_view_reports } = req.body as
+    { is_locked?: boolean; is_admin?: boolean; can_view_reports?: boolean }
   const targetId = req.params.id
 
   if (targetId === req.user!.id) {
@@ -126,14 +132,17 @@ router.patch('/users/:id', async (req: Request, res: Response): Promise<void> =>
   if (typeof is_admin === 'boolean') {
     await query('UPDATE users SET is_admin=? WHERE id=?', [is_admin ? 1 : 0, targetId])
   }
+  if (typeof can_view_reports === 'boolean') {
+    await query('UPDATE users SET can_view_reports=? WHERE id=?', [can_view_reports ? 1 : 0, targetId])
+  }
 
   const user = await queryOne(
-    `SELECT id, name, phone, email, role, avatar_url, is_admin, is_locked FROM users WHERE id=?`, [targetId])
+    `SELECT id, name, phone, email, role, avatar_url, is_admin, is_locked, can_view_reports FROM users WHERE id=?`, [targetId])
   res.json({ success: true, data: { user } })
 })
 
 // GET /v1/admin/families — danh sách gia đình + gói + dung lượng
-router.get('/families', async (_req: Request, res: Response): Promise<void> => {
+router.get('/families', requireReportAccess, async (_req: Request, res: Response): Promise<void> => {
   const families = await query(
     `SELECT f.id, f.name, DATE_FORMAT(f.created_at,'%Y-%m-%d') AS created_at,
             (SELECT COUNT(*) FROM family_members fm WHERE fm.family_id=f.id) AS member_count,

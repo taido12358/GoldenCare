@@ -46,6 +46,10 @@ function StatTile({ icon, label, value, sub, tone = 'bg-primary-light' }: StatTi
 
 export default function AdminDashboardPage() {
   const myId = useAuthStore(s => s.user?.id)
+  // Chỉ full admin (is_admin) mới thấy nút khoá/cấp quyền — người chỉ có can_view_reports xem được
+  // toàn bộ báo cáo/danh sách ở trang này nhưng không thao tác được (server cũng chặn riêng, đây
+  // chỉ là UX không hiện nút vô dụng).
+  const myIsFullAdmin = useAuthStore(s => s.user?.is_admin)
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [series, setSeries] = useState<AdminSeriesPoint[]>([])
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -78,10 +82,13 @@ export default function AdminDashboardPage() {
     return () => clearTimeout(t)
   }, [search, loadUsers])
 
-  const toggleUser = async (u: AdminUser, patch: { is_locked?: boolean; is_admin?: boolean }) => {
+  const toggleUser = async (u: AdminUser, patch: { is_locked?: boolean; is_admin?: boolean; can_view_reports?: boolean }) => {
+    const who = u.name ?? u.phone ?? u.email
     const action = patch.is_locked !== undefined
-      ? (patch.is_locked ? `Khóa tài khoản "${u.name ?? u.phone ?? u.email}"?` : `Mở khóa tài khoản "${u.name ?? u.phone ?? u.email}"?`)
-      : (patch.is_admin ? `Cấp quyền quản trị hệ thống cho "${u.name ?? u.phone ?? u.email}"?` : `Thu quyền quản trị của "${u.name ?? u.phone ?? u.email}"?`)
+      ? (patch.is_locked ? `Khóa tài khoản "${who}"?` : `Mở khóa tài khoản "${who}"?`)
+      : patch.is_admin !== undefined
+      ? (patch.is_admin ? `Cấp quyền quản trị hệ thống cho "${who}"?` : `Thu quyền quản trị của "${who}"?`)
+      : (patch.can_view_reports ? `Cấp quyền xem báo cáo cho "${who}"?` : `Thu quyền xem báo cáo của "${who}"?`)
     if (!confirm(action)) return
     setBusy(u.id)
     try {
@@ -190,6 +197,7 @@ export default function AdminDashboardPage() {
                         <p className="font-bold text-ink truncate flex items-center gap-1.5">
                           {u.name ?? '(Chưa đặt tên)'}
                           {!!u.is_admin && <Badge color="purple">🛡️ Admin</Badge>}
+                          {!u.is_admin && !!u.can_view_reports && <Badge color="blue">📊 Xem báo cáo</Badge>}
                           {!!u.is_locked && <Badge color="red">Đã khóa</Badge>}
                         </p>
                         <p className="text-xs text-muted">Tham gia {u.created_at}</p>
@@ -208,6 +216,8 @@ export default function AdminDashboardPage() {
                   <td className="py-3">
                     {u.id === myId ? (
                       <span className="text-xs font-semibold text-muted">Bạn</span>
+                    ) : !myIsFullAdmin ? (
+                      <span className="text-xs font-semibold text-muted">Chỉ xem</span>
                     ) : (
                       <div className="flex gap-1.5">
                         <button
@@ -228,6 +238,17 @@ export default function AdminDashboardPage() {
                         >
                           {u.is_admin ? 'Thu admin' : 'Cấp admin'}
                         </button>
+                        {/* Admin đầy đủ (is_admin) đã có sẵn quyền xem báo cáo — nút này chỉ có ý
+                            nghĩa với người CHƯA là admin đầy đủ (cấp riêng quyền chỉ-xem-báo-cáo). */}
+                        {!u.is_admin && (
+                          <button
+                            disabled={busy === u.id}
+                            onClick={() => toggleUser(u, { can_view_reports: !u.can_view_reports })}
+                            className="px-2.5 py-1 rounded-xl text-xs font-bold bg-warm-100 text-ink-soft hover:bg-info-light hover:text-info transition-colors disabled:opacity-50"
+                          >
+                            {u.can_view_reports ? 'Thu xem báo cáo' : 'Cấp xem báo cáo'}
+                          </button>
+                        )}
                       </div>
                     )}
                   </td>
