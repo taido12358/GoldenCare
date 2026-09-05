@@ -27,6 +27,7 @@ export interface AdminUser {
   avatar_url: string | null
   is_admin: number
   is_locked: number
+  can_view_reports: number
   created_at: string
   last_active_at: string | null
   family_count: number
@@ -53,7 +54,7 @@ export const adminService = {
     api.get<{ success: boolean; data: { users: AdminUser[]; total: number } }>(
       `/admin/users?search=${encodeURIComponent(search)}`),
 
-  updateUser: (id: string, data: { is_locked?: boolean; is_admin?: boolean }) =>
+  updateUser: (id: string, data: { is_locked?: boolean; is_admin?: boolean; can_view_reports?: boolean }) =>
     api.patch<{ success: boolean; data: { user: AdminUser } }>(`/admin/users/${id}`, data),
 
   getFamilies: () =>

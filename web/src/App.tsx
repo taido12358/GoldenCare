@@ -58,10 +58,13 @@ function RequireFamily() {
   return <Outlet />
 }
 
-// Chỉ admin hệ thống (users.is_admin) — backend vẫn tự kiểm tra lại ở mọi API /admin
+// Admin hệ thống ĐẦY ĐỦ quyền (users.is_admin) hoặc chỉ-xem-báo-cáo (users.can_view_reports) đều vào
+// được trang /admin — AdminDashboardPage tự ẩn nút khoá/cấp quyền nếu chỉ có can_view_reports.
+// Backend vẫn tự kiểm tra lại ở mọi API /admin (requireReportAccess cho route đọc, requireAdmin
+// riêng cho route khoá/cấp quyền) — đây chỉ là UX, không phải lớp chặn thật.
 function RequireAdmin() {
   const { user } = useAuthStore()
-  if (!user?.is_admin) return <Navigate to="/" replace />
+  if (!user?.is_admin && !user?.can_view_reports) return <Navigate to="/" replace />
   return <Outlet />
 }
 

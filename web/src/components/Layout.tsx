@@ -35,8 +35,8 @@ export function Layout({ children }: LayoutProps) {
       // cho mọi role kể cả khi được đánh dấu roles. Áp dụng lại đúng vai trò của nó ở đây.
       .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
       .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item)),
-    // Quản trị hệ thống — chỉ hiện với user có is_admin
-    ...(user?.is_admin ? [{ to: '/admin', icon: '🛡️', label: 'Quản trị' }] : []),
+    // Quản trị hệ thống — hiện với is_admin (đầy đủ quyền) hoặc can_view_reports (chỉ xem báo cáo)
+    ...(user?.is_admin || user?.can_view_reports ? [{ to: '/admin', icon: '🛡️', label: 'Quản trị' }] : []),
   ]
 
   const handleLogout = async () => {

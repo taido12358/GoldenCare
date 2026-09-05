@@ -49,6 +49,20 @@ export async function requireAdmin(req: Request, res: Response, next: NextFuncti
   next()
 }
 
+// Quyền "chỉ xem báo cáo" — tách khỏi requireAdmin để cấp cho người CHỈ cần xem thống kê/danh sách
+// người dùng, KHÔNG được khoá/mở khoá tài khoản hay cấp/thu quyền admin (những thao tác đó vẫn bắt
+// buộc requireAdmin riêng). is_admin=1 tự động qua được luôn (full quyền bao gồm cả xem báo cáo).
+export async function requireReportAccess(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const row = await queryOne<{ is_admin: number; can_view_reports: number }>(
+    'SELECT is_admin, can_view_reports FROM users WHERE id=?', [req.user!.id]
+  )
+  if (!row?.is_admin && !row?.can_view_reports) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền xem báo cáo hệ thống' })
+    return
+  }
+  next()
+}
+
 // ── Kiểm tra thành viên gia đình (:fid) — chặn IDOR trên toàn bộ route /:fid/... ──────────────
 // Trước khi thêm middleware này, MỌI route dưới /v1/families/:fid/... chỉ kiểm tra "đã đăng nhập"
 // (requireAuth) mà không kiểm tra req.user có thuộc :fid hay không — cho phép bất kỳ user hợp lệ
