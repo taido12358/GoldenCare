@@ -34,6 +34,7 @@ import {readTodayStepsFromSensor} from '../../services/stepSensorService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {formatLunarDate} from '../../utils/lunarCalendar';
 import {todayYMD} from '../../utils/dateFormatter';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
 type ElderNavProp = CompositeNavigationProp<
@@ -169,7 +170,7 @@ export default function ElderHomeScreen() {
       const sorted = [...events].sort((a, b) => a.days_until - b.days_until);
       setNextEvent(sorted[0] ?? null);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Lỗi tải dữ liệu');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu. Vui lòng thử lại.'));
     }
   }, [user?.id, familyId, persistWidget]);
 

@@ -27,6 +27,7 @@ import ListReveal from '../../components/ListReveal';
 import OnThisDayCard from '../../components/OnThisDayCard';
 import {memoryService, Memory, MemorySort} from '../../services/memoryService';
 import {formatMedium} from '../../utils/dateFormatter';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const PAGE_SIZE = 20;
@@ -102,8 +103,7 @@ export default function TimelineScreen() {
 
         setHasMore(pageNum * PAGE_SIZE < total);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu';
-        setError(message);
+        setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu. Vui lòng thử lại.'));
       }
     },
     [familyId, sort],
