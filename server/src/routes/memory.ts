@@ -3,11 +3,17 @@ import { v4 as uuid } from 'uuid'
 import path from 'path'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { rateLimit } from '../middleware/rateLimit'
 import { todayISO, parseISO } from '../utils/dateUtils'
 import { createNotification, notifyOtherFamilyMembers } from '../utils/notify'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
+
+// 120/10 phút ≈ 60 ảnh (2 presigned/ảnh: thumbnail+full) — đủ rộng cho upload hàng loạt thật,
+// vẫn chặn được spam tạo vô hạn dòng upload_tokens (route này trước đây không có rate limit,
+// khác với các route auth khác đã áp dụng).
+const presignedLimiter = rateLimit({ windowMs: 10 * 60_000, max: 120, message: 'Bạn tải lên quá nhiều trong thời gian ngắn. Vui lòng thử lại sau ít phút.' })
 
 // GET /v1/families/:fid/memories
 router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
@@ -313,7 +319,7 @@ async function _memoryRow(mid: string, fid?: string) {
 // ── Upload presigned ── (mount at /v1/upload/presigned)
 export const uploadPresignedRouter = Router()
 
-uploadPresignedRouter.post('/presigned', requireAuth, async (req: Request, res: Response): Promise<void> => {
+uploadPresignedRouter.post('/presigned', requireAuth, presignedLimiter, async (req: Request, res: Response): Promise<void> => {
   const { file_name } = req.body as { file_name?: string }
   const ext      = path.extname(file_name || 'file.jpg')
   const fileId   = uuid()
