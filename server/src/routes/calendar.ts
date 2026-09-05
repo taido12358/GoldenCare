@@ -276,12 +276,30 @@ function validateLunarDate(b: EventBody): string | null {
   return null
 }
 
+// Cùng loại lỗi với validateLunarDate ở trên — recurrence_weekday/recurrence_week_of_month không
+// kiểm tra khoảng giá trị trước đây. nthWeekdayOfMonth() (utils/dateUtils.ts) không tự bảo vệ khỏi
+// input âm/quá lớn: recurrence_week_of_month=-1 làm công thức tính ra `day` âm, rồi toISO() chỉ nối
+// chuỗi (không validate) nên sinh ra solar_date dị dạng kiểu "2026-10--9" — phá việc parse ngày ở
+// client (Invalid Date) thay vì báo lỗi ngay từ lúc tạo. Phát hiện khi test biên
+// recurrence_week_of_month=-1 qua API thật, xác nhận response trả về solar_date="2026-10--9".
+function validateRecurrenceFields(b: EventBody): string | null {
+  if (b.recurrence_weekday != null && (b.recurrence_weekday < 0 || b.recurrence_weekday > 6)) {
+    return 'Thứ trong tuần không hợp lệ (0–6)'
+  }
+  if (b.recurrence_week_of_month != null && (b.recurrence_week_of_month < 1 || b.recurrence_week_of_month > 5)) {
+    return 'Tuần trong tháng không hợp lệ (1–5)'
+  }
+  return null
+}
+
 // POST /v1/families/:fid/events
 router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const b = req.body as EventBody
   if (!b.title) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
   const invalidLunar = validateLunarDate(b)
   if (invalidLunar) { res.status(400).json({ success: false, error: invalidLunar }); return }
+  const invalidRecurrence = validateRecurrenceFields(b)
+  if (invalidRecurrence) { res.status(400).json({ success: false, error: invalidRecurrence }); return }
   const eid = uuid()
   const recurrence = resolveRecurrence(b)
   await query(
@@ -313,6 +331,8 @@ router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Re
   const b = req.body as EventBody
   const invalidLunar = validateLunarDate(b)
   if (invalidLunar) { res.status(400).json({ success: false, error: invalidLunar }); return }
+  const invalidRecurrence = validateRecurrenceFields(b)
+  if (invalidRecurrence) { res.status(400).json({ success: false, error: invalidRecurrence }); return }
   const recurrence = resolveRecurrence(b)
   await query(
     `UPDATE calendar_events SET title=?, event_type=?, solar_date=?, lunar_month=?, lunar_day=?, is_leap_month=?,
