@@ -17,7 +17,11 @@ const presignedLimiter = rateLimit({ windowMs: 10 * 60_000, max: 120, message: '
 
 // GET /v1/families/:fid/memories
 router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  const pageNum  = Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1)
+  // page không có chặn trên trước đây — page cực lớn (vd 1e26) khi parseInt ra number rồi nội suy
+  // thẳng vào chuỗi SQL LIMIT/OFFSET sẽ được JS in ra dạng khoa học ("1e+26"), làm câu SQL sai cú
+  // pháp và crash 500 thay vì trả về danh sách rỗng. Phát hiện khi test biên page=99999999999999999999999999
+  // qua API thật. Chặn ở 1 triệu (dư sức cho phân trang thật, offset tối đa vẫn là số nguyên bình thường).
+  const pageNum  = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1))
   const limitNum = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
   const offset   = (pageNum - 1) * limitNum
   const { month } = req.query as { month?: string }

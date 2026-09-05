@@ -22,7 +22,9 @@ greetingRouter.get('/templates', requireAuth, async (req: Request, res: Response
 
 // GET /v1/greetings/received
 greetingRouter.get('/received', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const page   = Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1)
+  // page cực lớn nội suy vào SQL LIMIT/OFFSET dạng số khoa học ("1e+26") gây crash 500 — xem chú
+  // thích chi tiết ở memory.ts GET /:fid/memories (cùng lỗi, cùng cách sửa).
+  const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
   const greetings = await query(
@@ -42,7 +44,8 @@ greetingRouter.get('/received', requireAuth, async (req: Request, res: Response)
 
 // GET /v1/greetings/sent — lời chúc do mình gửi, kèm người nhận (có role) + trạng thái phản hồi
 greetingRouter.get('/sent', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const page   = Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1)
+  // Cùng lỗi/cùng cách sửa với GET /v1/greetings/received phía trên.
+  const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
   const greetings = await query(

@@ -84,7 +84,9 @@ router.get('/timeseries', async (req: Request, res: Response): Promise<void> => 
 router.get('/users', async (req: Request, res: Response): Promise<void> => {
   const search = String(req.query.search ?? '').trim()
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit))  || 50))
-  const offset = Math.max(0, parseInt(String(req.query.offset)) || 0)
+  // offset cực lớn nội suy vào SQL LIMIT/OFFSET dạng số khoa học gây crash 500 — xem chú thích chi
+  // tiết ở memory.ts GET /:fid/memories (cùng lỗi, cùng cách sửa).
+  const offset = Math.min(100_000_000, Math.max(0, parseInt(String(req.query.offset)) || 0))
 
   const where  = search ? 'WHERE u.name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?' : ''
   const params = search ? Array(3).fill(`%${search}%`) : []

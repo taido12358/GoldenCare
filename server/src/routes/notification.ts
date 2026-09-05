@@ -8,7 +8,9 @@ export const notificationRouter = Router()
 
 // GET /v1/notifications — danh sách + số chưa đọc.
 notificationRouter.get('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const page   = Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1)
+  // page cực lớn nội suy vào SQL LIMIT/OFFSET dạng số khoa học gây crash 500 — xem chú thích chi
+  // tiết ở memory.ts GET /:fid/memories (cùng lỗi, cùng cách sửa).
+  const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
 
