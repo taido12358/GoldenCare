@@ -8,9 +8,12 @@ type TextScale = 'caption' | 'body2' | 'body1' | 'subtitle' | 'title' | 'headlin
 type TextColor = keyof typeof Colors;
 
 /** Đọc cỡ chữ người dùng đã chọn (Cài đặt → Cỡ chữ) — dùng khi cần con số thô
- * (vd nhân vào kích thước icon cạnh chữ) thay vì qua component `ElderText`. */
+ * (vd nhân vào kích thước icon cạnh chữ) thay vì qua component `ElderText`.
+ * Fallback theo role khi `font_size` chưa load xong (vd render trước khi store
+ * hydrate) — trước đây fallback cứng 'normal' khiến chữ rất nhỏ nếu màn hình
+ * Ông/Bà render đúng lúc đó, ngược với việc đăng ký elder luôn gán 'x-large'. */
 export function useFontSizeScale(): FontSizeScale {
-  return useAuthStore(state => state.user?.font_size || 'normal');
+  return useAuthStore(state => state.user?.font_size || (state.user?.role === 'elder' ? 'x-large' : 'normal'));
 }
 
 interface ElderTextProps extends Omit<TextProps, 'style'> {
