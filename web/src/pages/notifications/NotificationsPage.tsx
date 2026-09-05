@@ -12,6 +12,7 @@ const TYPE_ICON: Record<NotificationType, string> = {
   heart: '❤️',
   memory: '📸',
   comment: '💬',
+  subscription_expired: '📦',
 }
 
 export default function NotificationsPage() {
@@ -42,6 +43,8 @@ export default function NotificationsPage() {
       navigate(`/memories/${memoryId}`)
     } else if (n.type === 'greeting' || n.type === 'heart') {
       navigate('/greetings')
+    } else if (n.type === 'subscription_expired') {
+      navigate('/subscription')
     }
   }
 

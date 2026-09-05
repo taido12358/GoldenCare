@@ -24,6 +24,7 @@ const TYPE_ICON: Record<NotificationType, string> = {
   heart: '❤️',
   memory: '📸',
   comment: '💬',
+  subscription_expired: '📦',
 };
 
 export default function NotificationsScreen() {
@@ -69,6 +70,8 @@ export default function NotificationsScreen() {
       // Chưa có màn hộp thư lời chúc riêng ở app (lời chúc gần đây hiện ngay ở Trang chủ) —
       // đưa về Trang chủ là đúng ngữ cảnh nhất hiện tại.
       navigation.navigate('HomeTab', {screen: 'GrandchildHome'});
+    } else if (n.type === 'subscription_expired') {
+      navigation.navigate('SettingsTab', {screen: 'Plans'});
     }
   }, [navigation]);
 

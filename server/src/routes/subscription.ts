@@ -9,7 +9,8 @@ export const subscriptionRouter = Router()
 // Đồng bộ với web/src/config/constants.ts (PLANS) — 2 nơi này từng lệch nhau (web đổi giá ở
 // commit "up goi" 2026-07-10 nhưng server không cập nhật theo, khiến giá hiển thị khác giá tính
 // tiền thật). Đổi giá/dung lượng gói PHẢI sửa đồng thời cả 2 nơi.
-const PLAN_META: Record<string, { storage: number; price: number; name: string }> = {
+// Export để services/subscriptionExpiry.ts tái sử dụng đúng dung lượng gói free khi downgrade.
+export const PLAN_META: Record<string, { storage: number; price: number; name: string }> = {
   free:        { storage: 2  * 1024 ** 3, price: 129_000, name: 'Basic' },
   premium:     { storage: 10 * 1024 ** 3, price: 179_000, name: 'Premium' },
   family_plus: { storage: 50 * 1024 ** 3, price: 249_000, name: 'Family+' },
