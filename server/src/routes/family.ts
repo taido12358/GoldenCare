@@ -10,6 +10,19 @@ function randomInviteCode() {
   return Math.random().toString(36).substring(2, 8).toUpperCase()
 }
 
+// Ông bà không bao giờ được xem thanh toán/dung lượng (rule bất biến #2) — trước đây chỉ ẩn ở UI
+// web (Layout.tsx/SettingsPage.tsx không hiện mục gói/dung lượng cho elder), còn API vẫn trả đủ
+// storage_used_bytes/storage_limit_bytes/subscription_plan cho MỌI vai trò, kể cả khi chính người
+// gọi là elder (vd ngay lúc join gia đình). Phát hiện khi test hồi quy invariant #2 qua API thật.
+// Ẩn ở tầng dữ liệu khi role=elder (không chặn hẳn request — elder vẫn cần tên/mã mời gia đình).
+function hideStorageIfElder<T extends { storage_used_bytes?: unknown; storage_limit_bytes?: unknown; subscription_plan?: unknown }>(
+  family: T, role: string | undefined,
+): T {
+  if (role !== 'elder') return family
+  const { storage_used_bytes: _s, storage_limit_bytes: _l, subscription_plan: _p, ...rest } = family
+  return rest as T
+}
+
 // POST /v1/families
 router.post('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { name } = req.body as { name?: string }
@@ -68,7 +81,7 @@ router.post('/join', requireAuth, async (req: Request, res: Response): Promise<v
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), family.id, req.user!.id, myRole])
 
   const full = await _getFamilyWithStorage(family.id)
-  res.json({ success: true, data: { family: full, member_role: myRole } })
+  res.json({ success: true, data: { family: full ? hideStorageIfElder(full, myRole) : full, member_role: myRole } })
 })
 
 // GET /v1/families
@@ -82,16 +95,16 @@ router.get('/', requireAuth, async (req: Request, res: Response): Promise<void> 
      INNER JOIN family_members fm ON f.id = fm.family_id AND fm.user_id = ?
      LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [req.user!.id]
   )
-  res.json({ success: true, data: { families: rows } })
+  res.json({ success: true, data: { families: rows.map(r => hideStorageIfElder(r, r.my_role)) } })
 })
 
 // GET /v1/families/:id — chỉ thành viên của chính gia đình đó mới xem được.
 router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const member = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
+  const member = await queryOne<{ id: string; role: string }>('SELECT id, role FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
   if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   const family = await _getFamilyWithStorage(req.params.id)
   if (!family) { res.status(404).json({ success: false, error: 'Không tìm thấy gia đình' }); return }
-  res.json({ success: true, data: { family } })
+  res.json({ success: true, data: { family: hideStorageIfElder(family, member.role) } })
 })
 
 // GET /v1/families/:id/members — chỉ thành viên của chính gia đình đó mới xem được (tên/SĐT/avatar
