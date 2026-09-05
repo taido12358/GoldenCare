@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import path from 'path'
+import fs from 'fs'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
@@ -9,6 +10,17 @@ import { createNotification, notifyOtherFamilyMembers } from '../utils/notify'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
+const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
+
+// Xoá dòng DB (memory/photo) trước đây không xoá file vật lý trong uploads/ — ảnh rò rỉ vĩnh viễn
+// trên đĩa dù storage_used_bytes đã được trừ đúng (khác 2 khái niệm: dung lượng TÍNH PHÍ đã đúng,
+// nhưng dung lượng THẬT trên ổ đĩa server thì không bao giờ giảm). Best-effort — lỗi xoá file (đã
+// mất sẵn, hoặc URL không phải file local) không được làm hỏng việc xoá dữ liệu chính.
+function deleteLocalUploadFile(url: string | null | undefined): void {
+  if (!url) return
+  const fileName = path.basename(url)
+  fs.unlink(path.join(uploadsDir, fileName), () => {})
+}
 
 // 120/10 phút ≈ 60 ảnh (2 presigned/ảnh: thumbnail+full) — đủ rộng cho upload hàng loạt thật,
 // vẫn chặn được spam tạo vô hạn dòng upload_tokens (route này trước đây không có rate limit,
@@ -250,12 +262,19 @@ router.post('/:fid/memories/:mid/reaction', requireAuth, requireFamilyMember, as
 // chỗ trống — thao tác tự nhiên nhất người dùng làm khi gần đầy quota — lại không giải phóng được
 // gì cả. Phát hiện khi test biên quota qua API thật. Phải lấy tổng dung lượng ảnh TRƯỚC khi xoá.
 router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const photos = await query<{ original_url: string; thumbnail_url: string }>(
+    'SELECT original_url, thumbnail_url FROM photos WHERE memory_id=?', [req.params.mid]
+  )
   const sizeRow = await queryOne<{ total: number }>(
     'SELECT COALESCE(SUM(file_size_bytes),0) AS total FROM photos WHERE memory_id=?', [req.params.mid]
   )
   await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   if (sizeRow?.total) {
     await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [sizeRow.total, req.params.fid])
+  }
+  for (const p of photos) {
+    deleteLocalUploadFile(p.original_url)
+    deleteLocalUploadFile(p.thumbnail_url)
   }
   res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
 })
@@ -318,8 +337,8 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
 router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // Đối chiếu cả memory_id lẫn family_id (qua JOIN memories) — không chỉ id ảnh — để không xoá
   // được ảnh của memory/gia đình khác.
-  const photo = await queryOne<{ file_size_bytes: number; thumbnail_url: string }>(
-    `SELECT p.file_size_bytes, p.thumbnail_url FROM photos p
+  const photo = await queryOne<{ file_size_bytes: number; thumbnail_url: string; original_url: string }>(
+    `SELECT p.file_size_bytes, p.thumbnail_url, p.original_url FROM photos p
      INNER JOIN memories m ON p.memory_id = m.id
      WHERE p.id=? AND p.memory_id=? AND m.family_id=?`,
     [req.params.pid, req.params.mid, req.params.fid]
@@ -329,6 +348,8 @@ router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, requireFamilyMembe
   if (photo.file_size_bytes) {
     await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [photo.file_size_bytes, req.params.fid])
   }
+  deleteLocalUploadFile(photo.original_url)
+  deleteLocalUploadFile(photo.thumbnail_url)
   // Trước đây xoá đúng ảnh đang làm cover_photo_url thì memories.cover_photo_url vẫn trỏ tới ảnh đã
   // xoá — ảnh bìa vỡ vĩnh viễn dù thư viện vẫn còn ảnh khác. Phát hiện khi test xoá ảnh đầu tiên (là
   // cover) trong khi vẫn còn ảnh thứ 2 qua API thật — cover_photo_url không đổi. Tự chọn ảnh còn lại
