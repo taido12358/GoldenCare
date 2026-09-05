@@ -6,10 +6,13 @@ import { requireAuth, requireFamilyMember } from '../middleware/auth'
 // ── /v1/subscriptions ────────────────────────────────────────────────────────
 export const subscriptionRouter = Router()
 
+// Đồng bộ với web/src/config/constants.ts (PLANS) — 2 nơi này từng lệch nhau (web đổi giá ở
+// commit "up goi" 2026-07-10 nhưng server không cập nhật theo, khiến giá hiển thị khác giá tính
+// tiền thật). Đổi giá/dung lượng gói PHẢI sửa đồng thời cả 2 nơi.
 const PLAN_META: Record<string, { storage: number; price: number; name: string }> = {
-  free:        { storage: 1  * 1024 ** 3, price: 0,      name: 'Free' },
-  premium:     { storage: 10 * 1024 ** 3, price: 29_000, name: 'Premium' },
-  family_plus: { storage: 50 * 1024 ** 3, price: 59_000, name: 'Family+' },
+  free:        { storage: 2  * 1024 ** 3, price: 129_000, name: 'Basic' },
+  premium:     { storage: 10 * 1024 ** 3, price: 179_000, name: 'Premium' },
+  family_plus: { storage: 50 * 1024 ** 3, price: 249_000, name: 'Family+' },
 }
 
 // GET /v1/subscriptions/plans

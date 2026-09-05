@@ -6,6 +6,8 @@ export const APP_NAME = 'Golden Memories'
 export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
 
 // Gói đăng ký
+// Đồng bộ với server/src/routes/subscription.ts (PLAN_META) — giá/dung lượng ở đây chỉ để HIỂN
+// THỊ, số tiền thật tính ở server. Đổi giá/dung lượng gói PHẢI sửa đồng thời cả 2 nơi.
 export const PLANS = {
   free: {
     id: 'free',
