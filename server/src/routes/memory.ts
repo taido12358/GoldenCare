@@ -250,6 +250,19 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
   const memory = await queryOne<{ id: string }>('SELECT id FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
 
+  // Chặn upload khi vượt quota gói — trước đây chỉ cộng dồn storage_used_bytes mà không bao giờ
+  // kiểm tra storage_limit_bytes, khiến gói Free upload được không giới hạn (vô hiệu mô hình thu phí).
+  const size = file_size_bytes ?? 0
+  if (size > 0) {
+    const sub = await queryOne<{ storage_used_bytes: number; storage_limit_bytes: number }>(
+      'SELECT storage_used_bytes, storage_limit_bytes FROM subscriptions WHERE family_id=?', [req.params.fid]
+    )
+    if (sub && sub.storage_used_bytes + size > sub.storage_limit_bytes) {
+      res.status(413).json({ success: false, error: 'Đã hết dung lượng lưu trữ. Vui lòng nâng cấp gói để tiếp tục tải ảnh lên.' })
+      return
+    }
+  }
+
   const pid = uuid()
   await query(
     'INSERT INTO photos (id, memory_id, original_url, thumbnail_url, file_size_bytes, taken_at, uploaded_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
