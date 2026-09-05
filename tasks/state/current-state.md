@@ -18,6 +18,17 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - OCR đơn thuốc trên máy (ML Kit, không cần Google Vision API — đã gỡ dependency đó).
 - Hạ tầng deploy mini PC + Cloudflare Tunnel: cấu hình code xong (Dockerfile, compose, PM2 docs).
 
+## Review toàn dự án + vá lỗi (2026-09-05)
+
+Đã merge vào `master`. Chi tiết đầy đủ: [`../../logs/ai-agent/sessions/2026/09/2026-09-05-session-002.md`](../../logs/ai-agent/sessions/2026/09/2026-09-05-session-002.md).
+
+- **Bảo mật backend** (tsc sạch, chưa test integration thật vì backend không có test framework): vá IDOR ở `GET /:fid/memories/:mid/comments` (thiếu lọc `family_id`), JWT_SECRET không còn fallback hardcode (fail-fast nếu thiếu `.env`, gom vào `server/src/config/jwt.ts`), thêm `server/src/utils/logger.ts` thay `console.*` (mã OTP không còn in ra log production), validate SĐT, seed từ chối chạy khi `NODE_ENV=production`.
+- **Bug thật**: `ComposeGreetingScreen` (app) từng gửi `photo_url` giả (`photo://placeholder`) — đã dùng picker + upload thật.
+- **ADR-0005**: app di động đã rebrand sang tông "Ấm Gia Đình" giống web từ trước (phát hiện qua review, ADR-0001 chưa từng cập nhật theo) — đã ADR hoá + đồng bộ toàn bộ `Rule/`, `rules/`, `CLAUDE.md`, `README.md` liên quan. Quyết định: 2 frontend cùng tông màu nhưng vẫn giữ token file riêng.
+- **Web cleanup**: token hoá gradient `sky-*`/`cyan-*` (thêm `info-mid`/`info-dark`), chặn `⌘K` cho vai elder, try/catch + rollback cho các handler còn thiếu ở `CalendarPage`/`EventDetailPage`.
+- **Test coverage**: thêm `__tests__/age.test.ts` + `__tests__/dateFormatter.test.ts` (mobile, dùng Jest có sẵn) — xem mục "Scaffolded" bên dưới, vẫn còn hẹp.
+- **OpenAPI spec**: viết `docs/api/openapi/openapi.yaml` (93 operations/76 path, backlog mục 8 — đã xong).
+
 ## Implemented — chưa verified thật (IMPLEMENTED)
 
 - **Toast/Snackbar dùng chung 2 nền tảng** (Giai đoạn A, mục 1 của [`ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md)): thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận, giữ nguyên cho dialog xác nhận/action-sheet. Chi tiết: [`../backlog/TASK-002.md`](../backlog/TASK-002.md). `tsc`/`eslint`/`build` sạch, **chưa chạy thử thật trên thiết bị/trình duyệt**.
@@ -42,7 +53,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - Push notification thật (FCM/APNs + `@notifee/react-native`) — backend đã lưu push token.
 - Thanh toán thật (MoMo có sẵn ở `mock`; chưa nối ZaloPay/VNPay).
 - Storage R2, SMS/Email provider thật, đều đang ở chế độ dev (`local`/`console`/`mock`) — chỉ cần đổi `.env`, không cần sửa code.
-- Test coverage hẹp — chỉ có `lunarCalendar.test.ts`.
+- Test coverage hẹp — mobile có `lunarCalendar.test.ts` + `age.test.ts` + `dateFormatter.test.ts` (chỉ util thuần logic). Backend và web **chưa có test framework nào** (cần cài Jest/Vitest + Supertest — quyết định công cụ, hỏi người dùng trước khi tự cài).
 - Deploy thật lên mini PC — cấu hình xong, cần xác minh thực tế đang chạy hay chưa (xem [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md)).
 
 ## Known Issues
@@ -51,4 +62,4 @@ Không có issue mở nào được ghi nhận chính thức tại thời điể
 
 ## Next Priority
 
-Hoàn thiện + test native step counter đang dở (xem [current-task.md](../active/current-task.md)), sau đó theo thứ tự backlog: widget native → push notification thật → thanh toán thật.
+Hoàn thiện + test native step counter đang dở (xem [current-task.md](../active/current-task.md)), sau đó theo thứ tự backlog: widget native → push notification thật → thanh toán thật (xem [`../backlog/README.md`](../backlog/README.md) — mục 6 "mở rộng test coverage" và mục 8 "OpenAPI spec" đã xử lý một phần/xong ở đợt 2026-09-05, còn lại đều cần tài khoản/thiết bị thật hoặc quyết định công cụ từ người dùng).
