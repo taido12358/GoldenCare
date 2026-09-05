@@ -240,8 +240,19 @@ router.post('/:fid/memories/:mid/reaction', requireAuth, requireFamilyMember, as
 })
 
 // DELETE /v1/families/:fid/memories/:mid
+// Xoá cả memory (không phải từng ảnh) trước đây KHÔNG trừ storage_used_bytes — bảng photos có
+// ON DELETE CASCADE (xoá memory tự xoá theo photos ở tầng DB) nên hoàn toàn bỏ qua logic trừ dung
+// lượng ở route DELETE .../photos/:pid. Dung lượng "rò rỉ" vĩnh viễn: xoá kỷ niệm cũ để giải phóng
+// chỗ trống — thao tác tự nhiên nhất người dùng làm khi gần đầy quota — lại không giải phóng được
+// gì cả. Phát hiện khi test biên quota qua API thật. Phải lấy tổng dung lượng ảnh TRƯỚC khi xoá.
 router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const sizeRow = await queryOne<{ total: number }>(
+    'SELECT COALESCE(SUM(file_size_bytes),0) AS total FROM photos WHERE memory_id=?', [req.params.mid]
+  )
   await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  if (sizeRow?.total) {
+    await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [sizeRow.total, req.params.fid])
+  }
   res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
 })
 
