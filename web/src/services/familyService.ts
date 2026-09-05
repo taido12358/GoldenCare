@@ -12,6 +12,7 @@ export const familyService = {
   join: (invite_code: string) => api.post<{ success: boolean; data: { family: Family; member_role: string } }>('/families/join', { invite_code }),
   updateMemberRole: (fid: string, mid: string, role: string) => api.put<{ success: boolean }>(`/families/${fid}/members/${mid}`, { role }),
   removeMember: (fid: string, mid: string) => api.delete<{ success: boolean }>(`/families/${fid}/members/${mid}`),
+  regenerateInviteCode: (fid: string) => api.post<{ success: boolean; data: { invite_code: string } }>(`/families/${fid}/invite-code/regenerate`),
 
   /** Chỉ admin gọi được — nhắc "cháu nào lâu chưa gửi lời chúc/ghé thăm". */
   getEngagementInsight: (fid: string) =>

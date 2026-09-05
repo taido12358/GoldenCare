@@ -89,6 +89,18 @@ router.get('/:id/members', requireAuth, async (req: Request, res: Response): Pro
   res.json({ success: true, data: { members } })
 })
 
+// POST /v1/families/:fid/invite-code/regenerate — chỉ admin. Mã mời trước đây vĩnh viễn và không
+// thể thu hồi (rủi ro bảo mật tích luỹ theo thời gian nếu mã bị lộ) — cho phép admin tạo mã mới,
+// mã cũ ngay lập tức mất hiệu lực (không còn khớp bản ghi nào trong `families`).
+router.post('/:fid/invite-code/regenerate', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
+  let inviteCode = randomInviteCode()
+  while (await queryOne('SELECT id FROM families WHERE invite_code=?', [inviteCode])) {
+    inviteCode = randomInviteCode()
+  }
+  await query('UPDATE families SET invite_code=? WHERE id=?', [inviteCode, req.params.fid])
+  res.json({ success: true, data: { invite_code: inviteCode } })
+})
+
 const VALID_MEMBER_ROLES = ['admin', 'member', 'elder']
 
 // PUT /v1/families/:fid/members/:mid — chỉ admin của CHÍNH gia đình đó mới đổi được vai trò.

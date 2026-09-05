@@ -19,12 +19,13 @@ const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'ye
 }
 
 export default function MemberManagementPage() {
-  const { currentFamily, setMembers } = useFamilyStore()
+  const { currentFamily, setCurrentFamily, setMembers } = useFamilyStore()
   const { user } = useAuthStore()
   const [members, setLocalMembers] = useState<FamilyMember[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
 
   const fetchMembers = () => {
     if (!currentFamily) { setLoading(false); return }
@@ -54,6 +55,20 @@ export default function MemberManagementPage() {
       setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
     } catch {
       toast.error('Không thể cập nhật vai trò, vui lòng thử lại.')
+    }
+  }
+
+  const handleRegenerateCode = async () => {
+    if (!currentFamily || regenerating) return
+    if (!confirm('Tạo mã mời mới? Mã cũ sẽ ngừng hoạt động ngay lập tức.')) return
+    setRegenerating(true)
+    try {
+      const res = await familyService.regenerateInviteCode(currentFamily.id)
+      setCurrentFamily({ ...currentFamily, invite_code: res.data.data.invite_code })
+    } catch {
+      toast.error('Không thể tạo mã mời mới, vui lòng thử lại.')
+    } finally {
+      setRegenerating(false)
     }
   }
 
@@ -117,10 +132,15 @@ export default function MemberManagementPage() {
           <div className="text-5xl font-bold text-primary tracking-widest bg-primary-light rounded-xl py-4">
             {currentFamily?.invite_code ?? '------'}
           </div>
-          <p className="text-sm text-muted">Chia sẻ mã này với thành viên muốn tham gia. Mã không giới hạn thời gian.</p>
+          <p className="text-sm text-muted">Chia sẻ mã này với thành viên muốn tham gia. Nếu mã bị lộ ra ngoài, hãy tạo mã mới bên dưới — mã cũ sẽ ngừng hoạt động ngay.</p>
           <Button onClick={() => navigator.clipboard.writeText(currentFamily?.invite_code ?? '')} variant="outline" className="w-full">
             📋 Sao chép mã
           </Button>
+          {isAdmin && (
+            <Button onClick={handleRegenerateCode} disabled={regenerating} loading={regenerating} variant="ghost" className="w-full text-sm">
+              🔄 Tạo mã mới
+            </Button>
+          )}
         </div>
       </Modal>
     </div>
