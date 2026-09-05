@@ -103,11 +103,28 @@ router.post('/:fid/invite-code/regenerate', requireAuth, requireFamilyMember, re
 
 const VALID_MEMBER_ROLES = ['admin', 'member', 'elder']
 
+// Trước đây admin duy nhất có thể tự hạ cấp hoặc bị xoá (kể cả tự xoá chính mình) mà không có bất
+// kỳ cảnh báo/chặn nào — để lại gia đình KHÔNG CÒN ADMIN NÀO, vĩnh viễn không ai mời được thành
+// viên mới, đổi vai trò, xoá thành viên, hay tạo lại mã mời (mọi route đó đều yêu cầu
+// requireFamilyRole('admin')) trừ khi can thiệp thẳng vào DB. Phát hiện khi test biên qua API thật
+// (tự hạ admin duy nhất xuống 'member' vẫn trả 200 bình thường).
+async function isLastAdmin(familyId: string, memberId: string): Promise<boolean> {
+  const target = await queryOne<{ role: string }>('SELECT role FROM family_members WHERE id=? AND family_id=?', [memberId, familyId])
+  if (!target || target.role !== 'admin') return false
+  const others = await queryOne<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM family_members WHERE family_id=? AND role='admin' AND id<>?", [familyId, memberId]
+  )
+  return (others?.n ?? 0) === 0
+}
+
 // PUT /v1/families/:fid/members/:mid — chỉ admin của CHÍNH gia đình đó mới đổi được vai trò.
 router.put('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
   const { role } = req.body as { role?: string }
   if (!role || !VALID_MEMBER_ROLES.includes(role)) {
     res.status(400).json({ success: false, error: 'Vai trò không hợp lệ' }); return
+  }
+  if (role !== 'admin' && (await isLastAdmin(req.params.fid, req.params.mid))) {
+    res.status(400).json({ success: false, error: 'Đây là quản trị viên duy nhất — hãy chỉ định người khác làm quản trị trước khi đổi vai trò này' }); return
   }
   const result = await query('UPDATE family_members SET role=? WHERE id=? AND family_id=?', [role, req.params.mid, req.params.fid]) as unknown as { affectedRows: number }
   if (!result.affectedRows) {
@@ -118,6 +135,9 @@ router.put('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamily
 
 // DELETE /v1/families/:fid/members/:mid — chỉ admin của CHÍNH gia đình đó mới xoá được thành viên.
 router.delete('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
+  if (await isLastAdmin(req.params.fid, req.params.mid)) {
+    res.status(400).json({ success: false, error: 'Đây là quản trị viên duy nhất — hãy chỉ định người khác làm quản trị trước khi xoá' }); return
+  }
   await query('DELETE FROM family_members WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
 })
