@@ -21,24 +21,40 @@ PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 -- 2. UNIQUE(family_id, name) trên event_categories — trước khi thêm, dọn trùng lặp cũ (nếu có) để
 -- ALTER không lỗi: giữ bản ghi cũ nhất (created_at nhỏ nhất) cho mỗi (family_id, name), gộp
 -- calendar_events.category_id đang trỏ vào bản trùng bị xoá sang bản được giữ lại.
+-- LƯU Ý: PREPARE chỉ nhận ĐÚNG 1 câu lệnh — bản trước gộp 5 câu (CREATE/UPDATE/DELETE/DROP/ALTER)
+-- vào chung 1 chuỗi PREPARE nên luôn lỗi cú pháp khi @needs=1 (chưa từng chạy thành công ở môi
+-- trường nào — phát hiện khi chạy migrate() thật lần đầu qua Claude in Chrome). Tách thành 5 khối
+-- PREPARE/EXECUTE riêng, cùng chung điều kiện @needs.
 SET @needs := (SELECT COUNT(*)=0 FROM information_schema.table_constraints
   WHERE table_schema=@db AND table_name='event_categories' AND constraint_name='uq_category_family_name');
+
 SET @sql := IF(@needs, '
   CREATE TEMPORARY TABLE IF NOT EXISTS _dup_categories AS
     SELECT ec.id AS dup_id,
            (SELECT MIN(ec2.id) FROM event_categories ec2
             WHERE ec2.family_id=ec.family_id AND ec2.name=ec.name) AS keep_id
-    FROM event_categories ec;
+    FROM event_categories ec', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @sql := IF(@needs, '
   UPDATE calendar_events e
     INNER JOIN _dup_categories d ON e.category_id = d.dup_id
     SET e.category_id = d.keep_id
-    WHERE d.dup_id <> d.keep_id;
+    WHERE d.dup_id <> d.keep_id', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @sql := IF(@needs, '
   DELETE ec FROM event_categories ec
     INNER JOIN _dup_categories d ON ec.id = d.dup_id
-    WHERE d.dup_id <> d.keep_id;
-  DROP TEMPORARY TABLE IF EXISTS _dup_categories;
-  ALTER TABLE event_categories ADD CONSTRAINT uq_category_family_name UNIQUE (family_id, name);
-', 'SELECT 1');
+    WHERE d.dup_id <> d.keep_id', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @sql := IF(@needs, 'DROP TEMPORARY TABLE IF EXISTS _dup_categories', 'SELECT 1');
+PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
+
+SET @sql := IF(@needs,
+  'ALTER TABLE event_categories ADD CONSTRAINT uq_category_family_name UNIQUE (family_id, name)',
+  'SELECT 1');
 PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
 -- 3a. medications(user_id, is_active, start_date, end_date) — dùng bởi ensureLogsForUser/AllUsers
