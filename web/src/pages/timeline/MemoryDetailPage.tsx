@@ -14,6 +14,7 @@ import { toast } from '../../store/useToastStore'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -122,7 +123,7 @@ export default function MemoryDetailPage() {
         })
         setMemory(prev => prev ? { ...prev, photos: [...prev.photos, res.data.data.photo] } : prev)
       }
-    } catch { toast.error('Tải lên thất bại') }
+    } catch (err) { toast.error(getFriendlyErrorMessage(err, 'Tải lên thất bại')) }
     finally { setUploading(false) }
   }
 
