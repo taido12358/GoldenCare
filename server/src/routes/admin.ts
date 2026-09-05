@@ -88,8 +88,11 @@ router.get('/users', async (req: Request, res: Response): Promise<void> => {
   // tiết ở memory.ts GET /:fid/memories (cùng lỗi, cùng cách sửa).
   const offset = Math.min(100_000_000, Math.max(0, parseInt(String(req.query.offset)) || 0))
 
+  // '%'/'_' là ký tự đại diện SQL LIKE — escape để tìm kiếm literal (không phải lỗ hổng injection,
+  // đã dùng bind param, chỉ tránh "%"/"_" bị hiểu nhầm thành wildcard). Xem search.ts escapeLike().
+  const escapedSearch = search.replace(/[\\%_]/g, c => `\\${c}`)
   const where  = search ? 'WHERE u.name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?' : ''
-  const params = search ? Array(3).fill(`%${search}%`) : []
+  const params = search ? Array(3).fill(`%${escapedSearch}%`) : []
 
   const users = await query(
     `SELECT u.id, u.name, u.phone, u.email, u.role, u.avatar_url, u.is_admin, u.is_locked,
