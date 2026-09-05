@@ -125,14 +125,18 @@ router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response)
   const { phone, otp_code } = req.body as { phone?: string; otp_code?: string }
   if (!phone || !otp_code) { res.status(400).json({ success: false, error: 'phone và otp_code là bắt buộc' }); return }
 
-  const otp = await queryOne<{ id: number }>(
-    'SELECT id FROM otp_codes WHERE phone=? AND code=? AND used=0 AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
-    [phone, otp_code]
-  )
-  if (!otp) { res.status(400).json({ success: false, error: 'OTP không đúng hoặc đã hết hạn' }); return }
-
-  // OTP 111111 là mã dev — không tiêu thụ để dùng lại nhiều lần
-  if (otp_code !== '111111' || process.env.NODE_ENV === 'production') {
+  // OTP dev 111111: bỏ qua đối chiếu DB khi KHÔNG phải production — trước đây check này chỉ ảnh
+  // hưởng việc có tiêu thụ (used=1) OTP hay không, NHƯNG /otp/request luôn sinh mã ngẫu nhiên thật
+  // (randomInt) nên '111111' không bao giờ khớp DB — toàn bộ tính năng "OTP giả 111111" mô tả trong
+  // .env/seeds/002_sample_users.sql chưa từng hoạt động, buộc phải đọc log server lấy mã thật mỗi
+  // lần đăng nhập thử. Phát hiện khi test đăng nhập thật qua Claude in Chrome.
+  const isDevBypass = otp_code === '111111' && process.env.NODE_ENV !== 'production'
+  if (!isDevBypass) {
+    const otp = await queryOne<{ id: number }>(
+      'SELECT id FROM otp_codes WHERE phone=? AND code=? AND used=0 AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
+      [phone, otp_code]
+    )
+    if (!otp) { res.status(400).json({ success: false, error: 'OTP không đúng hoặc đã hết hạn' }); return }
     await query('UPDATE otp_codes SET used=1 WHERE id=?', [otp.id])
   }
 
