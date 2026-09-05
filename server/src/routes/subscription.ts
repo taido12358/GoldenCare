@@ -89,8 +89,23 @@ subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Resp
 // ── /v1/families/:fid — subscription & transactions ──────────────────────────
 export const familySubRouter = Router()
 
+// Ông bà không bao giờ được xem thanh toán/dung lượng (rule bất biến #2, docs/project/overview.md) —
+// route POST /subscriptions/checkout đã chặn elder THANH TOÁN ở server từ trước, nhưng 2 route GET
+// dưới đây (xem gói/dung lượng, xem lịch sử giao dịch) trước đó không có bất kỳ kiểm tra vai trò nào,
+// chỉ bị ẩn ở UI web (SettingsPage.tsx không render mục này cho elder) — 1 elder gọi thẳng API vẫn
+// đọc được đầy đủ plan/storage/giá tiền/lịch sử giao dịch. Phát hiện khi test hồi quy invariant #2
+// qua API thật sau hàng loạt thay đổi trong phiên. Chặn ở SERVER, đúng triết lý đã áp dụng cho checkout.
+function blockElder(req: Request, res: Response): boolean {
+  if (req.familyRole === 'elder') {
+    res.status(403).json({ success: false, error: 'Chỉ con cháu mới xem được thông tin gói và thanh toán' })
+    return true
+  }
+  return false
+}
+
 // GET /v1/families/:fid/subscription
 familySubRouter.get('/:fid/subscription', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  if (blockElder(req, res)) return
   let sub = await queryOne<Record<string, unknown>>('SELECT * FROM subscriptions WHERE family_id=?', [req.params.fid])
   if (!sub) {
     const sid = uuid()
@@ -105,6 +120,7 @@ familySubRouter.get('/:fid/subscription', requireAuth, requireFamilyMember, asyn
 
 // GET /v1/families/:fid/transactions
 familySubRouter.get('/:fid/transactions', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  if (blockElder(req, res)) return
   const transactions = await query('SELECT * FROM transactions WHERE family_id=? ORDER BY created_at DESC', [req.params.fid])
   res.json({ success: true, data: { transactions } })
 })
