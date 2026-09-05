@@ -249,6 +249,14 @@ router.put('/medications/:id', requireAuth, async (req: Request, res: Response):
   const { medication_name, dosage, reminder_times, start_date, end_date, notes, is_active, quantity_total, quantity_remaining, photo_url } = req.body as Record<string, unknown>
   const invalid = validateMedicationInput({ reminder_times, start_date, end_date })
   if (invalid) { res.status(400).json({ success: false, error: invalid }); return }
+  // Không có kiểm tra khoảng giá trị — quantity_remaining=-50 vẫn được ghi thẳng (khác POST đã có
+  // check tương tự cho quantity_total). Phát hiện khi test biên qua API thật.
+  if (quantity_total != null && (typeof quantity_total !== 'number' || !Number.isFinite(quantity_total) || quantity_total <= 0)) {
+    res.status(400).json({ success: false, error: 'Số lượng thuốc phải là số nguyên dương' }); return
+  }
+  if (quantity_remaining != null && (typeof quantity_remaining !== 'number' || !Number.isFinite(quantity_remaining) || quantity_remaining < 0)) {
+    res.status(400).json({ success: false, error: 'Số lượng thuốc còn lại không hợp lệ' }); return
+  }
   await query(
     `UPDATE medications SET
        medication_name=COALESCE(?,medication_name), dosage=COALESCE(?,dosage),
