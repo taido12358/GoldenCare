@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid'
 import { query } from '../config/db'
 
-export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment'
+export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired'
 
 interface CreateNotificationParams {
   userId: string

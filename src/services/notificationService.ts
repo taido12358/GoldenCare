@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
 
-export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment';
+export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired';
 
 export interface AppNotification {
   id: string;

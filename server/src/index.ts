@@ -32,6 +32,7 @@ import yearInReviewRouter       from './routes/yearInReview'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query }       from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
+import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO }          from './utils/dateUtils'
 import { logger }            from './utils/logger'
 
@@ -147,6 +148,18 @@ cron.schedule('*/30 * * * *', async () => {
     }
   } catch (e) {
     logger.error('[CRON MEDICATION ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron mỗi giờ — downgrade gói hết hạn về Free ────────────────────────────
+// expires_at được ghi khi checkout nhưng trước đây không có nơi nào đọc lại để hạ gói khi hết
+// hạn (xem services/subscriptionExpiry.ts) — gói trả phí tồn tại vĩnh viễn dù đã hết hạn từ lâu.
+cron.schedule('0 * * * *', async () => {
+  try {
+    const n = await downgradeExpiredSubscriptions()
+    if (n > 0) logger.info('[CRON] Đã downgrade', n, 'gia đình hết hạn gói về Free')
+  } catch (e) {
+    logger.error('[CRON SUBSCRIPTION EXPIRY ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 
