@@ -50,7 +50,11 @@ export const PAYMENT_METHODS = [
 
 // Giới hạn
 export const LIMITS = {
-  maxPhotoSizeMb: 20,
+  // Phải khớp MAX_UPLOAD_BYTES ở server/src/routes/upload.ts (15MB) — trước đây lệch (client cho
+  // qua tới 20MB), khiến 1 ảnh gốc 16-20MB pass được validate phía client, đi hết vòng xin
+  // presigned URL rồi mới bị server từ chối 413 ở bước PUT thật (dù hiếm gặp vì ảnh luôn được nén
+  // lại trước khi upload, nhưng vẫn là 2 nguồn sự thật lệch nhau cho cùng 1 giới hạn).
+  maxPhotoSizeMb: 15,
   thumbnailWidthPx: 200,
   fullWidthPx: 1080,
   otpLengthDigits: 6,
