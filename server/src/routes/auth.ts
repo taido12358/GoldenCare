@@ -222,7 +222,7 @@ router.post('/google', googleLoginLimiter, async (req: Request, res: Response): 
   if (!credential) { res.status(400).json({ success: false, error: 'credential là bắt buộc' }); return }
   if (!GOOGLE_CLIENT_ID) { res.status(500).json({ success: false, error: 'Server chưa cấu hình GOOGLE_CLIENT_ID' }); return }
 
-  let payload: { sub: string; email?: string; name?: string; picture?: string } | undefined
+  let payload: { sub: string; email?: string; email_verified?: boolean; name?: string; picture?: string } | undefined
   try {
     const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID })
     payload = ticket.getPayload()
@@ -233,14 +233,22 @@ router.post('/google', googleLoginLimiter, async (req: Request, res: Response): 
 
   const googleId = payload.sub
   const email = payload.email ?? null
+  // Chỉ tin email để TỰ ĐỘNG liên kết vào tài khoản đã có sẵn (dòng dưới) khi Google xác nhận email
+  // này thuộc về đúng chủ tài khoản (email_verified=true) — khuyến nghị bảo mật chuẩn của Google
+  // Identity Services cho luồng account-linking theo email (tránh nguy cơ chiếm đoạt tài khoản nếu
+  // 1 provider nào đó từng trả về email chưa xác thực). Vẫn dùng `email` (không lọc verified) để LƯU
+  // vào tài khoản MỚI — không có rủi ro vì đó là tài khoản rỗng mới tạo, không liên kết vào ai khác.
+  // Không phải lỗi đã tái hiện được qua test thật (không thể giả mạo ID token đã ký của Google) —
+  // thêm như phòng ngừa chủ động.
+  const verifiedEmail = payload.email_verified ? email : null
 
-  // Ưu tiên khớp theo google_id (đã từng đăng nhập Google); nếu chưa, thử khớp theo email
+  // Ưu tiên khớp theo google_id (đã từng đăng nhập Google); nếu chưa, thử khớp theo email đã xác thực
   // để liên kết vào tài khoản đã có sẵn (vd trước đó đăng ký bằng SĐT, cùng email).
   let user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE google_id=?`, [googleId])
   let isNewUser = false
 
-  if (!user && email) {
-    user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE email=?`, [email])
+  if (!user && verifiedEmail) {
+    user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE email=?`, [verifiedEmail])
     if (user) {
       await query('UPDATE users SET google_id=? WHERE id=?', [googleId, user.id])
       user.google_id = googleId
