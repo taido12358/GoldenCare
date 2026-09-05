@@ -14,8 +14,12 @@ export default function SettingsPage() {
   const { user, logout } = useAuthStore()
   const { currentFamily, clearFamily } = useFamilyStore()
 
+  // Không dùng window.confirm() — dialog gốc trình duyệt, không đồng bộ giao diện tuỳ chỉnh
+  // "Ấm Gia Đình" (ADR-0005), và chặn hoàn toàn tương tác trang cho tới khi người dùng bấm
+  // OK/Cancel (kể cả công cụ test tự động không xử lý dialog riêng). Đăng xuất ngay, giống hệt
+  // nút "Đăng xuất" ở sidebar (components/Layout.tsx) vốn không có bước xác nhận — trước đây
+  // 2 nút cùng chức năng ở 2 nơi hành xử khác nhau.
   const handleLogout = async () => {
-    if (!confirm('Đăng xuất?')) return
     try { await authService.logout() } catch { /* ignore */ }
     logout(); clearFamily(); navigate('/login')
   }
