@@ -318,8 +318,8 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
 router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // Đối chiếu cả memory_id lẫn family_id (qua JOIN memories) — không chỉ id ảnh — để không xoá
   // được ảnh của memory/gia đình khác.
-  const photo = await queryOne<{ file_size_bytes: number }>(
-    `SELECT p.file_size_bytes FROM photos p
+  const photo = await queryOne<{ file_size_bytes: number; thumbnail_url: string }>(
+    `SELECT p.file_size_bytes, p.thumbnail_url FROM photos p
      INNER JOIN memories m ON p.memory_id = m.id
      WHERE p.id=? AND p.memory_id=? AND m.family_id=?`,
     [req.params.pid, req.params.mid, req.params.fid]
@@ -328,6 +328,17 @@ router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, requireFamilyMembe
   await query('DELETE FROM photos WHERE id=?', [req.params.pid])
   if (photo.file_size_bytes) {
     await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [photo.file_size_bytes, req.params.fid])
+  }
+  // Trước đây xoá đúng ảnh đang làm cover_photo_url thì memories.cover_photo_url vẫn trỏ tới ảnh đã
+  // xoá — ảnh bìa vỡ vĩnh viễn dù thư viện vẫn còn ảnh khác. Phát hiện khi test xoá ảnh đầu tiên (là
+  // cover) trong khi vẫn còn ảnh thứ 2 qua API thật — cover_photo_url không đổi. Tự chọn ảnh còn lại
+  // mới nhất làm cover mới, hoặc NULL nếu hết ảnh.
+  const memory = await queryOne<{ cover_photo_url: string | null }>('SELECT cover_photo_url FROM memories WHERE id=?', [req.params.mid])
+  if (memory?.cover_photo_url === photo.thumbnail_url) {
+    const nextCover = await queryOne<{ thumbnail_url: string }>(
+      'SELECT thumbnail_url FROM photos WHERE memory_id=? ORDER BY created_at DESC LIMIT 1', [req.params.mid]
+    )
+    await query('UPDATE memories SET cover_photo_url=? WHERE id=?', [nextCover?.thumbnail_url ?? null, req.params.mid])
   }
   res.json({ success: true, data: { message: 'Đã xoá ảnh' } })
 })
