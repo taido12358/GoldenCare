@@ -396,6 +396,13 @@ router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
     weight_kg?: number; height_cm?: number; age?: number; activity_level?: string
   }
   if (!weight_kg || !height_cm || !age) { res.status(400).json({ success: false, error: 'weight_kg, height_cm, age là bắt buộc' }); return }
+  // !x chỉ chặn 0/falsy — vẫn lọt số âm hoặc giá trị phi thực tế (vd height_cm=0.0001 → BMI hàng
+  // chục nghìn tỷ). Phát hiện khi test biên qua API thật: weight/height âm ra BMI âm, TDEE âm, vẫn
+  // trả 200 kèm "friendly_message" khuyên dinh dưỡng sai lệch hoàn toàn cho người dùng thật. Ngưỡng
+  // dưới dùng mức thực tế con người (không chỉ "> 0") vì 0.0001 vẫn > 0 nhưng vô nghĩa.
+  if (weight_kg < 1 || weight_kg > 500 || height_cm < 30 || height_cm > 300 || age <= 0 || age > 150) {
+    res.status(400).json({ success: false, error: 'weight_kg, height_cm hoặc age không hợp lệ' }); return
+  }
 
   const heightM = height_cm / 100
   const bmi = weight_kg / (heightM * heightM)
