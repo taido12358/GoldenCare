@@ -4,6 +4,7 @@ import { randomBytes, randomInt } from 'crypto'
 import jwt from 'jsonwebtoken'
 import { OAuth2Client } from 'google-auth-library'
 import { query, queryOne } from '../config/db'
+import { JWT_SECRET } from '../config/jwt'
 import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
@@ -18,7 +19,6 @@ const emailRequestLimiter = rateLimit({ windowMs: 10 * 60_000, max: 5, bodyKeyFi
 const emailVerifyLimiter  = rateLimit({ windowMs: 10 * 60_000, max: 10, bodyKeyField: 'email', message: 'Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.' })
 const googleLoginLimiter  = rateLimit({ windowMs: 10 * 60_000, max: 20 })
 const refreshLimiter      = rateLimit({ windowMs: 10 * 60_000, max: 30 })
-const JWT_SECRET  = process.env.JWT_SECRET  || 'change-me-in-production'
 const JWT_EXPIRES = (process.env.JWT_EXPIRES_IN || '7d') as jwt.SignOptions['expiresIn']
 const REFRESH_DAYS = parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30')
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
