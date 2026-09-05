@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   glowTwo: {
     position: 'absolute', bottom: -70, left: -50,
     width: 180, height: 180, borderRadius: 90,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: Colors.glowSoft,
   },
   headerContent: {paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg},
   headerSub: {fontSize: 18, color: Colors.primaryLight, fontWeight: '500'},

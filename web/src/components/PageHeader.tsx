@@ -18,7 +18,7 @@ interface PageHeaderProps {
 const tones: Record<Tone, string> = {
   teal: 'from-primary-dark via-primary to-primary-mid',
   gold: 'from-secondary-dark via-secondary to-amber-500',
-  sky:  'from-sky-600 via-info to-cyan-500',
+  sky:  'from-info-dark via-info to-info-mid',
   rose: 'from-rose-600 via-danger to-pink-500',
 }
 // Độ đục lớp gradient phủ lên ảnh gỗ — đủ để giữ mã màu từng trang, vẫn hở vân gỗ.

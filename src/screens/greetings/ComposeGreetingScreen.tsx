@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Image,
   Alert,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
@@ -18,6 +19,12 @@ import {toast} from '../../store/useToastStore';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
 import FadeInView from '../../components/FadeInView';
+import {
+  pickFromLibrary,
+  takePhoto,
+  uploadGreetingPhoto,
+  type PickedPhoto,
+} from '../../services/photoService';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 
 interface OccasionChip {
@@ -52,7 +59,7 @@ export default function ComposeGreetingScreen() {
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(
     prefillOccasion || null,
   );
-  const [attachedPhoto, setAttachedPhoto] = useState<string | null>(null);
+  const [attachedPhoto, setAttachedPhoto] = useState<PickedPhoto | null>(null);
   const templateId: number | null = null;
   const [isSending, setIsSending] = useState<boolean>(false);
   const [showReceiverPicker, setShowReceiverPicker] = useState<boolean>(false);
@@ -76,18 +83,25 @@ export default function ComposeGreetingScreen() {
   }, [navigation, selectedOccasion]);
 
   const handleAttachPhoto = useCallback(() => {
-    // For now, simulate photo selection with a placeholder
-    // In production, use react-native-image-picker
     Alert.alert(
       'Thêm ảnh',
       'Chọn ảnh từ thư viện hoặc chụp ảnh mới',
       [
-        {text: 'Thư viện', onPress: () => {
-          // Placeholder for image picker integration
-          setAttachedPhoto('photo://placeholder');
+        {text: 'Thư viện', onPress: async () => {
+          try {
+            const photos = await pickFromLibrary(1);
+            if (photos[0]) {setAttachedPhoto(photos[0]);}
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+          }
         }},
-        {text: 'Chụp ảnh', onPress: () => {
-          setAttachedPhoto('camera://placeholder');
+        {text: 'Chụp ảnh', onPress: async () => {
+          try {
+            const photo = await takePhoto();
+            if (photo) {setAttachedPhoto(photo);}
+          } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Không mở được camera');
+          }
         }},
         {text: 'Huỷ', style: 'cancel'},
       ],
@@ -103,12 +117,15 @@ export default function ComposeGreetingScreen() {
 
     try {
       setIsSending(true);
+      const photoUrl = attachedPhoto
+        ? await uploadGreetingPhoto(familyId, attachedPhoto)
+        : null;
       const response = await greetingService.sendGreeting(familyId, {
         receiver_id: receiverId,
         content: content.trim(),
         template_id: templateId || undefined,
         occasion: selectedOccasion || undefined,
-        photo_url: attachedPhoto,
+        photo_url: photoUrl,
       });
 
       if (response.data.success) {
@@ -244,9 +261,7 @@ export default function ComposeGreetingScreen() {
         <Text style={styles.label}>Đính kèm:</Text>
         {attachedPhoto ? (
           <View style={styles.photoPreview}>
-            <View style={styles.photoPlaceholder}>
-              <Text style={styles.photoPlaceholderText}>📷 Ảnh đã chọn</Text>
-            </View>
+            <Image source={{uri: attachedPhoto.uri}} style={styles.photoPlaceholder} />
             <TouchableOpacity
               style={styles.removePhoto}
               onPress={removeAttachedPhoto}>
@@ -471,11 +486,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  photoPlaceholderText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    textAlign: 'center',
   },
   removePhoto: {
     position: 'absolute',

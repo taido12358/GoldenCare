@@ -134,8 +134,8 @@ router.get('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, asy
   const comments = await query<Record<string, unknown>>(
     `SELECT c.id, c.content, c.created_at, u.id AS user_id, u.name AS user_name, u.avatar_url AS user_avatar_url
      FROM memory_comments c INNER JOIN users u ON c.user_id = u.id
-     WHERE c.memory_id=? ORDER BY c.created_at ASC`,
-    [req.params.mid],
+     WHERE c.memory_id=? AND c.family_id=? ORDER BY c.created_at ASC`,
+    [req.params.mid, req.params.fid],
   )
   const shaped = comments.map(c => ({
     id: c.id,

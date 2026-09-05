@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSearchModalStore } from '../store/useSearchModalStore'
 import { useFamilyStore } from '../store/useFamilyStore'
+import { useAuthStore } from '../store/useAuthStore'
 import { searchService, GlobalSearchResult } from '../services/searchService'
 
 const EVENT_ICON: Record<string, string> = {
@@ -26,6 +27,7 @@ export function GlobalSearchModal() {
   const open = useSearchModalStore((s) => s.open)
   const close = useSearchModalStore((s) => s.close)
   const { currentFamily } = useFamilyStore()
+  const isElder = useAuthStore((s) => s.user?.role === 'elder')
   const navigate = useNavigate()
 
   const [q, setQ] = useState('')
@@ -35,7 +37,10 @@ export function GlobalSearchModal() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // ⌘K / Ctrl+K mở hộp tìm kiếm từ bất kỳ đâu trong app; Esc đóng lại.
+  // Tìm kiếm toàn cục chỉ dành cho Con cháu (nút mở đã ẩn với Ông bà ở Layout.tsx) — chặn
+  // luôn ở đây để phím tắt không mở được modal dù nút bị ẩn.
   useEffect(() => {
+    if (isElder) return
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -46,7 +51,7 @@ export function GlobalSearchModal() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isOpen, open, close])
+  }, [isOpen, open, close, isElder])
 
   useEffect(() => {
     if (isOpen) {

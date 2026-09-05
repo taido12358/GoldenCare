@@ -42,7 +42,7 @@
 
 ### 1.1 Điểm mạnh nên giữ nguyên
 
-- Tách bạch 2 nhận diện màu theo ADR-0001 (xanh dương app / cam đào-vàng đồng-sage web) — rất đúng đắn, không được trộn.
+- (Lịch sử, xem [ADR-0005](../decisions/ADR-0005-unified-warm-brand-identity.md)) Ban đầu tách bạch 2 nhận diện màu theo ADR-0001 (xanh dương app / cam đào-vàng đồng-sage web); app sau đó đã rebrand sang cùng tông "Ấm Gia Đình" với web, mỗi bên vẫn giữ token file riêng, không copy hex/component thẳng giữa 2 module.
 - Token hoá tốt: `Colors`/`Spacing`/`Radius`/`Elevation` (app), Tailwind config + `warm-*` scale (web) — không hardcode hex.
 - Đã có chiều sâu chuyển động cơ bản: `FadeInView`, spring-scale trên `Button` app, `hover-lift`/`animate-fade-in` trên web.
 - Luật UX Ông bà rất kỹ và đã áp dụng nhất quán (`ElderText`, tab bar tự phóng to, không trang trí thừa ở trang elder).
@@ -69,7 +69,7 @@
 
 > "Mở app lên phải thấy ấm, mượt và chắc tay — mỗi thao tác đều có phản hồi tinh tế, mỗi màn hình đều có một nhịp chuyển động riêng, và ông bà vẫn thấy đơn giản như ngày đầu."
 
-Ba trụ cột, áp cho cả 2 frontend nhưng **giữ nguyên bản sắc màu riêng** (không vi phạm ADR-0001):
+Ba trụ cột, áp cho cả 2 frontend nhưng **mỗi bên vẫn giữ token file riêng** (xem [ADR-0005](../decisions/ADR-0005-unified-warm-brand-identity.md)):
 
 1. **Chuyển động có chủ đích (Motion with purpose)** — mọi transition đều trả lời "phần tử này đi đâu, thành cái gì" (shared element), không dùng fade rời rạc cho mọi thứ.
 2. **Phản hồi tức thời, không chặn (Responsive feedback)** — thay dialog hệ điều hành bằng toast/snackbar/skeleton/optimistic UI.
@@ -79,7 +79,7 @@ Ba trụ cột, áp cho cả 2 frontend nhưng **giữ nguyên bản sắc màu 
 
 ## 3. Design System 2.0
 
-### 3.1 App di động (`src/theme/`) — vẫn tông xanh, KHÔNG đổi bảng màu gốc
+### 3.1 App di động (`src/theme/`) — đã rebrand sang "Ấm Gia Đình" (xem ADR-0005), KHÔNG đổi bảng màu gốc thêm nữa trong đợt này
 
 - **Mở rộng token, không thay token cũ:** thêm `motion.ts` (duration `fast 150/base 250/slow 400`, easing spring chuẩn hoá) và bộ token `dark*` song song (dùng cho toggle dark mode ở giao diện Con cháu — xem 3.3).
 - **Nâng cấp Button/Card lên Reanimated 3** (thay `Animated` API cũ) để có spring vật lý thật, đỡ giật trên máy yếu — cấu hình `react-native-reanimated` đã phổ biến, tương thích RN 0.76.

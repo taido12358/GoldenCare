@@ -1,7 +1,7 @@
 # ADR-0001: Hai frontend, hai nhận diện màu tách biệt
 
 Date: 2026-07-02 (redesign web, chốt lại với người dùng)
-Status: Accepted
+Status: Superseded by [ADR-0005](ADR-0005-unified-warm-brand-identity.md) — app di động đã rebrand sang tông "Ấm Gia Đình" giống web, xem ADR-0005 để biết quyết định hiện hành. Giữ file này làm lịch sử.
 
 ## Context
 

@@ -17,6 +17,7 @@
  */
 import fs from 'fs'
 import path from 'path'
+import { logger } from '../utils/logger'
 
 const PROVIDER = process.env.TTS_PROVIDER || 'none'
 const HTTP_URL = process.env.TTS_HTTP_URL || 'http://127.0.0.1:7788/v1/audio/speech'
@@ -48,7 +49,7 @@ export async function synthesizeToFile(text: string, uploadsDir: string, baseNam
       }),
     })
     if (!res.ok) {
-      console.error('[TTS] Supertonic trả lỗi', res.status)
+      logger.error('[TTS] Supertonic trả lỗi', res.status)
       return null
     }
     const buf = Buffer.from(await res.arrayBuffer())
@@ -56,7 +57,7 @@ export async function synthesizeToFile(text: string, uploadsDir: string, baseNam
     fs.writeFileSync(path.join(uploadsDir, fileName), buf)
     return fileName
   } catch (e) {
-    console.error('[TTS] Không gọi được Supertonic:', (e as Error).message)
+    logger.error('[TTS] Không gọi được Supertonic:', (e as Error).message)
     return null
   }
 }

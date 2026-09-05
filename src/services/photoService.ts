@@ -217,6 +217,31 @@ export async function uploadMedicationPhoto(
 }
 
 /**
+ * Nén + upload 1 ảnh đính kèm lời chúc lên storage, trả về public URL.
+ * Dùng độ phân giải "full" — ảnh hiển thị nguyên khung trong GreetingCard, không phải thumbnail.
+ */
+export async function uploadGreetingPhoto(
+  familyId: string,
+  photo: PickedPhoto,
+): Promise<string> {
+  const img = await compress(photo.uri, FULL_WIDTH, FULL_QUALITY);
+  const baseName = photo.fileName.replace(/\.[^.]+$/, '');
+  const pre = await memoryService.getPresignedUrl({
+    family_id: familyId,
+    file_name: `${baseName}_greeting.jpg`,
+    file_size_bytes: img.size,
+    content_type: 'image/jpeg',
+  });
+  const data = pre.data?.data;
+  if (!data?.upload_url) {
+    throw new Error('Không lấy được địa chỉ tải lên');
+  }
+  await putToStorage(data.upload_url, img.uri);
+  logger.info('photoService: uploaded greeting photo');
+  return data.public_url;
+}
+
+/**
  * Nén + upload 1 ảnh đơn thuốc lên storage, trả về public URL để gửi cho OCR quét.
  * Dùng độ phân giải "full" (không phải thumbnail) để đọc chữ chính xác hơn.
  */

@@ -1,8 +1,7 @@
 import { Router, Request, Response } from 'express'
 import jwt from 'jsonwebtoken'
 import { query } from '../config/db'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production'
+import { JWT_SECRET } from '../config/jwt'
 
 // ── Ghi nhận lượt truy cập (cho thống kê admin) ──────────────────────────────
 // Public: web gọi 1 lần mỗi phiên trình duyệt (kể cả khách chưa đăng nhập → user_id NULL).

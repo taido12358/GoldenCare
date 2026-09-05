@@ -110,7 +110,7 @@ export default function ElderHomePage() {
         {[
           { label: 'Xem ảnh kỷ niệm', icon: '📸', to: '/memories', color: 'from-primary-dark to-primary shadow-premium/20' },
           { label: 'Lời chúc yêu thương', icon: '💌', to: '/greetings', color: 'from-secondary-dark to-secondary shadow-gold/20' },
-          { label: 'Lịch sự kiện', icon: '📅', to: '/calendar', color: 'from-sky-600 to-sky-500 shadow-info/20' },
+          { label: 'Lịch sự kiện', icon: '📅', to: '/calendar', color: 'from-info-dark to-info shadow-info/20' },
           { label: 'Theo dõi sức khỏe', icon: '💊', to: '/health', color: 'from-sage-dark to-sage shadow-sage/20' },
         ].map(b => (
           <button

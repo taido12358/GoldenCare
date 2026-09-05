@@ -1,8 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 import { query, queryOne } from '../config/db'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production'
+import { JWT_SECRET } from '../config/jwt'
 
 // Ghi nhận hoạt động cho thống kê admin: cập nhật users.last_active_at + 1 dòng visit_logs.
 // Throttle 10 phút/user (map trong RAM) để không thêm 2 query vào MỌI request.

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native';
@@ -20,12 +19,8 @@ import ProgressBar from '../../components/ProgressBar';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import {toast} from '../../store/useToastStore';
-import {
-  pickFromLibrary,
-  takePhoto,
-  uploadPhotoToMemory,
-  type PickedPhoto,
-} from '../../services/photoService';
+import {uploadPhotoToMemory} from '../../services/photoService';
+import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const MAX_PHOTOS = 20;
@@ -36,54 +31,10 @@ export default function UploadPhotosScreen() {
   const {memoryId, memoryTitle: memoryName} = route.params;
   const familyId = useFamilyStore(state => state.familyId);
 
-  const [selectedPhotos, setSelectedPhotos] = useState<PickedPhoto[]>([]);
+  const {selectedPhotos, handleAddPhotos, handleRemovePhoto} = usePhotoPicker({maxPhotos: MAX_PHOTOS});
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-
-  const remainingSlots = MAX_PHOTOS - selectedPhotos.length;
-
-  const handleAddPhotos = () => {
-    if (remainingSlots <= 0) {
-      toast.info(`Đã đủ ảnh — tối đa ${MAX_PHOTOS} ảnh.`);
-      return;
-    }
-    Alert.alert(
-      'Chọn ảnh',
-      `Bạn có thể thêm tối đa ${remainingSlots} ảnh`,
-      [
-        {
-          text: 'Chụp ảnh',
-          onPress: async () => {
-            try {
-              const photo = await takePhoto();
-              if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
-            } catch (err: unknown) {
-              toast.error(err instanceof Error ? err.message : 'Không mở được camera');
-            }
-          },
-        },
-        {
-          text: 'Chọn từ thư viện',
-          onPress: async () => {
-            try {
-              const photos = await pickFromLibrary(remainingSlots);
-              if (photos.length > 0) {
-                setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
-              }
-            } catch (err: unknown) {
-              toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
-            }
-          },
-        },
-        {text: 'Huỷ', style: 'cancel'},
-      ],
-    );
-  };
-
-  const handleRemovePhoto = (photoId: string) => {
-    setSelectedPhotos(prev => prev.filter(p => p.id !== photoId));
-  };
 
   const handleUpload = async () => {
     if (!familyId || selectedPhotos.length === 0) {

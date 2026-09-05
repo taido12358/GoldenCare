@@ -7,22 +7,22 @@ Mọi quy tắc ở đây **bổ sung** cho `CLAUDE.md` ở thư mục gốc (kh
 
 | File | Nội dung |
 |---|---|
-| [01-mau-sac-app.md](01-mau-sac-app.md) | Bảng màu & token màu **App di động (React Native)** — tông xanh |
-| [02-mau-sac-web.md](02-mau-sac-web.md) | Bảng màu & token màu **Web (Tailwind)** — tông teal/gold |
+| [01-mau-sac-app.md](01-mau-sac-app.md) | Bảng màu & token màu **App di động (React Native)** — "Ấm Gia Đình" (cam đào/vàng đồng) |
+| [02-mau-sac-web.md](02-mau-sac-web.md) | Bảng màu & token màu **Web (Tailwind)** — "Ấm Gia Đình" (cam đào/vàng đồng/sage) |
 | [03-quy-tac-code.md](03-quy-tac-code.md) | Quy tắc TypeScript, React Native, Web (React+Tailwind), đặt tên, state, điều hướng |
 | [04-components-ui.md](04-components-ui.md) | Component dùng chung & pattern UI cho cả 2 nền tảng |
 | [05-ux-ong-ba.md](05-ux-ong-ba.md) | Luật UX bắt buộc cho chế độ Ông bà (elder) |
 
-## Hai nền tảng — hai nhận diện màu (QUAN TRỌNG)
+## Hai nền tảng — cùng nhận diện màu, khác token file (QUAN TRỌNG)
 
-Dự án có **2 frontend tách biệt**, mỗi cái có hệ màu riêng — **không trộn lẫn**:
+Dự án có **2 frontend tách biệt**, cùng chung 1 nhận diện màu "Ấm Gia Đình" nhưng **mỗi bên giữ token file riêng** — không copy hex/component thẳng giữa 2 module (xem [ADR-0005](../docs/decisions/ADR-0005-unified-warm-brand-identity.md)):
 
 - **App di động (React Native)** — thư mục `src/`
-  → Nhận diện **XANH dương** (`primary #2563EB`). Token tại `src/theme/`.
+  → Nhận diện "Ấm Gia Đình" (`primary #C2410C` — cam đào). Token tại `src/theme/colors.ts`.
 - **Web (React + Vite + Tailwind)** — thư mục `web/`
-  → Nhận diện **TEAL + VÀNG gold** (`primary #0d9488`, `secondary #d97706`). Token tại `web/tailwind.config.ts`.
+  → Nhận diện "Ấm Gia Đình" (`primary #C2410C` cam đào + `secondary #A66A00` vàng đồng + `sage #2F6B44`). Token tại `web/tailwind.config.ts`.
 
-> Quyết định đã chốt với người dùng: **App giữ tông xanh, Web giữ tông teal/gold.** Không tự ý đổi nhận diện của một trong hai.
+> Lịch sử: quyết định ban đầu (2026-07-02, [ADR-0001](../docs/decisions/ADR-0001-two-frontend-brand-separation.md)) là tách 2 tông màu hoàn toàn (app xanh dương / web cam đào). App sau đó đã rebrand sang cùng tông với web; [ADR-0005](../docs/decisions/ADR-0005-unified-warm-brand-identity.md) ghi nhận quyết định hiện hành. Vẫn áp dụng: không tự ý đổi nhận diện của một trong hai nếu không có ADR mới.
 
 ## Nguyên tắc vàng (áp dụng mọi nơi)
 

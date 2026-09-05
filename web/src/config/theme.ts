@@ -44,6 +44,8 @@ export const palette = {
   info: {
     DEFAULT: '#0ea5e9',
     light: '#f0f9ff',
+    mid: '#22d3ee', // Điểm sáng gradient (nhạt hơn DEFAULT) — vd. thanh tiến trình uống nước
+    dark: '#0284c7', // Đậm hơn DEFAULT — vd. gradient nút "Lịch sự kiện" ở trang chủ Ông bà
   },
   surface: '#FFFCF8', // Trắng ấm rất nhẹ — vẫn AAA, nhưng hoà cùng tông gỗ/kem thay vì trắng lạnh
   bg: '#FFF8F2', // Kem đào ấm — nền trang

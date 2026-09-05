@@ -4,7 +4,7 @@ Nhận diện **"Ấm Gia Đình"**: CAM ĐÀO (primary, CTA) + VÀNG ĐỒNG (s
 Nguồn chân lý: `web/tailwind.config.ts`.
 Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã hex tuỳ ý** — dùng thang `warm-*` thay cho `slate-*`/`gray-*`.
 
-> App di động có hệ màu riêng (xanh dương) — xem [01-mau-sac-app.md](01-mau-sac-app.md). Không trộn lẫn hai hệ.
+> App di động dùng chung nhận diện "Ấm Gia Đình" này (xem [ADR-0005](../docs/decisions/ADR-0005-unified-warm-brand-identity.md)), token cụ thể ở [01-mau-sac-app.md](01-mau-sac-app.md) — mỗi bên giữ file token riêng, không copy hex/component thẳng giữa 2 module.
 >
 > Cập nhật 2026-07-02 (v2 — "Ấm Gia Đình"): đổi `primary` từ xanh rừng sang **cam đào**, thêm nhóm màu mới `sage` (xanh lá — sức khoẻ/tin cậy/nav-sweep), giữ `secondary` là vàng đồng (chỉ retune hex). Thêm font `Baloo 2` (display/headline) + `Be Vietnam Pro` (body — hỗ trợ dấu tiếng Việt tốt). Lý do đổi: dự án đã tự đánh giá lại theo brief thiết kế "gia đình ấm áp" — xem phiên bản v1 (xanh rừng+mint) trong lịch sử git nếu cần đối chiếu.
 
@@ -34,6 +34,8 @@ Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã 
 | `danger` | `#f43f5e` | `danger-light` | `#fff1f2` |
 | `warning` | `#f59e0b` | `warning-light` | `#fffbeb` |
 | `info` | `#0ea5e9` | `info-light` | `#f0f9ff` |
+
+`info-mid #22d3ee` (điểm sáng gradient, nhạt hơn `info`) · `info-dark #0284c7` (đậm hơn `info`) — dùng cho gradient 2 tông của `info` (vd. thanh tiến trình uống nước, nút "Lịch sự kiện" ở trang chủ Ông bà) thay vì `sky-*`/`cyan-*` mặc định của Tailwind.
 
 ## Nền & chữ
 | Class | Hex | Dùng cho |
@@ -68,7 +70,7 @@ Xem [docs/project/ui-ux-upgrade-plan.md](../docs/project/ui-ux-upgrade-plan.md) 
 - Hiệu ứng: `.hover-lift` (nâng nhẹ + đổ bóng mềm khi hover), `.nav-sweep` (dải sáng **sage→vàng đồng** chạy dọc khi hover/active mục sidebar), `.shimmer` (hiệu ứng ánh sáng chạy qua cho khung ảnh chờ/skeleton, dùng nền `warm-100`/`warm-200`).
 
 ## Gradient hero (PageHeader tone)
-`teal` → `from-primary-dark via-primary to-primary-mid` (dùng tên `teal` giữ tương thích code cũ — nay là gradient **cam đào**) · `gold` → `from-secondary-dark via-secondary to-amber-500` · `sky` → `from-sky-600 via-info to-cyan-500` · `rose` → `from-rose-600 via-danger to-pink-500`.
+`teal` → `from-primary-dark via-primary to-primary-mid` (dùng tên `teal` giữ tương thích code cũ — nay là gradient **cam đào**) · `gold` → `from-secondary-dark via-secondary to-amber-500` · `sky` → `from-info-dark via-info to-info-mid` · `rose` → `from-rose-600 via-danger to-pink-500`.
 
 ---
 

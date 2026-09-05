@@ -14,7 +14,7 @@ FEATURE_DEVELOPMENT — chi tiết: [`../../tasks/state/current-phase.md`](../..
 
 ## In Progress
 
-- Native step counter Android (bước chân từ cảm biến thật) — xem [`../../tasks/active/current-task.md`](../../tasks/active/current-task.md). Code đã viết, **chưa build/test trên thiết bị thật**, chưa commit.
+- Native step counter Android (bước chân từ cảm biến thật) — xem [`../../tasks/active/current-task.md`](../../tasks/active/current-task.md). Code đã viết và **đã commit**, **chưa build/test trên thiết bị thật**.
 
 ## Blocked
 
