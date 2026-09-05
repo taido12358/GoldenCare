@@ -8,6 +8,7 @@ import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { PLANS, PAYMENT_METHODS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
+import { toast } from '../../store/useToastStore'
 
 function formatVnd(n: number) { return `${n.toLocaleString('vi-VN')}đ` }
 
@@ -33,7 +34,9 @@ export default function PaymentPage() {
       }
       navigate('/subscription/result', { state: { transactionId: transaction_id, plan: planId } })
     } catch {
-      setError('Không thể tạo giao dịch. Vui lòng thử lại.')
+      const message = 'Không thể tạo giao dịch. Vui lòng thử lại.'
+      setError(message)
+      toast.error(message)
     } finally { setLoading(false) }
   }
 
