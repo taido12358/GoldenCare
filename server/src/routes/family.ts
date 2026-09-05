@@ -153,7 +153,7 @@ router.get('/:fid/engagement-insight', requireAuth, requireFamilyMember, require
 
 async function _getFamilyWithStorage(fid: string) {
   return queryOne(
-    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,1073741824) AS storage_limit_bytes
+    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,2147483648) AS storage_limit_bytes
      FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`, [fid]
   )
 }
