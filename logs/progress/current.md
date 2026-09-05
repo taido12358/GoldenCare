@@ -11,6 +11,7 @@ FEATURE_DEVELOPMENT — chi tiết: [`../../tasks/state/current-phase.md`](../..
 - OCR đơn thuốc trên máy (ML Kit).
 - Cấu hình hạ tầng deploy mini PC + Cloudflare Tunnel.
 - **Hệ thống tài liệu AI-agent này** (`CLAUDE.md` index-only + `rules/` + `docs/` + `tasks/` + `logs/`) — khởi tạo 2026-08-22.
+- **Review toàn dự án + vá lỗi (2026-09-05)**: 2 lỗi bảo mật backend (IDOR, JWT fallback), bug ảnh giả ở lời chúc, ADR-0005 (hợp nhất màu 2 frontend) + đồng bộ tài liệu, logger wrapper backend, dọn hardcode màu, token hoá gradient web, thêm test mobile, viết OpenAPI spec. Đã merge `master`. Chi tiết: [`../ai-agent/sessions/2026/09/2026-09-05-session-002.md`](../ai-agent/sessions/2026/09/2026-09-05-session-002.md).
 
 ## In Progress
 
