@@ -21,21 +21,54 @@ function touchActivity(req: Request, userId: string): void {
   ).catch(() => {})
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+// Trước đây "Khóa tài khoản" (admin.ts PATCH /users/:id) chỉ có hiệu lực ở LẦN ĐĂNG NHẬP/REFRESH
+// tiếp theo — requireAuth (chạy trên MỌI request) chỉ kiểm tra chữ ký/hạn JWT, không tra lại
+// is_locked, nên access token đã cấp trước đó vẫn dùng được BÌNH THƯỜNG cho tới khi tự hết hạn (tối
+// đa 7 ngày theo JWT_EXPIRES_IN). Khoá tài khoản (thường dùng khi phát hiện lạm dụng/tài khoản bị
+// chiếm đoạt) không có tác dụng ngay — người bị khoá vẫn dùng app bình thường cả tuần. Phát hiện khi
+// test thật: lấy access token, admin khoá tài khoản đó, gọi lại API bằng access token cũ — vẫn 200.
+// Cache trong RAM (không tra DB mỗi request, giống pattern touchActivity ở trên) — chỉ tra lại is_locked
+// mỗi 30 giây/user, giới hạn độ trễ hiệu lực xuống dưới 1 phút thay vì tối đa 7 ngày.
+const lockCache = new Map<string, { locked: boolean; checkedAt: number }>()
+const LOCK_CHECK_INTERVAL_MS = 30 * 1000
+
+async function isAccountLocked(userId: string): Promise<boolean> {
+  const cached = lockCache.get(userId)
+  const now = Date.now()
+  if (cached && cached.checkedAt > now - LOCK_CHECK_INTERVAL_MS) return cached.locked
+  const row = await queryOne<{ is_locked: number }>('SELECT is_locked FROM users WHERE id=?', [userId])
+  const locked = !!row?.is_locked
+  lockCache.set(userId, { locked, checkedAt: now })
+  return locked
+}
+
+// Gọi ngay sau khi admin khoá/mở khoá 1 tài khoản (admin.ts PATCH /users/:id) — xoá cache để lần
+// request tiếp theo của user đó tra lại DB ngay, thay vì chờ tối đa LOCK_CHECK_INTERVAL_MS.
+export function invalidateLockCache(userId: string): void {
+  lockCache.delete(userId)
+}
+
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.headers.authorization
   if (!header?.startsWith('Bearer ')) {
     res.status(401).json({ success: false, error: 'Unauthorized' })
     return
   }
   const token = header.slice(7)
+  let payload: { id: string; phone: string; role: string }
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { id: string; phone: string; role: string }
-    req.user = payload
-    touchActivity(req, payload.id)
-    next()
+    payload = jwt.verify(token, JWT_SECRET) as { id: string; phone: string; role: string }
   } catch {
     res.status(401).json({ success: false, error: 'Token không hợp lệ hoặc đã hết hạn' })
+    return
   }
+  if (await isAccountLocked(payload.id)) {
+    res.status(403).json({ success: false, error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.' })
+    return
+  }
+  req.user = payload
+  touchActivity(req, payload.id)
+  next()
 }
 
 // Quản trị TOÀN HỆ THỐNG (users.is_admin) — khác admin của 1 gia đình (family_members.role).
