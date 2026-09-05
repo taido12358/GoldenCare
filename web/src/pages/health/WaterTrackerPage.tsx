@@ -81,7 +81,7 @@ export default function WaterTrackerPage() {
         <div className="space-y-2">
           <div className="w-full bg-warm-100 rounded-full h-4 overflow-hidden shadow-inner">
             <div 
-              className="h-full bg-gradient-to-r from-cyan-400 to-info rounded-full transition-all duration-500" 
+              className="h-full bg-gradient-to-r from-info-mid to-info rounded-full transition-all duration-500"
               style={{ width: `${pct}%` }} 
             />
           </div>

@@ -67,40 +67,78 @@ export default function EventDetailPage() {
 
   const addTodo = async () => {
     if (!newTodo.trim()) return
-    const r = await calendarService.addTodo(fid, id, newTodo.trim())
-    setTodos(prev => [...prev, r.data.data.todo]); setNewTodo('')
+    try {
+      const r = await calendarService.addTodo(fid, id, newTodo.trim())
+      setTodos(prev => [...prev, r.data.data.todo]); setNewTodo('')
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không thêm được việc cần làm')
+    }
   }
   const applyTemplate = async () => {
-    const r = await calendarService.applyTodoTemplate(fid, id, event?.event_type)
-    setTodos(r.data.data.todos)
+    try {
+      const r = await calendarService.applyTodoTemplate(fid, id, event?.event_type)
+      setTodos(r.data.data.todos)
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không áp dụng được mẫu việc cần làm')
+    }
   }
   const toggleTodo = async (t: EventTodo) => {
     const next = !isDone(t)
     setTodos(prev => prev.map(x => x.id === t.id ? { ...x, is_done: next ? 1 : 0 } : x))
-    await calendarService.updateTodo(fid, id, t.id, { is_done: next })
+    try {
+      await calendarService.updateTodo(fid, id, t.id, { is_done: next })
+    } catch (err: unknown) {
+      setTodos(prev => prev.map(x => x.id === t.id ? { ...x, is_done: isDone(t) ? 1 : 0 } : x))
+      toast.error(err instanceof Error ? err.message : 'Không cập nhật được việc cần làm')
+    }
   }
   const removeTodo = async (tid: string) => {
+    const prevTodos = todos
     setTodos(prev => prev.filter(x => x.id !== tid))
-    await calendarService.deleteTodo(fid, id, tid)
+    try {
+      await calendarService.deleteTodo(fid, id, tid)
+    } catch (err: unknown) {
+      setTodos(prevTodos)
+      toast.error(err instanceof Error ? err.message : 'Không xoá được việc cần làm')
+    }
   }
   const addInvitee = async () => {
     if (!newInvitee.trim()) return
-    const r = await calendarService.addInvitee(fid, id, { name: newInvitee.trim() })
-    setInvitees(prev => [...prev, r.data.data.invitee]); setNewInvitee('')
+    try {
+      const r = await calendarService.addInvitee(fid, id, { name: newInvitee.trim() })
+      setInvitees(prev => [...prev, r.data.data.invitee]); setNewInvitee('')
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không thêm được người cần mời')
+    }
   }
   const cycleStatus = async (inv: EventInvitee) => {
     const next = STATUS_ORDER[(STATUS_ORDER.indexOf(inv.status) + 1) % STATUS_ORDER.length]
     setInvitees(prev => prev.map(i => i.id === inv.id ? { ...i, status: next } : i))
-    await calendarService.updateInvitee(fid, id, inv.id, { status: next })
+    try {
+      await calendarService.updateInvitee(fid, id, inv.id, { status: next })
+    } catch (err: unknown) {
+      setInvitees(prev => prev.map(i => i.id === inv.id ? { ...i, status: inv.status } : i))
+      toast.error(err instanceof Error ? err.message : 'Không cập nhật được trạng thái mời')
+    }
   }
   const removeInvitee = async (iid: string) => {
+    const prevInvitees = invitees
     setInvitees(prev => prev.filter(i => i.id !== iid))
-    await calendarService.deleteInvitee(fid, id, iid)
+    try {
+      await calendarService.deleteInvitee(fid, id, iid)
+    } catch (err: unknown) {
+      setInvitees(prevInvitees)
+      toast.error(err instanceof Error ? err.message : 'Không xoá được người cần mời')
+    }
   }
   const handleDelete = async () => {
     if (!confirm('Xoá sự kiện này?')) return
-    await calendarService.deleteEvent(fid, id)
-    navigate('/calendar')
+    try {
+      await calendarService.deleteEvent(fid, id)
+      navigate('/calendar')
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không xoá được sự kiện')
+    }
   }
 
   const handleExportIcs = async () => {

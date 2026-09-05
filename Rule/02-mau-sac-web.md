@@ -35,6 +35,8 @@ Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã 
 | `warning` | `#f59e0b` | `warning-light` | `#fffbeb` |
 | `info` | `#0ea5e9` | `info-light` | `#f0f9ff` |
 
+`info-mid #22d3ee` (điểm sáng gradient, nhạt hơn `info`) · `info-dark #0284c7` (đậm hơn `info`) — dùng cho gradient 2 tông của `info` (vd. thanh tiến trình uống nước, nút "Lịch sự kiện" ở trang chủ Ông bà) thay vì `sky-*`/`cyan-*` mặc định của Tailwind.
+
 ## Nền & chữ
 | Class | Hex | Dùng cho |
 |---|---|---|
@@ -68,7 +70,7 @@ Xem [docs/project/ui-ux-upgrade-plan.md](../docs/project/ui-ux-upgrade-plan.md) 
 - Hiệu ứng: `.hover-lift` (nâng nhẹ + đổ bóng mềm khi hover), `.nav-sweep` (dải sáng **sage→vàng đồng** chạy dọc khi hover/active mục sidebar), `.shimmer` (hiệu ứng ánh sáng chạy qua cho khung ảnh chờ/skeleton, dùng nền `warm-100`/`warm-200`).
 
 ## Gradient hero (PageHeader tone)
-`teal` → `from-primary-dark via-primary to-primary-mid` (dùng tên `teal` giữ tương thích code cũ — nay là gradient **cam đào**) · `gold` → `from-secondary-dark via-secondary to-amber-500` · `sky` → `from-sky-600 via-info to-cyan-500` · `rose` → `from-rose-600 via-danger to-pink-500`.
+`teal` → `from-primary-dark via-primary to-primary-mid` (dùng tên `teal` giữ tương thích code cũ — nay là gradient **cam đào**) · `gold` → `from-secondary-dark via-secondary to-amber-500` · `sky` → `from-info-dark via-info to-info-mid` · `rose` → `from-rose-600 via-danger to-pink-500`.
 
 ---
 

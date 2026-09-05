@@ -14,6 +14,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { EVENT_TYPES } from '../../config/constants'
 import { solarToLunar } from '../../utils/lunarCalendar'
+import { toast } from '../../store/useToastStore'
 
 type ViewMode = 'week' | 'month' | 'year'
 type CalMode = 'lunar' | 'solar'
@@ -72,8 +73,12 @@ export default function CalendarPage() {
 
   const handleDelete = async (id: string) => {
     if (!currentFamily || !confirm('Xoá sự kiện này?')) return
-    await calendarService.deleteEvent(currentFamily.id, id)
-    setEvents(prev => prev.filter(e => e.id !== id))
+    try {
+      await calendarService.deleteEvent(currentFamily.id, id)
+      setEvents(prev => prev.filter(e => e.id !== id))
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Không xoá được sự kiện')
+    }
   }
 
   const visible = useMemo(
