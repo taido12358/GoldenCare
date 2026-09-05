@@ -33,8 +33,8 @@ subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
 //     cho gia đình khác (trước đây bất kỳ user hợp lệ nào cũng gọi được cho family_id bất kỳ).
 //  2. Ông bà (role='elder' trong gia đình đó) không bao giờ được thanh toán — chặn ở SERVER, không
 //     chỉ ẩn UI (đúng rule bảo mật của dự án).
-//  3. Ở chế độ payment_method='mock', CHỈ cho phép chạy khi KHÔNG phải production — chặn việc nâng
-//     cấp "miễn phí" xảy ra thật trên môi trường thật do quên đổi PAYMENT_PROVIDER.
+//  3. Ở chế độ PAYMENT_PROVIDER=mock (server), CHỈ cho phép chạy khi KHÔNG phải production — chặn
+//     việc nâng cấp "miễn phí" xảy ra thật trên môi trường thật do quên đổi PAYMENT_PROVIDER.
 subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { family_id, plan, payment_method } = req.body as { family_id?: string; plan?: string; payment_method?: string }
   if (!family_id || !plan) { res.status(400).json({ success: false, error: 'family_id và plan là bắt buộc' }); return }
@@ -50,14 +50,21 @@ subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Resp
     res.status(403).json({ success: false, error: 'Chỉ con cháu mới có thể nâng cấp gói' }); return
   }
 
-  const method = payment_method || 'mock'
-  if (method === 'mock' && process.env.NODE_ENV === 'production') {
+  // Cổng thanh toán dùng theo CẤU HÌNH SERVER (PAYMENT_PROVIDER), không theo `payment_method` client
+  // gửi lên — trước đây so payment_method (vd 'momo', 'zalopay'... do PaymentPage web luôn gửi, xem
+  // config/constants.ts PAYMENT_METHODS) trực tiếp với chuỗi cứng 'mock', nên bất kỳ lựa chọn nào ở
+  // UI cũng luôn rơi vào nhánh "chưa hỗ trợ" (501) — checkout không thể hoàn tất qua UI thật ở BẤT
+  // KỲ môi trường nào, kể cả dev/test dù PAYMENT_PROVIDER=mock. Phát hiện khi test nâng cấp gói thật
+  // qua Claude in Chrome. payment_method vẫn lưu vào transactions để biết người dùng chọn cổng nào.
+  const provider = process.env.PAYMENT_PROVIDER || 'mock'
+  const method = payment_method || provider
+  if (provider === 'mock' && process.env.NODE_ENV === 'production') {
     res.status(503).json({ success: false, error: 'Thanh toán tạm thời không khả dụng. Vui lòng thử lại sau.' })
     return
   }
   // Chỉ 'mock' được tự xác nhận thành công ngay (dev/test). Mọi cổng thật khác phải được xác nhận
   // qua webhook/callback riêng của cổng đó — chưa triển khai ở đây (xem PAYMENT_PROVIDER trong docs).
-  if (method !== 'mock') {
+  if (provider !== 'mock') {
     res.status(501).json({ success: false, error: 'Cổng thanh toán này chưa được hỗ trợ' })
     return
   }
