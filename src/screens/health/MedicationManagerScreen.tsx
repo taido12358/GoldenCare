@@ -35,6 +35,7 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import {todayYMD, toYMD, formatFull} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const DEFAULT_REMINDER_TIMES = ['07:00', '13:00', '21:00'];
 
@@ -518,7 +519,7 @@ function MedicationForm({
               setPhotoUri(p.uri);
             }
           } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Không mở được camera');
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được camera'));
           }
         },
       },

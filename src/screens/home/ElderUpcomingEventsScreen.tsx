@@ -17,6 +17,7 @@ import ListReveal from '../../components/ListReveal';
 import {useFontSizeScale} from '../../components/ElderText';
 import {scaledElderFontSize} from '../../theme/typography';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const EVENT_ICONS: Record<EventType, string> = {
   death_anniversary: '🕯',
@@ -53,7 +54,7 @@ export default function ElderUpcomingEventsScreen() {
       const list = res.data?.data?.events ?? [];
       setEvents([...list].sort((a, b) => a.days_until - b.days_until));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải sự kiện');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải sự kiện'));
     } finally {
       setLoading(false);
     }

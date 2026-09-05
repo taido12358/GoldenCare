@@ -35,6 +35,7 @@ import type {
   TimelineStackParamList,
   RootStackParamList,
 } from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 // PhotoViewer nằm ở RootStack nên cần navigation prop dạng composite.
 type MemoryDetailNavProp = CompositeNavigationProp<
@@ -100,8 +101,7 @@ export default function MemoryDetailScreen() {
         setContributors(Array.from(contributorMap.values()));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi tải chi tiết';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải chi tiết. Vui lòng thử lại.'));
     }
   }, [familyId, memoryId]);
 
@@ -111,7 +111,7 @@ export default function MemoryDetailScreen() {
       const res = await memoryService.getComments(familyId, memoryId);
       setComments(res.data?.data?.comments ?? []);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không tải được bình luận');
+      toast.error(getFriendlyErrorMessage(err, 'Không tải được bình luận'));
     }
   }, [familyId, memoryId]);
 
@@ -139,7 +139,7 @@ export default function MemoryDetailScreen() {
         reaction_count: res.data?.data?.reaction_count ?? prev.reaction_count,
       } : prev);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không thể thả cảm xúc. Vui lòng thử lại.');
+      toast.error(getFriendlyErrorMessage(err, 'Không thể thả cảm xúc. Vui lòng thử lại.'));
       setMemory(prev => prev ? {...prev, user_reaction: wasReacted ? 'heart' : null} : prev);
     } finally {
       setReacting(false);
@@ -157,7 +157,7 @@ export default function MemoryDetailScreen() {
       }
       setCommentText('');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không thể gửi bình luận. Vui lòng thử lại.');
+      toast.error(getFriendlyErrorMessage(err, 'Không thể gửi bình luận. Vui lòng thử lại.'));
     } finally {
       setPosting(false);
     }
@@ -197,7 +197,7 @@ export default function MemoryDetailScreen() {
               await memoryService.deletePhoto(familyId, memoryId, photo.id);
               setPhotos(prev => prev.filter(p => p.id !== photo.id));
             } catch (err: unknown) {
-              toast.error(err instanceof Error ? err.message : 'Không xoá được ảnh. Thử lại nhé!');
+              toast.error(getFriendlyErrorMessage(err, 'Không xoá được ảnh. Thử lại nhé!'));
             }
           },
         },

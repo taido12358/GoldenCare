@@ -22,6 +22,7 @@ import {toast} from '../../store/useToastStore';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function ProfileScreen() {
   const user = useAuthStore(s => s.user);
@@ -62,7 +63,7 @@ export default function ProfileScreen() {
         }
       } catch (err: unknown) {
         logger.warn('ProfileScreen: đổi avatar thất bại', err);
-        toast.error(err instanceof Error ? err.message : 'Không đổi được ảnh đại diện');
+        toast.error(getFriendlyErrorMessage(err, 'Không đổi được ảnh đại diện'));
       } finally {
         setUploadingAvatar(false);
       }

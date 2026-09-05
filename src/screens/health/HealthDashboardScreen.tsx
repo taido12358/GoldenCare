@@ -27,6 +27,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import Avatar from '../../components/Avatar';
 import MedicationManagerScreen from './MedicationManagerScreen';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface MedicationSummary {
   id: string;
@@ -117,9 +118,7 @@ export default function HealthDashboardScreen() {
         setMedications(todayMeds);
       }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tải dữ liệu sức khoẻ';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu sức khoẻ'));
     }
   }, [isElder, selectedElderId, user?.id, setTodaySteps, setWaterData]);
 

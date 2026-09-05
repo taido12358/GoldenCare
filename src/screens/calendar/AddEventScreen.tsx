@@ -25,6 +25,7 @@ import {
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface RecurrenceChip {
   value: Recurrence;
@@ -166,7 +167,7 @@ export default function AddEventScreen() {
         setCatName('');
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không tạo được phân loại');
+      toast.error(getFriendlyErrorMessage(err, 'Không tạo được phân loại'));
     } finally {
       setCatSaving(false);
     }
@@ -205,8 +206,7 @@ export default function AddEventScreen() {
         navigation.goBack();
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể lưu sự kiện';
-      toast.error(message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể lưu sự kiện'));
     } finally {
       setIsSubmitting(false);
     }

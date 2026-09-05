@@ -19,6 +19,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface WaterLog {
   time: string;
@@ -95,9 +96,7 @@ export default function WaterTrackerScreen() {
       }
       setHistory(days);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tải dữ liệu nước';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu nước'));
     }
   }, []);
 
@@ -133,7 +132,7 @@ export default function WaterTrackerScreen() {
         // Lưu thất bại — hoàn tác về trạng thái trước đó, báo cho người dùng biết.
         useHealthStore.getState().setWaterData(prevWaterMl, useHealthStore.getState().waterGoal);
         setTodayLogs(prev => prev.slice(1));
-        toast.error(err instanceof Error ? err.message : 'Không lưu được lượng nước. Vui lòng thử lại.');
+        toast.error(getFriendlyErrorMessage(err, 'Không lưu được lượng nước. Vui lòng thử lại.'));
       }
     },
     [addWater],
@@ -163,7 +162,7 @@ export default function WaterTrackerScreen() {
         const restored = removedLog;
         setTodayLogs(prev => [restored, ...prev]);
       }
-      toast.error(err instanceof Error ? err.message : 'Không hoàn tác được. Vui lòng thử lại.');
+      toast.error(getFriendlyErrorMessage(err, 'Không hoàn tác được. Vui lòng thử lại.'));
     }
   }, []);
 

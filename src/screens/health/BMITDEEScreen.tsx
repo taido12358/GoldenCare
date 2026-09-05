@@ -17,6 +17,7 @@ import {calcAge} from '../../utils/age';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const TREND_DAYS = 90;
 
@@ -136,9 +137,7 @@ export default function BMITDEEScreen() {
         }
       }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tính BMI';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tính BMI'));
     } finally {
       setCalculating(false);
     }

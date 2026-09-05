@@ -17,6 +17,7 @@ import {greetingService} from '../../services/greetingService';
 import {toast} from '../../store/useToastStore';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
 
@@ -290,8 +291,7 @@ export default function SendHeartScreen() {
         navigation.goBack();
       }, 1500);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể gửi tim';
-      toast.error(message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể gửi tim'));
     } finally {
       setIsSending(false);
     }

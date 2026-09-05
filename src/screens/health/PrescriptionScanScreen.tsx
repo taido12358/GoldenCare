@@ -28,6 +28,7 @@ import {
   type PickedPhoto,
 } from '../../services/photoService';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function PrescriptionScanScreen() {
   const route = useRoute<RouteProp<HealthStackParamList, 'PrescriptionScan'>>();
@@ -51,7 +52,7 @@ export default function PrescriptionScanScreen() {
               setError(null);
             }
           } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Không mở được camera');
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được camera'));
           }
         },
       },
@@ -65,7 +66,7 @@ export default function PrescriptionScanScreen() {
               setError(null);
             }
           } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được thư viện ảnh'));
           }
         },
       },
@@ -100,9 +101,7 @@ export default function PrescriptionScanScreen() {
         elderName,
       });
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không quét được đơn thuốc, vui lòng thử lại';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không quét được đơn thuốc, vui lòng thử lại'));
     } finally {
       setScanning(false);
     }

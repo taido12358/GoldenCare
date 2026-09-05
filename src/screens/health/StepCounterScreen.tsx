@@ -21,6 +21,7 @@ import FadeInView from '../../components/FadeInView';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface DayEntry {
   date: string;
@@ -162,7 +163,7 @@ export default function StepCounterScreen() {
       await fetchData();
     } catch (err: unknown) {
       // Giữ modal mở để người dùng thử lại
-      toast.error(err instanceof Error ? err.message : 'Không lưu được bước chân/mục tiêu. Vui lòng thử lại.');
+      toast.error(getFriendlyErrorMessage(err, 'Không lưu được bước chân/mục tiêu. Vui lòng thử lại.'));
     } finally {
       setSaving(false);
     }
