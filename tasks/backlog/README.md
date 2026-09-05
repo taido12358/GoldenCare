@@ -13,4 +13,5 @@ Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có
 5. SMS/Email provider thật cho production (ESMS/Twilio, SMTP) — chỉ đổi `.env`.
 6. Mở rộng test coverage — hiện chỉ có `lunarCalendar.test.ts`.
 7. Xác minh + hoàn tất deploy thật lên mini PC (nếu chưa chạy) — xem [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md).
-8. Viết OpenAPI spec chính thức cho backend (hiện: PLANNED, xem [`../../docs/api/README.md`](../../docs/api/README.md)).
+
+~~8. Viết OpenAPI spec chính thức cho backend~~ — **Xong 2026-09-05**, xem [`../../docs/api/openapi/openapi.yaml`](../../docs/api/openapi/openapi.yaml).
