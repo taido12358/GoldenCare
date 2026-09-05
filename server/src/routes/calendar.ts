@@ -128,7 +128,11 @@ export async function getOccurrences(
 // GET /v1/families/:fid/events/upcoming?days=30
 // Nếu không có sự kiện trong N ngày → trả về sự kiện gần nhất kế tiếp (Commad.md #4).
 router.get('/:fid/events/upcoming', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  const days = parseInt(String(req.query.days || 30))
+  // days không có chặn trên/dưới trước đây — days cực lớn (vd 999999999999999) làm addDaysISO()
+  // cộng ra mốc thời gian vượt phạm vi Date biểu diễn được (±8.64e15ms quanh epoch), new Date(t) trở
+  // thành Invalid Date, .toISOString() ném RangeError không bắt được → crash 500. Phát hiện khi test
+  // biên days=999999999999999 qua API thật. Chặn ở 3650 (10 năm) — dư sức cho widget/nhắc nhở thật.
+  const days = Math.min(3650, Math.max(1, parseInt(String(req.query.days || 30), 10) || 30))
   const today = todayISO()
   let events = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, days))
 
