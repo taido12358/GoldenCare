@@ -8,10 +8,17 @@ import { requireAuth, requireFamilyMember } from '../middleware/auth'
 // (`GET /:fid/events/search`, vẫn giữ nguyên cho màn Lịch dùng riêng).
 const router = Router()
 
+// '%'/'_' là ký tự đại diện của SQL LIKE — trước đây không escape nên tìm kiếm literal "%" khớp MỌI
+// bản ghi (thành wildcard "match tất cả") thay vì chỉ các bản ghi thực sự chứa ký tự "%". Không phải
+// lỗ hổng injection (đã dùng bind param ?) — chỉ là kết quả tìm kiếm sai khi query chứa % hoặc _.
+function escapeLike(s: string): string {
+  return s.replace(/[\\%_]/g, c => `\\${c}`)
+}
+
 router.get('/:fid/search', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const q = String(req.query.q || '').trim()
   if (!q) { res.json({ success: true, data: { memories: [], events: [], members: [], greetings: [] } }); return }
-  const like = `%${q}%`
+  const like = `%${escapeLike(q)}%`
   const fid = req.params.fid
 
   const [memories, events, members, greetings] = await Promise.all([
