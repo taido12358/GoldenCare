@@ -4,7 +4,7 @@ Nhận diện **"Ấm Gia Đình"**: CAM ĐÀO (primary, CTA) + VÀNG ĐỒNG (s
 Nguồn chân lý: `web/tailwind.config.ts`.
 Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã hex tuỳ ý** — dùng thang `warm-*` thay cho `slate-*`/`gray-*`.
 
-> App di động có hệ màu riêng (xanh dương) — xem [01-mau-sac-app.md](01-mau-sac-app.md). Không trộn lẫn hai hệ.
+> App di động dùng chung nhận diện "Ấm Gia Đình" này (xem [ADR-0005](../docs/decisions/ADR-0005-unified-warm-brand-identity.md)), token cụ thể ở [01-mau-sac-app.md](01-mau-sac-app.md) — mỗi bên giữ file token riêng, không copy hex/component thẳng giữa 2 module.
 >
 > Cập nhật 2026-07-02 (v2 — "Ấm Gia Đình"): đổi `primary` từ xanh rừng sang **cam đào**, thêm nhóm màu mới `sage` (xanh lá — sức khoẻ/tin cậy/nav-sweep), giữ `secondary` là vàng đồng (chỉ retune hex). Thêm font `Baloo 2` (display/headline) + `Be Vietnam Pro` (body — hỗ trợ dấu tiếng Việt tốt). Lý do đổi: dự án đã tự đánh giá lại theo brief thiết kế "gia đình ấm áp" — xem phiên bản v1 (xanh rừng+mint) trong lịch sử git nếu cần đối chiếu.
 

@@ -188,7 +188,7 @@ Incident workflow:
 
 ## Nguyên tắc bất biến (KHÔNG được vi phạm)
 
-1. Hai frontend (`src/` app di động tông xanh, `web/` tông ấm cam/vàng) **không trộn màu/quy ước**.
+1. Hai frontend (`src/` app di động, `web/`) cùng chung nhận diện "Ấm Gia Đình" (cam đào/vàng đồng, xem [ADR-0005](docs/decisions/ADR-0005-unified-warm-brand-identity.md)) nhưng **mỗi bên giữ token file riêng** — không copy màu/component thẳng giữa 2 module.
 2. Ông bà (`role: elder`) **không bao giờ** thấy thông báo thanh toán/dung lượng.
 3. Không xoá ảnh người dùng khi downgrade gói — chỉ khoá upload mới.
 4. Không dùng `any` trong TypeScript, không dùng class component, không hardcode màu.

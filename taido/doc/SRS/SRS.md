@@ -685,7 +685,7 @@ The backend deliberately follows a **Layered Architecture** (Routes/Controllers 
 | 3 | components | Reusable UI: Button, Card, Avatar, ElderText, EmptyState, ErrorState, GreetingCard, HealthStat, LoadingScreen, PermissionExplainer, ProgressBar. |
 | 4 | store | Zustand stores (`useAuthStore` persisted via MMKV with `hasHydrated`, `useFamilyStore` persisted, `useMemoryStore`, `useHealthStore`, `useWidgetStore`) + `loadFamily` helper for multi-device restore. |
 | 5 | services | `apiClient` (axios + refresh interceptor, `BASE_URL` from react-native-config `.env`) and domain services: auth, family, memory, calendar, greeting, health, subscription, widget, permission, photoService (picker + resize + presigned upload). |
-| 6 | theme | Design tokens: `colors.ts` (blue identity `#2563EB` + tints), `spacing.ts`, `typography.ts` (elder-mode scaling ≥18sp). |
+| 6 | theme | Design tokens: `colors.ts` ("Ấm Gia Đình" identity `#C2410C` + tints — see ADR-0005), `spacing.ts`, `typography.ts` (elder-mode scaling ≥18sp). |
 | 7 | utils | `lunarCalendar` (tested), `logger` (no-op in production), `useElderMode` hook. |
 
 ***Table 1.2.3 – Mobile Package Table***

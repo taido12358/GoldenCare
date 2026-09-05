@@ -42,4 +42,4 @@ Cập nhật [`../../docs/architecture/overview.md`](../../docs/architecture/ove
 
 ## Status
 
-IN_PROGRESS — code đã viết (chưa commit, xem `git status`), **chưa build/test thật**.
+**Code đã commit** (nằm trong lịch sử git — `git status` sạch tại thời điểm 2026-09-05, kiểm tra lại phát hiện mục "chưa commit" trước đó đã lỗi thời). Vẫn **chưa build/test thật trên thiết bị/emulator** — đây là phần còn lại duy nhất trước khi coi task này là VERIFIED. Người dùng cần tự chạy `gradlew clean && npm run android` trên máy/emulator có cảm biến bước chân để xác nhận.

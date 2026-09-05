@@ -21,7 +21,7 @@ GoldenCare/
 └── CLAUDE.md     # Hướng dẫn chi tiết cho dự án
 ```
 
-> **Quan trọng — hai nhận diện màu tách biệt:** App di động dùng tông **xanh dương** (`#2563EB`), Web dùng tông **"Ấm Gia Đình"** — cam đào (`#C2410C`) + vàng đồng (`#A66A00`) + sage, trên nền/khung vân gỗ thật. Không trộn lẫn. Chi tiết tại [`Rule/`](Rule/README.md).
+> **Quan trọng — nhận diện màu:** App di động và Web dùng chung nhận diện **"Ấm Gia Đình"** — cam đào (`#C2410C`) + vàng đồng (`#A66A00`) + sage (web), trên nền/khung vân gỗ thật (web). Mỗi bên giữ token file riêng, không copy hex/component thẳng giữa 2 module ([ADR-0005](docs/decisions/ADR-0005-unified-warm-brand-identity.md)). Chi tiết tại [`Rule/`](Rule/README.md).
 
 ---
 
@@ -184,7 +184,7 @@ Khi bật, thẻ **"Lời nhắc hôm nay"** trên web/app có nút **▶ Nghe �
 
 | File | Nội dung |
 |---|---|
-| [`Rule/01-mau-sac-app.md`](Rule/01-mau-sac-app.md) | Token màu App (RN) — tông xanh |
+| [`Rule/01-mau-sac-app.md`](Rule/01-mau-sac-app.md) | Token màu App (RN) — "Ấm Gia Đình": cam đào + vàng đồng |
 | [`Rule/02-mau-sac-web.md`](Rule/02-mau-sac-web.md) | Token màu Web (Tailwind) — "Ấm Gia Đình": cam đào + vàng đồng + sage, vân gỗ |
 | [`Rule/03-quy-tac-code.md`](Rule/03-quy-tac-code.md) | TypeScript, RN, Web, đặt tên, state, điều hướng |
 | [`Rule/04-components-ui.md`](Rule/04-components-ui.md) | Component dùng chung & pattern UI |

@@ -13,7 +13,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - Auth (SĐT+OTP, Google Sign-In, OTP qua email), navigation đầy đủ, Zustand stores + persist MMKV.
 - Upload ảnh thật (nén 2 cỡ, presigned upload) cho `src/` và `web/`.
 - Timeline, Calendar (Âm lịch), Greetings, Health (Steps/BMI/Water/Medication nhập tay), Subscription, Settings, chế độ Ông bà.
-- Backend đầy đủ route khớp SRS, chạy `:3000/v1`, migration tới `013_notifications.sql`.
+- Backend đầy đủ route khớp SRS, chạy `:3000/v1`, migration tới `014_memory_comments.sql`.
 - Web redesign "Ấm Gia Đình" hoàn chỉnh (LazyImage, resize ảnh client-side, avatar đổi được, birth_date tự tính tuổi).
 - OCR đơn thuốc trên máy (ML Kit, không cần Google Vision API — đã gỡ dependency đó).
 - Hạ tầng deploy mini PC + Cloudflare Tunnel: cấu hình code xong (Dockerfile, compose, PM2 docs).
@@ -34,7 +34,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 
 ## In Progress (IN_PROGRESS — chưa commit, xem `git status`)
 
-- **Bước chân từ cảm biến thật (native Android)**: `StepCounterModule.kt` + `StepCounterPackage.kt` mới, `stepSensorService.ts` mới, sửa `StepCounterScreen`, `HealthDashboardScreen`, `MedicationManagerScreen`, `ElderHomeScreen`, `colors.ts`, `AndroidManifest.xml`, `MainApplication.kt`, `android/build.gradle`. Kèm `FadeInView.tsx` mới (animation dùng ở Elder Home). Chưa build/test thật — xem [current-task.md](../active/current-task.md).
+- **Bước chân từ cảm biến thật (native Android)**: `StepCounterModule.kt` + `StepCounterPackage.kt` mới, `stepSensorService.ts` mới, sửa `StepCounterScreen`, `HealthDashboardScreen`, `MedicationManagerScreen`, `ElderHomeScreen`, `colors.ts`, `AndroidManifest.xml`, `MainApplication.kt`, `android/build.gradle`. Kèm `FadeInView.tsx` mới (animation dùng ở Elder Home). **Đã commit**, nhưng chưa build/test thật trên thiết bị — xem [current-task.md](../active/current-task.md).
 
 ## Scaffolded / Chưa hoàn chỉnh (TODO thật sự)
 

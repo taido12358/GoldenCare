@@ -11,7 +11,7 @@ Golden Memories là **1 repo, 4 module**, không phải microservices:
 | Backend API | `server/` | MySQL, R2/local storage, SMS/Email/Payment provider — không phụ thuộc ngược vào `src/`/`web/` |
 | TTS server | `supertonic/` | Độc lập, gọi từ `server/` cron 08:00 |
 
-**Luật cứng:** `src/` và `web/` **không được** import chéo code của nhau, không dùng chung theme/token màu (xem [`../frontend-mobile/design-tokens.md`](../frontend-mobile/design-tokens.md) và [`../frontend-web/design-tokens.md`](../frontend-web/design-tokens.md)). Lý do: hai nhận diện màu tách biệt đã chốt với người dùng — xem [ADR-0001](../../docs/decisions/ADR-0001-two-frontend-brand-separation.md).
+**Luật cứng:** `src/` và `web/` **không được** import chéo code của nhau, không dùng chung 1 file theme/token màu (xem [`../frontend-mobile/design-tokens.md`](../frontend-mobile/design-tokens.md) và [`../frontend-web/design-tokens.md`](../frontend-web/design-tokens.md)) — dù từ 2026-09-05 cả hai cùng chung nhận diện "Ấm Gia Đình" (xem [ADR-0005](../../docs/decisions/ADR-0005-unified-warm-brand-identity.md), thay thế [ADR-0001](../../docs/decisions/ADR-0001-two-frontend-brand-separation.md)), mỗi module vẫn giữ token file riêng, không copy hex/component thẳng giữa 2 bên.
 
 ## Dependency rules
 
