@@ -10,10 +10,10 @@ export const subscriptionRouter = Router()
 // commit "up goi" 2026-07-10 nhưng server không cập nhật theo, khiến giá hiển thị khác giá tính
 // tiền thật). Đổi giá/dung lượng gói PHẢI sửa đồng thời cả 2 nơi.
 // Export để services/subscriptionExpiry.ts tái sử dụng đúng dung lượng gói free khi downgrade.
-export const PLAN_META: Record<string, { storage: number; price: number; name: string }> = {
-  free:        { storage: 2  * 1024 ** 3, price: 129_000, name: 'Basic' },
-  premium:     { storage: 10 * 1024 ** 3, price: 179_000, name: 'Premium' },
-  family_plus: { storage: 50 * 1024 ** 3, price: 249_000, name: 'Family+' },
+export const PLAN_META: Record<string, { storage: number; price: number; name: string; maxMembers: number }> = {
+  free:        { storage: 2  * 1024 ** 3, price: 129_000, name: 'Basic',    maxMembers: 3 },
+  premium:     { storage: 10 * 1024 ** 3, price: 179_000, name: 'Premium',  maxMembers: 6 },
+  family_plus: { storage: 50 * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 12 },
 }
 
 // GET /v1/subscriptions/plans
@@ -23,6 +23,7 @@ subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
     name: m.name,
     storage_gb: m.storage / 1024 ** 3,
     price_vnd: m.price,
+    max_members: m.maxMembers,
   }))
   res.json({ success: true, data: { plans } })
 })

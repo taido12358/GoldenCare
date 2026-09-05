@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middleware/auth'
+import { PLAN_META } from './subscription'
 
 const router = Router()
 
@@ -29,6 +30,22 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
   res.status(201).json({ success: true, data: { family } })
 })
 
+// Mỗi gói (PLAN_META.maxMembers) có quảng cáo "Tối đa N thành viên" ở UI (web/src/config/constants.ts
+// PLANS[...].features) nhưng trước đây route join hoàn toàn không kiểm tra — 1 gia đình ở gói Basic
+// (quảng cáo tối đa 3) vẫn nhận được số thành viên vô hạn qua mã mời, vô hiệu hoá hoàn toàn giá trị
+// cốt lõi của việc phân biệt gói theo quy mô gia đình. Phát hiện khi test join 5 user liên tiếp vào
+// 1 gia đình gói Basic qua API thật — cả 5 đều thành công (tổng 6 thành viên, vượt xa mức 3 quảng cáo).
+async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boolean> {
+  const sub = await queryOne<{ plan: string }>('SELECT plan FROM subscriptions WHERE family_id=?', [familyId])
+  const maxMembers = PLAN_META[sub?.plan ?? 'free']?.maxMembers ?? PLAN_META.free.maxMembers
+  const countRow = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [familyId])
+  if ((countRow?.n ?? 0) >= maxMembers) {
+    res.status(400).json({ success: false, error: `Gia đình đã đạt tối đa ${maxMembers} thành viên theo gói hiện tại. Hãy nâng cấp gói để mời thêm.` })
+    return false
+  }
+  return true
+}
+
 // POST /v1/families/join
 router.post('/join', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { invite_code } = req.body as { invite_code?: string }
@@ -39,6 +56,8 @@ router.post('/join', requireAuth, async (req: Request, res: Response): Promise<v
 
   const existing = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [family.id, req.user!.id])
   if (existing) { res.status(400).json({ success: false, error: 'Bạn đã là thành viên của nhóm này rồi' }); return }
+
+  if (!(await assertFamilyHasRoom(res, family.id))) return
 
   // Vai trò trong gia đình theo vai trò cá nhân (users.role) — đọc thẳng DB thay vì role trong JWT,
   // vì token hiện tại có thể được cấp TRƯỚC khi người dùng chọn "Tôi là Ông/Bà" ở CompleteProfile
