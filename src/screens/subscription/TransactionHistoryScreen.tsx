@@ -6,6 +6,8 @@ import {
   StyleSheet,
   RefreshControl,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
@@ -19,6 +21,8 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import PressScale from '../../components/PressScale';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 interface TransactionGroup {
   month: string;
@@ -26,6 +30,7 @@ interface TransactionGroup {
 }
 
 export default function TransactionHistoryScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const familyId = useFamilyStore(s => s.familyId);
 
   const [loading, setLoading] = useState(true);
@@ -93,22 +98,22 @@ export default function TransactionHistoryScreen() {
               <Text style={styles.monthHeader}>{group.month}</Text>
               {group.transactions.map((tx, index) => (
                 <ListReveal key={tx.id} index={index}>
+                <PressScale onPress={() => navigation.navigate('TransactionDetail', {transaction: tx})}>
                 <Card style={styles.txCard}>
                   <View style={styles.txHeader}>
                     <Text style={styles.txPlan}>
                       💎 {tx.plan} —{' '}
                       {tx.amount_vnd.toLocaleString('vi-VN')}đ
                     </Text>
-                    <Text style={styles.txStatus}>
-                      {getStatusIcon(tx.status)}
-                    </Text>
+                    <View style={[styles.statusBadge, statusBadgeStyles[tx.status]]}>
+                      <Text style={[styles.statusBadgeText, statusTextStyles[tx.status]]}>
+                        {getStatusIcon(tx.status)} {getStatusLabel(tx.status)}
+                      </Text>
+                    </View>
                   </View>
                   <View style={styles.txDetails}>
                     <Text style={styles.txDate}>
                       {formatDate(tx.created_at)}
-                    </Text>
-                    <Text style={styles.txStatusLabel}>
-                      {getStatusLabel(tx.status)}
                     </Text>
                     {tx.payment_method && (
                       <Text style={styles.txMethod}>
@@ -117,6 +122,7 @@ export default function TransactionHistoryScreen() {
                     )}
                   </View>
                 </Card>
+                </PressScale>
                 </ListReveal>
               ))}
             </View>
@@ -141,7 +147,7 @@ function getStatusIcon(status: PaymentTransaction['status']): string {
   }
 }
 
-function getStatusLabel(status: PaymentTransaction['status']): string {
+export function getStatusLabel(status: PaymentTransaction['status']): string {
   switch (status) {
     case 'success':
       return 'Thành công';
@@ -154,7 +160,7 @@ function getStatusLabel(status: PaymentTransaction['status']): string {
   }
 }
 
-function getMethodName(method: string): string {
+export function getMethodName(method: string): string {
   const map: Record<string, string> = {
     momo: 'MoMo',
     zalopay: 'ZaloPay',
@@ -164,7 +170,7 @@ function getMethodName(method: string): string {
   return map[method] ?? method;
 }
 
-function formatDate(dateStr: string): string {
+export function formatDate(dateStr: string): string {
   const d = new Date(dateStr);
   const day = String(d.getDate()).padStart(2, '0');
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -235,9 +241,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
-  txStatus: {
-    fontSize: 20,
+  statusBadge: {
+    backgroundColor: Colors.tintBlue,
+    borderRadius: 20,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
+  statusBadgeText: {fontSize: 11, fontWeight: '700', color: Colors.info},
   txDetails: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -247,13 +257,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.textSecondary,
   },
-  txStatusLabel: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
   txMethod: {
     fontSize: 13,
     color: Colors.textSecondary,
   },
+});
+
+const statusBadgeStyles: Record<PaymentTransaction['status'], object> = StyleSheet.create({
+  success: {backgroundColor: Colors.successLight},
+  pending: {backgroundColor: Colors.warningLight},
+  failed: {backgroundColor: Colors.dangerLight},
+  refunded: {backgroundColor: Colors.tintPurple},
+});
+
+const statusTextStyles: Record<PaymentTransaction['status'], object> = StyleSheet.create({
+  success: {color: Colors.success},
+  pending: {color: Colors.warning},
+  failed: {color: Colors.danger},
+  refunded: {color: Colors.textSecondary},
 });

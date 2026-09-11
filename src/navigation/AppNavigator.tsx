@@ -67,6 +67,8 @@ import PlansScreen from '../screens/subscription/PlansScreen';
 import PaymentMethodScreen from '../screens/subscription/PaymentMethodScreen';
 import PaymentResultScreen from '../screens/subscription/PaymentResultScreen';
 import TransactionHistoryScreen from '../screens/subscription/TransactionHistoryScreen';
+import TransactionDetailScreen from '../screens/subscription/TransactionDetailScreen';
+import type {PaymentTransaction} from '../services/subscriptionService';
 
 // Settings screens
 import ProfileScreen from '../screens/settings/ProfileScreen';
@@ -175,6 +177,7 @@ export type SettingsStackParamList = {
   PaymentMethod: {plan: string};
   PaymentResult: {success: boolean; plan?: string; amount?: number; transactionId?: string};
   TransactionHistory: undefined;
+  TransactionDetail: {transaction: PaymentTransaction};
   PrivacyPolicy: undefined;
 };
 
@@ -335,6 +338,7 @@ function SettingsStackNavigator() {
         options={{animation: 'fade'}}
       />
       <SettingsStack.Screen name="TransactionHistory" component={TransactionHistoryScreen} />
+      <SettingsStack.Screen name="TransactionDetail" component={TransactionDetailScreen} />
       <SettingsStack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
     </SettingsStack.Navigator>
   );
