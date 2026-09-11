@@ -64,8 +64,8 @@ export default function PlansScreen() {
   }, [fetchData]);
 
   const handleUpgrade = useCallback(
-    (planId: string) => {
-      navigation.navigate('PaymentMethod', {plan: planId});
+    (planId: string, planName: string, planPrice: number) => {
+      navigation.navigate('PaymentMethod', {plan: planId, planName, planPrice});
     },
     [navigation],
   );
@@ -241,7 +241,9 @@ export default function PlansScreen() {
                     }
                     variant={isPopular ? 'primary' : 'outline'}
                     onPress={() =>
-                      isDowngradeTarget ? handleDowngrade() : handleUpgrade(plan.id)
+                      isDowngradeTarget
+                        ? handleDowngrade()
+                        : handleUpgrade(plan.id, plan.name, plan.price_vnd)
                     }
                     style={styles.planButton}
                   />

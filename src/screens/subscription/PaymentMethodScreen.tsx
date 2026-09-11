@@ -64,7 +64,14 @@ export default function PaymentMethodScreen() {
 
   // Gói lấy từ tham số điều hướng (do PlansScreen truyền sang).
   const planId = route.params?.plan ?? 'premium';
-  const [plan, setPlan] = useState<Plan | null>(null);
+  // PlansScreen đã có sẵn tên/giá thật (từ server) lúc điều hướng — dùng ngay làm giá trị khởi tạo
+  // để tránh nhấp nháy "0đ" trong lúc fetch lại /subscriptions/plans bên dưới còn đang chạy.
+  const {planName: navPlanName, planPrice: navPlanPrice} = route.params ?? {};
+  const [plan, setPlan] = useState<Plan | null>(
+    navPlanName && navPlanPrice !== undefined
+      ? {id: planId, name: navPlanName, storage_gb: 0, price_vnd: navPlanPrice}
+      : null,
+  );
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(
     null,
   );

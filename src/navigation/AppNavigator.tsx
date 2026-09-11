@@ -175,7 +175,7 @@ export type SettingsStackParamList = {
   MemberSetupList: undefined;
   ElderSetup: {elderId: string; elderName: string};
   Plans: undefined;
-  PaymentMethod: {plan: string};
+  PaymentMethod: {plan: string; planName?: string; planPrice?: number};
   PaymentResult: {success: boolean; plan?: string; amount?: number; transactionId?: string};
   TransactionHistory: undefined;
   TransactionDetail: {transaction: PaymentTransaction};
