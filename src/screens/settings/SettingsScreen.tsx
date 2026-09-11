@@ -15,6 +15,7 @@ import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useHealthStore} from '../../store/useHealthStore';
+import {useWidgetStore} from '../../store/useWidgetStore';
 import {toast} from '../../store/useToastStore';
 import {authService} from '../../services/authService';
 import {requestNotificationPermission} from '../../services/permissionService';
@@ -122,6 +123,7 @@ export default function SettingsScreen() {
           logout();
           clearFamily();
           useHealthStore.getState().clearHealth();
+          useWidgetStore.getState().clearWidget();
           // SettingsScreen nằm sâu 2 cấp (SettingsStack → MainTab → RootStack);
           // reset phải thực hiện trên RootStack mới quay về luồng Auth được.
           const rootNav = navigation
