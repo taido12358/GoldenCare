@@ -12,7 +12,7 @@ function storageGbForPlan(planName: string): number {
   const n = planName.toLowerCase();
   if (n.includes('family')) {return 50;}
   if (n.includes('premium')) {return 10;}
-  return 1;
+  return 2;
 }
 
 function formatRenewalDate(): string {
