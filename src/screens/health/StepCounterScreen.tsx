@@ -71,11 +71,11 @@ export default function StepCounterScreen() {
         steps = sensorSteps;
         healthService.upsertRecord(today, {steps}).catch(() => {});
       }
-      if (record) {
-        setTodaySteps(steps);
-        if (record.step_goal) {
-          setStepGoal(record.step_goal);
-        }
+      // Luôn cập nhật store dù chưa có bản ghi hôm nay (steps đã gộp cảm biến ở trên) —
+      // chỉ step_goal mới cần record thật vì lấy trực tiếp từ đó.
+      setTodaySteps(steps);
+      if (record?.step_goal) {
+        setStepGoal(record.step_goal);
       }
 
       // Lịch sử thật từ server — ngày không có bản ghi hiển thị 0 bước.
