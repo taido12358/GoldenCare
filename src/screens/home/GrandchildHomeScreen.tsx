@@ -27,6 +27,7 @@ import EmptyState from '../../components/EmptyState';
 import VoiceReminderCard from '../../components/VoiceReminderCard';
 import OnThisDayCard from '../../components/OnThisDayCard';
 import FadeInView from '../../components/FadeInView';
+import PressScale from '../../components/PressScale';
 import NotificationBell from '../../components/NotificationBell';
 import OnboardingTour, {hasSeenOnboardingTour} from '../../components/OnboardingTour';
 import {memoryService, Memory} from '../../services/memoryService';
@@ -71,6 +72,14 @@ function getGreetingByHour(): string {
   if (h < 12) {return 'Chào buổi sáng';}
   if (h < 18) {return 'Chào buổi chiều';}
   return 'Chào buổi tối';
+}
+
+const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+/** "Thứ Ba, 05/09" theo giờ địa phương — nhãn ngày dưới chip gia đình ở header. */
+function getTodayLabel(): string {
+  const d = new Date();
+  return `${WEEKDAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export default function GrandchildHomeScreen() {
@@ -249,6 +258,8 @@ export default function GrandchildHomeScreen() {
               <View style={styles.familyChip}>
                 <Text style={styles.familyChipIcon}>🏠</Text>
                 <Text style={styles.familyChipText}>{familyName}</Text>
+                <View style={styles.familyChipDot} />
+                <Text style={styles.familyChipDate}>{getTodayLabel()}</Text>
               </View>
             ) : null}
           </View>
@@ -269,43 +280,64 @@ export default function GrandchildHomeScreen() {
           ) : null}
 
           {/* ── Quick actions ── */}
-          <FadeInView delay={70} style={styles.quickRow}>
-            {([
-              {icon: '📷', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
-              {icon: '📅', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
-              {icon: '💌', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('TemplateBrowser')},
-              {icon: '❤️', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
-            ] as const).map(item => (
-              <Pressable key={item.label} style={styles.quickItem} onPress={item.onPress}>
-                <View style={[styles.quickIcon, {backgroundColor: item.bg}]}>
-                  <Text style={styles.quickIconText}>{item.icon}</Text>
-                </View>
-                <Text style={[styles.quickLabel, {color: item.color}]}>{item.label}</Text>
-              </Pressable>
-            ))}
+          <FadeInView delay={70}>
+            <SectionHeader title="Thao tác nhanh" emoji="⚡" />
+            <View style={styles.quickRow}>
+              {([
+                {icon: '📷', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
+                {icon: '📅', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
+                {icon: '💌', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('TemplateBrowser')},
+                {icon: '❤️', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
+              ] as const).map(item => (
+                <PressScale key={item.label} style={styles.quickItem} onPress={item.onPress} accessibilityLabel={item.label}>
+                  <View style={[styles.quickIcon, {backgroundColor: item.bg}]}>
+                    <Text style={styles.quickIconText}>{item.icon}</Text>
+                  </View>
+                  <Text style={[styles.quickLabel, {color: item.color}]}>{item.label}</Text>
+                </PressScale>
+              ))}
+            </View>
           </FadeInView>
 
           {/* ── Upcoming Events ── */}
           <FadeInView delay={140}>
           <SectionHeader title="Sắp tới" emoji="📅" badge={hasUrgentEvents ? 'GẤP' : undefined} />
-          <Card style={hasUrgentEvents ? {...styles.card, ...styles.cardUrgent} : styles.card} elevation="low">
-            {upcomingEvents.length === 0 ? (
+          {upcomingEvents.length === 0 ? (
+            <Card style={styles.card} elevation="low">
               <Text style={styles.emptyRow}>Không có sự kiện trong 7 ngày tới</Text>
-            ) : (
-              <>
-                {upcomingEvents.map((ev, i) => {
+            </Card>
+          ) : (
+            <>
+              <View style={styles.eventGrid}>
+                {upcomingEvents.slice(0, 4).map(ev => {
                   const urgent = ev.days_until < 3;
                   return (
-                    <View key={ev.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
-                      <Text style={styles.listDot}>{urgent ? '🔴' : '🎂'}</Text>
-                      <View style={styles.listTextBlock}>
-                        <Text style={styles.listTitle}>{ev.title}</Text>
-                        <Text style={styles.listSub}>{formatShort(ev.solar_date)} · còn {ev.days_until} ngày</Text>
+                    <PressScale
+                      key={ev.id}
+                      style={styles.eventCardWrap}
+                      onPress={() =>
+                        navigation.navigate('CalendarTab', {
+                          screen: 'EventDetail',
+                          params: {eventId: ev.id, title: ev.title},
+                        })
+                      }>
+                      <View style={[styles.eventCard, urgent && styles.eventCardUrgent]}>
+                        <View style={styles.eventCardTop}>
+                          <Text style={styles.eventCardIcon}>{urgent ? '🔴' : '🎂'}</Text>
+                          <View style={[styles.eventDaysPill, urgent && styles.eventDaysPillUrgent]}>
+                            <Text style={[styles.eventDaysText, urgent && styles.eventDaysTextUrgent]}>
+                              Còn {ev.days_until} ngày
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={styles.eventCardTitle} numberOfLines={2}>{ev.title}</Text>
+                        <Text style={styles.eventCardSub}>{formatShort(ev.solar_date)}</Text>
                       </View>
-                      {urgent && <View style={styles.urgentBadge}><Text style={styles.urgentText}>GẤP</Text></View>}
-                    </View>
+                    </PressScale>
                   );
                 })}
+              </View>
+              <Card style={styles.card} elevation="flat" padding={0}>
                 <TouchableOpacity
                   style={styles.seeAllRow}
                   activeOpacity={0.7}
@@ -317,9 +349,9 @@ export default function GrandchildHomeScreen() {
                   }>
                   <Text style={styles.seeAllText}>Xem tất cả sự kiện ›</Text>
                 </TouchableOpacity>
-              </>
-            )}
-          </Card>
+              </Card>
+            </>
+          )}
           </FadeInView>
 
           {/* ── Elder Health ── */}
@@ -374,18 +406,23 @@ export default function GrandchildHomeScreen() {
                 keyExtractor={i => i.id}
                 contentContainerStyle={styles.memList}
                 renderItem={({item}) => (
-                  <TouchableOpacity
+                  <PressScale
                     style={styles.memThumb}
-                    activeOpacity={0.85}
+                    scaleTo={0.97}
                     onPress={() =>
                       navigation.navigate('TimelineTab', {
                         screen: 'MemoryDetail',
                         params: {memoryId: item.id},
                       })
                     }>
-                    <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
-                    <Text style={styles.memTitle} numberOfLines={1}>{item.title}</Text>
-                  </TouchableOpacity>
+                    <View>
+                      <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
+                      <View style={styles.memScrim}>
+                        <Text style={styles.memTitle} numberOfLines={1}>{item.title}</Text>
+                        <Text style={styles.memDate} numberOfLines={1}>{formatShort(item.event_date)}</Text>
+                      </View>
+                    </View>
+                  </PressScale>
                 )}
               />
             )}
@@ -501,6 +538,12 @@ const styles = StyleSheet.create({
   },
   familyChipIcon: {fontSize: 14, marginRight: 5},
   familyChipText: {fontSize: 13, color: Colors.white, fontWeight: '600'},
+  familyChipDot: {
+    width: 3, height: 3, borderRadius: 1.5,
+    backgroundColor: Colors.overlayOnDarkStrong,
+    marginHorizontal: 7,
+  },
+  familyChipDate: {fontSize: 12, color: Colors.primaryLight, fontWeight: '500'},
 
   body: {backgroundColor: Colors.background, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md},
 
@@ -518,6 +561,25 @@ const styles = StyleSheet.create({
   // Cards
   card: {marginBottom: Spacing.md},
   cardUrgent: {borderWidth: 1.5, borderColor: Colors.danger},
+
+  // Upcoming events grid (2 cột)
+  eventGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10},
+  eventCardWrap: {width: '48%'},
+  eventCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    padding: 12,
+    ...Elevation.low,
+  },
+  eventCardUrgent: {borderWidth: 1.5, borderColor: Colors.danger},
+  eventCardTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8},
+  eventCardIcon: {fontSize: 18},
+  eventDaysPill: {backgroundColor: Colors.tintBlue, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3},
+  eventDaysPillUrgent: {backgroundColor: Colors.dangerLight},
+  eventDaysText: {fontSize: 10, fontWeight: '700', color: Colors.primary},
+  eventDaysTextUrgent: {color: Colors.danger},
+  eventCardTitle: {fontSize: 13, fontWeight: '700', color: Colors.textPrimary, marginBottom: 4, minHeight: 34},
+  eventCardSub: {fontSize: 11, color: Colors.textSecondary},
 
   // List rows
   listRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 10},
@@ -545,9 +607,16 @@ const styles = StyleSheet.create({
 
   // Memories
   memList: {paddingRight: 4, paddingBottom: 4},
-  memThumb: {width: 96, marginRight: 10},
-  memImg: {width: 96, height: 96, borderRadius: 12, backgroundColor: Colors.border},
-  memTitle: {fontSize: 11, color: Colors.textSecondary, marginTop: 4, fontWeight: '500'},
+  memThumb: {width: 140, marginRight: 10},
+  memImg: {width: 140, height: 140, borderRadius: Radius.lg, backgroundColor: Colors.border},
+  memScrim: {
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    borderBottomLeftRadius: Radius.lg, borderBottomRightRadius: Radius.lg,
+    backgroundColor: 'rgba(20,10,4,0.55)',
+    paddingHorizontal: 10, paddingVertical: 8,
+  },
+  memTitle: {fontSize: 12, color: Colors.white, fontWeight: '700'},
+  memDate: {fontSize: 10, color: 'rgba(255,255,255,0.85)', marginTop: 1},
 
   // Storage
   storageSep: {height: 1, backgroundColor: Colors.border, marginTop: 12, marginBottom: 12},
