@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input, Textarea } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService } from '../../services/memoryService'
 
@@ -41,7 +42,7 @@ export default function CreateMemoryPage() {
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="📸"
+        icon={<Icon name="camera" size={22} />}
         title="Tạo kỷ niệm mới"
         subtitle="Lưu giữ khoảnh khắc ấm áp bên người thân"
         backTo="/memories"

@@ -5,6 +5,7 @@ import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
 import { notificationService, AppNotification, NotificationType } from '../../services/notificationService'
 
 const TYPE_ICON: Record<NotificationType, string> = {
@@ -59,7 +60,7 @@ export default function NotificationsPage() {
   return (
     <div className="page-container max-w-2xl space-y-6 animate-fade-in">
       <PageHeader
-        icon="🔔"
+        icon={<Icon name="bell" size={22} />}
         title="Thông báo"
         subtitle={unread > 0 ? `Bạn có ${unread} thông báo chưa đọc` : 'Bạn đã xem hết thông báo'}
         backTo="/home"
@@ -68,7 +69,7 @@ export default function NotificationsPage() {
       />
 
       {items.length === 0 ? (
-        <EmptyState icon="🔔" title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
+        <EmptyState icon={<Icon name="bell" size={36} />} title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
       ) : (
         <div className="space-y-3">
           {items.map(n => (

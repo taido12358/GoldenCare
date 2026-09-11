@@ -7,10 +7,11 @@ import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl } from '../../services/uploadService'
 import { calcAge } from '../../utils/age'
 import { Button } from '../../components/Button'
-import { Input, Select } from '../../components/Input'
+import { Input } from '../../components/Input'
 import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { FONT_SIZES } from '../../config/constants'
 
 function ymdToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -60,12 +61,10 @@ export default function ProfilePage() {
     finally { setAvatarUploading(false) }
   }
 
-  const fontSizeOptions = Object.entries(FONT_SIZES).map(([k, v]) => ({ value: k, label: v.label }))
-
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="👤"
+        icon={<Icon name="user" size={22} />}
         title="Hồ sơ cá nhân"
         subtitle="Cập nhật tên hiển thị và cỡ chữ phù hợp với bạn"
         backTo="/settings"
@@ -117,7 +116,25 @@ export default function ProfilePage() {
           hint={age !== null ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI/TDEE` : 'Dùng để tự tính tuổi cho trang BMI/TDEE'}
         />
 
-        <Select label="Cỡ chữ hiển thị" value={fontSize} onChange={e => setFontSize(e.target.value as 'normal' | 'large' | 'x-large')} options={fontSizeOptions} />
+        <div>
+          <label className="text-sm font-semibold text-ink-soft block mb-2 ml-0.5">Cỡ chữ hiển thị</label>
+          <div className="grid grid-cols-3 gap-3">
+            {Object.entries(FONT_SIZES).map(([k, v]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setFontSize(k as 'normal' | 'large' | 'x-large')}
+                className={`py-3 rounded-2xl border-2 font-bold transition-all duration-200 active:scale-95
+                  ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : 'text-lg'}
+                  ${fontSize === k
+                    ? 'border-primary bg-primary-light/60 text-primary shadow-sm shadow-primary/5'
+                    : 'border-border bg-white hover:border-ink-faint/50 hover:bg-warm-50 text-ink-soft'}`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {error && <p className="text-sm font-semibold text-danger">{error}</p>}
         {saved && (

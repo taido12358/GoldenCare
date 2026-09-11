@@ -10,6 +10,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
 import { Avatar } from '../../components/Avatar'
+import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
@@ -141,7 +142,7 @@ export default function MemoryDetailPage() {
   if (loading) return <PageLoader />
   if (!memory) return (
     <div className="page-container animate-fade-in">
-      <PageHeader icon="📷" title="Không tìm thấy kỷ niệm" subtitle="Kỷ niệm có thể đã bị xoá hoặc bạn không có quyền xem." backTo="/memories" backLabel="Quay lại Dòng thời gian" />
+      <PageHeader icon={<Icon name="image" size={22} />} title="Không tìm thấy kỷ niệm" subtitle="Kỷ niệm có thể đã bị xoá hoặc bạn không có quyền xem." backTo="/memories" backLabel="Quay lại Dòng thời gian" />
     </div>
   )
 
@@ -150,7 +151,7 @@ export default function MemoryDetailPage() {
       {/* Memory hero */}
       <PageHeader
         variant="hero"
-        icon="📷"
+        icon={<Icon name="image" size={22} />}
         eyebrow={`📅 ${new Date(memory.event_date).toLocaleDateString('vi-VN')} • ✍️ ${memory.created_by.name}`}
         title={memory.title}
         backTo="/memories"
@@ -186,11 +187,11 @@ export default function MemoryDetailPage() {
       {/* Upload and Title */}
       <div className="flex items-center justify-between pt-2">
         <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-          <span>📸</span> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
+          <Icon name="image" size={18} className="text-primary" /> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
         </h2>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
-            <span>+</span> Tải ảnh lên
+            <Icon name="plus" size={15} /> Tải ảnh lên
           </Button>
           <input 
             ref={fileRef} 
@@ -206,7 +207,7 @@ export default function MemoryDetailPage() {
       {/* Photo grid */}
       {memory.photos.length === 0 ? (
         <EmptyState
-          icon="📷"
+          icon={<Icon name="image" size={22} />}
           title="Chưa có bức ảnh nào trong kỷ niệm này"
           message="Hãy tải lên những bức ảnh đầu tiên để cùng chia sẻ."
           action={<Button size="sm" onClick={() => fileRef.current?.click()} loading={uploading}>Chọn ảnh tải lên</Button>}

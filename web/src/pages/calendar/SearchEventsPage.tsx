@@ -5,6 +5,7 @@ import { Input } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
 import { Spinner } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { EVENT_TYPES } from '../../config/constants'
@@ -44,7 +45,7 @@ export default function SearchEventsPage() {
   return (
     <div className="page-container max-w-2xl animate-fade-in space-y-6">
       <PageHeader
-        icon="🔍"
+        icon={<Icon name="search" size={22} />}
         title="Tìm sự kiện"
         subtitle="Tìm theo tên, ví dụ: giỗ, sinh nhật, họp..."
         backTo="/calendar"
@@ -52,7 +53,7 @@ export default function SearchEventsPage() {
       />
 
       <Input
-        leftIcon="🔍"
+        leftIcon={<Icon name="search" size={17} />}
         placeholder='Nhập từ khoá, ví dụ "giỗ"...'
         value={q}
         onChange={e => onChange(e.target.value)}
@@ -62,7 +63,7 @@ export default function SearchEventsPage() {
       {loading && <div className="flex justify-center py-8"><Spinner /></div>}
 
       {!loading && searched && results.length === 0 && (
-        <EmptyState icon="🔍" title="Không tìm thấy" message={`Không có sự kiện nào khớp "${q}".`} />
+        <EmptyState icon={<Icon name="search" size={36} />} title="Không tìm thấy" message={`Không có sự kiện nào khớp "${q}".`} />
       )}
 
       {!searched && !loading && (

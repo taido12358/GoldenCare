@@ -6,6 +6,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { PLANS } from '../../config/constants'
 
 function formatVnd(n: number) { return n === 0 ? 'Miễn phí' : `${n.toLocaleString('vi-VN')}đ` }
@@ -41,7 +42,7 @@ export default function PlansPage() {
       <PageHeader
         variant="hero"
         tone="gold"
-        icon="💎"
+        icon={<Icon name="wallet" size={26} />}
         eyebrow="Nâng tầm trải nghiệm"
         title="Gói dịch vụ gia đình"
         subtitle={sub
@@ -51,7 +52,7 @@ export default function PlansPage() {
         backLabel="Quay lại Cài đặt"
         actions={
           <Button size="sm" onClick={() => navigate('/subscription/history')} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
-            🧾 Lịch sử giao dịch
+            <Icon name="history" size={15} /> Lịch sử giao dịch
           </Button>
         }
       />

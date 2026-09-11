@@ -6,6 +6,7 @@ import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { BarChart, LineChart, Ring } from '../../components/Charts'
+import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 import { palette } from '../../config/theme'
 
@@ -88,7 +89,7 @@ export default function HealthDashboardPage() {
     <div className="page-container space-y-8 animate-fade-in">
       <PageHeader
         variant="hero"
-        icon="❤️"
+        icon={<Icon name="heart-pulse" size={22} />}
         eyebrow="Chăm sóc mỗi ngày"
         title="Theo dõi Sức khỏe"
         subtitle={new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}

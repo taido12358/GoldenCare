@@ -1,5 +1,6 @@
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { APP_NAME } from '../../config/constants'
 
 export default function PrivacyPolicyPage() {
@@ -15,7 +16,7 @@ export default function PrivacyPolicyPage() {
   return (
     <div className="page-container max-w-2xl animate-fade-in space-y-6">
       <PageHeader
-        icon="🔒"
+        icon={<Icon name="shield" size={22} />}
         title="Chính sách bảo mật"
         subtitle="Cập nhật lần cuối: 24/06/2026"
         backTo="/settings"

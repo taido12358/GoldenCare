@@ -13,6 +13,7 @@ import { Card } from '../../components/Card'
 import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/PageHeader'
 import { LineChart } from '../../components/Charts'
+import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import { ACTIVITY_LEVELS } from '../../config/constants'
 
@@ -119,7 +120,7 @@ export default function BMIPage() {
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="⚖️"
+        icon={<Icon name="scale" size={22} />}
         title="Tính chỉ số BMI & TDEE"
         subtitle="Đánh giá cân nặng cơ thể và tính lượng năng lượng tiêu thụ hàng ngày"
         backTo="/health"

@@ -4,8 +4,10 @@ import { healthService, HealthRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
-import { BarChart } from '../../components/Charts'
+import { BarChart, Ring } from '../../components/Charts'
+import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
+import { palette } from '../../config/theme'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -56,14 +58,13 @@ export default function WaterTrackerPage() {
   }), [recMap, today, intake])
   const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
 
-  const pct = Math.min((intake / goal) * 100, 100)
   const glasses = Math.round(intake / HEALTH_DEFAULTS.waterPortionMl)
   const goalGlasses = Math.round(goal / HEALTH_DEFAULTS.waterPortionMl)
 
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="💧"
+        icon={<Icon name="droplet" size={22} />}
         title="Nước uống hôm nay"
         subtitle="Cung cấp đủ nước để duy trì năng lượng và thanh lọc cơ thể"
         backTo="/health"
@@ -71,25 +72,14 @@ export default function WaterTrackerPage() {
       />
 
       <Card padding="lg" className="bg-wood-soft space-y-6">
-        <div className="text-center space-y-1">
-          <p className="text-6xl font-black text-gradient-primary leading-none">{intake}</p>
-          <p className="text-sm font-bold text-muted mt-2 tracking-wide uppercase">
-            Mục tiêu: {goal} ml • {glasses} / {goalGlasses} cốc nước
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <div className="w-full bg-warm-100 rounded-full h-4 overflow-hidden shadow-inner">
-            <div 
-              className="h-full bg-gradient-to-r from-info-mid to-info rounded-full transition-all duration-500"
-              style={{ width: `${pct}%` }} 
-            />
-          </div>
-          <div className="flex justify-between items-center text-xs font-bold text-muted px-0.5">
-            <span>0%</span>
-            <span>Đã hoàn thành {pct.toFixed(0)}%</span>
-            <span>100%</span>
-          </div>
+        <div className="flex flex-col items-center">
+          <Ring value={intake} max={goal} color={palette.info.DEFAULT} size={200}>
+            <div className="text-center">
+              <p className="text-4xl font-black text-ink leading-none">{intake}</p>
+              <p className="text-xs font-bold text-muted mt-1.5">/ {goal} ml</p>
+            </div>
+          </Ring>
+          <p className="text-sm font-bold text-muted mt-3 tracking-wide uppercase">{glasses} / {goalGlasses} cốc nước</p>
         </div>
 
         {/* Cup visual icons */}
@@ -143,7 +133,7 @@ export default function WaterTrackerPage() {
       {/* Lịch sử 14 ngày */}
       <Card padding="lg" className="bg-wood-soft">
         <div className="flex items-center justify-between mb-4">
-          <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
+          <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-info" /> 14 ngày gần đây</p>
           <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg} ml/ngày</span>
         </div>
         <BarChart data={days} goal={goal} unit="ml" color="bg-info" height={150} />

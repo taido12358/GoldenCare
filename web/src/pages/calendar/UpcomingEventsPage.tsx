@@ -7,6 +7,7 @@ import { Select } from '../../components/Input'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
 import { EVENT_TYPES, LIMITS } from '../../config/constants'
 import { downloadBlob } from '../../utils/downloadBlob'
 import { toast } from '../../store/useToastStore'
@@ -41,7 +42,7 @@ export default function UpcomingEventsPage() {
   return (
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
-        icon="🗓️"
+        icon={<Icon name="calendar" size={22} />}
         title="Sự kiện sắp tới"
         subtitle="Danh sách sự kiện, ngày giỗ chạp trong gia đình"
         backTo="/calendar"

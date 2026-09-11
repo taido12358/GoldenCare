@@ -6,6 +6,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { PLANS, PAYMENT_METHODS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 import { toast } from '../../store/useToastStore'
@@ -50,7 +51,7 @@ export default function PaymentPage() {
   return (
     <div className="page-container max-w-md animate-fade-in space-y-6">
       <PageHeader
-        icon="💳"
+        icon={<Icon name="wallet" size={22} />}
         title="Thanh toán"
         subtitle="Hoàn tất nâng cấp gói lưu trữ cho gia đình"
         backTo="/subscription"
@@ -76,7 +77,9 @@ export default function PaymentPage() {
             <input type="radio" name="payment" value={pm.id} checked={method === pm.id} onChange={() => setMethod(pm.id)} className="sr-only" />
             <span className="text-2xl">{pm.icon}</span>
             <span className="font-bold text-ink-soft">{pm.label}</span>
-            {method === pm.id && <span className="ml-auto text-primary font-black">✓</span>}
+            <span className={`ml-auto w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${method === pm.id ? 'border-primary' : 'border-border'}`}>
+              {method === pm.id && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
+            </span>
           </label>
         ))}
 

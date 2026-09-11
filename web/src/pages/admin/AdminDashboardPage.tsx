@@ -5,6 +5,7 @@ import { Badge } from '../../components/Badge'
 import { Avatar } from '../../components/Avatar'
 import { PageLoader } from '../../components/Spinner'
 import { BarChart } from '../../components/Charts'
+import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import {
   adminService,
@@ -117,7 +118,7 @@ export default function AdminDashboardPage() {
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
         variant="hero"
-        icon="🛡️"
+        icon={<Icon name="shield" size={26} />}
         eyebrow="QUẢN TRỊ HỆ THỐNG"
         title="Bảng điều khiển"
         subtitle="Thống kê sử dụng và quản lý người dùng toàn hệ thống Golden Memories"

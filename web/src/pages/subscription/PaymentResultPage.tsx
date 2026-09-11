@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
+import { Icon } from '../../components/Icon'
 import { PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -17,8 +18,8 @@ export default function PaymentResultPage() {
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float-slow -z-10" style={{ animationDelay: '2s' }} />
 
       <div className="w-full max-w-sm text-center bg-white/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 animate-scale-in">
-        <div className={`w-20 h-20 rounded-3xl flex items-center justify-center text-4xl mx-auto mb-6 shadow-md ${success ? 'bg-success-light' : 'bg-danger-light'}`}>
-          {success ? '✅' : '❌'}
+        <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-md ${success ? 'bg-success-light text-success' : 'bg-danger-light text-danger'}`}>
+          <Icon name={success ? 'check' : 'x'} size={36} strokeWidth={2.5} />
         </div>
         <h1 className="text-2xl font-extrabold text-ink tracking-tight mb-2">{success ? 'Thanh toán thành công!' : 'Thanh toán thất bại'}</h1>
         {success ? (

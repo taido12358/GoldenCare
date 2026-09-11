@@ -13,6 +13,7 @@ import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 
 // Ngày LOCAL "YYYY-MM-DD" — không dùng toISOString() (ngày UTC, lệch 1 ngày lúc 0h–7h sáng VN)
@@ -126,7 +127,7 @@ export default function MedicationPage() {
   return (
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
-        icon="💊"
+        icon={<Icon name="pill" size={22} />}
         title="Quản lý uống thuốc"
         subtitle="Lên lịch nhắc nhở uống thuốc và theo dõi tiến độ của gia đình"
         backTo="/health"
@@ -266,7 +267,7 @@ export default function MedicationPage() {
         <PageLoader />
       ) : meds.length === 0 ? (
         <EmptyState
-          icon="💊"
+          icon={<Icon name="pill" size={36} />}
           title="Chưa có lịch uống thuốc nào"
           message="Hãy lên lịch để hệ thống tự động nhắc nhở uống thuốc đúng giờ."
           action={<Button onClick={() => setShowAdd(true)} size="sm">Thêm lịch thuốc đầu tiên</Button>}

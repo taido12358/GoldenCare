@@ -5,8 +5,17 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
-import { BarChart } from '../../components/Charts'
+import { BarChart, Ring } from '../../components/Charts'
+import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
+import { palette } from '../../config/theme'
+
+// Ước lượng phổ biến của app fitness (Google Fit/Apple Health dùng công thức tương tự) —
+// KHÔNG có cảm biến chuyển động thật, suy ra từ số bước để hiển thị "cảm giác" đủ dữ liệu
+// mà không bịa số liệu tách biệt khỏi bước chân.
+const KCAL_PER_STEP = 0.04
+const KM_PER_STEP = 0.0007
+const MIN_PER_STEP = 1 / 110
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -65,24 +74,37 @@ export default function StepsPage() {
   const goalNum = parseInt(goal) || HEALTH_DEFAULTS.stepGoal
   const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
   const daysReached = days.filter(d => d.value >= goalNum && d.value > 0).length
-  const pct = Math.min(((record?.steps ?? 0) / (record?.step_goal ?? HEALTH_DEFAULTS.stepGoal)) * 100, 100)
+  const curSteps = record?.steps ?? 0
 
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
-      <PageHeader icon="🚶" title="Bước chân hôm nay" subtitle="Đếm bước chân để rèn luyện tim mạch và tăng cường sức dẻo dai" backTo="/health" backLabel="Quay lại Sức khỏe" />
+      <PageHeader icon={<Icon name="footprints" size={22} />} title="Bước chân hôm nay" subtitle="Đếm bước chân để rèn luyện tim mạch và tăng cường sức dẻo dai" backTo="/health" backLabel="Quay lại Sức khỏe" />
 
       <Card padding="lg" className="bg-wood-soft space-y-6">
-        <div className="text-center space-y-1">
-          <p className="text-6xl font-black text-gradient-primary leading-none">{(record?.steps ?? 0).toLocaleString('vi-VN')}</p>
-          <p className="text-sm font-bold text-muted mt-2 tracking-wide uppercase">Mục tiêu: {(record?.step_goal ?? HEALTH_DEFAULTS.stepGoal).toLocaleString('vi-VN')} bước</p>
+        <div className="flex flex-col items-center">
+          <Ring value={curSteps} max={record?.step_goal ?? HEALTH_DEFAULTS.stepGoal} color={palette.primary.DEFAULT} size={200}>
+            <div className="text-center">
+              <p className="text-4xl font-black text-ink leading-none">{curSteps.toLocaleString('vi-VN')}</p>
+              <p className="text-xs font-bold text-muted mt-1.5">/ {(record?.step_goal ?? HEALTH_DEFAULTS.stepGoal).toLocaleString('vi-VN')} bước</p>
+            </div>
+          </Ring>
         </div>
 
-        <div className="space-y-2">
-          <div className="w-full bg-warm-100 rounded-full h-4 overflow-hidden shadow-inner">
-            <div className="h-full bg-gradient-to-r from-primary to-primary-mid rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+        <div className="grid grid-cols-3 gap-3 border-t border-warm-100 pt-5 text-center">
+          <div className="space-y-1">
+            <Icon name="flame" size={20} className="text-primary mx-auto" />
+            <p className="text-base font-extrabold text-ink">{Math.round(curSteps * KCAL_PER_STEP)}</p>
+            <p className="text-[11px] font-semibold text-muted">kcal</p>
           </div>
-          <div className="flex justify-between items-center text-xs font-bold text-muted px-0.5">
-            <span>0%</span><span>Đã hoàn thành {pct.toFixed(0)}%</span><span>100%</span>
+          <div className="space-y-1">
+            <Icon name="route" size={20} className="text-primary mx-auto" />
+            <p className="text-base font-extrabold text-ink">{(curSteps * KM_PER_STEP).toFixed(1)}</p>
+            <p className="text-[11px] font-semibold text-muted">km</p>
+          </div>
+          <div className="space-y-1">
+            <Icon name="clock" size={20} className="text-primary mx-auto" />
+            <p className="text-base font-extrabold text-ink">{Math.round(curSteps * MIN_PER_STEP)}</p>
+            <p className="text-[11px] font-semibold text-muted">phút</p>
           </div>
         </div>
 
@@ -98,7 +120,7 @@ export default function StepsPage() {
       {/* Lịch sử 14 ngày */}
       <Card padding="lg" className="bg-wood-soft">
         <div className="flex items-center justify-between mb-4">
-          <p className="font-extrabold text-ink">📊 14 ngày gần đây</p>
+          <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-primary" /> 14 ngày gần đây</p>
           <div className="flex gap-2">
             <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
             <span className="px-2.5 py-1 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold">🔥 {daysReached}/14 đạt</span>

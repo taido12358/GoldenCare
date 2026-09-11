@@ -12,6 +12,7 @@ import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
 import { EVENT_TYPES } from '../../config/constants'
 import { solarToLunar } from '../../utils/lunarCalendar'
 import { toast } from '../../store/useToastStore'
@@ -151,7 +152,7 @@ export default function CalendarPage() {
       <PageHeader
         variant="hero"
         tone="gold"
-        icon="📅"
+        icon={<Icon name="calendar" size={26} />}
         eyebrow="Gìn giữ truyền thống"
         title="Lịch Âm & Sự kiện"
         subtitle="Quản lý ngày giỗ, lễ tết và nhắc nhở gia đình"
@@ -382,7 +383,7 @@ export default function CalendarPage() {
               </div>
               {listEvents.length === 0 ? (
                 <EmptyState
-                  icon="📅"
+                  icon={<Icon name="calendar" size={36} />}
                   title="Không có sự kiện nào"
                   message={`Chưa có sự kiện ${periodNoun}. Thêm ngày giỗ, lễ tết để được nhắc nhở.`}
                   action={<Button onClick={() => navigate('/calendar/add')} size="sm">Thêm sự kiện mới</Button>}

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input, Textarea, Select } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, EventType, Recurrence, EventCategory } from '../../services/calendarService'
 import { EVENT_TYPES } from '../../config/constants'
@@ -138,7 +139,7 @@ export default function AddEventPage() {
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="📅"
+        icon={<Icon name="calendar" size={22} />}
         title="Thêm sự kiện"
         subtitle="Tạo ngày kỷ niệm, ngày lễ hoặc ngày giỗ nhắc nhở gia đình"
         backTo="/calendar"
