@@ -29,11 +29,11 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in" />
       <div
-        className={`relative bg-white/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg w-full ${sizes[size]} max-h-[90vh] overflow-y-auto animate-scale-in`}
+        className={`relative bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg w-full ${sizes[size]} max-h-[90vh] overflow-y-auto animate-scale-in`}
         onClick={e => e.stopPropagation()}
       >
         {title && (
-          <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-border/70 bg-white/80 backdrop-blur-md rounded-t-3xl">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-border/70 bg-surface/80 backdrop-blur-md rounded-t-3xl">
             <h2 className="font-bold text-ink tracking-tight">{title}</h2>
             <button
               onClick={onClose}

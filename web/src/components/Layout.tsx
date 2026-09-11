@@ -98,8 +98,8 @@ export function Layout({ children }: LayoutProps) {
         </nav>
 
         {/* User */}
-        <div className="px-3 py-4 border-t border-border/60 bg-warm-100/50">
-          <NavLink to="/settings/profile" className="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl hover:bg-white hover:shadow-sm border border-transparent hover:border-border/50 transition-all duration-200 cursor-pointer mb-2">
+        <div className="px-3 py-4 border-t border-border/60 bg-warm-100/50 dark:bg-[#342819]/50">
+          <NavLink to="/settings/profile" className="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl hover:bg-white dark:hover:bg-[#342819] hover:shadow-sm border border-transparent hover:border-border/50 transition-all duration-200 cursor-pointer mb-2">
             <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ink truncate leading-tight">{user?.name ?? 'Người dùng'}</p>
@@ -128,7 +128,7 @@ export function Layout({ children }: LayoutProps) {
                 <Logo sizeClass="w-9 h-9" boxClass="text-sm" />
                 <p className="font-display font-bold text-ink text-gradient-primary">Golden Memories</p>
               </div>
-              <button onClick={() => setMobileOpen(false)} className="text-muted hover:text-ink p-1 bg-warm-100 rounded-xl transition-colors">
+              <button onClick={() => setMobileOpen(false)} className="text-muted hover:text-ink p-1 bg-warm-100 dark:bg-[#342819] rounded-xl transition-colors">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -142,7 +142,7 @@ export function Layout({ children }: LayoutProps) {
                 </NavLink>
               ))}
             </nav>
-            <div className="px-3 py-4 border-t border-border/60 bg-warm-100/50">
+            <div className="px-3 py-4 border-t border-border/60 bg-warm-100/50 dark:bg-[#342819]/50">
               <div className="flex items-center gap-3.5 px-4 py-2.5 mb-2">
                 <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
                 <div>
@@ -165,7 +165,7 @@ export function Layout({ children }: LayoutProps) {
       <div className="flex-1 flex flex-col overflow-hidden relative z-10">
         {/* Mobile header */}
         <header className="md:hidden flex items-center justify-between px-5 py-4 bg-surface/80 backdrop-blur-md border-b border-border/60 flex-shrink-0 relative z-20">
-          <button onClick={() => setMobileOpen(true)} className="text-ink-soft p-1.5 hover:bg-warm-100 rounded-xl transition-colors">
+          <button onClick={() => setMobileOpen(true)} className="text-ink-soft p-1.5 hover:bg-warm-100 dark:hover:bg-[#342819] rounded-xl transition-colors">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -174,7 +174,7 @@ export function Layout({ children }: LayoutProps) {
           <div className="flex items-center gap-1.5">
             {user?.role !== 'elder' && (
               <>
-                <button onClick={openSearch} className="p-1.5 text-ink-soft hover:bg-warm-100 rounded-xl transition-colors" aria-label="Tìm kiếm">
+                <button onClick={openSearch} className="p-1.5 text-ink-soft hover:bg-warm-100 dark:hover:bg-[#342819] rounded-xl transition-colors" aria-label="Tìm kiếm">
                   <Icon name="search" size={18} />
                 </button>
                 <NotificationBell />

@@ -128,7 +128,7 @@ export default function ProfilePage() {
                   ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : 'text-lg'}
                   ${fontSize === k
                     ? 'border-primary bg-primary-light/60 text-primary shadow-sm shadow-primary/5'
-                    : 'border-border bg-white hover:border-ink-faint/50 hover:bg-warm-50 text-ink-soft'}`}
+                    : 'border-border bg-surface hover:border-ink-faint/50 hover:bg-warm-50 text-ink-soft'}`}
               >
                 {v.label}
               </button>

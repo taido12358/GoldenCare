@@ -149,7 +149,7 @@ export default function MedicationPage() {
               className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold border-2 transition-all duration-200 active:scale-95 cursor-pointer ${
                 selectedUserId === m.user_id 
                   ? 'bg-primary border-primary text-white shadow-sm shadow-primary/10' 
-                  : 'border-border bg-white text-ink-soft hover:bg-warm-50'
+                  : 'border-border bg-surface text-ink-soft hover:bg-warm-50'
               }`}
             >
               🧑 {m.name}
@@ -171,7 +171,7 @@ export default function MedicationPage() {
                   className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all ${
                     adherenceDays === d
                       ? 'bg-primary text-white border-primary'
-                      : 'bg-white text-ink-soft border-border hover:bg-warm-50'
+                      : 'bg-surface text-ink-soft border-border hover:bg-warm-50'
                   }`}
                 >
                   {d} ngày

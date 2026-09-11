@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
+import { useThemeStore } from './store/useThemeStore'
 import { Layout } from './components/Layout'
 import { PageTransition } from './components/PageTransition'
 import { PageLoader } from './components/Spinner'
@@ -99,6 +100,9 @@ function HomeRedirect() {
 }
 
 export default function App() {
+  const themePreference = useThemeStore(s => s.preference)
+  const userRole = useAuthStore(s => s.user?.role)
+
   // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê admin) + làm mới
   // thông tin user để các cờ mới (vd is_admin) cập nhật vào phiên đã đăng nhập sẵn.
   useEffect(() => {
@@ -109,6 +113,14 @@ export default function App() {
         .catch(() => { /* token hỏng thì interceptor tự xử lý */ })
     }
   }, [])
+
+  // Ông bà luôn bị ép giao diện sáng — đọc `userRole` (không chỉ `themePreference`) để tự
+  // gỡ class `.dark` ngay khi tài khoản Ông bà đăng nhập trên cùng trình duyệt đã bật dark
+  // mode ở phiên Con cháu trước đó (thiết bị dùng chung), theo Rule/05-ux-ong-ba.md.
+  useEffect(() => {
+    const shouldBeDark = themePreference === 'dark' && userRole !== 'elder'
+    document.documentElement.classList.toggle('dark', shouldBeDark)
+  }, [themePreference, userRole])
 
   return (
     <BrowserRouter>

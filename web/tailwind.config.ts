@@ -6,16 +6,58 @@ import { palette } from './src/config/theme'
 // thương hiệu ở đó, KHÔNG sửa hex trực tiếp ở đây. File này chỉ ánh xạ sang
 // class Tailwind (bg-primary, text-danger...).
 // ──────────────────────────────────────────────────────────────────────────────
+
+// Token "lõi" (nền/chữ/viền/3 màu thương hiệu + warm-50/100, 2 sắc dùng làm nền chip/track
+// phổ biến nhất) đổi theo dark mode — định nghĩa bằng CSS variable (xem `:root`/`.dark` trong
+// src/styles/index.css) thay vì hex tĩnh, để vẫn hỗ trợ modifier độ trong suốt (`bg-primary/20`)
+// qua cú pháp `rgb(var(...) / <alpha-value>)` chuẩn của Tailwind. Token còn lại (status:
+// success/danger/warning/info, các biến thể light/dark/mid, warm-200 trở lên, tint-*) CHƯA có
+// giá trị dark chuẩn bị sẵn (palette.dark chỉ định nghĩa 9 token lõi) nên giữ nguyên hex tĩnh —
+// không tự đoán giá trị, để chúng luôn giữ màu sắc thật kể cả ở dark mode (chấp nhận được cho
+// badge/accent/viền, xem docs/project/ui-ux-upgrade-plan.md mục 3.2).
+function withOpacity(cssVar: string) {
+  return ({opacityValue}: {opacityValue?: string}) =>
+    opacityValue === undefined ? `rgb(var(${cssVar}))` : `rgb(var(${cssVar}) / ${opacityValue})`
+}
+
+const adaptiveColors = {
+  bg: withOpacity('--color-bg'),
+  surface: withOpacity('--color-surface'),
+  border: withOpacity('--color-border'),
+  muted: withOpacity('--color-muted'),
+  ink: {
+    DEFAULT: withOpacity('--color-ink'),
+    soft: withOpacity('--color-ink-soft'),
+    faint: withOpacity('--color-ink-faint'),
+  },
+  primary: {
+    ...palette.primary,
+    DEFAULT: withOpacity('--color-primary'),
+  },
+  secondary: {
+    ...palette.secondary,
+    DEFAULT: withOpacity('--color-secondary'),
+  },
+  sage: {
+    ...palette.sage,
+    DEFAULT: withOpacity('--color-sage'),
+  },
+  warm: {
+    ...palette.warm,
+    50: withOpacity('--color-warm-50'),
+    100: withOpacity('--color-warm-100'),
+  },
+}
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
-  // 'class' (không phải mặc định 'media') — dark mode bật bằng class `.dark` trên
-  // <html>, để người dùng tự chọn thay vì áp theo hệ điều hành. CHƯA có nơi nào gắn
-  // class này hay dùng `dark:` variant — chỉ mở khoá cơ chế, chưa bật UI. Xem
-  // docs/project/ui-ux-upgrade-plan.md mục "Giai đoạn A, mục 3" + mục 3.2.
+  // 'class' (không phải mặc định 'media') — dark mode bật bằng class `.dark` trên <html>
+  // (xem src/store/useThemeStore.ts), để người dùng Con cháu tự chọn thay vì áp theo hệ điều
+  // hành; trang Ông bà luôn bị ép sáng bất kể lựa chọn đã lưu (Rule/05-ux-ong-ba.md).
   darkMode: 'class',
   theme: {
     extend: {
-      colors: {...palette},
+      colors: {...palette, ...adaptiveColors},
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
         display: ['"Baloo 2"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],

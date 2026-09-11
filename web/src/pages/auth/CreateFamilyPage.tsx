@@ -44,7 +44,7 @@ export default function CreateFamilyPage() {
         <p className="text-sm font-semibold text-muted mt-2">Bắt đầu hành trình lưu giữ những kỷ niệm quý giá</p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-card border border-border/70 p-8">
+      <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
         <form onSubmit={handleCreate} className="flex flex-col gap-5">
           <Input
             label="Tên gia đình của bạn"
@@ -62,7 +62,7 @@ export default function CreateFamilyPage() {
 
         <div className="relative my-6">
           <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/80" /></div>
-          <div className="relative flex justify-center"><span className="bg-white px-4 text-xs font-bold text-muted uppercase tracking-wider">Hoặc</span></div>
+          <div className="relative flex justify-center"><span className="bg-surface px-4 text-xs font-bold text-muted uppercase tracking-wider">Hoặc</span></div>
         </div>
 
         <Button variant="outline" size="lg" className="w-full" onClick={() => navigate('/join-family')}>

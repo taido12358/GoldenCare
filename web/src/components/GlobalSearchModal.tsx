@@ -85,7 +85,7 @@ export function GlobalSearchModal() {
     <div className="fixed inset-0 z-[200] flex items-start justify-center pt-24 px-4" onClick={close}>
       <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in" />
       <div
-        className="relative w-full max-w-xl bg-white/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg overflow-hidden animate-scale-in"
+        className="relative w-full max-w-xl bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg overflow-hidden animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border/60">

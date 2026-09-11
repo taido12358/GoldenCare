@@ -87,7 +87,7 @@ export default function GreetingsPage() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${tab === t ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
           >
             {label} <span className="opacity-60">({count})</span>
           </button>
@@ -179,7 +179,7 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
             className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border-2 transition-all active:scale-95 cursor-pointer ${
               g.reaction === key
                 ? 'bg-primary-light border-primary text-primary'
-                : 'border-border/80 bg-white hover:bg-warm-50 text-ink-soft'
+                : 'border-border/80 bg-surface hover:bg-warm-50 text-ink-soft'
             }`}
           >
             <span className="text-sm">{REACTIONS[key].icon}</span>

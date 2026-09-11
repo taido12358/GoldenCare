@@ -171,7 +171,7 @@ export default function AddEventPage() {
               type="date"
               value={solarDate}
               onChange={e => onSolarChange(e.target.value)}
-              className="w-full border border-border rounded-2xl py-3 px-4 text-sm bg-white/70 backdrop-blur-sm text-ink transition-all duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm outline-none"
+              className="w-full border border-border rounded-2xl py-3 px-4 text-sm bg-surface/70 backdrop-blur-sm text-ink transition-all duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm outline-none"
             />
             {solarDate && (
               <p className="text-xs text-ink-faint ml-0.5 mt-1.5">

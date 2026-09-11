@@ -173,7 +173,7 @@ export default function AdminDashboardPage() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="🔍 Tìm theo tên, SĐT, email..."
-            className="w-full sm:w-72 px-4 py-2.5 rounded-2xl border border-border bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary"
+            className="w-full sm:w-72 px-4 py-2.5 rounded-2xl border border-border bg-surface text-sm font-medium focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary"
           />
         </div>
 

@@ -77,7 +77,7 @@ export default function OTPPage() {
         <p className="text-base font-bold text-ink mt-1 tracking-wider">{phone}</p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-card border border-border/70 p-8">
+      <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
         <div className="flex gap-3.5 justify-center mb-6">
           {digits.map((d, i) => (
             <input
@@ -89,7 +89,7 @@ export default function OTPPage() {
               onChange={e => handleChange(i, e.target.value)}
               onKeyDown={e => handleKeyDown(i, e)}
               className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
-                ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-white/70'}
+                ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-surface/70'}
                 ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : ''}`}
             />
           ))}

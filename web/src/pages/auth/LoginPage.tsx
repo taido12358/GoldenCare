@@ -85,14 +85,14 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => switchMethod('phone')}
-          className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'phone' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
         >
           📱 Số điện thoại
         </button>
         <button
           type="button"
           onClick={() => switchMethod('email')}
-          className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'email' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
         >
           ✉️ Email
         </button>
@@ -142,7 +142,7 @@ export default function LoginPage() {
 
           <div className="relative">
             {googleLoading && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 rounded-full">
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface/70 rounded-full">
                 <span className="text-xs font-bold text-ink-soft">Đang đăng nhập...</span>
               </div>
             )}

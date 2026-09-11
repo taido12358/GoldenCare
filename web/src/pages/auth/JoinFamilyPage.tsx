@@ -44,7 +44,7 @@ export default function JoinFamilyPage() {
         <p className="text-sm font-semibold text-muted mt-2">Nhập mã mời được gửi từ người thân của bạn</p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-card border border-border/70 p-8">
+      <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
         <form onSubmit={handleJoin} className="flex flex-col gap-5">
           <Input
             label="Mã mời gia đình"

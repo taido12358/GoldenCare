@@ -61,7 +61,7 @@ export function OnboardingTour({ onDone }: { onDone: () => void }) {
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in" />
-      <div className="relative w-full max-w-md bg-white rounded-4xl shadow-lg overflow-hidden animate-scale-in">
+      <div className="relative w-full max-w-md bg-surface rounded-4xl shadow-lg overflow-hidden animate-scale-in">
         <button
           onClick={finish}
           className="absolute top-4 right-4 text-sm font-bold text-ink-faint hover:text-ink-soft transition-colors"

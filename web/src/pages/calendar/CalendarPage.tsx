@@ -189,7 +189,7 @@ export default function CalendarPage() {
               <button
                 key={m}
                 onClick={() => setCalMode(m)}
-                className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all ${calMode === m ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {label}
               </button>
@@ -201,7 +201,7 @@ export default function CalendarPage() {
               <button
                 key={v}
                 onClick={() => { setSelectedKey(null); setView(v) }}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === v ? 'bg-white text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === v ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {label}
               </button>
@@ -299,7 +299,7 @@ export default function CalendarPage() {
                           onClick={() => setSelectedKey(selected ? null : k)}
                           className={`relative text-left rounded-2xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-all hover:border-primary/40
                             ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
-                            ${inMonth ? 'bg-white' : 'bg-warm-50/40'}`}
+                            ${inMonth ? 'bg-surface' : 'bg-warm-50/40'}`}
                         >
                           {hasHoliday && <span className="absolute top-1 right-1.5 text-[11px]">🎉</span>}
                           <div className="flex items-baseline gap-1">

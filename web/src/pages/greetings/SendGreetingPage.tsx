@@ -117,11 +117,11 @@ export default function SendGreetingPage() {
                     type="button"
                     onClick={() => toggle(m.user_id)}
                     className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-all active:scale-[0.99] text-left ${
-                      on ? 'border-primary bg-primary-light' : 'border-border/70 bg-white hover:bg-warm-50'
+                      on ? 'border-primary bg-primary-light' : 'border-border/70 bg-surface hover:bg-warm-50'
                     }`}
                   >
                     <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-all ${
-                      on ? 'bg-primary border-primary text-white' : 'border-border bg-white'
+                      on ? 'bg-primary border-primary text-white' : 'border-border bg-surface'
                     }`}>
                       {on && <span className="text-xs font-black">✓</span>}
                     </span>
@@ -182,7 +182,7 @@ export default function SendGreetingPage() {
             </p>
             <div className="flex flex-wrap gap-1.5">
               {recipients.filter(m => selected.includes(m.user_id)).map(m => (
-                <span key={m.user_id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-primary/15 text-xs font-bold text-primary">
+                <span key={m.user_id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-primary/15 text-xs font-bold text-primary">
                   {m.name}
                 </span>
               ))}

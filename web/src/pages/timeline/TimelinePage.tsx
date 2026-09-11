@@ -92,14 +92,14 @@ export default function TimelinePage() {
               <button
                 type="button"
                 onClick={() => changeSort('newest')}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'newest' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'newest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
               >
                 Mới nhất
               </button>
               <button
                 type="button"
                 onClick={() => changeSort('oldest')}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'oldest' ? 'bg-white text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'oldest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
               >
                 Cũ nhất
               </button>

@@ -234,7 +234,7 @@ export default function ElderHomePage() {
                       className={`flex items-center gap-2 px-5 py-3 rounded-full text-lg font-bold border-2 transition-all active:scale-95 cursor-pointer min-h-[56px] ${
                         g.reaction === key
                           ? 'bg-primary-light border-primary text-primary'
-                          : 'border-border bg-white hover:bg-warm-50 text-ink-soft'
+                          : 'border-border bg-surface hover:bg-warm-50 text-ink-soft'
                       }`}
                     >
                       <span className="text-2xl">{r.icon}</span>

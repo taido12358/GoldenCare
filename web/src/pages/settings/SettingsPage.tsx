@@ -7,6 +7,7 @@ import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon, IconName } from '../../components/Icon'
+import { useThemeStore } from '../../store/useThemeStore'
 
 interface SettingItem { label: string; icon: IconName; to?: string; action?: () => void; danger?: boolean; badge?: string }
 
@@ -14,6 +15,7 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const { user, logout } = useAuthStore()
   const { currentFamily, clearFamily } = useFamilyStore()
+  const { preference, toggle: toggleTheme } = useThemeStore()
 
   // Không dùng window.confirm() — dialog gốc trình duyệt, không đồng bộ giao diện tuỳ chỉnh
   // "Ấm Gia Đình" (ADR-0005), và chặn hoàn toàn tương tác trang cho tới khi người dùng bấm
@@ -62,6 +64,7 @@ export default function SettingsPage() {
         {
           title: 'Ứng dụng',
           items: [
+            { label: 'Giao diện tối', icon: 'moon', action: toggleTheme, badge: preference === 'dark' ? 'Bật' : 'Tắt' },
             { label: 'Chính sách bảo mật', icon: 'shield', to: '/privacy' },
             { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
           ],
@@ -115,11 +118,11 @@ export default function SettingsPage() {
                     {item.label}
                   </span>
                   {item.badge && (
-                    <Badge color={item.badge.toLowerCase() === 'free' ? 'blue' : 'yellow'}>
+                    <Badge color={item.badge === 'Bật' ? 'green' : item.badge === 'Tắt' ? 'gray' : item.badge.toLowerCase() === 'free' ? 'blue' : 'yellow'}>
                       {item.badge}
                     </Badge>
                   )}
-                  {!item.danger && (
+                  {!item.danger && item.to && (
                     <span className="text-muted text-lg font-bold select-none leading-none">›</span>
                   )}
                 </button>

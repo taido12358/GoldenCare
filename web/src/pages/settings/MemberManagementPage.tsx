@@ -141,7 +141,7 @@ export default function MemberManagementPage() {
             {isAdmin && m.user_id !== user?.id && (
               <div className="flex items-center gap-2 flex-shrink-0">
                 <select value={m.role} onChange={e => handleRoleChange(m.id, e.target.value)}
-                  className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-white text-ink-soft cursor-pointer transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary">
+                  className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary">
                   <option value="admin">Quản trị</option>
                   <option value="member">Thành viên</option>
                   <option value="elder">Ông bà</option>

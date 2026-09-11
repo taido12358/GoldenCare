@@ -43,7 +43,7 @@ export default function ProfileSetupPage() {
         <p className="text-sm font-semibold text-muted mt-2">Thông tin này giúp các thành viên nhận ra bạn</p>
       </div>
 
-      <div className="bg-white rounded-3xl shadow-card border border-border/70 p-8">
+      <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <Input
             label="Họ và tên của bạn"
@@ -65,7 +65,7 @@ export default function ProfileSetupPage() {
                   className={`flex flex-col items-center gap-2 p-5 rounded-2xl border-2 transition-all duration-300 active:scale-95 text-center
                     ${role === r.id
                       ? 'border-primary bg-primary-light/60 shadow-sm shadow-primary/5 text-primary'
-                      : 'border-border bg-white hover:border-ink-faint/50 hover:bg-warm-50 text-ink'}`}
+                      : 'border-border bg-surface hover:border-ink-faint/50 hover:bg-warm-50 text-ink'}`}
                 >
                   <span className="text-4xl filter drop-shadow-sm mb-1">{r.icon}</span>
                   <span className="text-sm font-bold">{r.label}</span>

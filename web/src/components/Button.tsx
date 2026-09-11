@@ -13,7 +13,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantStyles: Record<Variant, string> = {
   primary: 'bg-gradient-to-r from-primary to-primary-mid text-white hover:brightness-105 active:scale-95 shadow-md hover:shadow-premium',
   secondary: 'bg-gradient-to-r from-secondary to-amber-500 text-white hover:brightness-105 active:scale-95 shadow-md hover:shadow-gold',
-  outline: 'border-2 border-primary text-primary bg-white/50 hover:bg-primary-light active:scale-95',
+  outline: 'border-2 border-primary text-primary bg-surface/50 hover:bg-primary-light active:scale-95',
   ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary bg-transparent active:scale-95',
   danger:  'bg-gradient-to-r from-danger to-red-500 text-white hover:brightness-105 active:scale-95 shadow-md',
 }

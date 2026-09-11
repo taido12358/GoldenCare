@@ -3,6 +3,42 @@
 @tailwind utilities;
 
 @layer base {
+  /* Token màu lõi thích ứng dark mode — dùng bởi tailwind.config.ts (bg-*, text-ink, border-*,
+     bg-primary...) qua `rgb(var(--color-x) / <alpha-value>)`. Giá trị dark lấy từ
+     `palette.dark` (src/config/theme.ts) — đã chuẩn bị sẵn từ trước, giờ mới thật sự bật UI. */
+  :root {
+    --color-bg: 255 248 242;
+    --color-surface: 255 252 248;
+    --color-border: 240 226 211;
+    --color-muted: 127 112 96;
+    --color-ink: 43 33 24;
+    --color-ink-soft: 91 74 58;
+    --color-ink-faint: 127 112 96;
+    --color-primary: 194 65 12;
+    --color-secondary: 166 106 0;
+    --color-sage: 47 107 68;
+    --color-warm-50: 255 248 242;
+    --color-warm-100: 251 237 224;
+  }
+
+  .dark {
+    --color-bg: 30 22 15;
+    --color-surface: 43 33 24;
+    --color-border: 74 59 41;
+    --color-muted: 179 155 126;
+    --color-ink: 253 246 236;
+    --color-ink-soft: 228 211 188;
+    --color-ink-faint: 179 155 126;
+    --color-primary: 251 138 92;
+    --color-secondary: 232 184 75;
+    --color-sage: 95 174 121;
+    /* warm-50/100 (chip/track nền) — chưa có giá trị "surfaceAlt" thứ 2 chuẩn bị sẵn ngoài
+       palette.dark.surfaceAlt, dùng lại cho cả 2 mức (khác biệt 50 vs 100 ở light mode rất nhỏ
+       — 2 màu kem gần nhau — không đáng tạo thêm 1 token dark riêng cho khác biệt không thấy rõ). */
+    --color-warm-50: 30 22 15;
+    --color-warm-100: 52 40 25;
+  }
+
   *, *::before, *::after { box-sizing: border-box; }
 
   body {
@@ -45,11 +81,11 @@
 
   /* Glassmorphism Styles */
   .glass-card {
-    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-card transition-all duration-300;
+    @apply bg-surface/80 backdrop-blur-md border border-white/20 shadow-card transition-all duration-300;
   }
 
   .glass-panel {
-    @apply bg-white/70 backdrop-blur-lg border border-white/30 shadow-lg;
+    @apply bg-surface/70 backdrop-blur-lg border border-white/30 shadow-lg;
   }
 
   /* Text Gradients */
@@ -114,25 +150,36 @@
 
   /* Nền vân gỗ — dùng khắp trang (khung app, sidebar, header, màn xác thực) thay
      cho `bg-bg`/`bg-surface` phẳng. Card/nút/input vẫn giữ nền trắng đặc riêng
-     (không đổi) để chữ luôn đọc rõ — chỉ "khung" quanh nội dung là gỗ. */
+     (không đổi) để chữ luôn đọc rõ — chỉ "khung" quanh nội dung là gỗ.
+     Dark mode: ảnh gỗ chỉ có bản sáng (chưa có ảnh riêng cho nền tối) — lớp phủ
+     gradient sáng cố định (rgba trắng ấm) phía dưới sẽ làm mọi thứ "nhạt màu" bất
+     kể `.dark` đã bật đúng ở tầng CSS variable. Tắt hẳn ảnh gỗ ở dark mode, dùng
+     màu phẳng `bg`/`surface` (đã thích ứng theo `.dark`) thay thế — giữ đúng tông
+     ấm (nâu than, không xám lạnh) mà không cần ảnh riêng. */
   .bg-wood {
-    background-color: theme('colors.bg');
+    background-color: rgb(var(--color-bg));
     background-image:
       linear-gradient(rgba(255, 248, 242, 0.32), rgba(255, 248, 242, 0.32)),
       url('/wood/bg-oak.jpg');
     background-repeat: repeat;
     background-size: 380px 380px;
   }
+  .dark .bg-wood {
+    background-image: none;
+  }
 
   /* Biến thể cho card/box nội dung (chữ nằm trực tiếp trên nền, không có lớp
      trắng che bên dưới) — đủ phủ kem để chữ đọc rõ nhưng vẫn thấy rõ vân gỗ. */
   .bg-wood-soft {
-    background-color: theme('colors.surface');
+    background-color: rgb(var(--color-surface));
     background-image:
       linear-gradient(rgba(255, 253, 249, 0.50), rgba(255, 253, 249, 0.50)),
       url('/wood/bg-oak.jpg');
     background-repeat: repeat;
     background-size: 380px 380px;
+  }
+  .dark .bg-wood-soft {
+    background-image: none;
   }
 
   /* Ảnh nền gỗ ván sậm màu cho box header nội dung (PageHeader hero) — phủ
