@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, Text, StyleSheet, ViewStyle} from 'react-native';
 import Card from './Card';
+import Icon from './Icon';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
 
@@ -40,7 +41,7 @@ export default function HealthStat({
   return (
     <Card style={[isElderMode && styles.elderCard, style]}>
       <View style={styles.header}>
-        <Text style={styles.icon}>{config.icon}</Text>
+        <Icon name={config.icon} size={24} color={Colors.primary} style={styles.icon} />
         <Text style={[styles.label, isElderMode && styles.elderLabel]}>
           {config.label}
         </Text>
@@ -77,12 +78,12 @@ export default function HealthStat({
 
 function getConfig(type: string) {
   const configs: Record<string, {icon: string; label: string; unit: string}> = {
-    steps: {icon: '🚶', label: 'Bước chân', unit: 'bước'},
-    water: {icon: '💧', label: 'Nước', unit: 'ml'},
-    bmi: {icon: '🏋️', label: 'BMI', unit: ''},
-    weight: {icon: '⚖️', label: 'Cân nặng', unit: 'kg'},
+    steps: {icon: 'walk-outline', label: 'Bước chân', unit: 'bước'},
+    water: {icon: 'water-outline', label: 'Nước', unit: 'ml'},
+    bmi: {icon: 'barbell-outline', label: 'BMI', unit: ''},
+    weight: {icon: 'body-outline', label: 'Cân nặng', unit: 'kg'},
   };
-  return configs[type] || {icon: '📊', label: type, unit: ''};
+  return configs[type] || {icon: 'stats-chart-outline', label: type, unit: ''};
 }
 
 function formatNumber(n: number): string {
@@ -99,7 +100,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   icon: {
-    fontSize: 24,
     marginRight: Spacing.sm,
   },
   label: {

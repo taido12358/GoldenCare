@@ -17,6 +17,7 @@ import {logger} from '../../utils/logger';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 import {useFontSizeScale} from '../../components/ElderText';
 import {scaledElderFontSize} from '../../theme/typography';
+import Icon from '../../components/Icon';
 
 type ReminderRoute = RouteProp<HealthStackParamList, 'ElderMedicationReminder'>;
 
@@ -95,7 +96,7 @@ export default function ElderMedicationReminderScreen() {
                 ],
               },
             ]}>
-            <Text style={styles.checkmark}>✅</Text>
+            <Icon name="checkmark-circle" size={80} color={Colors.success} />
           </Animated.View>
           <Text style={[styles.successTitle, {fontSize: fs(30, 'headline')}]}>Đã ghi nhận!</Text>
           <Text style={[styles.successMessage, {fontSize: fs(20, 'subtitle')}]}>
@@ -112,7 +113,7 @@ export default function ElderMedicationReminderScreen() {
         {params.photoUrl ? (
           <Image source={{uri: params.photoUrl}} style={styles.medPhoto} resizeMode="cover" />
         ) : (
-          <Text style={styles.icon}>💊</Text>
+          <Icon name="medkit-outline" size={80} style={styles.icon} />
         )}
 
         <Text style={[styles.greeting, {fontSize: fs(24, 'title')}]}>Ông/Bà ơi, đến giờ uống</Text>
@@ -121,18 +122,18 @@ export default function ElderMedicationReminderScreen() {
 
         <View style={styles.detailCard}>
           <View style={styles.detailRow}>
-            <Text style={styles.detailIcon}>🕐</Text>
+            <Icon name="time-outline" size={24} style={styles.detailIcon} />
             <Text style={[styles.detailLabel, {fontSize: fs(20, 'subtitle')}]}>{params.scheduledTime}</Text>
           </View>
           {params.dosage ? (
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>💊</Text>
+              <Icon name="medkit-outline" size={24} style={styles.detailIcon} />
               <Text style={[styles.detailLabel, {fontSize: fs(20, 'subtitle')}]}>{params.dosage}</Text>
             </View>
           ) : null}
           {params.notes ? (
             <View style={styles.detailRow}>
-              <Text style={styles.detailIcon}>📝</Text>
+              <Icon name="document-text-outline" size={24} style={styles.detailIcon} />
               <Text style={[styles.detailLabel, {fontSize: fs(20, 'subtitle')}]}>{params.notes}</Text>
             </View>
           ) : null}
@@ -144,9 +145,16 @@ export default function ElderMedicationReminderScreen() {
               style={styles.voiceButton}
               onPress={() => setSpeaking(s => !s)}
               activeOpacity={0.8}>
-              <Text style={styles.voiceButtonText}>
-                {speaking ? '⏸ DỪNG ĐỌC' : '🔊 NGHE LẠI'}
-              </Text>
+              <View style={styles.btnContent}>
+                <Icon
+                  name={speaking ? 'pause-outline' : 'volume-high-outline'}
+                  size={20}
+                  color={Colors.primaryDark}
+                />
+                <Text style={styles.voiceButtonText}>
+                  {speaking ? 'DỪNG ĐỌC' : 'NGHE LẠI'}
+                </Text>
+              </View>
             </TouchableOpacity>
           ) : null}
 
@@ -154,14 +162,20 @@ export default function ElderMedicationReminderScreen() {
             style={styles.takenButton}
             onPress={handleMarkTaken}
             activeOpacity={0.8}>
-            <Text style={styles.takenButtonText}>✅ ĐÃ UỐNG RỒI</Text>
+            <View style={styles.btnContent}>
+              <Icon name="checkmark-circle" size={22} color={Colors.white} />
+              <Text style={styles.takenButtonText}>ĐÃ UỐNG RỒI</Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.remindButton}
             onPress={handleRemindLater}
             activeOpacity={0.8}>
-            <Text style={styles.remindButtonText}>⏰ ĐỂ SAU</Text>
+            <View style={styles.btnContent}>
+              <Icon name="alarm-outline" size={20} color={Colors.textSecondary} />
+              <Text style={styles.remindButtonText}>ĐỂ SAU</Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -196,7 +210,6 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
   },
   icon: {
-    fontSize: 80,
     marginBottom: Spacing.lg,
   },
   medPhoto: {
@@ -249,7 +262,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   detailIcon: {
-    fontSize: 24,
     marginRight: Spacing.md,
   },
   detailLabel: {
@@ -260,6 +272,12 @@ const styles = StyleSheet.create({
   buttonContainer: {
     width: '100%',
     gap: Spacing.md,
+  },
+  btnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
   },
   voiceButton: {
     backgroundColor: Colors.primaryLight,
@@ -313,9 +331,6 @@ const styles = StyleSheet.create({
   },
   checkmarkContainer: {
     marginBottom: Spacing.lg,
-  },
-  checkmark: {
-    fontSize: 80,
   },
   successTitle: {
     fontSize: 30,

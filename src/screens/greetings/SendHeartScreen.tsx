@@ -17,6 +17,7 @@ import {greetingService} from '../../services/greetingService';
 import {toast} from '../../store/useToastStore';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
@@ -308,7 +309,7 @@ export default function SendHeartScreen() {
       />
 
       <View style={styles.content}>
-        <Text style={styles.celebrationEmoji}>🎉</Text>
+        <Icon name="sparkles-outline" size={64} color={Colors.primary} style={styles.celebrationEmoji} />
         <Text style={styles.celebrationTitle}>TUYỆT VỜI!</Text>
 
         <View style={styles.elderRow}>
@@ -320,9 +321,7 @@ export default function SendHeartScreen() {
         </View>
 
         <View style={styles.stepsCard}>
-          <Text style={styles.stepIcon}>
-            {goalType === 'đi bộ' ? '🚶' : '🏃'}
-          </Text>
+          <Icon name="walk-outline" size={40} color={Colors.primary} style={styles.stepIcon} />
           <Text style={styles.stepCount}>
             {steps.toLocaleString('vi-VN')} / {stepGoal.toLocaleString('vi-VN')} bước
           </Text>
@@ -350,9 +349,7 @@ export default function SendHeartScreen() {
             {isSending ? (
               <ActivityIndicator size="large" color={Colors.white} />
             ) : (
-              <Text style={styles.heartEmoji}>
-                {sent ? '💕' : '❤️'}
-              </Text>
+              <Icon name={sent ? 'heart' : 'heart-outline'} size={40} color={Colors.white} />
             )}
           </Animated.View>
         </TouchableOpacity>
@@ -392,7 +389,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xxl,
   },
   celebrationEmoji: {
-    fontSize: 64,
     marginBottom: Spacing.sm,
   },
   celebrationTitle: {
@@ -426,7 +422,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xl,
   },
   stepIcon: {
-    fontSize: 40,
     marginBottom: Spacing.sm,
   },
   stepCount: {
@@ -472,9 +467,6 @@ const styles = StyleSheet.create({
   heartButtonSent: {
     backgroundColor: Colors.secondary,
     shadowColor: Colors.secondary,
-  },
-  heartEmoji: {
-    fontSize: 40,
   },
   heartLabel: {
     fontSize: 16,

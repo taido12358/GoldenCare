@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, TouchableOpacity, Image, StyleSheet, ViewStyle} from 'react-native';
 import Card from './Card';
 import Avatar from './Avatar';
+import Icon from './Icon';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
 
@@ -34,9 +35,9 @@ export default function GreetingCard({
 }: GreetingProps) {
   const timeAgo = formatTimeAgo(createdAt);
   const reactionButtons = [
-    {key: 'heart' as const, icon: '❤️', label: 'Cảm ơn con'},
-    {key: 'smile' as const, icon: '😊', label: 'Vui lắm'},
-    {key: 'thanks' as const, icon: '🙏', label: 'Cảm ơn'},
+    {key: 'heart' as const, icon: 'heart', label: 'Cảm ơn con'},
+    {key: 'smile' as const, icon: 'happy-outline', label: 'Vui lắm'},
+    {key: 'thanks' as const, icon: 'hand-left-outline', label: 'Cảm ơn'},
   ];
 
   return (
@@ -65,7 +66,8 @@ export default function GreetingCard({
 
       {occasion && (
         <View style={styles.occasionBadge}>
-          <Text style={styles.occasionText}>{formatOccasion(occasion)}</Text>
+          <Icon name={occasionInfo(occasion).icon} size={12} color={Colors.secondary} />
+          <Text style={styles.occasionText}>{occasionInfo(occasion).label}</Text>
         </View>
       )}
 
@@ -77,7 +79,7 @@ export default function GreetingCard({
               style={styles.reactionButton}
               onPress={() => onReact(btn.key)}
               activeOpacity={0.6}>
-              <Text style={styles.reactionIcon}>{btn.icon}</Text>
+              <Icon name={btn.icon} size={28} color={Colors.primary} />
               <Text style={styles.reactionLabel}>{btn.label}</Text>
             </TouchableOpacity>
           ))}
@@ -111,17 +113,17 @@ function formatTimeAgo(dateStr: string): string {
   return date.toLocaleDateString('vi-VN');
 }
 
-function formatOccasion(occasion: string): string {
-  const map: Record<string, string> = {
-    birthday: '🎂 Sinh nhật',
-    death_anniversary: '🕯 Ngày giỗ',
-    recovery: '💪 Ốm dậy',
-    goal_achieved: '🎉 Đạt mục tiêu',
-    holiday: '🎄 Lễ',
-    tet: '🧧 Tết',
-    general: '💌 Thường',
+function occasionInfo(occasion: string): {icon: string; label: string} {
+  const map: Record<string, {icon: string; label: string}> = {
+    birthday: {icon: 'gift-outline', label: 'Sinh nhật'},
+    death_anniversary: {icon: 'flame-outline', label: 'Ngày giỗ'},
+    recovery: {icon: 'fitness-outline', label: 'Ốm dậy'},
+    goal_achieved: {icon: 'trophy-outline', label: 'Đạt mục tiêu'},
+    holiday: {icon: 'sparkles-outline', label: 'Lễ'},
+    tet: {icon: 'flower-outline', label: 'Tết'},
+    general: {icon: 'mail-outline', label: 'Thường'},
   };
-  return map[occasion] || '💌 Lời chúc';
+  return map[occasion] || {icon: 'mail-outline', label: 'Lời chúc'};
 }
 
 const styles = StyleSheet.create({
@@ -173,6 +175,9 @@ const styles = StyleSheet.create({
     height: 280,
   },
   occasionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     alignSelf: 'flex-start',
     backgroundColor: Colors.secondaryLight,
     paddingHorizontal: Spacing.sm,
@@ -198,9 +203,6 @@ const styles = StyleSheet.create({
     padding: Spacing.sm,
     minWidth: 80,
     minHeight: 56,
-  },
-  reactionIcon: {
-    fontSize: 28,
   },
   reactionLabel: {
     fontSize: 13,

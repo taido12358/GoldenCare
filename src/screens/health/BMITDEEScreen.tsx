@@ -17,6 +17,7 @@ import {calcAge} from '../../utils/age';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const TREND_DAYS = 90;
@@ -279,29 +280,30 @@ export default function BMITDEEScreen() {
 
         {result && (
           <Card style={styles.nutritionCard}>
-            <Text style={styles.sectionTitle}>
-              🥗 Gợi ý dinh dưỡng
-            </Text>
+            <View style={styles.sectionTitleRow}>
+              <Icon name="nutrition-outline" size={17} />
+              <Text style={styles.sectionTitle}>Gợi ý dinh dưỡng</Text>
+            </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>🥗</Text>
+              <Icon name="leaf-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Rau xanh: ~300g/ngày
               </Text>
             </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>🥩</Text>
+              <Icon name="restaurant-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Protein: ~{Math.round(result.tdee_kcal * 0.15 / 4)}g/ngày
               </Text>
             </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>🍚</Text>
+              <Icon name="nutrition-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Tinh bột: ~{Math.round(result.tdee_kcal * 0.55 / 4)}g/ngày
               </Text>
             </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>💧</Text>
+              <Icon name="water-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Nước: ~2.000ml/ngày
               </Text>
@@ -332,7 +334,10 @@ export default function BMITDEEScreen() {
           <Card style={styles.trendCard}>
             <View style={styles.trendHeader}>
               <View>
-                <Text style={styles.sectionTitle}>📉 Xu hướng cân nặng</Text>
+                <View style={styles.sectionTitleRow}>
+                  <Icon name="trending-down-outline" size={17} />
+                  <Text style={styles.sectionTitle}>Xu hướng cân nặng</Text>
+                </View>
                 <Text style={styles.trendSub}>
                   {weightPoints.length} lần ghi · {TREND_DAYS} ngày
                 </Text>
@@ -545,6 +550,12 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: Spacing.md,
+  },
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
@@ -664,7 +675,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   nutritionIcon: {
-    fontSize: 20,
     marginRight: Spacing.sm,
   },
   nutritionText: {

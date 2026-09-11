@@ -23,6 +23,7 @@ import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import EngagementInsightCard from '../../components/EngagementInsightCard';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import {formatFull} from '../../utils/dateFormatter';
 
@@ -209,7 +210,7 @@ export default function MemberManagementScreen() {
 
         {members.length === 0 ? (
           <EmptyState
-            icon="👥"
+            icon="people-outline"
             title="Chưa có thành viên"
             message="Mời thành viên tham gia nhóm gia đình"
           />
@@ -223,7 +224,7 @@ export default function MemberManagementScreen() {
                   <View style={styles.memberNameRow}>
                     <Text style={styles.memberName}>{member.name}</Text>
                     {member.role === 'admin' && (
-                      <Text style={styles.adminIcon}>👑</Text>
+                      <Icon name="ribbon" size={16} color={Colors.secondary} style={styles.adminIcon} />
                     )}
                   </View>
                   <View
@@ -389,9 +390,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
-  adminIcon: {
-    fontSize: 16,
-  },
+  adminIcon: {},
   memberRole: {
     fontSize: 13,
     color: Colors.textSecondary,

@@ -18,13 +18,14 @@ import {useFontSizeScale} from '../../components/ElderText';
 import {scaledElderFontSize} from '../../theme/typography';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import Icon from '../../components/Icon';
 
 const EVENT_ICONS: Record<EventType, string> = {
-  death_anniversary: '🕯',
-  birthday: '🎂',
-  anniversary: '💍',
-  holiday: '🎄',
-  other: '📋',
+  death_anniversary: 'flame-outline',
+  birthday: 'gift-outline',
+  anniversary: 'heart-outline',
+  holiday: 'sparkles-outline',
+  other: 'document-text-outline',
 };
 
 // Ông/Bà chỉ xem — không sửa/xoá được sự kiện (con cháu quản lý).
@@ -81,7 +82,7 @@ export default function ElderUpcomingEventsScreen() {
 
       {events.length === 0 ? (
         <EmptyState
-          icon="📅"
+          icon="calendar-outline"
           title="Chưa có sự kiện nào"
           message="Con cháu sẽ thêm ngày giỗ, sinh nhật, lễ vào lịch nhà mình"
         />
@@ -93,9 +94,12 @@ export default function ElderUpcomingEventsScreen() {
           renderItem={({item, index}) => (
             <ListReveal index={index}>
               <Card style={styles.eventCard} elevation="low">
-                <Text style={styles.eventIcon}>
-                  {EVENT_ICONS[item.event_type] ?? '📅'}
-                </Text>
+                <Icon
+                  name={EVENT_ICONS[item.event_type] ?? 'calendar-outline'}
+                  color={Colors.primary}
+                  size={36}
+                  style={styles.eventIcon}
+                />
                 <View style={styles.eventTextBlock}>
                   <Text style={[styles.eventTitle, {fontSize: fs(20, 'subtitle')}]}>{item.title}</Text>
                   <Text style={[styles.eventDate, {fontSize: fs(16, 'body1')}]}>

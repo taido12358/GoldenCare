@@ -18,6 +18,7 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {healthService} from '../../services/healthService';
 import {toast} from '../../store/useToastStore';
 import {recognizeTextFromImage} from '../../services/ocrService';
@@ -127,7 +128,7 @@ export default function PrescriptionScanScreen() {
         </View>
 
         <Text style={styles.subtitle}>
-          Cho 👴 {elderName} — chụp hoặc chọn ảnh đơn thuốc, hệ thống sẽ tự đọc tên thuốc,
+          Cho <Icon name="person-outline" size={13} color={Colors.textSecondary} /> {elderName} — chụp hoặc chọn ảnh đơn thuốc, hệ thống sẽ tự đọc tên thuốc,
           liều lượng và gợi ý giờ uống. Bạn luôn xem lại và sửa được trước khi lưu.
         </Text>
 
@@ -142,7 +143,7 @@ export default function PrescriptionScanScreen() {
               style={styles.photoPlaceholder}
               onPress={handlePickPhoto}
               activeOpacity={0.7}>
-              <Text style={styles.photoPlaceholderIcon}>📷</Text>
+              <Icon name="camera-outline" size={40} color={Colors.primary} />
               <Text style={styles.photoPlaceholderText}>Chụp / chọn ảnh đơn thuốc</Text>
             </TouchableOpacity>
           )}
@@ -150,7 +151,9 @@ export default function PrescriptionScanScreen() {
 
         {error && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>⚠️ {error}</Text>
+            <Text style={styles.errorText}>
+              <Icon name="warning-outline" size={16} color={Colors.danger} /> {error}
+            </Text>
           </View>
         )}
 
@@ -213,9 +216,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
-  },
-  photoPlaceholderIcon: {
-    fontSize: 40,
   },
   photoPlaceholderText: {
     fontSize: 15,

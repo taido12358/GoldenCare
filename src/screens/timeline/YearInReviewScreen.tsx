@@ -12,15 +12,16 @@ import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
+import Icon from '../../components/Icon';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-function StatTile({icon, label, value, tone}: {icon: string; label: string; value: string; tone: string}) {
+function StatTile({icon, label, value}: {icon: string; label: string; value: string}) {
   return (
     <Card style={styles.statTile} elevation="low">
-      <View style={[styles.statIconCircle, {backgroundColor: tone}]}>
-        <Text style={styles.statIcon}>{icon}</Text>
+      <View style={styles.statIconCircle}>
+        <Icon name={icon} size={19} color={Colors.primary} />
       </View>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
@@ -55,7 +56,10 @@ export default function YearInReviewScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
           <Text style={styles.backText}>‹</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>🎉 Năm nhìn lại</Text>
+        <View style={styles.headerTitleRow}>
+          <Icon name="sparkles-outline" size={16} color={Colors.textPrimary} />
+          <Text style={styles.headerTitle}>Năm nhìn lại</Text>
+        </View>
         <View style={styles.yearNav}>
           <TouchableOpacity onPress={() => setYear(y => y - 1)} hitSlop={8} disabled={year <= 2020}>
             <Text style={[styles.yearNavArrow, year <= 2020 && styles.yearNavArrowDisabled]}>‹</Text>
@@ -71,24 +75,27 @@ export default function YearInReviewScreen() {
         <LoadingScreen message="Đang tổng hợp năm..." />
       ) : !review || isEmpty ? (
         <EmptyState
-          icon="🗓️"
+          icon="calendar-outline"
           title={`Chưa có kỷ niệm nào trong năm ${year}`}
           message="Hãy tạo kỷ niệm đầu tiên của năm để năm sau có gì đó để nhìn lại nhé!"
         />
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           <View style={styles.statsGrid}>
-            <StatTile icon="📸" label="Kỷ niệm đã lưu" value={String(review.total_memories)} tone={Colors.tintBlue} />
-            <StatTile icon="🖼️" label="Bức ảnh đã chụp" value={String(review.total_photos)} tone={Colors.tintPurple} />
-            <StatTile icon="💌" label="Lời chúc đã gửi" value={String(review.total_greetings)} tone={Colors.tintRed} />
-            <StatTile icon="📅" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} tone={Colors.tintGreen} />
+            <StatTile icon="camera-outline" label="Kỷ niệm đã lưu" value={String(review.total_memories)} />
+            <StatTile icon="images-outline" label="Bức ảnh đã chụp" value={String(review.total_photos)} />
+            <StatTile icon="mail-outline" label="Lời chúc đã gửi" value={String(review.total_greetings)} />
+            <StatTile icon="calendar-outline" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} />
           </View>
 
           {review.top_contributor && (
             <Card style={styles.contributorCard} elevation="low">
               <Avatar uri={review.top_contributor.avatar_url} name={review.top_contributor.name ?? '?'} size={52} />
               <View style={styles.contributorText}>
-                <Text style={styles.contributorTitle}>🏆 {review.top_contributor.name ?? 'Thành viên'}</Text>
+                <View style={styles.contributorTitleRow}>
+                  <Icon name="trophy-outline" size={14} color={Colors.secondaryDark} />
+                  <Text style={styles.contributorTitle}>{review.top_contributor.name ?? 'Thành viên'}</Text>
+                </View>
                 <Text style={styles.contributorSub}>
                   Người lưu giữ nhiều kỷ niệm nhất năm {year} — {review.top_contributor.memory_count} kỷ niệm
                 </Text>
@@ -98,7 +105,10 @@ export default function YearInReviewScreen() {
 
           {review.highlights.length > 0 && (
             <View style={styles.highlightsSection}>
-              <Text style={styles.sectionTitle}>✨ Kỷ niệm nổi bật</Text>
+              <View style={styles.sectionTitleRow}>
+                <Icon name="sparkles-outline" size={15} color={Colors.textPrimary} />
+                <Text style={styles.sectionTitle}>Kỷ niệm nổi bật</Text>
+              </View>
               <View style={styles.highlightsGrid}>
                 {review.highlights.map(h => (
                   <TouchableOpacity
@@ -134,6 +144,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   backText: {fontSize: 30, color: Colors.textPrimary, fontWeight: '300', lineHeight: 30},
+  headerTitleRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
   headerTitle: {fontSize: 16, fontWeight: '800', color: Colors.textPrimary},
   yearNav: {flexDirection: 'row', alignItems: 'center', gap: 6},
   yearNavArrow: {fontSize: 22, fontWeight: '700', color: Colors.primary, paddingHorizontal: 4},
@@ -142,8 +153,7 @@ const styles = StyleSheet.create({
   scrollContent: {paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xl},
   statsGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.md},
   statTile: {width: '47%', alignItems: 'flex-start', gap: 4},
-  statIconCircle: {width: 40, height: 40, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: 4},
-  statIcon: {fontSize: 19},
+  statIconCircle: {width: 40, height: 40, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: 4, backgroundColor: Colors.primaryLight},
   statValue: {fontSize: 22, fontWeight: '800', color: Colors.textPrimary},
   statLabel: {fontSize: 11, fontWeight: '600', color: Colors.textSecondary},
   contributorCard: {
@@ -156,10 +166,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   contributorText: {flex: 1},
+  contributorTitleRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
   contributorTitle: {fontSize: 15, fontWeight: '800', color: Colors.textPrimary},
   contributorSub: {fontSize: 12, color: Colors.textSecondary, marginTop: 2, lineHeight: 17},
   highlightsSection: {marginTop: Spacing.sm},
-  sectionTitle: {fontSize: 15, fontWeight: '800', color: Colors.textPrimary, marginBottom: Spacing.sm},
+  sectionTitleRow: {flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.sm},
+  sectionTitle: {fontSize: 15, fontWeight: '800', color: Colors.textPrimary},
   highlightsGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},
   highlightItem: {width: '31%'},
   highlightImage: {width: '100%', aspectRatio: 1, borderRadius: Radius.lg, backgroundColor: Colors.border},

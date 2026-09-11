@@ -24,6 +24,7 @@ import {signInWithGoogle, isGoogleSignInAvailable} from '../../services/googleSi
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import Icon from '../../components/Icon';
 
 const VALID_VIETNAM_PREFIXES = [
   '03', '05', '07', '08', '09',
@@ -179,7 +180,7 @@ export default function PhoneInputScreen() {
             </TouchableOpacity>
             <View style={styles.heroBrand}>
               <View style={styles.logoCircle}>
-                <Text style={styles.logoEmoji}>🏡</Text>
+                <Icon name="home" color={Colors.white} size={20} style={styles.logoEmoji} />
               </View>
               <Text style={styles.logoText}>Golden Memories</Text>
             </View>
@@ -250,7 +251,9 @@ export default function PhoneInputScreen() {
             <TouchableOpacity
               style={styles.emailLinkButton}
               onPress={() => navigation.navigate('EmailInput')}>
-              <Text style={styles.emailLinkText}>✉️  Đăng nhập bằng email</Text>
+              <Text style={styles.emailLinkText}>
+                <Icon name="mail-outline" color={Colors.primary} size={15} />{'  '}Đăng nhập bằng email
+              </Text>
             </TouchableOpacity>
 
             <Text style={styles.termsText}>

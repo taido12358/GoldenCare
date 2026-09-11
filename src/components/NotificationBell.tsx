@@ -3,6 +3,7 @@ import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
 import {Colors} from '../theme/colors';
 import {notificationService} from '../services/notificationService';
 import {logger} from '../utils/logger';
+import Icon from './Icon';
 
 const POLL_MS = 60_000;
 
@@ -34,7 +35,7 @@ export default function NotificationBell({onPress}: Props) {
 
   return (
     <TouchableOpacity style={styles.btn} activeOpacity={0.7} onPress={onPress} accessibilityLabel="Thông báo">
-      <Text style={styles.icon}>🔔</Text>
+      <Icon name="notifications-outline" size={19} color={Colors.white} />
       {unread > 0 && (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
@@ -53,7 +54,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.overlayOnDark,
   },
-  icon: {fontSize: 19},
   badge: {
     position: 'absolute',
     top: -2,

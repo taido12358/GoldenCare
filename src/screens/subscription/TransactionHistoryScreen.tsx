@@ -22,6 +22,7 @@ import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import PressScale from '../../components/PressScale';
+import Icon from '../../components/Icon';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 interface TransactionGroup {
@@ -88,7 +89,7 @@ export default function TransactionHistoryScreen() {
 
         {groups.length === 0 ? (
           <EmptyState
-            icon="📋"
+            icon="receipt-outline"
             title="Chưa có giao dịch nào"
             message="Lịch sử thanh toán sẽ hiển thị ở đây"
           />
@@ -101,13 +102,20 @@ export default function TransactionHistoryScreen() {
                 <PressScale onPress={() => navigation.navigate('TransactionDetail', {transaction: tx})}>
                 <Card style={styles.txCard}>
                   <View style={styles.txHeader}>
-                    <Text style={styles.txPlan}>
-                      💎 {tx.plan} —{' '}
-                      {tx.amount_vnd.toLocaleString('vi-VN')}đ
-                    </Text>
+                    <View style={styles.txPlanRow}>
+                      <Icon name="diamond-outline" size={14} color={Colors.primary} />
+                      <Text style={styles.txPlan}>
+                        {tx.plan} — {tx.amount_vnd.toLocaleString('vi-VN')}đ
+                      </Text>
+                    </View>
                     <View style={[styles.statusBadge, statusBadgeStyles[tx.status]]}>
+                      <Icon
+                        name={getStatusIconName(tx.status)}
+                        size={12}
+                        color={getStatusIconColor(tx.status)}
+                      />
                       <Text style={[styles.statusBadgeText, statusTextStyles[tx.status]]}>
-                        {getStatusIcon(tx.status)} {getStatusLabel(tx.status)}
+                        {getStatusLabel(tx.status)}
                       </Text>
                     </View>
                   </View>
@@ -134,16 +142,29 @@ export default function TransactionHistoryScreen() {
   );
 }
 
-function getStatusIcon(status: PaymentTransaction['status']): string {
+export function getStatusIconName(status: PaymentTransaction['status']): string {
   switch (status) {
     case 'success':
-      return '✅';
+      return 'checkmark-circle';
     case 'pending':
-      return '⏳';
+      return 'time-outline';
     case 'failed':
-      return '❌';
+      return 'close-circle';
     case 'refunded':
-      return '↩️';
+      return 'arrow-undo-outline';
+  }
+}
+
+export function getStatusIconColor(status: PaymentTransaction['status']): string {
+  switch (status) {
+    case 'success':
+      return Colors.success;
+    case 'pending':
+      return Colors.warning;
+    case 'failed':
+      return Colors.danger;
+    case 'refunded':
+      return Colors.textSecondary;
   }
 }
 
@@ -236,12 +257,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xs,
   },
+  txPlanRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+  },
   txPlan: {
     fontSize: 15,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.tintBlue,
     borderRadius: 20,
     paddingHorizontal: 9,

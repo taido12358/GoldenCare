@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, TouchableOpacity, StyleSheet, ViewStyle} from 'react-native';
 import {Colors} from '../theme/colors';
 import {Spacing, Radius, Elevation} from '../theme/spacing';
+import Icon from './Icon';
 
 interface ErrorStateProps {
   message?: string;
@@ -17,7 +18,7 @@ export default function ErrorState({
   return (
     <View style={[styles.container, style]}>
       <View style={styles.iconWrap}>
-        <Text style={styles.icon}>⚠️</Text>
+        <Icon name="alert-circle-outline" size={44} color={Colors.danger} />
       </View>
       <Text style={styles.title}>Rất tiếc!</Text>
       <Text style={styles.message}>{message}</Text>

@@ -30,6 +30,7 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import {memoryService, MemoryComment, MemoryDetail, Photo} from '../../services/memoryService';
 import type {
   TimelineStackParamList,
@@ -217,7 +218,7 @@ export default function MemoryDetailScreen() {
   if (!memory) {
     return (
       <EmptyState
-        icon="📷"
+        icon="camera-outline"
         title="Không tìm thấy kỷ niệm"
         message="Kỷ niệm này có thể đã bị xoá hoặc bạn không có quyền xem."
       />
@@ -291,16 +292,20 @@ export default function MemoryDetailScreen() {
             disabled={reacting}
             onPress={handleToggleHeart}
             accessibilityLabel="Thả tim">
-            <Text style={[styles.heartBtnIcon, isElderMode && styles.heartBtnIconElder]}>
-              {memory.user_reaction === 'heart' ? '❤️' : '🤍'}
-            </Text>
+            <Icon
+              name={memory.user_reaction === 'heart' ? 'heart' : 'heart-outline'}
+              size={isElderMode ? 24 : 17}
+              color={memory.user_reaction === 'heart' ? Colors.danger : Colors.textSecondary}
+              style={styles.heartBtnIcon}
+            />
             <Text style={[styles.heartBtnText, memory.user_reaction === 'heart' && styles.heartBtnTextActive, isElderMode && styles.heartBtnTextElder]}>
               {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
             </Text>
           </TouchableOpacity>
           {!isElderMode && (
             <View style={styles.commentBadge}>
-              <Text style={styles.commentBadgeText}>💬 {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}</Text>
+              <Icon name="chatbubble-outline" size={13} color={Colors.textSecondary} />
+              <Text style={styles.commentBadgeText}>{memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}</Text>
             </View>
           )}
         </View>
@@ -308,14 +313,17 @@ export default function MemoryDetailScreen() {
         {/* Photo Grid */}
         {photos.length === 0 ? (
           <EmptyState
-            icon="🖼"
+            icon="images-outline"
             title="Chưa có ảnh nào"
             message="Hãy thêm ảnh vào kỷ niệm này."
           />
         ) : (
           <>
           {!isElderMode && (
-            <Text style={styles.galleryTitle}>🖼 Thư viện ảnh ({photos.length})</Text>
+            <View style={styles.galleryTitleRow}>
+              <Icon name="images-outline" size={16} color={Colors.textPrimary} />
+              <Text style={styles.galleryTitle}>Thư viện ảnh ({photos.length})</Text>
+            </View>
           )}
           <View style={styles.photoGrid}>
             {photos.map((photo, index) => (
@@ -347,7 +355,10 @@ export default function MemoryDetailScreen() {
         {/* Bình luận — chỉ Con cháu (Ông bà ngại gõ chữ, chỉ có nút thả tim ở trên) */}
         {!isElderMode && (
           <Card style={styles.commentsSection}>
-            <Text style={styles.sectionTitle}>💬 Bình luận ({memory.comment_count})</Text>
+            <View style={styles.sectionTitleRow}>
+              <Icon name="chatbubble-outline" size={16} color={Colors.textPrimary} />
+              <Text style={styles.sectionTitle}>Bình luận ({memory.comment_count})</Text>
+            </View>
             <View style={styles.commentInputRow}>
               <TextInput
                 style={styles.commentInput}
@@ -378,7 +389,10 @@ export default function MemoryDetailScreen() {
         {/* Contributors */}
         {contributors.length > 0 && (
           <Card style={styles.contributorsSection}>
-            <Text style={styles.sectionTitle}>👤 Đóng góp:</Text>
+            <View style={styles.sectionTitleRow}>
+              <Icon name="person-outline" size={16} color={Colors.textPrimary} />
+              <Text style={styles.sectionTitle}>Đóng góp:</Text>
+            </View>
             {contributors.map(contributor => (
               <View key={contributor.id} style={styles.contributorRow}>
                 <Avatar
@@ -492,12 +506,17 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   // Photo Grid
+  galleryTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+  },
   galleryTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginHorizontal: Spacing.lg,
-    marginBottom: Spacing.sm,
   },
   photoGrid: {
     flexDirection: 'row',
@@ -531,11 +550,16 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: Spacing.sm,
+  },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: Spacing.sm,
   },
   contributorRow: {
     flexDirection: 'row',
@@ -592,12 +616,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     minHeight: 56,
   },
-  heartBtnIcon: {fontSize: 17},
-  heartBtnIconElder: {fontSize: 24},
+  heartBtnIcon: {},
   heartBtnText: {fontSize: 13, fontWeight: '700', color: Colors.textSecondary},
   heartBtnTextActive: {color: Colors.danger},
   heartBtnTextElder: {fontSize: 18},
   commentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: Spacing.md,
     paddingVertical: 9,
     borderRadius: 20,

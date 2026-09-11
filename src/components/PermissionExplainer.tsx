@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, Modal, TouchableOpacity, StyleSheet} from 'react-native';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
+import Icon from './Icon';
 
 type PermissionType = 'camera' | 'notification' | 'health';
 
@@ -14,21 +15,21 @@ interface PermissionInfo {
 
 const PERMISSION_INFO: Record<PermissionType, PermissionInfo> = {
   camera: {
-    icon: '📷',
+    icon: 'camera-outline',
     title: 'Quyền chụp ảnh',
     message:
       'Để Ông/Bà chụp ảnh gửi cho con cháu, chúng con cần quyền dùng camera ạ!',
     extra: 'Ảnh Ông/Bà chụp sẽ được lưu riêng tư trong nhóm gia đình, chỉ người nhà mình xem được!',
   },
   notification: {
-    icon: '🔔',
+    icon: 'notifications-outline',
     title: 'Quyền nhận thông báo',
     message:
       'Để chúng con báo cho Ông/Bà khi có ảnh mới, lời chúc từ con cháu gửi đến ạ!',
     extra: 'Ông/Bà sẽ không bỏ lỡ tin nhắn nào từ gia đình mình! ❤️',
   },
   health: {
-    icon: '🚶',
+    icon: 'walk-outline',
     title: 'Quyền theo dõi sức khoẻ',
     message: 'Để đếm bước chân giúp Ông/Bà khoẻ mạnh mỗi ngày ạ!',
     extra: 'Con cháu sẽ vui lắm khi thấy Ông/Bà đi bộ đủ bước mỗi ngày!',
@@ -54,7 +55,7 @@ export default function PermissionExplainer({
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <View style={styles.container}>
-          <Text style={styles.icon}>{info.icon}</Text>
+          <Icon name={info.icon} size={64} color={Colors.primary} style={styles.icon} />
           <Text style={styles.title}>{info.title}</Text>
           <Text style={styles.message}>{info.message}</Text>
           {info.extra && <Text style={styles.extra}>{info.extra}</Text>}
@@ -95,7 +96,6 @@ const styles = StyleSheet.create({
     maxWidth: 360,
   },
   icon: {
-    fontSize: 64,
     marginBottom: Spacing.md,
   },
   title: {

@@ -18,6 +18,7 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {memoryService} from '../../services/memoryService';
 import {toast} from '../../store/useToastStore';
 import {uploadPhotoToMemory} from '../../services/photoService';
@@ -141,7 +142,10 @@ export default function CreateMemoryScreen() {
 
         {/* Photo Grid */}
         <Card style={styles.photoSection}>
-          <Text style={styles.sectionLabel}>📷 Chọn ảnh</Text>
+          <View style={styles.sectionLabelRow}>
+            <Icon name="camera-outline" size={18} color={Colors.primary} />
+            <Text style={styles.sectionLabel}>Chọn ảnh</Text>
+          </View>
           <View style={styles.photoGrid}>
             {/* Add button */}
             {selectedPhotos.length < MAX_PHOTOS && (
@@ -213,7 +217,7 @@ export default function CreateMemoryScreen() {
             onPress={handleDateChange}
             activeOpacity={0.7}
             disabled={isUploading}>
-            <Text style={styles.dateIcon}>📅</Text>
+            <Icon name="calendar-outline" size={20} color={Colors.primary} style={styles.dateIcon} />
             <Text style={styles.dateText}>{formatDate(eventDate)}</Text>
             <Text style={styles.dateArrow}>{showDatePicker ? '▲' : '▼'}</Text>
           </TouchableOpacity>
@@ -332,11 +336,16 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
   },
+  sectionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: Spacing.sm,
+  },
   sectionLabel: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textPrimary,
-    marginBottom: Spacing.sm,
   },
   photoGrid: {
     flexDirection: 'row',
@@ -441,7 +450,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   dateIcon: {
-    fontSize: 20,
     marginRight: Spacing.sm,
   },
   dateText: {

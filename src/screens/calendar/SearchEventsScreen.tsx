@@ -18,6 +18,7 @@ import {formatShort} from '../../utils/dateFormatter';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 
 export default function SearchEventsScreen() {
@@ -98,7 +99,7 @@ export default function SearchEventsScreen() {
 
         {!loading && searched && results.length === 0 && (
           <EmptyState
-            icon="🔍"
+            icon="search-outline"
             title="Không tìm thấy"
             message={`Không có sự kiện nào khớp "${query}"`}
             style={styles.empty}
@@ -117,7 +118,11 @@ export default function SearchEventsScreen() {
                 navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
               }>
               <Card style={styles.resultCard}>
-                <Text style={styles.resultIcon}>{event.category_icon || '📅'}</Text>
+                {event.category_icon ? (
+                  <Text style={styles.resultIcon}>{event.category_icon}</Text>
+                ) : (
+                  <Icon name="calendar-outline" size={24} style={styles.resultIconFallback} />
+                )}
                 <View style={styles.flex1}>
                   <Text style={styles.resultTitle}>{event.title}</Text>
                   <Text style={styles.resultDate}>{formatShort(event.solar_date)}</Text>
@@ -160,6 +165,7 @@ const styles = StyleSheet.create({
   hint: {fontSize: 14, color: Colors.textSecondary, textAlign: 'center', marginTop: Spacing.xl},
   resultCard: {flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm, padding: Spacing.md},
   resultIcon: {fontSize: 24, marginRight: Spacing.sm},
+  resultIconFallback: {marginRight: Spacing.sm},
   flex1: {flex: 1},
   resultTitle: {fontSize: 15, fontWeight: '600', color: Colors.textPrimary},
   resultDate: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},

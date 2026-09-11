@@ -23,6 +23,7 @@ import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 
 interface LogGroup {
   date: string;
@@ -216,9 +217,12 @@ export default function MedicationLogScreen() {
             {(() => {
               const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0);
               return missedTotal > 0 ? (
-                <Text style={styles.adherenceMissedNote}>
-                  ⚠️ {missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua
-                </Text>
+                <View style={styles.adherenceMissedRow}>
+                  <Icon name="warning-outline" size={14} color={Colors.danger} />
+                  <Text style={styles.adherenceMissedNote}>
+                    {' '}{missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua
+                  </Text>
+                </View>
               ) : null;
             })()}
           </View>
@@ -231,7 +235,10 @@ export default function MedicationLogScreen() {
             activeOpacity={0.7}>
             <Text style={styles.dateArrowText}>◀</Text>
           </TouchableOpacity>
-          <Text style={styles.dateText}>📅 {formatDate(currentDate)}</Text>
+          <View style={styles.dateTextRow}>
+            <Icon name="calendar-outline" size={16} />
+            <Text style={styles.dateText}> {formatDate(currentDate)}</Text>
+          </View>
           <TouchableOpacity
             onPress={goToNextDay}
             style={[styles.dateArrow, isToday && styles.dateArrowDisabled]}
@@ -249,7 +256,7 @@ export default function MedicationLogScreen() {
 
         {logGroups.length === 0 ? (
           <EmptyState
-            icon="📋"
+            icon="clipboard-outline"
             title="Không có dữ liệu"
             message="Chưa có lịch sử uống thuốc cho ngày này"
           />
@@ -257,12 +264,17 @@ export default function MedicationLogScreen() {
           logGroups.map((group, gIdx) => (
             <View key={group.date}>
               {gIdx > 0 && <View style={styles.divider} />}
-              <Text style={styles.groupDate}>📅 {group.date}</Text>
+              <View style={styles.groupDateRow}>
+                <Icon name="calendar-outline" size={15} color={Colors.textSecondary} />
+                <Text style={styles.groupDate}> {group.date}</Text>
+              </View>
               {group.logs.map((log, lIdx) => (
                 <ListReveal key={log.id} index={lIdx} style={styles.logRow}>
-                  <Text style={styles.logStatus}>
-                    {getStatusIcon(log.status)}
-                  </Text>
+                  <Icon
+                    name={getStatusIconName(log.status)}
+                    color={getStatusIconColor(log.status)}
+                    size={18}
+                  />
                   <Text style={styles.logTime}>{log.scheduled_time}</Text>
                   <View style={styles.logInfo}>
                     <Text style={styles.logMedName} numberOfLines={1}>
@@ -285,16 +297,29 @@ export default function MedicationLogScreen() {
   );
 }
 
-function getStatusIcon(status: MedicationLog['status']): string {
+function getStatusIconName(status: MedicationLog['status']): string {
   switch (status) {
     case 'taken':
-      return '✅';
+      return 'checkmark-circle';
     case 'skipped':
-      return '❌';
+      return 'close-circle';
     case 'pending':
-      return '⏳';
+      return 'time-outline';
     case 'missed':
-      return '⚠️';
+      return 'warning';
+  }
+}
+
+function getStatusIconColor(status: MedicationLog['status']): string {
+  switch (status) {
+    case 'taken':
+      return Colors.success;
+    case 'skipped':
+      return Colors.textSecondary;
+    case 'pending':
+      return Colors.warning;
+    case 'missed':
+      return Colors.danger;
   }
 }
 
@@ -486,11 +511,15 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textSecondary,
   },
+  adherenceMissedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: Spacing.sm,
+  },
   adherenceMissedNote: {
     fontSize: 13,
     color: Colors.danger,
     fontWeight: '600',
-    marginTop: Spacing.sm,
   },
   dateNav: {
     flexDirection: 'row',
@@ -517,6 +546,10 @@ const styles = StyleSheet.create({
   dateArrowTextDisabled: {
     color: Colors.textLight,
   },
+  dateTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   dateText: {
     fontSize: 18,
     fontWeight: '700',
@@ -527,11 +560,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.border,
     marginVertical: Spacing.md,
   },
+  groupDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
   groupDate: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textSecondary,
-    marginBottom: Spacing.sm,
   },
   logRow: {
     flexDirection: 'row',

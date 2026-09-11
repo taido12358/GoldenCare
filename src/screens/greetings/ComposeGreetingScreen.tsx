@@ -19,6 +19,7 @@ import {toast} from '../../store/useToastStore';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {
   pickFromLibrary,
   takePhoto,
@@ -35,13 +36,13 @@ interface OccasionChip {
 }
 
 const OCCASIONS: OccasionChip[] = [
-  {key: 'birthday', icon: '🎂', label: 'Sinh nhật'},
-  {key: 'death_anniversary', icon: '🕯', label: 'Giỗ'},
-  {key: 'recovery', icon: '💪', label: 'Ốm dậy'},
-  {key: 'goal_achieved', icon: '🎉', label: 'Mục tiêu'},
-  {key: 'holiday', icon: '🎄', label: 'Lễ'},
-  {key: 'general', icon: '💌', label: 'Chỉ vì muốn'},
-  {key: 'other', icon: '📋', label: 'Khác'},
+  {key: 'birthday', icon: 'gift-outline', label: 'Sinh nhật'},
+  {key: 'death_anniversary', icon: 'flame-outline', label: 'Giỗ'},
+  {key: 'recovery', icon: 'fitness-outline', label: 'Ốm dậy'},
+  {key: 'goal_achieved', icon: 'trophy-outline', label: 'Mục tiêu'},
+  {key: 'holiday', icon: 'sparkles-outline', label: 'Lễ'},
+  {key: 'general', icon: 'mail-outline', label: 'Chỉ vì muốn'},
+  {key: 'other', icon: 'document-text-outline', label: 'Khác'},
 ];
 
 export default function ComposeGreetingScreen() {
@@ -224,7 +225,7 @@ export default function ComposeGreetingScreen() {
                 )
               }
               activeOpacity={0.7}>
-              <Text style={styles.chipIcon}>{chip.icon}</Text>
+              <Icon name={chip.icon} size={14} color={Colors.primary} />
               <Text
                 style={[
                   styles.chipLabel,
@@ -253,8 +254,9 @@ export default function ComposeGreetingScreen() {
           style={styles.browseTemplates}
           onPress={handleSelectTemplate}
           activeOpacity={0.7}>
+          <Icon name="document-text-outline" size={14} color={Colors.primary} />
           <Text style={styles.browseTemplatesText}>
-            📋 Chọn từ kho mẫu
+            Chọn từ kho mẫu
           </Text>
         </TouchableOpacity>
 
@@ -414,9 +416,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     borderColor: Colors.primary,
   },
-  chipIcon: {
-    fontSize: 14,
-  },
   chipLabel: {
     fontSize: 13,
     color: Colors.textSecondary,
@@ -438,6 +437,9 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   browseTemplates: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     marginTop: Spacing.sm,
     paddingHorizontal: Spacing.md,

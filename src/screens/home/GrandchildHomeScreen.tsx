@@ -38,6 +38,7 @@ import {subscriptionService, Subscription} from '../../services/subscriptionServ
 import {logger} from '../../utils/logger';
 import {formatShort, todayYMD} from '../../utils/dateFormatter';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
+import Icon from '../../components/Icon';
 
 type GrandchildNavProp = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList, 'GrandchildHome'>,
@@ -242,7 +243,7 @@ export default function GrandchildHomeScreen() {
                   activeOpacity={0.7}
                   onPress={() => navigation.navigate('GlobalSearch')}
                   accessibilityLabel="Tìm kiếm">
-                  <Text style={styles.searchIcon}>🔍</Text>
+                  <Icon name="search-outline" color={Colors.white} size={18} style={styles.searchIcon} />
                 </TouchableOpacity>
                 <NotificationBell onPress={() => navigation.navigate('Notifications')} />
                 <TouchableOpacity
@@ -256,7 +257,7 @@ export default function GrandchildHomeScreen() {
 
             {familyName ? (
               <View style={styles.familyChip}>
-                <Text style={styles.familyChipIcon}>🏠</Text>
+                <Icon name="home-outline" color={Colors.white} size={14} style={styles.familyChipIcon} />
                 <Text style={styles.familyChipText}>{familyName}</Text>
                 <View style={styles.familyChipDot} />
                 <Text style={styles.familyChipDate}>{getTodayLabel()}</Text>
@@ -281,17 +282,17 @@ export default function GrandchildHomeScreen() {
 
           {/* ── Quick actions ── */}
           <FadeInView delay={70}>
-            <SectionHeader title="Thao tác nhanh" emoji="⚡" />
+            <SectionHeader title="Thao tác nhanh" emoji="flash-outline" />
             <View style={styles.quickRow}>
               {([
-                {icon: '📷', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
-                {icon: '📅', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
-                {icon: '💌', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('TemplateBrowser')},
-                {icon: '❤️', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
+                {icon: 'camera-outline', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
+                {icon: 'calendar-outline', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
+                {icon: 'mail-outline', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('TemplateBrowser')},
+                {icon: 'heart', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
               ] as const).map(item => (
                 <PressScale key={item.label} style={styles.quickItem} onPress={item.onPress} accessibilityLabel={item.label}>
                   <View style={[styles.quickIcon, {backgroundColor: item.bg}]}>
-                    <Text style={styles.quickIconText}>{item.icon}</Text>
+                    <Icon name={item.icon} color={item.color} size={25} style={styles.quickIconText} />
                   </View>
                   <Text style={[styles.quickLabel, {color: item.color}]}>{item.label}</Text>
                 </PressScale>
@@ -301,7 +302,7 @@ export default function GrandchildHomeScreen() {
 
           {/* ── Upcoming Events ── */}
           <FadeInView delay={140}>
-          <SectionHeader title="Sắp tới" emoji="📅" badge={hasUrgentEvents ? 'GẤP' : undefined} />
+          <SectionHeader title="Sắp tới" emoji="calendar-outline" badge={hasUrgentEvents ? 'GẤP' : undefined} />
           {upcomingEvents.length === 0 ? (
             <Card style={styles.card} elevation="low">
               <Text style={styles.emptyRow}>Không có sự kiện trong 7 ngày tới</Text>
@@ -323,7 +324,12 @@ export default function GrandchildHomeScreen() {
                       }>
                       <View style={[styles.eventCard, urgent && styles.eventCardUrgent]}>
                         <View style={styles.eventCardTop}>
-                          <Text style={styles.eventCardIcon}>{urgent ? '🔴' : '🎂'}</Text>
+                          <Icon
+                          name={urgent ? 'alert-circle' : 'gift-outline'}
+                          color={urgent ? Colors.danger : Colors.primary}
+                          size={18}
+                          style={styles.eventCardIcon}
+                        />
                           <View style={[styles.eventDaysPill, urgent && styles.eventDaysPillUrgent]}>
                             <Text style={[styles.eventDaysText, urgent && styles.eventDaysTextUrgent]}>
                               Còn {ev.days_until} ngày
@@ -356,14 +362,15 @@ export default function GrandchildHomeScreen() {
 
           {/* ── Elder Health ── */}
           <FadeInView delay={200}>
-          <SectionHeader title="Sức khoẻ Ông Bà hôm nay" emoji="❤️" />
+          <SectionHeader title="Sức khoẻ Ông Bà hôm nay" emoji="heart-outline" />
           <Card style={styles.card} elevation="low">
             {elderHealth.length === 0 ? (
               <Text style={styles.emptyRow}>Chưa có dữ liệu sức khoẻ</Text>
             ) : (
               elderHealth.map((h, i) => {
                 const pct = h.stepGoal > 0 ? h.steps / h.stepGoal : 0;
-                const icon = h.status === 'good' ? '✅' : h.status === 'warning' ? '🟡' : '🔴';
+                const icon = h.status === 'good' ? 'checkmark-circle' : h.status === 'warning' ? 'alert-circle' : 'close-circle';
+                const iconColor = h.status === 'good' ? Colors.success : h.status === 'warning' ? Colors.warning : Colors.danger;
                 return (
                   <Pressable
                     key={h.elderId}
@@ -384,7 +391,7 @@ export default function GrandchildHomeScreen() {
                       </View>
                       <ProgressBar progress={pct} height={6} />
                     </View>
-                    <Text style={styles.healthIcon}>{icon}</Text>
+                    <Icon name={icon} color={iconColor} size={20} style={styles.healthIcon} />
                   </Pressable>
                 );
               })
@@ -394,10 +401,10 @@ export default function GrandchildHomeScreen() {
 
           {/* ── Recent Memories ── */}
           <FadeInView delay={260}>
-          <SectionHeader title="Kỷ niệm mới nhất" emoji="📷" />
+          <SectionHeader title="Kỷ niệm mới nhất" emoji="camera-outline" />
           <Card style={styles.card} elevation="low">
             {recentMemories.length === 0 ? (
-              <EmptyState icon="📷" title="Chưa có kỷ niệm nào" message="Hãy tạo kỷ niệm đầu tiên!" />
+              <EmptyState icon="camera-outline" title="Chưa có kỷ niệm nào" message="Hãy tạo kỷ niệm đầu tiên!" />
             ) : (
               <FlatList
                 horizontal
@@ -430,7 +437,9 @@ export default function GrandchildHomeScreen() {
             {/* Storage */}
             <View style={styles.storageSep} />
             <View style={styles.storageRow}>
-              <Text style={styles.storageLabel}>💾 {subscription.storageUsed} / {subscription.storageLimit}</Text>
+              <Text style={styles.storageLabel}>
+                <Icon name="cloud-outline" color={Colors.textSecondary} size={12} /> {subscription.storageUsed} / {subscription.storageLimit}
+              </Text>
               <Text style={[styles.storagePct, subscription.storagePercent > 80 && styles.storagePctDanger]}>
                 {subscription.storagePercent}%
               </Text>
@@ -441,7 +450,9 @@ export default function GrandchildHomeScreen() {
                 style={styles.upgradeBtn}
                 activeOpacity={0.8}
                 onPress={() => navigation.navigate('SettingsTab', {screen: 'Plans'})}>
-                <Text style={styles.upgradeText}>⬆️ Nâng cấp gói lưu trữ</Text>
+                <Text style={styles.upgradeText}>
+                  <Icon name="arrow-up-circle-outline" color={Colors.primary} size={14} /> Nâng cấp gói lưu trữ
+                </Text>
               </TouchableOpacity>
             )}
           </Card>
@@ -450,7 +461,7 @@ export default function GrandchildHomeScreen() {
           {/* ── Recent Greetings ── */}
           {recentGreetings.length > 0 && (
             <FadeInView delay={320}>
-              <SectionHeader title="Lời chúc gần đây" emoji="💌" />
+              <SectionHeader title="Lời chúc gần đây" emoji="mail-outline" />
               <Card style={styles.card} elevation="low">
                 {recentGreetings.map((g, i) => (
                   <View key={g.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
@@ -459,7 +470,7 @@ export default function GrandchildHomeScreen() {
                       <Text style={styles.listTitle}>{g.sender.name}</Text>
                       <Text style={styles.listSub} numberOfLines={2}>{g.content}</Text>
                     </View>
-                    <Text style={styles.greetHeart}>❤️</Text>
+                    <Icon name="heart" color={Colors.primary} size={16} style={styles.greetHeart} />
                   </View>
                 ))}
               </Card>
@@ -475,7 +486,7 @@ export default function GrandchildHomeScreen() {
 function SectionHeader({title, emoji, badge}: {title: string; emoji: string; badge?: string}) {
   return (
     <View style={sectionStyles.row}>
-      <Text style={sectionStyles.emoji}>{emoji}</Text>
+      <Icon name={emoji} color={Colors.primary} size={16} style={sectionStyles.emoji} />
       <Text style={sectionStyles.title}>{title}</Text>
       {badge && <View style={sectionStyles.badge}><Text style={sectionStyles.badgeText}>{badge}</Text></View>}
     </View>

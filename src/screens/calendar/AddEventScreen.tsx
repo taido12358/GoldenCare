@@ -25,6 +25,7 @@ import {
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface RecurrenceChip {
@@ -52,11 +53,11 @@ interface EventTypeChip {
 }
 
 const EVENT_TYPES: EventTypeChip[] = [
-  {type: 'birthday', icon: '🎂', label: 'Sinh nhật'},
-  {type: 'death_anniversary', icon: '🕯', label: 'Giỗ'},
-  {type: 'anniversary', icon: '💍', label: 'Kỷ niệm'},
-  {type: 'holiday', icon: '🎄', label: 'Lễ'},
-  {type: 'other', icon: '📋', label: 'Khác'},
+  {type: 'birthday', icon: 'gift-outline', label: 'Sinh nhật'},
+  {type: 'death_anniversary', icon: 'flame-outline', label: 'Giỗ'},
+  {type: 'anniversary', icon: 'heart-outline', label: 'Kỷ niệm'},
+  {type: 'holiday', icon: 'star-outline', label: 'Lễ'},
+  {type: 'other', icon: 'document-text-outline', label: 'Khác'},
 ];
 
 const LUNAR_MONTHS = Array.from({length: 12}, (_, i) => i + 1);
@@ -258,7 +259,7 @@ export default function AddEventScreen() {
               ]}
               onPress={() => setEventType(chip.type)}
               activeOpacity={0.7}>
-              <Text style={styles.chipIcon}>{chip.icon}</Text>
+              <Icon name={chip.icon} size={20} />
               <Text
                 style={[
                   styles.chipLabel,
@@ -445,7 +446,7 @@ export default function AddEventScreen() {
             style={[styles.chip, categoryId === null && styles.chipSelected]}
             onPress={() => setCategoryId(null)}
             activeOpacity={0.7}>
-            <Text style={styles.chipIcon}>🚫</Text>
+            <Icon name="close-circle-outline" size={20} />
             <Text style={[styles.chipLabel, categoryId === null && styles.chipLabelSelected]}>
               Không
             </Text>

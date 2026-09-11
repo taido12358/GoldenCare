@@ -5,6 +5,7 @@ import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 
 interface CommitmentItem {
   number: string;
@@ -62,7 +63,7 @@ export default function PrivacyPolicyScreen() {
 
         <Card style={styles.introCard}>
           <View style={styles.introIconCircle}>
-            <Text style={styles.introIcon}>🔒</Text>
+            <Icon name="lock-closed-outline" size={28} color={Colors.success} />
           </View>
           <Text style={styles.introTitle}>
             CAM KẾT CỦA CHÚNG TÔI
@@ -148,9 +149,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.successLight,
     alignItems: 'center', justifyContent: 'center',
     marginBottom: Spacing.sm,
-  },
-  introIcon: {
-    fontSize: 28,
   },
   introTitle: {
     fontSize: 18,

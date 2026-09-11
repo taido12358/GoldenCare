@@ -6,6 +6,7 @@ import {Spacing} from '../theme/spacing';
 import {calendarService, VoiceReminder} from '../services/calendarService';
 import {logger} from '../utils/logger';
 import Card from './Card';
+import Icon from './Icon';
 
 interface Props {
   familyId: string;
@@ -55,7 +56,7 @@ export default function VoiceReminderCard({familyId, isElder = false}: Props) {
   return (
     <Card style={styles.card}>
       <View style={styles.headerRow}>
-        <Text style={styles.icon}>🔊</Text>
+        <Icon name="volume-high-outline" size={20} color={Colors.primary} style={styles.icon} />
         <Text style={[styles.heading, isElder && styles.headingElder]}>Lời nhắc hôm nay</Text>
       </View>
       <Text style={[styles.text, isElder && styles.textElder]}>{reminder.text}</Text>
@@ -103,7 +104,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   icon: {
-    fontSize: 20,
     marginRight: Spacing.sm,
   },
   heading: {

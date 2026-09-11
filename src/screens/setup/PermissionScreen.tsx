@@ -3,6 +3,7 @@ import {View, Text, StyleSheet, TouchableOpacity, Alert} from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 
 type PermissionType = 'camera' | 'notification' | 'health';
 
@@ -15,7 +16,7 @@ interface PermissionConfig {
 
 const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
   camera: {
-    icon: '📷',
+    icon: 'camera-outline',
     title: 'Camera',
     description:
       'Để Ông/Bà chụp ảnh gửi cho con cháu, chúng con cần quyền dùng camera ạ!',
@@ -23,7 +24,7 @@ const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
       'Ảnh Ông/Bà chụp sẽ được lưu riêng tư trong nhóm gia đình, chỉ người nhà mình xem được!',
   },
   notification: {
-    icon: '🔔',
+    icon: 'notifications-outline',
     title: 'Thông báo',
     description:
       'Để chúng con báo cho Ông/Bà khi có ảnh mới, lời chúc từ con cháu gửi đến ạ!',
@@ -31,7 +32,7 @@ const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
       'Ông/Bà sẽ không bỏ lỡ tin nhắn nào từ gia đình mình! ❤️',
   },
   health: {
-    icon: '🚶',
+    icon: 'walk-outline',
     title: 'Sức khoẻ',
     description:
       'Để đếm bước chân giúp Ông/Bà khoẻ mạnh mỗi ngày ạ!',
@@ -79,12 +80,12 @@ export default function PermissionScreen() {
     <View style={styles.container}>
       <View style={styles.content}>
         <FadeInView pop>
-          <Text style={styles.icon}>{config.icon}</Text>
+          <Icon name={config.icon} color={Colors.primary} size={80} style={styles.icon} />
         </FadeInView>
         <FadeInView delay={100}>
         <Text style={styles.title}>{config.description}</Text>
         <View style={styles.privacyBox}>
-          <Text style={styles.privacyIcon}>🔒</Text>
+          <Icon name="lock-closed-outline" color={Colors.primary} size={24} style={styles.privacyIcon} />
           <Text style={styles.privacyText}>{config.privacyNote}</Text>
         </View>
 

@@ -29,6 +29,7 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 
 const RECURRENCE_LABELS: Record<Recurrence, string> = {
@@ -267,7 +268,11 @@ export default function EventDetailScreen() {
         <FadeInView>
         <Card style={styles.card}>
           <View style={styles.titleRow}>
-            <Text style={styles.eventIcon}>{event?.category_icon || '📅'}</Text>
+            {event?.category_icon ? (
+              <Text style={styles.eventIcon}>{event.category_icon}</Text>
+            ) : (
+              <Icon name="calendar-outline" size={30} style={styles.eventIconFallback} />
+            )}
             <View style={styles.flex1}>
               <Text style={styles.eventTitle}>{event?.title || route.params.title}</Text>
               {event && (
@@ -288,11 +293,13 @@ export default function EventDetailScreen() {
                 </View>
               ) : null}
               <View style={styles.pill}>
-                <Text style={styles.pillText}>🔁 {RECURRENCE_LABELS[event.recurrence || 'none']}</Text>
+                <Icon name="repeat-outline" size={12} color={Colors.textSecondary} />
+                <Text style={styles.pillText}>{RECURRENCE_LABELS[event.recurrence || 'none']}</Text>
               </View>
               {event.is_private ? (
                 <View style={[styles.pill, styles.pillPrivate]}>
-                  <Text style={[styles.pillText, styles.pillTextPrivate]}>🔒 Riêng tư</Text>
+                  <Icon name="lock-closed-outline" size={12} color={Colors.secondary} />
+                  <Text style={[styles.pillText, styles.pillTextPrivate]}>Riêng tư</Text>
                 </View>
               ) : null}
             </View>
@@ -439,11 +446,20 @@ const styles = StyleSheet.create({
   card: {marginBottom: Spacing.sm, padding: Spacing.md},
   titleRow: {flexDirection: 'row', alignItems: 'center'},
   eventIcon: {fontSize: 30, marginRight: Spacing.sm},
+  eventIconFallback: {marginRight: Spacing.sm},
   flex1: {flex: 1},
   eventTitle: {fontSize: 17, fontWeight: '700', color: Colors.textPrimary},
   eventDate: {fontSize: 13, color: Colors.textSecondary, marginTop: 2},
   metaRow: {flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginTop: Spacing.sm},
-  pill: {backgroundColor: Colors.primarySoft, borderRadius: 12, paddingHorizontal: Spacing.sm, paddingVertical: 4},
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.primarySoft,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
   pillText: {fontSize: 12, color: Colors.textSecondary, fontWeight: '600'},
   pillPrivate: {backgroundColor: Colors.warningLight},
   pillTextPrivate: {color: Colors.secondary},

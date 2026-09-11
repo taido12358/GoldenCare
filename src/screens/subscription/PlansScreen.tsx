@@ -21,6 +21,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function PlansScreen() {
@@ -126,7 +127,7 @@ export default function PlansScreen() {
 
         <Card style={styles.storageCard}>
           <View style={styles.storageRow}>
-            <Text style={styles.storageIcon}>💾</Text>
+            <Icon name="cloud-outline" size={32} color={Colors.primary} />
             <View style={styles.storageInfo}>
               <Text style={styles.storageTitle}>Dung lượng đã dùng</Text>
               <Text style={styles.storageValue}>
@@ -162,7 +163,8 @@ export default function PlansScreen() {
             <ListReveal key={plan.id} index={planIndex} style={styles.planWrapper}>
               {isPopular && (
                 <View style={styles.popularBanner}>
-                  <Text style={styles.popularBannerText}>⭐ PHỔ BIẾN NHẤT</Text>
+                  <Icon name="star" size={12} color={Colors.white} />
+                  <Text style={styles.popularBannerText}>PHỔ BIẾN NHẤT</Text>
                 </View>
               )}
               <Card
@@ -176,9 +178,17 @@ export default function PlansScreen() {
                     styles.planIconContainer,
                     isPopular && styles.planIconContainerPopular,
                   ]}>
-                    <Text style={styles.planIcon}>
-                      {plan.id === 'basic' ? '🌟' : plan.id === 'premium' ? '💎' : '👑'}
-                    </Text>
+                    <Icon
+                      name={
+                        plan.id === 'basic'
+                          ? 'star-outline'
+                          : plan.id === 'premium'
+                          ? 'diamond-outline'
+                          : 'ribbon-outline'
+                      }
+                      size={22}
+                      color={isPopular ? Colors.white : Colors.primary}
+                    />
                   </View>
                   <View style={styles.planInfo}>
                     <Text style={[
@@ -201,7 +211,8 @@ export default function PlansScreen() {
                 <View style={styles.planMeta}>
                   <Text style={styles.planAudience}>{audience}</Text>
                   <View style={styles.memberChip}>
-                    <Text style={styles.memberChipText}>👥 {memberLimit}</Text>
+                    <Icon name="people-outline" size={12} color={Colors.textPrimary} />
+                    <Text style={styles.memberChipText}>{memberLimit}</Text>
                   </View>
                 </View>
 
@@ -210,7 +221,7 @@ export default function PlansScreen() {
                 <View style={styles.planFeatures}>
                   {features.map((feature, idx) => (
                     <View key={idx} style={styles.featureRow}>
-                      <Text style={styles.featureCheck}>✓</Text>
+                      <Icon name="checkmark" size={14} color={Colors.success} style={styles.featureCheck} />
                       <Text style={styles.featureItem}>{feature}</Text>
                     </View>
                   ))}
@@ -218,7 +229,8 @@ export default function PlansScreen() {
 
                 {isCurrentPlan ? (
                   <View style={styles.currentBadge}>
-                    <Text style={styles.currentBadgeText}>✓ GÓI HIỆN TẠI</Text>
+                    <Icon name="checkmark" size={14} color={Colors.primaryDark} />
+                    <Text style={styles.currentBadgeText}>GÓI HIỆN TẠI</Text>
                   </View>
                 ) : (
                   <Button
@@ -240,15 +252,24 @@ export default function PlansScreen() {
         })}
 
         <View style={styles.businessNote}>
-          <Text style={styles.noteItem}>
-            💡 Một gói cho cả nhà — không tính phí từng thành viên
-          </Text>
-          <Text style={styles.noteItem}>
-            📸 Ảnh cũ giữ nguyên khi hạ cấp, chỉ khoá upload mới khi đầy
-          </Text>
-          <Text style={styles.noteItem}>
-            🔄 Có thể đổi gói bất kỳ lúc nào
-          </Text>
+          <View style={styles.noteRow}>
+            <Icon name="bulb-outline" size={16} color={Colors.primary} />
+            <Text style={styles.noteItem}>
+              Một gói cho cả nhà — không tính phí từng thành viên
+            </Text>
+          </View>
+          <View style={styles.noteRow}>
+            <Icon name="camera-outline" size={16} color={Colors.primary} />
+            <Text style={styles.noteItem}>
+              Ảnh cũ giữ nguyên khi hạ cấp, chỉ khoá upload mới khi đầy
+            </Text>
+          </View>
+          <View style={styles.noteRow}>
+            <Icon name="sync-outline" size={16} color={Colors.primary} />
+            <Text style={styles.noteItem}>
+              Có thể đổi gói bất kỳ lúc nào
+            </Text>
+          </View>
         </View>
         </FadeInView>
       </ScrollView>
@@ -335,9 +356,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     gap: Spacing.md,
   },
-  storageIcon: {
-    fontSize: 32,
-  },
   storageInfo: {
     flex: 1,
   },
@@ -388,7 +406,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
     paddingVertical: 6,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   popularBannerText: {
     fontSize: 12,
@@ -432,9 +453,6 @@ const styles = StyleSheet.create({
   },
   planIconContainerPopular: {
     backgroundColor: Colors.primary,
-  },
-  planIcon: {
-    fontSize: 22,
   },
   planInfo: {
     flex: 1,
@@ -485,6 +503,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   memberChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.background,
     borderRadius: 20,
     paddingHorizontal: Spacing.sm,
@@ -515,11 +536,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   featureCheck: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.success,
-    lineHeight: 20,
     width: 16,
+    marginTop: 3,
   },
   featureItem: {
     flex: 1,
@@ -530,10 +548,13 @@ const styles = StyleSheet.create({
 
   // ── Buttons & badges ──
   currentBadge: {
+    flexDirection: 'row',
     backgroundColor: Colors.primaryLight,
     borderRadius: 10,
     paddingVertical: Spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   currentBadgeText: {
     fontSize: 14,
@@ -552,7 +573,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: Spacing.md,
   },
+  noteRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+  },
   noteItem: {
+    flex: 1,
     fontSize: 13,
     color: Colors.textSecondary,
     lineHeight: 20,

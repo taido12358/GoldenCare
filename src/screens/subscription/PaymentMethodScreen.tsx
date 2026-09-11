@@ -19,6 +19,7 @@ import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import PressScale from '../../components/PressScale';
+import Icon from '../../components/Icon';
 
 type PaymentMethod = 'momo' | 'zalopay' | 'vnpay' | 'bank_card';
 
@@ -31,24 +32,24 @@ interface PaymentMethodOption {
 }
 
 const PAYMENT_METHODS: PaymentMethodOption[] = [
-  {id: 'momo', icon: '💗', name: 'MoMo', description: 'Ví điện tử MoMo', iconBg: Colors.tintRed},
+  {id: 'momo', icon: 'wallet-outline', name: 'MoMo', description: 'Ví điện tử MoMo', iconBg: Colors.tintRed},
   {
     id: 'zalopay',
-    icon: '💙',
+    icon: 'phone-portrait-outline',
     name: 'ZaloPay',
     description: 'Ví điện tử ZaloPay',
     iconBg: Colors.infoLight,
   },
   {
     id: 'vnpay',
-    icon: '💚',
+    icon: 'business-outline',
     name: 'VNPay',
     description: 'Cổng thanh toán VNPay',
     iconBg: Colors.successLight,
   },
   {
     id: 'bank_card',
-    icon: '💳',
+    icon: 'card-outline',
     name: 'Thẻ ngân hàng',
     description: 'Visa, Mastercard, JCB',
     iconBg: Colors.secondaryLight,
@@ -184,7 +185,7 @@ export default function PaymentMethodScreen() {
                   )}
                 </View>
                 <View style={[styles.methodIconCircle, {backgroundColor: method.iconBg}]}>
-                  <Text style={styles.methodIcon}>{method.icon}</Text>
+                  <Icon name={method.icon} size={20} color={Colors.primary} />
                 </View>
                 <View style={styles.methodInfo}>
                   <Text style={styles.methodName}>{method.name}</Text>
@@ -206,7 +207,7 @@ export default function PaymentMethodScreen() {
         />
 
         <View style={styles.securityBadge}>
-          <Text style={styles.securityIcon}>🔒</Text>
+          <Icon name="lock-closed-outline" size={16} color={Colors.textSecondary} />
           <Text style={styles.securityText}>
             Thanh toán an toàn & bảo mật
           </Text>
@@ -293,9 +294,6 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginRight: Spacing.md,
   },
-  methodIcon: {
-    fontSize: 20,
-  },
   methodInfo: {
     flex: 1,
   },
@@ -318,9 +316,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: Spacing.lg,
     gap: Spacing.sm,
-  },
-  securityIcon: {
-    fontSize: 16,
   },
   securityText: {
     fontSize: 14,

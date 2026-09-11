@@ -25,6 +25,7 @@ import type {RootScreenNavigationProp} from '../../navigation/types';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
+import Icon from '../../components/Icon';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 
@@ -43,20 +44,19 @@ interface MenuItem {
   icon: string;
   label: string;
   screen: NoParamSettingsRoute;
-  iconBg: string;
 }
 
 const ELDER_MENU: MenuItem[] = [
-  {icon: '👤', label: 'Hồ sơ cá nhân', screen: 'Profile', iconBg: Colors.primaryLight},
+  {icon: 'person', label: 'Hồ sơ cá nhân', screen: 'Profile'},
 ];
 
 /** Hiển thị dưới Card hồ sơ ở đầu màn — không lặp lại mục "Hồ sơ cá nhân" trong danh sách. */
 const GRANDCHILD_MENU: MenuItem[] = [
-  {icon: '👨‍👩‍👧‍👦', label: 'Quản lý thành viên', screen: 'MemberManagement', iconBg: Colors.infoLight},
-  {icon: '⚙️', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList', iconBg: Colors.tintCyan},
-  {icon: '💾', label: 'Gói Family Cloud', screen: 'Plans', iconBg: Colors.tintBlue},
-  {icon: '🧾', label: 'Lịch sử giao dịch', screen: 'TransactionHistory', iconBg: Colors.successLight},
-  {icon: '🔒', label: 'Chính sách bảo mật', screen: 'PrivacyPolicy', iconBg: Colors.warningLight},
+  {icon: 'people', label: 'Quản lý thành viên', screen: 'MemberManagement'},
+  {icon: 'settings', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList'},
+  {icon: 'cloud', label: 'Gói Family Cloud', screen: 'Plans'},
+  {icon: 'receipt', label: 'Lịch sử giao dịch', screen: 'TransactionHistory'},
+  {icon: 'shield-checkmark', label: 'Chính sách bảo mật', screen: 'PrivacyPolicy'},
 ];
 
 export default function SettingsScreen() {
@@ -175,9 +175,7 @@ export default function SettingsScreen() {
                 style={[styles.menuItem, styles.elderMenuItem]}
                 onPress={() => handleNavigation(item.screen)}
                 activeOpacity={0.6}>
-                <Text style={[styles.menuIcon, styles.elderMenuIcon]}>
-                  {item.icon}
-                </Text>
+                <Icon name={item.icon} size={28} color={Colors.primary} style={styles.elderMenuIcon} />
                 <Text style={[styles.menuLabel, styles.elderMenuLabel]}>
                   {item.label}
                 </Text>
@@ -191,8 +189,8 @@ export default function SettingsScreen() {
               <Card
                 style={styles.menuItemCard}
                 onPress={() => handleNavigation(item.screen)}>
-                <View style={[styles.menuIconCircle, {backgroundColor: item.iconBg}]}>
-                  <Text style={styles.menuIconInCircle}>{item.icon}</Text>
+                <View style={styles.menuIconCircle}>
+                  <Icon name={item.icon} size={20} color={Colors.primary} />
                 </View>
                 <Text style={styles.menuLabel}>{item.label}</Text>
                 <Text style={styles.menuArrow}>›</Text>
@@ -203,7 +201,10 @@ export default function SettingsScreen() {
 
         {isElder && (
           <Card style={styles.elderSection}>
-            <Text style={styles.elderSectionTitle}>🔤 Cỡ chữ</Text>
+            <View style={[styles.toggleLabelRow, styles.elderSectionTitleRow]}>
+              <Icon name="text" size={24} color={Colors.primary} />
+              <Text style={styles.elderSectionTitleText}>Cỡ chữ</Text>
+            </View>
             <View style={styles.fontSizeRow}>
               {(
                 [
@@ -237,7 +238,10 @@ export default function SettingsScreen() {
         {isElder && (
           <Card style={styles.elderSection}>
             <View style={styles.toggleRow}>
-              <Text style={styles.toggleLabel}>🔔 Thông báo</Text>
+              <View style={styles.toggleLabelRow}>
+                <Icon name="notifications" size={24} color={Colors.primary} />
+                <Text style={styles.toggleLabel}>Thông báo</Text>
+              </View>
               <Switch
                 value={notificationEnabled}
                 onValueChange={handleToggleNotification}
@@ -257,7 +261,8 @@ export default function SettingsScreen() {
           style={styles.logoutButton}
           onPress={handleLogout}
           activeOpacity={0.7}>
-          <Text style={styles.logoutButtonText}>🚪 ĐĂNG XUẤT</Text>
+          <Icon name="log-out-outline" size={18} color={Colors.danger} style={styles.logoutIcon} />
+          <Text style={styles.logoutButtonText}>ĐĂNG XUẤT</Text>
         </TouchableOpacity>
 
         <Text style={styles.versionText}>Phiên bản 1.0.0</Text>
@@ -338,16 +343,9 @@ const styles = StyleSheet.create({
     width: 44, height: 44, borderRadius: 22,
     alignItems: 'center', justifyContent: 'center',
     marginRight: Spacing.md,
-  },
-  menuIconInCircle: {
-    fontSize: 20,
-  },
-  menuIcon: {
-    fontSize: 22,
-    marginRight: Spacing.md,
+    backgroundColor: Colors.primaryLight,
   },
   elderMenuIcon: {
-    fontSize: 28,
     marginRight: Spacing.lg,
   },
   menuLabel: {
@@ -369,16 +367,23 @@ const styles = StyleSheet.create({
   elderSection: {
     marginBottom: Spacing.md,
   },
-  elderSectionTitle: {
+  elderSectionTitleRow: {
+    marginBottom: Spacing.md,
+  },
+  elderSectionTitleText: {
     fontSize: 22,
     fontWeight: '700',
     color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  toggleLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
   toggleLabel: {
     fontSize: 22,
@@ -411,13 +416,18 @@ const styles = StyleSheet.create({
     color: Colors.primaryDark,
   },
   logoutButton: {
+    flexDirection: 'row',
     backgroundColor: Colors.white,
     borderRadius: 12,
     padding: Spacing.md,
     marginTop: Spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: Colors.danger,
+  },
+  logoutIcon: {
+    marginRight: Spacing.sm,
   },
   logoutButtonText: {
     fontSize: 16,

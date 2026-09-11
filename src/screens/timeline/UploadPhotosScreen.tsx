@@ -18,6 +18,7 @@ import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import {toast} from '../../store/useToastStore';
 import {uploadPhotoToMemory} from '../../services/photoService';
 import {usePhotoPicker} from '../../hooks/usePhotoPicker';
@@ -148,7 +149,8 @@ export default function UploadPhotosScreen() {
         {/* Error */}
         {error && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>⚠️ {error}</Text>
+            <Icon name="alert-circle-outline" size={16} color={Colors.danger} />
+            <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
 
@@ -289,6 +291,9 @@ const styles = StyleSheet.create({
   },
   // Error
   errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
     padding: Spacing.md,
@@ -296,6 +301,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   errorText: {
+    flex: 1,
     fontSize: 14,
     color: Colors.danger,
   },

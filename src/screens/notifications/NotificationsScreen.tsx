@@ -12,6 +12,7 @@ import {logger} from '../../utils/logger';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import LoadingScreen from '../../components/LoadingScreen';
+import Icon from '../../components/Icon';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
 type NavProp = CompositeNavigationProp<
@@ -20,11 +21,11 @@ type NavProp = CompositeNavigationProp<
 >;
 
 const TYPE_ICON: Record<NotificationType, string> = {
-  greeting: '💌',
-  heart: '❤️',
-  memory: '📸',
-  comment: '💬',
-  subscription_expired: '📦',
+  greeting: 'mail-outline',
+  heart: 'heart',
+  memory: 'camera-outline',
+  comment: 'chatbubble-outline',
+  subscription_expired: 'cube-outline',
 };
 
 export default function NotificationsScreen() {
@@ -107,7 +108,7 @@ export default function NotificationsScreen() {
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} tintColor={Colors.primary} />}
         ListEmptyComponent={
-          <EmptyState icon="🔔" title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
+          <EmptyState icon="notifications-outline" title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
         }
         renderItem={({item}) => (
           <Card
@@ -116,7 +117,7 @@ export default function NotificationsScreen() {
             onPress={() => openItem(item)}>
             <View style={styles.rowContent}>
               <View style={styles.iconCircle}>
-                <Text style={styles.iconText}>{TYPE_ICON[item.type]}</Text>
+                <Icon name={TYPE_ICON[item.type]} size={19} color={Colors.primary} />
               </View>
               <View style={styles.textBlock}>
                 <Text style={item.is_read ? styles.title : {...styles.title, ...styles.titleUnread}}>{item.title}</Text>
@@ -155,7 +156,6 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginRight: Spacing.sm,
   },
-  iconText: {fontSize: 19},
   textBlock: {flex: 1},
   title: {fontSize: 14, fontWeight: '700', color: Colors.textSecondary},
   titleUnread: {fontWeight: '800', color: Colors.textPrimary},

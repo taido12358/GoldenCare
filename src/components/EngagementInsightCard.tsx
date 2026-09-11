@@ -6,6 +6,7 @@ import {familyService, EngagementMember} from '../services/familyService';
 import {logger} from '../utils/logger';
 import Card from './Card';
 import Avatar from './Avatar';
+import Icon from './Icon';
 
 function statusText(m: EngagementMember): string {
   const parts: string[] = [];
@@ -44,7 +45,7 @@ export default function EngagementInsightCard({familyId}: {familyId: string}) {
   return (
     <Card style={styles.card} elevation="low">
       <View style={styles.headerRow}>
-        <Text style={styles.icon}>🤗</Text>
+        <Icon name="people-outline" size={18} color={Colors.primary} style={styles.icon} />
         <Text style={styles.heading}>Nhắc gắn kết gia đình</Text>
       </View>
       <Text style={styles.subtitle}>Lâu rồi chưa thấy các thành viên này ghé thăm hoặc gửi lời chúc:</Text>
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   headerRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 4},
-  icon: {fontSize: 18, marginRight: Spacing.sm},
+  icon: {marginRight: Spacing.sm},
   heading: {fontSize: 15, fontWeight: '800', color: Colors.textPrimary},
   subtitle: {fontSize: 12, color: Colors.textSecondary, marginBottom: Spacing.sm},
   row: {flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: Spacing.sm},

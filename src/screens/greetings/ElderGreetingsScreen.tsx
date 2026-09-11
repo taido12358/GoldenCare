@@ -17,6 +17,7 @@ import GreetingCard from '../../components/GreetingCard';
 import EmptyState from '../../components/EmptyState';
 import Avatar from '../../components/Avatar';
 import Card from '../../components/Card';
+import Icon from '../../components/Icon';
 import {useFontSizeScale} from '../../components/ElderText';
 import {scaledElderFontSize} from '../../theme/typography';
 import ListReveal from '../../components/ListReveal';
@@ -122,7 +123,7 @@ function FloatingHeart({startY, onComplete}: FloatingHeartProps) {
           transform: [{translateY}, {scale}],
         },
       ]}>
-      <Text style={styles.floatingHeartText}>❤️</Text>
+      <Icon name="heart" size={40} color={Colors.danger} />
     </Animated.View>
   );
 }
@@ -280,7 +281,7 @@ export default function ElderGreetingsScreen() {
     return (
       <View style={styles.loadingContainer}>
         <EmptyState
-          icon="⚠️"
+          icon="alert-circle-outline"
           title="Không thể tải lời chúc"
           message={error}
         />
@@ -347,7 +348,7 @@ export default function ElderGreetingsScreen() {
           {isElder ? 'Lời chúc từ gia đình' : 'Hộp thư lời chúc'}
         </Text>
         <View style={styles.headerIcon}>
-          <Text style={styles.bellIcon}>🔔</Text>
+          <Icon name="notifications-outline" size={22} color={Colors.primary} />
         </View>
       </View>
 
@@ -375,7 +376,7 @@ export default function ElderGreetingsScreen() {
       {tab === 'sent' && !isElder ? (
         sentGroups.length === 0 ? (
           <EmptyState
-            icon="📤"
+            icon="send-outline"
             title="Bạn chưa gửi lời chúc nào"
             message="Gửi một lời chúc ấm áp tới ông bà, cha mẹ hay người thân của bạn."
           />
@@ -389,7 +390,7 @@ export default function ElderGreetingsScreen() {
         )
       ) : greetings.length === 0 ? (
         <EmptyState
-          icon="💌"
+          icon="mail-outline"
           title="Chưa có lời chúc nào"
           message={
             isElder
@@ -453,9 +454,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  bellIcon: {
-    fontSize: 22,
   },
   listContent: {
     padding: Spacing.lg,
@@ -596,8 +594,5 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignSelf: 'center',
     zIndex: 100,
-  },
-  floatingHeartText: {
-    fontSize: 40,
   },
 });

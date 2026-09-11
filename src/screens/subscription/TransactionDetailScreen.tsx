@@ -5,9 +5,16 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {toast} from '../../store/useToastStore';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
-import {getStatusLabel, getMethodName, formatDate} from './TransactionHistoryScreen';
+import {
+  getStatusLabel,
+  getMethodName,
+  formatDate,
+  getStatusIconName,
+  getStatusIconColor,
+} from './TransactionHistoryScreen';
 
 /** "Chi tiết hóa đơn" — xem 1 giao dịch trong Lịch sử giao dịch. Không gọi API riêng: nhận thẳng
  * đối tượng giao dịch qua route params (danh sách đã có đủ dữ liệu, không cần tải lại). */
@@ -33,8 +40,9 @@ export default function TransactionDetailScreen() {
             </Text>
             <Text style={styles.planName}>{tx.plan}</Text>
             <View style={[styles.statusPill, isSuccess ? styles.statusPillSuccess : styles.statusPillOther]}>
+              <Icon name={getStatusIconName(tx.status)} size={14} color={getStatusIconColor(tx.status)} />
               <Text style={[styles.statusPillText, isSuccess ? styles.statusPillTextSuccess : styles.statusPillTextOther]}>
-                {isSuccess ? '✅' : tx.status === 'pending' ? '⏳' : tx.status === 'failed' ? '❌' : '↩️'} {getStatusLabel(tx.status)}
+                {getStatusLabel(tx.status)}
               </Text>
             </View>
           </View>
@@ -55,7 +63,8 @@ export default function TransactionDetailScreen() {
           </Card>
 
           <TouchableOpacity style={styles.downloadButton} onPress={handleDownload} activeOpacity={0.8}>
-            <Text style={styles.downloadButtonText}>⬇️ Tải hoá đơn điện tử (PDF)</Text>
+            <Icon name="download-outline" size={16} color={Colors.white} />
+            <Text style={styles.downloadButtonText}>Tải hoá đơn điện tử (PDF)</Text>
           </TouchableOpacity>
         </FadeInView>
       </ScrollView>
@@ -82,6 +91,9 @@ const styles = StyleSheet.create({
   amountMuted: {color: Colors.textSecondary},
   planName: {fontSize: 15, color: Colors.textSecondary, marginTop: Spacing.xs, fontWeight: '600'},
   statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderRadius: 20,
     paddingHorizontal: Spacing.md,
     paddingVertical: 6,
@@ -107,12 +119,14 @@ const styles = StyleSheet.create({
   totalLabel: {fontSize: 16, fontWeight: '700', color: Colors.textPrimary},
   totalValue: {fontSize: 20, fontWeight: '800', color: Colors.primary},
   downloadButton: {
+    flexDirection: 'row',
     backgroundColor: Colors.primary,
     borderRadius: 12,
     paddingVertical: Spacing.md,
     alignItems: 'center',
     minHeight: 52,
     justifyContent: 'center',
+    gap: 8,
   },
   downloadButtonText: {fontSize: 15, fontWeight: '700', color: Colors.white},
 });

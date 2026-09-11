@@ -20,14 +20,15 @@ import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const EVENT_ICONS: Record<EventType, string> = {
-  death_anniversary: '🕯',
-  birthday: '🎂',
-  anniversary: '💍',
-  holiday: '🎄',
-  other: '📋',
+  death_anniversary: 'flame-outline',
+  birthday: 'gift-outline',
+  anniversary: 'heart-outline',
+  holiday: 'star-outline',
+  other: 'document-text-outline',
 };
 
 const EVENT_LABELS: Record<EventType, string> = {
@@ -89,9 +90,7 @@ function SwipeableEventItem({event, onPress, onDelete}: SwipeableEventItemProps)
       onPress={() => onPress(event)}>
       <Card style={styles.eventCard}>
         <View style={styles.eventContent}>
-          <Text style={styles.eventIcon}>
-            {EVENT_ICONS[event.event_type]}
-          </Text>
+          <Icon name={EVENT_ICONS[event.event_type]} size={28} style={styles.eventIcon} />
           <View style={styles.eventInfo}>
             <Text style={styles.eventTitle}>{event.title}</Text>
             <Text style={styles.eventDate}>
@@ -114,7 +113,7 @@ function SwipeableEventItem({event, onPress, onDelete}: SwipeableEventItemProps)
             style={styles.deleteButton}
             accessibilityLabel={`Xoá sự kiện "${event.title}"`}
             accessibilityRole="button">
-            <Text style={styles.deleteButtonText}>🗑</Text>
+            <Icon name="trash-outline" size={18} />
           </TouchableOpacity>
         </View>
       </Card>
@@ -202,7 +201,7 @@ export default function UpcomingEventsScreen() {
     return (
       <View style={styles.loadingContainer}>
         <EmptyState
-          icon="⚠️"
+          icon="alert-circle-outline"
           title="Không thể tải sự kiện"
           message={error}
         />
@@ -226,7 +225,7 @@ export default function UpcomingEventsScreen() {
           <View style={styles.headerSpacer} />
         </View>
         <EmptyState
-          icon="📅"
+          icon="calendar-outline"
           title="Không có sự kiện sắp tới"
           message="Tất cả sự kiện trong 30 ngày tới đã được hiển thị"
         />
@@ -256,9 +255,12 @@ export default function UpcomingEventsScreen() {
                 {backgroundColor: getGroupHeaderColor(group.daysUntil)},
               ]}>
               {group.daysUntil <= 3 && (
-                <Text style={styles.groupEmoji}>
-                  {group.daysUntil === 0 ? '🔴' : group.daysUntil === 1 ? '🟡' : '🟠'}
-                </Text>
+                <Icon
+                  name="ellipse"
+                  size={10}
+                  color={Colors.white}
+                  style={styles.groupEmoji}
+                />
               )}
               <Text style={styles.groupHeaderText}>
                 {getDaysLabel(group.daysUntil)}
@@ -342,7 +344,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   groupEmoji: {
-    fontSize: 14,
     marginRight: Spacing.sm,
   },
   groupHeaderText: {
@@ -358,15 +359,11 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.xs,
     marginLeft: Spacing.xs,
   },
-  deleteButtonText: {
-    fontSize: 18,
-  },
   eventContent: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   eventIcon: {
-    fontSize: 28,
     marginRight: Spacing.md,
   },
   eventInfo: {

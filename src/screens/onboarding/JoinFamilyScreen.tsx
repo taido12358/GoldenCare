@@ -22,6 +22,7 @@ import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
+import Icon from '../../components/Icon';
 
 const INVITE_CODE_LENGTH = 6;
 
@@ -251,7 +252,7 @@ export default function JoinFamilyScreen() {
                 ],
               },
             ]}>
-            <Text style={styles.successEmoji}>🌸</Text>
+            <Icon name="heart" color={Colors.primary} size={72} style={styles.successEmoji} />
             <Text style={styles.successTitle}>
               {isElder
                 ? `Chào mừng ${user?.name || 'Ông/Bà'} đến với`

@@ -11,6 +11,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {searchService, GlobalSearchResult} from '../../services/searchService';
 import {logger} from '../../utils/logger';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
+import Icon from '../../components/Icon';
 
 type NavProp = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList, 'GlobalSearch'>,
@@ -20,11 +21,11 @@ type NavProp = CompositeNavigationProp<
 const EMPTY: GlobalSearchResult = {memories: [], events: [], members: [], greetings: []};
 
 const EVENT_ICON: Record<string, string> = {
-  birthday: '🎂',
-  death_anniversary: '🕯️',
-  anniversary: '💍',
-  holiday: '🎉',
-  other: '📌',
+  birthday: 'gift-outline',
+  death_anniversary: 'flame-outline',
+  anniversary: 'heart-outline',
+  holiday: 'sparkles-outline',
+  other: 'bookmark-outline',
 };
 
 /**
@@ -89,7 +90,7 @@ export default function GlobalSearchScreen() {
             {result.memories.map(m => (
               <ResultRow
                 key={m.id}
-                icon="📸"
+                icon="camera-outline"
                 title={m.title}
                 subtitle={new Date(m.event_date).toLocaleDateString('vi-VN')}
                 onPress={() => navigation.navigate('TimelineTab', {screen: 'MemoryDetail', params: {memoryId: m.id}})}
@@ -103,7 +104,7 @@ export default function GlobalSearchScreen() {
             {result.events.map(ev => (
               <ResultRow
                 key={ev.id}
-                icon={EVENT_ICON[ev.event_type] ?? '📌'}
+                icon={EVENT_ICON[ev.event_type] ?? 'bookmark-outline'}
                 title={ev.title}
                 subtitle={new Date(ev.solar_date).toLocaleDateString('vi-VN')}
                 onPress={() => navigation.navigate('CalendarTab', {screen: 'EventDetail', params: {eventId: ev.id}})}
@@ -117,7 +118,7 @@ export default function GlobalSearchScreen() {
             {result.members.map(m => (
               <ResultRow
                 key={m.id}
-                icon="👤"
+                icon="person-outline"
                 title={m.name}
                 subtitle={m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị' : 'Thành viên'}
                 onPress={() => navigation.navigate('SettingsTab', {screen: 'MemberManagement'})}
@@ -131,7 +132,7 @@ export default function GlobalSearchScreen() {
             {result.greetings.map(g => (
               <ResultRow
                 key={g.id}
-                icon="💌"
+                icon="mail-outline"
                 title={g.content}
                 subtitle={`${g.sender.name} → ${g.receiver.name}`}
                 onPress={() => navigation.navigate('HomeTab', {screen: 'GrandchildHome'})}
@@ -157,7 +158,7 @@ function ResultRow({icon, title, subtitle, onPress}: {icon: string; title: strin
   return (
     <TouchableOpacity style={styles.row} activeOpacity={0.7} onPress={onPress}>
       <View style={styles.iconCircle}>
-        <Text style={styles.iconText}>{icon}</Text>
+        <Icon name={icon} size={17} color={Colors.primary} />
       </View>
       <View style={styles.rowTextBlock}>
         <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
@@ -200,7 +201,6 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginRight: Spacing.sm,
   },
-  iconText: {fontSize: 17},
   rowTextBlock: {flex: 1},
   rowTitle: {fontSize: 14, fontWeight: '700', color: Colors.textPrimary},
   rowSubtitle: {fontSize: 12, color: Colors.textSecondary, marginTop: 1},

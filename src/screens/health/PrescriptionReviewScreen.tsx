@@ -18,6 +18,7 @@ import Button from '../../components/Button';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import {healthService, type PrescriptionMedicationCandidate} from '../../services/healthService';
 import {toast} from '../../store/useToastStore';
 import {todayYMD} from '../../utils/dateFormatter';
@@ -35,9 +36,15 @@ interface EditableMedication extends PrescriptionMedicationCandidate {
 }
 
 const CONFIDENCE_LABEL: Record<PrescriptionMedicationCandidate['confidence'], string> = {
-  high: '🟢 Đọc khá chắc chắn',
-  medium: '🟡 Nên kiểm tra lại',
-  low: '🔴 Không chắc — hãy kiểm tra kỹ',
+  high: 'Đọc khá chắc chắn',
+  medium: 'Nên kiểm tra lại',
+  low: 'Không chắc — hãy kiểm tra kỹ',
+};
+
+const CONFIDENCE_COLOR: Record<PrescriptionMedicationCandidate['confidence'], string> = {
+  high: Colors.success,
+  medium: Colors.warning,
+  low: Colors.danger,
 };
 
 let keySeq = 0;
@@ -158,13 +165,13 @@ export default function PrescriptionReviewScreen() {
         </View>
 
         <Text style={styles.subtitle}>
-          Cho 👴 {elderName} — kiểm tra kỹ tên thuốc, liều lượng và giờ uống trước khi lưu.
+          Cho <Icon name="person-outline" size={13} color={Colors.textSecondary} /> {elderName} — kiểm tra kỹ tên thuốc, liều lượng và giờ uống trước khi lưu.
           Sửa hoặc xoá nếu hệ thống đọc chưa đúng.
         </Text>
 
         {medications.length === 0 && (
           <EmptyState
-            icon="💊"
+            icon="medkit-outline"
             title="Không đọc được thuốc nào"
             message="Hãy thêm thuốc thủ công hoặc quay lại chụp ảnh rõ hơn."
           />
@@ -180,7 +187,10 @@ export default function PrescriptionReviewScreen() {
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.confidenceText}>{CONFIDENCE_LABEL[med.confidence]}</Text>
+            <Text style={styles.confidenceText}>
+              <Icon name="ellipse" size={10} color={CONFIDENCE_COLOR[med.confidence]} />{' '}
+              {CONFIDENCE_LABEL[med.confidence]}
+            </Text>
 
             <Text style={styles.formLabel}>Tên thuốc *</Text>
             <TextInput

@@ -66,6 +66,7 @@ web/dist/
 # Android build outputs
 android/app/build/
 android/build/
+android/.kotlin/
 android/app/src/main/assets/index.android.bundle
 
 # Environment

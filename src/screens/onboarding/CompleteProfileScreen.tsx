@@ -18,6 +18,7 @@ import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
+import Icon from '../../components/Icon';
 
 interface CompleteProfileParams {
   role: 'grandchild' | 'elder';
@@ -131,9 +132,12 @@ export default function CompleteProfileScreen() {
                   isElder && styles.inputContainerLarge,
                   error !== null && styles.inputContainerError,
                 ]}>
-                <Text style={[styles.inputIcon, isElder && styles.inputIconLarge]}>
-                  👤
-                </Text>
+                <Icon
+                  name="person-outline"
+                  color={Colors.primary}
+                  size={isElder ? 28 : 20}
+                  style={[styles.inputIcon, isElder && styles.inputIconLarge]}
+                />
                 <TextInput
                   style={[
                     styles.textInput,

@@ -21,6 +21,7 @@ import FadeInView from '../../components/FadeInView';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface DayEntry {
@@ -245,14 +246,20 @@ export default function StepCounterScreen() {
 
         <Card style={styles.historyCard}>
           <View style={styles.historyHeader}>
-            <Text style={styles.historyTitle}>📊 {isElder ? '3 ngày qua' : `${HISTORY_DAYS} ngày qua`}</Text>
+            <Text style={styles.historyTitle}>
+              <Icon name="bar-chart-outline" size={16} color={Colors.primary} />{' '}
+              {isElder ? '3 ngày qua' : `${HISTORY_DAYS} ngày qua`}
+            </Text>
             {!isElder && (
               <View style={styles.statChips}>
                 <View style={styles.statChip}>
                   <Text style={styles.statChipText}>TB {avgSteps.toLocaleString('vi-VN')}</Text>
                 </View>
                 <View style={[styles.statChip, styles.statChipGood]}>
-                  <Text style={styles.statChipText}>🔥 {daysReached}/{HISTORY_DAYS} đạt</Text>
+                  <Text style={styles.statChipText}>
+                    <Icon name="flame-outline" size={12} color={Colors.primary} />{' '}
+                    {daysReached}/{HISTORY_DAYS} đạt
+                  </Text>
                 </View>
               </View>
             )}
@@ -282,7 +289,9 @@ export default function StepCounterScreen() {
                 <Text style={[styles.daySteps, isElder && styles.elderDaySteps]}>
                   {day.steps.toLocaleString('vi-VN')}
                 </Text>
-                {achieved && <Text style={styles.checkmark}>✅</Text>}
+                {achieved && (
+                  <Icon name="checkmark-circle" size={14} color={Colors.success} />
+                )}
               </View>
             );
           })}
@@ -548,9 +557,6 @@ const styles = StyleSheet.create({
   elderDaySteps: {
     fontSize: 18,
     width: 72,
-  },
-  checkmark: {
-    fontSize: 14,
   },
   goalButton: {
     backgroundColor: Colors.primary,

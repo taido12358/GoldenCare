@@ -19,6 +19,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface WaterLog {
@@ -203,7 +204,7 @@ export default function WaterTrackerScreen() {
               ]}
             />
             <View style={styles.glassContent}>
-              <Text style={styles.waterEmoji}>💧</Text>
+              <Icon name="water-outline" size={32} color={Colors.primary} style={styles.waterEmoji} />
               <Text style={[styles.waterValue, isElder && styles.elderWaterValue]}>
                 {waterMl.toLocaleString('vi-VN')} ml
               </Text>
@@ -253,7 +254,7 @@ export default function WaterTrackerScreen() {
             onPress={handleUndo}
             activeOpacity={0.7}>
             <Text style={styles.undoButtonText}>
-              ↩️ Hoàn tác cốc nước vừa uống (−{UNDO_PORTION_ML}ml)
+              <Icon name="arrow-undo-outline" size={14} color={Colors.danger} /> Hoàn tác cốc nước vừa uống (−{UNDO_PORTION_ML}ml)
             </Text>
           </TouchableOpacity>
         )}
@@ -261,7 +262,9 @@ export default function WaterTrackerScreen() {
         {!isElder && (
           <Card style={styles.historyCard}>
             <View style={styles.historyHeader}>
-              <Text style={styles.logTitle}>📊 {HISTORY_DAYS} ngày gần đây</Text>
+              <Text style={styles.logTitle}>
+                <Icon name="bar-chart-outline" size={16} color={Colors.primary} /> {HISTORY_DAYS} ngày gần đây
+              </Text>
               <View style={styles.avgChip}>
                 <Text style={styles.avgChipText}>
                   TB{' '}
@@ -293,7 +296,9 @@ export default function WaterTrackerScreen() {
                   <Text style={styles.historyAmount}>
                     {day.intakeMl.toLocaleString('vi-VN')}
                   </Text>
-                  {achieved && <Text style={styles.historyCheck}>✅</Text>}
+                  {achieved && (
+                    <Icon name="checkmark-circle" size={12} color={Colors.success} />
+                  )}
                 </View>
               );
             })}
@@ -301,7 +306,9 @@ export default function WaterTrackerScreen() {
         )}
 
         <Card style={styles.logCard}>
-          <Text style={styles.logTitle}>📊 Hôm nay</Text>
+          <Text style={styles.logTitle}>
+            <Icon name="bar-chart-outline" size={16} color={Colors.primary} /> Hôm nay
+          </Text>
           {todayLogs.length === 0 ? (
             <Text style={styles.emptyLog}>
               Chưa uống nước hôm nay. Hãy uống một cốc nước nhé!
@@ -309,7 +316,9 @@ export default function WaterTrackerScreen() {
           ) : (
             todayLogs.map((log, idx) => (
               <ListReveal key={idx} index={idx} style={styles.logRow}>
-                <Text style={styles.logTime}>🕐 {log.time}</Text>
+                <Text style={styles.logTime}>
+                  <Icon name="time-outline" size={14} color={Colors.primary} /> {log.time}
+                </Text>
                 <Text style={styles.logAmount}>+{log.amountMl}ml</Text>
               </ListReveal>
             ))
@@ -410,7 +419,6 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
   },
   waterEmoji: {
-    fontSize: 32,
     marginBottom: Spacing.xs,
   },
   waterValue: {
@@ -550,9 +558,6 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     width: 52,
     textAlign: 'right',
-  },
-  historyCheck: {
-    fontSize: 12,
   },
   logCard: {
     width: '100%',

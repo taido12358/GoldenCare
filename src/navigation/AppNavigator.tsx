@@ -2,9 +2,10 @@ import React, {useEffect, useRef} from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import type {NavigatorScreenParams} from '@react-navigation/native';
-import {Animated, Text} from 'react-native';
+import {Animated} from 'react-native';
 import {useAuthStore} from '../store/useAuthStore';
 import {Colors} from '../theme/colors';
+import Icon from '../components/Icon';
 
 // Onboarding screens
 import SplashScreen from '../screens/SplashScreen';
@@ -346,7 +347,7 @@ function SettingsStackNavigator() {
 
 // ─── TAB ICON ────────────────────────────────────────────────
 
-function TabIcon({emoji, focused, isElder}: {emoji: string; focused: boolean; isElder: boolean}) {
+function TabIcon({icon, focused, isElder}: {icon: string; focused: boolean; isElder: boolean}) {
   const size = isElder ? (focused ? 30 : 26) : (focused ? 25 : 22);
   // Nhún nhẹ khi tab được chọn — native driver, không tốn hiệu năng.
   const scale = useRef(new Animated.Value(1)).current;
@@ -366,7 +367,11 @@ function TabIcon({emoji, focused, isElder}: {emoji: string; focused: boolean; is
       backgroundColor: focused ? Colors.primarySoft : 'transparent',
       transform: [{scale}],
     }}>
-      <Text style={{fontSize: size, opacity: focused ? 1 : 0.5}}>{emoji}</Text>
+      <Icon
+        name={focused ? icon : `${icon}-outline`}
+        size={size}
+        color={focused ? Colors.primary : Colors.textLight}
+      />
     </Animated.View>
   );
 }
@@ -411,7 +416,7 @@ function MainTabNavigator() {
         component={HomeStackNavigator}
         options={{
           tabBarLabel: isElder ? 'Nhà mình' : 'Trang chủ',
-          tabBarIcon: ({focused}) => <TabIcon emoji="🏠" focused={focused} isElder={isElder} />,
+          tabBarIcon: ({focused}) => <TabIcon icon="home" focused={focused} isElder={isElder} />,
         }}
       />
       <MainTab.Screen
@@ -419,7 +424,7 @@ function MainTabNavigator() {
         component={TimelineStackNavigator}
         options={{
           tabBarLabel: isElder ? 'Ảnh' : 'Kỷ niệm',
-          tabBarIcon: ({focused}) => <TabIcon emoji="📷" focused={focused} isElder={isElder} />,
+          tabBarIcon: ({focused}) => <TabIcon icon="images" focused={focused} isElder={isElder} />,
         }}
       />
       {!isElder && (
@@ -428,7 +433,7 @@ function MainTabNavigator() {
           component={CalendarStackNavigator}
           options={{
             tabBarLabel: 'Lịch',
-            tabBarIcon: ({focused}) => <TabIcon emoji="📅" focused={focused} isElder={isElder} />,
+            tabBarIcon: ({focused}) => <TabIcon icon="calendar" focused={focused} isElder={isElder} />,
           }}
         />
       )}
@@ -437,7 +442,7 @@ function MainTabNavigator() {
         component={HealthStackNavigator}
         options={{
           tabBarLabel: 'Sức khoẻ',
-          tabBarIcon: ({focused}) => <TabIcon emoji="❤️" focused={focused} isElder={isElder} />,
+          tabBarIcon: ({focused}) => <TabIcon icon="heart" focused={focused} isElder={isElder} />,
         }}
       />
       {!isElder && (
@@ -446,7 +451,7 @@ function MainTabNavigator() {
           component={SettingsStackNavigator}
           options={{
             tabBarLabel: 'Cài đặt',
-            tabBarIcon: ({focused}) => <TabIcon emoji="⚙️" focused={focused} isElder={isElder} />,
+            tabBarIcon: ({focused}) => <TabIcon icon="settings" focused={focused} isElder={isElder} />,
           }}
         />
       )}

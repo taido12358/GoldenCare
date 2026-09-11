@@ -27,6 +27,7 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import Avatar from '../../components/Avatar';
 import MedicationManagerScreen from './MedicationManagerScreen';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface MedicationSummary {
@@ -183,13 +184,20 @@ export default function HealthDashboardScreen() {
             style={[styles.tabBtn, activeTab === 'medication' && styles.tabBtnActive]}
             activeOpacity={0.8}
             onPress={() => setActiveTab('medication')}>
-            <Text
-              style={[
-                styles.tabBtnText,
-                activeTab === 'medication' && styles.tabBtnTextActive,
-              ]}>
-              💊 Thuốc
-            </Text>
+            <View style={styles.tabBtnContent}>
+              <Icon
+                name="medkit-outline"
+                size={15}
+                color={activeTab === 'medication' ? Colors.primaryDark : Colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabBtnText,
+                  activeTab === 'medication' && styles.tabBtnTextActive,
+                ]}>
+                Thuốc
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
       )}
@@ -257,7 +265,7 @@ export default function HealthDashboardScreen() {
                 activeOpacity={0.8}
                 onPress={() => navigation.navigate('BMITDEE')}>
                 <Card style={styles.bmiCard}>
-                  <Text style={styles.statIcon}>🏋️</Text>
+                  <Icon name="body-outline" size={28} style={styles.statIcon} />
                   <Text style={styles.statLabel}>BMI</Text>
                   <Text style={styles.statValue}>
                     {bmi !== null ? bmi.toFixed(1) : '--'}
@@ -279,7 +287,7 @@ export default function HealthDashboardScreen() {
                 activeOpacity={0.8}
                 onPress={() => navigation.navigate('WaterTracker')}>
                 <Card style={styles.waterMiniCard}>
-                  <Text style={styles.statIcon}>💧</Text>
+                  <Icon name="water-outline" size={28} style={styles.statIcon} />
                   <Text style={styles.statLabel}>Nước</Text>
                   <Text style={styles.statValue}>{waterMl}ml</Text>
                   <Text style={styles.statSub}>/ {waterGoal}ml</Text>
@@ -298,7 +306,7 @@ export default function HealthDashboardScreen() {
         {isElder && firstPendingMed && (
           <Card style={styles.elderMedCard}>
             <Text style={styles.elderMedTitle}>
-              💊 Đến giờ uống {firstPendingMed.medication_name} rồi ông/bà ơi!
+              <Icon name="medkit-outline" size={20} color={Colors.textPrimary} /> Đến giờ uống {firstPendingMed.medication_name} rồi ông/bà ơi!
             </Text>
             {firstPendingMed.dosage ? (
               <Text style={styles.elderMedDosage}>{firstPendingMed.dosage}</Text>
@@ -308,7 +316,10 @@ export default function HealthDashboardScreen() {
               style={styles.elderMedTaken}
               activeOpacity={0.8}
               onPress={() => handleMarkMedication(firstPendingMed.logId, 'taken')}>
-              <Text style={styles.elderMedTakenText}>✅ Đã uống rồi</Text>
+              <View style={styles.elderMedTakenContent}>
+                <Icon name="checkmark-circle" size={18} color={Colors.white} />
+                <Text style={styles.elderMedTakenText}>Đã uống rồi</Text>
+              </View>
             </TouchableOpacity>
           </Card>
         )}
@@ -392,6 +403,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
   },
+  tabBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
   tabBtnActive: {
     backgroundColor: Colors.primaryLight,
   },
@@ -460,7 +477,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   statIcon: {
-    fontSize: 28,
     marginBottom: Spacing.xs,
   },
   statLabel: {
@@ -516,6 +532,11 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     minWidth: 140,
     alignItems: 'center',
+  },
+  elderMedTakenContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
   },
   elderMedTakenText: {
     fontSize: 18,

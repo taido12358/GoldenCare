@@ -25,6 +25,7 @@ import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {toast} from '../../store/useToastStore';
 import Clipboard from '@react-native-clipboard/clipboard';
+import Icon from '../../components/Icon';
 
 const MIN_FAMILY_NAME_LENGTH = 3;
 
@@ -115,7 +116,12 @@ export default function CreateFamilyScreen() {
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.successScroll}>
           <FadeInView pop style={styles.successContainer}>
-            <Text style={styles.successEmoji}>🎉</Text>
+            <Icon
+              name="checkmark-circle"
+              color={Colors.success}
+              size={64}
+              style={styles.successEmoji}
+            />
             <Text style={styles.successTitle}>Tuyệt vời!</Text>
 
             <Text style={styles.successText}>
@@ -134,7 +140,7 @@ export default function CreateFamilyScreen() {
                 style={styles.copyButton}
                 onPress={handleCopyCode}
                 activeOpacity={0.7}>
-                <Text style={styles.copyIcon}>📋</Text>
+                <Icon name="copy-outline" color={Colors.primary} size={16} style={styles.copyIcon} />
                 <Text style={styles.copyText}>Sao chép mã</Text>
               </TouchableOpacity>
 
@@ -142,7 +148,7 @@ export default function CreateFamilyScreen() {
                 style={styles.shareButton}
                 onPress={handleShare}
                 activeOpacity={0.7}>
-                <Text style={styles.shareIcon}>📤</Text>
+                <Icon name="share-social-outline" color={Colors.primary} size={16} style={styles.shareIcon} />
                 <Text style={styles.shareText}>Gửi qua Zalo / SMS</Text>
               </TouchableOpacity>
             </View>
@@ -177,7 +183,9 @@ export default function CreateFamilyScreen() {
             </TouchableOpacity>
 
             <FadeInView delay={40} pop style={styles.iconWrap}>
-              <View style={styles.iconCircle}><Text style={styles.iconEmoji}>🏡</Text></View>
+              <View style={styles.iconCircle}>
+                <Icon name="home-outline" color={Colors.primary} size={30} style={styles.iconEmoji} />
+              </View>
             </FadeInView>
 
             <Text style={styles.title}>Tạo nhóm gia đình</Text>

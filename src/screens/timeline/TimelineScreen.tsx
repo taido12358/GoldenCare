@@ -25,6 +25,7 @@ import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import OnThisDayCard from '../../components/OnThisDayCard';
+import Icon from '../../components/Icon';
 import {memoryService, Memory, MemorySort} from '../../services/memoryService';
 import {formatMedium} from '../../utils/dateFormatter';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
@@ -253,7 +254,7 @@ export default function TimelineScreen() {
 
   const renderEmpty = () => (
     <EmptyState
-      icon="📷"
+      icon="camera-outline"
       title="Chưa có kỷ niệm nào"
       message="Hãy tạo kỷ niệm đầu tiên cho gia đình nhé!"
     />
@@ -280,7 +281,7 @@ export default function TimelineScreen() {
               onPress={() => navigation.navigate('YearInReview')}
               activeOpacity={0.7}
               accessibilityLabel="Năm nhìn lại">
-              <Text style={styles.headerButtonIcon}>🎉</Text>
+              <Icon name="sparkles-outline" size={18} color={Colors.primary} />
             </TouchableOpacity>
           )}
           <TouchableOpacity
@@ -297,7 +298,7 @@ export default function TimelineScreen() {
             onPress={() => setShowMonthPicker(!showMonthPicker)}
             activeOpacity={0.7}
             accessibilityLabel="Chọn tháng">
-            <Text style={[styles.headerButtonIcon, isElderMode && styles.headerButtonIconElder]}>📅</Text>
+            <Icon name="calendar-outline" size={isElderMode ? 26 : 18} color={Colors.primary} />
           </TouchableOpacity>
         </View>
       </FadeInView>
@@ -471,12 +472,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-  },
-  headerButtonIcon: {
-    fontSize: 18,
-  },
-  headerButtonIconElder: {
-    fontSize: 26,
   },
   // Month Selector
   monthSelector: {

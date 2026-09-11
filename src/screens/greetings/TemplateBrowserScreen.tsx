@@ -16,6 +16,7 @@ import {greetingService, GreetingTemplate} from '../../services/greetingService'
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
@@ -26,13 +27,13 @@ interface OccasionChip {
 }
 
 const OCCASIONS: OccasionChip[] = [
-  {key: 'birthday', icon: '🎂', label: 'SN'},
-  {key: 'death_anniversary', icon: '🕯', label: 'Giỗ'},
-  {key: 'recovery', icon: '💪', label: 'Ốm dậy'},
-  {key: 'goal_achieved', icon: '🎉', label: 'Mục tiêu'},
-  {key: 'holiday', icon: '🎄', label: 'Lễ'},
-  {key: 'tet', icon: '🧧', label: 'Tết'},
-  {key: 'general', icon: '💌', label: 'Thường'},
+  {key: 'birthday', icon: 'gift-outline', label: 'SN'},
+  {key: 'death_anniversary', icon: 'flame-outline', label: 'Giỗ'},
+  {key: 'recovery', icon: 'fitness-outline', label: 'Ốm dậy'},
+  {key: 'goal_achieved', icon: 'trophy-outline', label: 'Mục tiêu'},
+  {key: 'holiday', icon: 'sparkles-outline', label: 'Lễ'},
+  {key: 'tet', icon: 'flower-outline', label: 'Tết'},
+  {key: 'general', icon: 'mail-outline', label: 'Thường'},
 ];
 
 interface StyleChip {
@@ -115,8 +116,9 @@ export default function TemplateBrowserScreen() {
         <Text style={styles.templateContent}>{item.content}</Text>
         <View style={styles.templateFooter}>
           <View style={styles.styleBadge}>
+            <Icon name="pricetag-outline" size={11} color={Colors.secondary} />
             <Text style={styles.styleBadgeText}>
-              🏷 {getStyleLabel(item.style)}
+              {getStyleLabel(item.style)}
             </Text>
           </View>
           <TouchableOpacity
@@ -146,7 +148,7 @@ export default function TemplateBrowserScreen() {
         </View>
       ) : error ? (
         <View style={styles.loadingContainer}>
-          <EmptyState icon="⚠️" title="Lỗi tải mẫu" message={error} />
+          <EmptyState icon="alert-circle-outline" title="Lỗi tải mẫu" message={error} />
           <TouchableOpacity style={styles.retryButton} onPress={fetchTemplates}>
             <Text style={styles.retryText}>Thử lại</Text>
           </TouchableOpacity>
@@ -174,7 +176,7 @@ export default function TemplateBrowserScreen() {
                     ]}
                     onPress={() => toggleOccasion(chip.key)}
                     activeOpacity={0.7}>
-                    <Text style={styles.chipIcon}>{chip.icon}</Text>
+                    <Icon name={chip.icon} size={14} color={Colors.primary} />
                     <Text
                       style={[
                         styles.chipLabel,
@@ -215,7 +217,7 @@ export default function TemplateBrowserScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              icon="📋"
+              icon="document-text-outline"
               title="Không có mẫu phù hợp"
               message="Thử chọn bộ lọc khác"
               style={styles.emptyContainer}
@@ -285,9 +287,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     borderColor: Colors.primary,
   },
-  chipIcon: {
-    fontSize: 14,
-  },
   chipLabel: {
     fontSize: 13,
     color: Colors.textSecondary,
@@ -316,6 +315,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   styleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.secondaryLight,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,

@@ -18,6 +18,7 @@ import FadeInView from '../../components/FadeInView';
 import {getTypography} from '../../theme/typography';
 import {toast} from '../../store/useToastStore';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
+import Icon from '../../components/Icon';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -45,7 +46,7 @@ function CollapsibleSection({
         onPress={onToggle}
         activeOpacity={0.7}>
         <View style={styles.sectionHeaderLeft}>
-          <Text style={styles.sectionIcon}>{icon}</Text>
+          <Icon name={icon} color={Colors.primary} size={22} style={styles.sectionIcon} />
           <View style={styles.sectionTitleArea}>
             <Text style={styles.sectionTitle}>{title}</Text>
             <Text style={styles.sectionDesc}>{description}</Text>
@@ -130,20 +131,25 @@ export default function ElderSetupScreen() {
         <Text style={styles.title}>Thiết lập cho {elderName}</Text>
 
         <CollapsibleSection
-          icon="📷"
+          icon="camera-outline"
           title="CẤP QUYỀN"
           description="Quyền cần thiết để app hoạt động tốt"
           expanded={expandedSections.permissions}
           onToggle={() => toggleSection('permissions')}>
           <View style={styles.permRow}>
-            <Text style={styles.permLabel}>📷 Camera</Text>
+            <Text style={styles.permLabel}>
+              <Icon name="camera-outline" color={Colors.textPrimary} size={15} /> Camera
+            </Text>
             <View style={styles.permStatus}>
               <Text style={styles.permValue}>
                 {permissions.camera ? 'Đã cấp' : 'Chưa cấp'}
               </Text>
-              <Text style={styles.permBadge}>
-                {permissions.camera ? '✅' : '⚠️'}
-              </Text>
+              <Icon
+                name={permissions.camera ? 'checkmark-circle' : 'warning-outline'}
+                color={permissions.camera ? Colors.success : Colors.warning}
+                size={16}
+                style={styles.permBadge}
+              />
             </View>
           </View>
           <Text style={styles.permExplain}>
@@ -153,14 +159,19 @@ export default function ElderSetupScreen() {
           <View style={styles.permDivider} />
 
           <View style={styles.permRow}>
-            <Text style={styles.permLabel}>🔔 Thông báo</Text>
+            <Text style={styles.permLabel}>
+              <Icon name="notifications-outline" color={Colors.textPrimary} size={15} /> Thông báo
+            </Text>
             <View style={styles.permStatus}>
               <Text style={styles.permValue}>
                 {permissions.notification ? 'Đã cấp' : 'Chưa cấp'}
               </Text>
-              <Text style={styles.permBadge}>
-                {permissions.notification ? '✅' : '⚠️'}
-              </Text>
+              <Icon
+                name={permissions.notification ? 'checkmark-circle' : 'warning-outline'}
+                color={permissions.notification ? Colors.success : Colors.warning}
+                size={16}
+                style={styles.permBadge}
+              />
             </View>
           </View>
           <Text style={styles.permExplain}>
@@ -170,14 +181,19 @@ export default function ElderSetupScreen() {
           <View style={styles.permDivider} />
 
           <View style={styles.permRow}>
-            <Text style={styles.permLabel}>🚶 Sức khoẻ</Text>
+            <Text style={styles.permLabel}>
+              <Icon name="walk-outline" color={Colors.textPrimary} size={15} /> Sức khoẻ
+            </Text>
             <View style={styles.permStatus}>
               <Text style={styles.permValue}>
                 {permissions.health ? 'Đã cấp' : 'Chưa cấp'}
               </Text>
-              <Text style={styles.permBadge}>
-                {permissions.health ? '✅' : '⚠️'}
-              </Text>
+              <Icon
+                name={permissions.health ? 'checkmark-circle' : 'warning-outline'}
+                color={permissions.health ? Colors.success : Colors.warning}
+                size={16}
+                style={styles.permBadge}
+              />
             </View>
           </View>
           <Text style={styles.permExplain}>
@@ -186,7 +202,7 @@ export default function ElderSetupScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="🖼"
+          icon="image-outline"
           title="WIDGET"
           description="Widget hiển thị ảnh và lời chúc trên màn hình Ông Bà"
           expanded={expandedSections.widget}
@@ -211,7 +227,7 @@ export default function ElderSetupScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="💊"
+          icon="medkit-outline"
           title="NHẮC NHỞ SỨC KHOẺ"
           description="Mục tiêu bước chân, nước uống và thuốc"
           expanded={expandedSections.health}
@@ -242,7 +258,7 @@ export default function ElderSetupScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="📅"
+          icon="calendar-outline"
           title="NGÀY QUAN TRỌNG"
           description="Thêm ngày giỗ, kỷ niệm cho Ông/Bà"
           expanded={expandedSections.calendar}
@@ -256,7 +272,7 @@ export default function ElderSetupScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="🔤"
+          icon="text-outline"
           title="GIAO DIỆN"
           description="Cỡ chữ và giao diện hiển thị"
           expanded={expandedSections.display}

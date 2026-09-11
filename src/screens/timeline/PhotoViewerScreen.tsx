@@ -15,6 +15,7 @@ import {Spacing} from '../../theme/spacing';
 import {formatFull} from '../../utils/dateFormatter';
 import {useAuthStore} from '../../store/useAuthStore';
 import ZoomableImage from '../../components/ZoomableImage';
+import Icon from '../../components/Icon';
 import type {RootStackParamList} from '../../navigation/AppNavigator';
 
 interface PhotoItem {
@@ -192,14 +193,12 @@ export default function PhotoViewerScreen() {
             activeOpacity={0.6}
             accessibilityLabel="Thả tim"
             accessibilityRole="button">
-            <Text
-              style={[
-                styles.heartIcon,
-                isElderMode && styles.heartIconElder,
-                isCurrentLiked && styles.heartIconLiked,
-              ]}>
-              {isCurrentLiked ? '❤️' : '🤍'}
-            </Text>
+            <Icon
+              name={isCurrentLiked ? 'heart' : 'heart-outline'}
+              size={isElderMode ? 36 : 28}
+              color={isCurrentLiked ? Colors.danger : Colors.white}
+              style={styles.heartIcon}
+            />
           </TouchableOpacity>
         </View>
       )}
@@ -259,7 +258,7 @@ function AnimatedHeart({x, y}: {x: number; y: number}) {
         },
       ]}
       pointerEvents="none">
-      <Text style={styles.floatingHeartText}>❤️</Text>
+      <Icon name="heart" size={36} color={Colors.danger} />
     </Animated.View>
   );
 }
@@ -328,15 +327,7 @@ const styles = StyleSheet.create({
     minWidth: 56,
     minHeight: 56,
   },
-  heartIcon: {
-    fontSize: 28,
-  },
-  heartIconElder: {
-    fontSize: 36,
-  },
-  heartIconLiked: {
-    // Already shows ❤️
-  },
+  heartIcon: {},
   // Counter
   counterContainer: {
     position: 'absolute',
@@ -363,8 +354,5 @@ const styles = StyleSheet.create({
   // Floating hearts
   floatingHeart: {
     position: 'absolute',
-  },
-  floatingHeartText: {
-    fontSize: 36,
   },
 });

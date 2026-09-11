@@ -55,7 +55,7 @@ export default function MemberListScreen() {
 
         {elders.length === 0 ? (
           <EmptyState
-            icon="👴"
+            icon="person-outline"
             title="Chưa có thành viên Ông/Bà"
             message="Mời Ông/Bà tham gia nhóm để bắt đầu thiết lập"
           />

@@ -33,6 +33,7 @@ import {
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import Icon from '../../components/Icon';
 import {todayYMD, toYMD, formatFull} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
@@ -233,7 +234,7 @@ export default function MedicationManagerScreen() {
     return (
       <View style={styles.container}>
         <EmptyState
-          icon="👴"
+          icon="person-outline"
           title="Chưa có thành viên Ông/Bà"
           message="Mời Ông/Bà tham gia nhóm gia đình để bắt đầu quản lý lịch uống thuốc và quét đơn thuốc"
         />
@@ -282,7 +283,7 @@ export default function MedicationManagerScreen() {
 
         {selectedElder && (
           <Text style={styles.elderName}>
-            Chọn người: 👴 {selectedElder.name}
+            Chọn người: <Icon name="person-outline" size={13} color={Colors.textSecondary} /> {selectedElder.name}
           </Text>
         )}
 
@@ -293,9 +294,20 @@ export default function MedicationManagerScreen() {
           return (
             <View style={[styles.todayStrip, missed > 0 && styles.todayStripAlert]}>
               <Text style={styles.todayStripTitle}>
-                📅 Hôm nay: ✅ {taken} đã uống
-                {pending > 0 ? ` · ⏳ ${pending} chờ` : ''}
-                {missed > 0 ? ` · ⚠️ ${missed} bỏ lỡ` : ''}
+                <Icon name="calendar-outline" size={13} color={Colors.textPrimary} /> Hôm nay:{' '}
+                <Icon name="checkmark-circle" size={13} color={Colors.success} /> {taken} đã uống
+                {pending > 0 && (
+                  <>
+                    {' · '}
+                    <Icon name="time-outline" size={13} color={Colors.warning} /> {pending} chờ
+                  </>
+                )}
+                {missed > 0 && (
+                  <>
+                    {' · '}
+                    <Icon name="warning-outline" size={13} color={Colors.danger} /> {missed} bỏ lỡ
+                  </>
+                )}
               </Text>
               {missed > 0 && (
                 <Text style={styles.todayStripAlertText}>
@@ -308,7 +320,7 @@ export default function MedicationManagerScreen() {
 
         {medications.length === 0 && !showForm && (
           <EmptyState
-            icon="💊"
+            icon="medkit-outline"
             title="Chưa có lịch thuốc"
             message={`Thêm lịch uống thuốc cho ${selectedElder?.name ?? 'Ông/Bà'} để nhắc nhở hàng ngày`}
           />
@@ -321,7 +333,7 @@ export default function MedicationManagerScreen() {
               {med.photo_url ? (
                 <Image source={{uri: med.photo_url}} style={styles.medPhotoThumb} resizeMode="cover" />
               ) : (
-                <Text style={styles.medIcon}>💊</Text>
+                <Icon name="medkit-outline" size={24} style={styles.medIcon} />
               )}
               <View style={styles.medInfo}>
                 <Text style={styles.medName}>{med.medication_name}</Text>
@@ -336,14 +348,19 @@ export default function MedicationManagerScreen() {
                     ? styles.activeBadgeOn
                     : styles.activeBadgeOff,
                 ]}>
+                <Icon
+                  name={med.is_active ? 'checkmark-circle' : 'pause-circle'}
+                  size={12}
+                  color={Colors.white}
+                />
                 <Text style={styles.activeBadgeText}>
-                  {med.is_active ? '✅ Đang hoạt động' : '⏸ Tạm dừng'}
+                  {' '}{med.is_active ? 'Đang hoạt động' : 'Tạm dừng'}
                 </Text>
               </View>
             </View>
 
             <View style={styles.medTimes}>
-              <Text style={styles.medTimesLabel}>🕐 </Text>
+              <Icon name="time-outline" size={14} color={Colors.textSecondary} style={styles.medTimesLabel} />
               <Text style={styles.medTimesText}>
                 {med.reminder_times.join(', ')}
               </Text>
@@ -351,7 +368,7 @@ export default function MedicationManagerScreen() {
 
             {med.quantity_remaining !== null && (
               <View style={styles.medTimes}>
-                <Text style={styles.medTimesLabel}>📦 </Text>
+                <Icon name="cube-outline" size={14} color={Colors.textSecondary} style={styles.medTimesLabel} />
                 <Text
                   style={[
                     styles.medTimesText,
@@ -365,7 +382,9 @@ export default function MedicationManagerScreen() {
 
             {med.start_date && (
               <View style={styles.medDate}>
-                <Text style={styles.medDateLabel}>📅 Từ {med.start_date}</Text>
+                <Text style={styles.medDateLabel}>
+                  <Icon name="calendar-outline" size={12} color={Colors.textSecondary} /> Từ {med.start_date}
+                </Text>
                 {med.end_date && (
                   <Text style={styles.medDateLabel}>
                     {' '}
@@ -377,7 +396,9 @@ export default function MedicationManagerScreen() {
 
             {med.notes && (
               <View style={styles.medNotes}>
-                <Text style={styles.medNotesLabel}>📝 {med.notes}</Text>
+                <Text style={styles.medNotesLabel}>
+                  <Icon name="document-text-outline" size={12} color={Colors.textSecondary} /> {med.notes}
+                </Text>
               </View>
             )}
 
@@ -443,7 +464,7 @@ export default function MedicationManagerScreen() {
               })
             }
             activeOpacity={0.8}>
-            <Text style={styles.scanFabText}>📷</Text>
+            <Icon name="camera-outline" size={26} color={Colors.white} />
           </TouchableOpacity>
         </FadeInView>
       )}
@@ -625,7 +646,9 @@ function MedicationForm({
           <View style={{width: 40}} />
         </View>
 
-        <Text style={styles.formLabel}>Người dùng: 👴 {elderName}</Text>
+        <Text style={styles.formLabel}>
+          Người dùng: <Icon name="person-outline" size={13} color={Colors.textSecondary} /> {elderName}
+        </Text>
 
         <Text style={styles.formLabel}>Tên thuốc *</Text>
         <TextInput
@@ -759,7 +782,9 @@ function MedicationForm({
               <Text style={styles.medPhotoHint}>Chạm để đổi ảnh</Text>
             </>
           ) : (
-            <Text style={styles.medPhotoPlaceholder}>📷 Chụp / chọn ảnh viên thuốc</Text>
+            <Text style={styles.medPhotoPlaceholder}>
+              <Icon name="camera-outline" size={14} color={Colors.primary} /> Chụp / chọn ảnh viên thuốc
+            </Text>
           )}
         </TouchableOpacity>
 
@@ -921,6 +946,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   activeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderRadius: 8,
@@ -943,6 +970,7 @@ const styles = StyleSheet.create({
   },
   medTimesLabel: {
     fontSize: 14,
+    marginRight: Spacing.xs,
   },
   medTimesText: {
     fontSize: 14,

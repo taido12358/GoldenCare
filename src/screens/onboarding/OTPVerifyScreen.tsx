@@ -20,6 +20,7 @@ import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
+import Icon from '../../components/Icon';
 
 const OTP_LENGTH = 6;
 const INITIAL_COUNTDOWN = 300;
@@ -276,7 +277,7 @@ export default function OTPVerifyScreen() {
 
         <FadeInView delay={60} pop style={styles.iconWrap}>
           <View style={styles.iconCircle}>
-            <Text style={styles.iconEmoji}>🛡️</Text>
+            <Icon name="shield-checkmark-outline" color={Colors.primary} size={30} style={styles.iconEmoji} />
           </View>
         </FadeInView>
 
@@ -356,7 +357,9 @@ export default function OTPVerifyScreen() {
           </View>
         )}
 
-        <Text style={styles.securityNote}>🔒 Bảo mật thông tin tài khoản của bạn</Text>
+        <Text style={styles.securityNote}>
+          <Icon name="lock-closed-outline" color={Colors.textMuted} size={12} /> Bảo mật thông tin tài khoản của bạn
+        </Text>
       </FadeInView>
     </SafeAreaView>
   );

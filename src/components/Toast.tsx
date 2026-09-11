@@ -5,12 +5,15 @@ import {useToastStore, ToastVariant} from '../store/useToastStore';
 import {Colors} from '../theme/colors';
 import {Radius, Spacing, Elevation} from '../theme/spacing';
 import {Duration, Curve, Spring} from '../theme/motion';
+import Icon from './Icon';
 
+// Bg mỗi variant đã tự mang màu trạng thái (success/error/warning/info) — icon
+// giữ trắng để tương phản trên nền màu đó, không ép về cam thương hiệu.
 const VARIANT_STYLE: Record<ToastVariant, {bg: string; icon: string}> = {
-  success: {bg: Colors.success, icon: '✓'},
-  error: {bg: Colors.danger, icon: '✕'},
-  warning: {bg: Colors.warning, icon: '!'},
-  info: {bg: Colors.info, icon: 'i'},
+  success: {bg: Colors.success, icon: 'checkmark'},
+  error: {bg: Colors.danger, icon: 'close'},
+  warning: {bg: Colors.warning, icon: 'warning'},
+  info: {bg: Colors.info, icon: 'information'},
 };
 
 // Lỗi/cảnh báo cần đọc lâu hơn thông báo thành công thoáng qua.
@@ -75,7 +78,7 @@ export default function ToastHost() {
           onPress={dismiss}
           accessibilityRole="alert">
           <View style={styles.iconCircle}>
-            <Text style={styles.iconText}>{variantStyle.icon}</Text>
+            <Icon name={variantStyle.icon} size={14} color={Colors.white} />
           </View>
           <Text style={styles.message} numberOfLines={3}>{item.message}</Text>
         </Pressable>
@@ -108,6 +111,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 11,
   },
-  iconText: {color: Colors.white, fontSize: 12, fontWeight: '800'},
   message: {flex: 1, color: Colors.white, fontSize: 14, fontWeight: '600', lineHeight: 19},
 });

@@ -23,6 +23,7 @@ import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function ProfileScreen() {
@@ -152,7 +153,7 @@ export default function ProfileScreen() {
               size={isElder ? 100 : 80}
             />
             {!isElder && (
-              <View style={styles.cameraBadge}><Text style={styles.cameraBadgeIcon}>📷</Text></View>
+              <View style={styles.cameraBadge}><Icon name="camera-outline" size={13} color={Colors.white} /></View>
             )}
           </TouchableOpacity>
           {!isElder && (
@@ -192,7 +193,7 @@ export default function ProfileScreen() {
             value={user?.phone ?? ''}
             editable={false}
           />
-          <Text style={styles.lockIcon}>🔒</Text>
+          <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} style={styles.lockIcon} />
         </View>
 
         <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
@@ -208,7 +209,7 @@ export default function ProfileScreen() {
             value={roleLabel}
             editable={false}
           />
-          <Text style={styles.lockIcon}>🔒</Text>
+          <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} style={styles.lockIcon} />
         </View>
 
         <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
@@ -281,7 +282,6 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 2, borderColor: Colors.white,
   },
-  cameraBadgeIcon: {fontSize: 13},
   changeAvatarText: {
     fontSize: 14,
     color: Colors.primary,
@@ -326,7 +326,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: Spacing.md,
     top: Spacing.md,
-    fontSize: 18,
   },
   birthHint: {
     fontSize: 12,

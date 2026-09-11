@@ -19,6 +19,7 @@ import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
 
 const MONTH_NAMES = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
@@ -38,12 +39,21 @@ const EVENT_DOT_COLORS: Record<EventType, string> = {
   other: Colors.textSecondary,
 };
 
+// Icon Ionicons theo loại sự kiện — khớp mapping trong AddEventScreen (EVENT_TYPES) để nhất quán.
+const EVENT_TYPE_ICONS: Record<EventType, string> = {
+  birthday: 'gift-outline',
+  death_anniversary: 'flame-outline',
+  anniversary: 'heart-outline',
+  holiday: 'star-outline',
+  other: 'document-text-outline',
+};
+
 const EVENT_LABELS: Record<EventType, string> = {
-  death_anniversary: '🕯 Giỗ',
-  birthday: '🎂 Sinh nhật',
-  anniversary: '💍 Kỷ niệm',
-  holiday: '🎄 Lễ',
-  other: '📋 Khác',
+  death_anniversary: 'Giỗ',
+  birthday: 'Sinh nhật',
+  anniversary: 'Kỷ niệm',
+  holiday: 'Lễ',
+  other: 'Khác',
 };
 
 interface DayCell {
@@ -241,7 +251,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
     return (
       <View style={styles.loadingContainer}>
         <EmptyState
-          icon="⚠️"
+          icon="alert-circle-outline"
           title="Không thể tải lịch"
           message={error}
         />
@@ -263,7 +273,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             style={styles.searchButton}
             onPress={() => navigation.navigate('SearchEvents')}
             activeOpacity={0.7}>
-            <Text style={styles.searchButtonText}>🔍</Text>
+            <Icon name="search-outline" size={17} />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.addButton}
@@ -302,20 +312,28 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
 
           {/* Chuyển Âm / Dương lịch — chỉ hiện số của lịch đang chọn */}
           <View style={styles.calModeToggle}>
-            {([['lunar', '🌙 Âm'], ['solar', '☀️ Dương']] as [CalMode, string][]).map(
-              ([m, label]) => (
-                <TouchableOpacity
-                  key={m}
-                  style={[styles.calModeOption, calMode === m && styles.calModeOptionActive]}
-                  onPress={() => setCalMode(m)}
-                  activeOpacity={0.7}>
-                  <Text
-                    style={[styles.calModeText, calMode === m && styles.calModeTextActive]}>
-                    {label}
-                  </Text>
-                </TouchableOpacity>
-              ),
-            )}
+            {(
+              [
+                ['lunar', 'moon-outline', 'Âm'],
+                ['solar', 'sunny-outline', 'Dương'],
+              ] as [CalMode, string, string][]
+            ).map(([m, iconName, label]) => (
+              <TouchableOpacity
+                key={m}
+                style={[styles.calModeOption, calMode === m && styles.calModeOptionActive]}
+                onPress={() => setCalMode(m)}
+                activeOpacity={0.7}>
+                <Icon
+                  name={iconName}
+                  size={14}
+                  color={calMode === m ? Colors.primary : Colors.textSecondary}
+                />
+                <Text
+                  style={[styles.calModeText, calMode === m && styles.calModeTextActive]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           <View style={styles.weekdayRow}>
@@ -379,7 +397,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
 
         {currentMonthEvents.length === 0 ? (
           <EmptyState
-            icon="📅"
+            icon="calendar-outline"
             title="Chưa có sự kiện nào"
             message="Nhấn '+ Thêm' để thêm ngày quan trọng cho gia đình"
             style={styles.emptyEvents}
@@ -401,7 +419,14 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                     <Text style={styles.eventTitle}>
                       {event.category_icon ? `${event.category_icon} ` : ''}
                       {event.title}
-                      {event.is_private ? ' 🔒' : ''}
+                      {event.is_private ? (
+                        <>
+                          {' '}
+                          <Icon name="lock-closed-outline" size={12} />
+                        </>
+                      ) : (
+                        ''
+                      )}
                     </Text>
                     <Text style={styles.eventDate}>
                       {formatShort(event.solar_date)}
@@ -410,6 +435,13 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                     </Text>
                   </View>
                   <View style={styles.eventTypeBadge}>
+                    {!event.category_name && (
+                      <Icon
+                        name={EVENT_TYPE_ICONS[event.event_type]}
+                        size={11}
+                        color={Colors.textSecondary}
+                      />
+                    )}
                     <Text style={styles.eventTypeText}>
                       {event.category_name || EVENT_LABELS[event.event_type]}
                     </Text>
@@ -513,6 +545,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   calModeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: Spacing.md,
     paddingVertical: 6,
     borderRadius: 9,
@@ -633,6 +668,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   eventTypeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.background,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 4,

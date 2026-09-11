@@ -36,6 +36,9 @@ import {formatLunarDate} from '../../utils/lunarCalendar';
 import {todayYMD} from '../../utils/dateFormatter';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
+import Icon from '../../components/Icon';
+
+const AnimatedIcon = Animated.createAnimatedComponent(Icon);
 
 type ElderNavProp = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList, 'ElderHome'>,
@@ -50,11 +53,11 @@ interface ElderWidgetData {
 }
 
 const EVENT_TYPE_ICON: Record<string, string> = {
-  death_anniversary: '🕯',
-  birthday: '🎂',
-  anniversary: '💍',
-  holiday: '🎄',
-  other: '📋',
+  death_anniversary: 'flame-outline',
+  birthday: 'gift-outline',
+  anniversary: 'heart-outline',
+  holiday: 'sparkles-outline',
+  other: 'document-text-outline',
 };
 
 export default function ElderHomeScreen() {
@@ -199,7 +202,7 @@ export default function ElderHomeScreen() {
   const name = user?.name ?? 'Ông/Bà';
   const firstName = name.split(' ').pop() ?? name;
   const hour = new Date().getHours();
-  const timeEmoji = hour < 12 ? '🌅' : hour < 18 ? '☀️' : '🌙';
+  const timeEmoji = hour < 12 ? 'partly-sunny-outline' : hour < 18 ? 'sunny' : 'moon-outline';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -217,7 +220,9 @@ export default function ElderHomeScreen() {
             <View style={styles.glowTwo} />
           </View>
           <View style={styles.headerContent}>
-            <Text style={[styles.headerSub, {fontSize: fs(18, 'subtitle')}]}>{timeEmoji} Nhà mình</Text>
+            <Text style={[styles.headerSub, {fontSize: fs(18, 'subtitle')}]}>
+              <Icon name={timeEmoji} color={Colors.primaryLight} size={fs(18, 'subtitle')} /> Nhà mình
+            </Text>
             <Text style={[styles.headerName, {fontSize: fs(36, 'headline')}]}>Chào {firstName}!</Text>
           </View>
         </View>
@@ -230,7 +235,7 @@ export default function ElderHomeScreen() {
           {/* ── Event reminder (widget) ── */}
           {eventReminder ? (
             <View style={styles.reminderCard}>
-              <Text style={styles.reminderIcon}>📅</Text>
+              <Icon name="calendar-outline" color={Colors.primary} size={30} style={styles.reminderIcon} />
               <Text style={[styles.reminderText, {fontSize: fs(20, 'subtitle')}]}>{eventReminder}</Text>
             </View>
           ) : null}
@@ -238,9 +243,12 @@ export default function ElderHomeScreen() {
           {/* ── Lịch uống thuốc hôm nay ── */}
           {pendingMed ? (
             <View style={styles.medCard}>
-              <Animated.Text style={[styles.medIcon, {transform: [{scale: medPulse}]}]}>
-                💊
-              </Animated.Text>
+              <AnimatedIcon
+                name="medkit-outline"
+                color={Colors.danger}
+                size={32}
+                style={[styles.medIcon, {transform: [{scale: medPulse}]}]}
+              />
               <View style={styles.medTextBlock}>
                 <Text style={[styles.medTitle, {fontSize: fs(18, 'subtitle')}]}>
                   Đến giờ {pendingMed.scheduled_time} uống{' '}
@@ -276,9 +284,12 @@ export default function ElderHomeScreen() {
               activeOpacity={0.85}
               style={styles.eventCard}
               onPress={() => navigation.navigate('ElderUpcomingEvents')}>
-              <Text style={styles.eventIcon}>
-                {EVENT_TYPE_ICON[nextEvent.event_type] ?? '📅'}
-              </Text>
+              <Icon
+                name={EVENT_TYPE_ICON[nextEvent.event_type] ?? 'calendar-outline'}
+                color={Colors.primary}
+                size={30}
+                style={styles.eventIcon}
+              />
               <View style={styles.medTextBlock}>
                 <Text style={[styles.eventTitle, {fontSize: fs(18, 'subtitle')}]}>{nextEvent.title}</Text>
                 <Text style={[styles.eventSub, {fontSize: fs(14, 'body2')}]}>
@@ -308,7 +319,7 @@ export default function ElderHomeScreen() {
               />
             ) : (
               <View style={styles.photoPlaceholder}>
-                <Text style={styles.photoPlaceholderEmoji}>🌸</Text>
+                <Icon name="images-outline" color={Colors.primary} size={72} style={styles.photoPlaceholderEmoji} />
                 <Text style={styles.photoPlaceholderText}>Chào ngày mới, {firstName}!</Text>
               </View>
             )}
@@ -318,7 +329,7 @@ export default function ElderHomeScreen() {
                 "{widgetData.greetingContent ?? `Chúc ${firstName} một ngày an vui và khoẻ mạnh!`}"
               </Text>
               <View style={styles.greetingFrom}>
-                <Text style={styles.greetingHeart}>❤️</Text>
+                <Icon name="heart" color={Colors.primary} size={22} style={styles.greetingHeart} />
                 <Text style={styles.greetingName}>
                   — {widgetData.greetingSenderName ?? 'Gia đình'}
                 </Text>
@@ -330,7 +341,9 @@ export default function ElderHomeScreen() {
           {/* ── Step Counter ── */}
           <FadeInView delay={160}>
           <Card style={styles.stepCard} elevation="low">
-            <Text style={styles.stepTitle}>🚶 Hôm nay {firstName} đã đi</Text>
+            <Text style={styles.stepTitle}>
+              <Icon name="walk-outline" color={Colors.primary} size={22} /> Hôm nay {firstName} đã đi
+            </Text>
             <View style={styles.stepValueRow}>
               <Text style={styles.stepValue}>{todaySteps.toLocaleString('vi-VN')}</Text>
               <Text style={styles.stepGoalText}>/ {stepGoal.toLocaleString('vi-VN')} bước</Text>

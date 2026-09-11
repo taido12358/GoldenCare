@@ -4,6 +4,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {Colors} from '../theme/colors';
 import {Spacing, Radius} from '../theme/spacing';
 import {storage} from '../store/storage';
+import Icon from './Icon';
 
 const SEEN_KEY = 'onboarding_tour_seen_v1';
 
@@ -20,22 +21,22 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    icon: '👋',
+    icon: 'hand-left-outline',
     title: 'Chào mừng đến với Golden Memories',
     description: 'Nơi cả gia đình cùng lưu giữ kỷ niệm, nhắc nhau ngày giỗ và gửi yêu thương mỗi ngày.',
   },
   {
-    icon: '📸',
+    icon: 'camera-outline',
     title: 'Dòng thời gian kỷ niệm',
     description: 'Chụp và lưu ảnh gia đình theo từng sự kiện — ai cũng xem lại được, mọi lúc.',
   },
   {
-    icon: '📅',
+    icon: 'calendar-outline',
     title: 'Lịch Âm thông minh',
     description: 'Tự động nhớ ngày giỗ, lễ Tết theo Âm lịch và nhắc trước để không bao giờ bỏ lỡ.',
   },
   {
-    icon: '💌',
+    icon: 'mail-outline',
     title: 'Lời chúc & Sức khỏe',
     description: 'Gửi lời chúc, thả tim cho Ông bà, và theo dõi bước chân, uống thuốc mỗi ngày.',
   },
@@ -65,7 +66,7 @@ export default function OnboardingTour({onDone}: {onDone: () => void}) {
 
       <View style={styles.content}>
         <View style={styles.iconCircle}>
-          <Text style={styles.icon}>{step.icon}</Text>
+          <Icon name={step.icon} size={56} color={Colors.primary} />
         </View>
         <Text style={styles.title}>{step.title}</Text>
         <Text style={styles.description}>{step.description}</Text>
@@ -104,7 +105,6 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     marginBottom: Spacing.xl,
   },
-  icon: {fontSize: 56},
   title: {fontSize: 22, fontWeight: '800', color: Colors.textPrimary, textAlign: 'center', marginBottom: Spacing.sm},
   description: {fontSize: 15, color: Colors.textSecondary, textAlign: 'center', lineHeight: 22, paddingHorizontal: Spacing.md},
   dots: {flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: Spacing.lg},

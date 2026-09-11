@@ -5,6 +5,7 @@ import {Spacing, Radius} from '../theme/spacing';
 import {memoryService, OnThisDayMemory} from '../services/memoryService';
 import {logger} from '../utils/logger';
 import Card from './Card';
+import Icon from './Icon';
 
 interface Props {
   familyId: string;
@@ -47,7 +48,7 @@ export default function OnThisDayCard({familyId, onPressMemory}: Props) {
   return (
     <Card style={styles.card} elevation="low">
       <View style={styles.headerRow}>
-        <Text style={styles.icon}>🗓️</Text>
+        <Icon name="calendar-outline" size={18} color={Colors.primary} style={styles.icon} />
         <Text style={styles.heading}>Ngày này năm xưa</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   headerRow: {flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm},
-  icon: {fontSize: 18, marginRight: Spacing.sm},
+  icon: {marginRight: Spacing.sm},
   heading: {fontSize: 15, fontWeight: '800', color: Colors.textPrimary},
   scrollContent: {gap: 10, paddingRight: 4},
   item: {width: 104},

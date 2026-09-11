@@ -2,6 +2,7 @@ import React from 'react';
 import {View, Text, StyleSheet, ViewStyle} from 'react-native';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
+import Icon from './Icon';
 
 interface EmptyStateProps {
   icon?: string;
@@ -10,16 +11,26 @@ interface EmptyStateProps {
   style?: ViewStyle;
 }
 
+// `icon` nhận tên Ionicons (vd. "mail-outline") để hiện Icon vector — vẫn nhận
+// emoji thô (vd. "📭") để tương thích ngược với các màn chưa migrate, hiện lại
+// dạng Text như trước.
+const ICON_NAME_RE = /^[a-z][a-z0-9-]*$/;
+
 export default function EmptyState({
-  icon = '📭',
+  icon = 'folder-open-outline',
   title,
   message,
   style,
 }: EmptyStateProps) {
+  const isVectorIcon = ICON_NAME_RE.test(icon);
   return (
     <View style={[styles.container, style]}>
       <View style={styles.iconWrap}>
-        <Text style={styles.icon}>{icon}</Text>
+        {isVectorIcon ? (
+          <Icon name={icon} size={52} color={Colors.primary} />
+        ) : (
+          <Text style={styles.icon}>{icon}</Text>
+        )}
       </View>
       <Text style={styles.title}>{title}</Text>
       {message && <Text style={styles.message}>{message}</Text>}

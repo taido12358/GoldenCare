@@ -3,6 +3,7 @@ import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
 import {Colors} from '../theme/colors';
 import {Spacing} from '../theme/spacing';
 import {logger} from '../utils/logger';
+import Icon from './Icon';
 
 interface Props {
   children: React.ReactNode;
@@ -40,7 +41,7 @@ export default class ErrorBoundary extends React.Component<Props, State> {
       }
       return (
         <View style={styles.container}>
-          <Text style={styles.icon}>😔</Text>
+          <Icon name="bug-outline" size={56} color={Colors.danger} style={styles.icon} />
           <Text style={styles.title}>Có lỗi xảy ra</Text>
           <Text style={styles.message}>
             Ứng dụng gặp sự cố không mong muốn. Vui lòng thử lại.
@@ -66,7 +67,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing.xl,
   },
-  icon: {fontSize: 56, marginBottom: Spacing.md},
+  icon: {marginBottom: Spacing.md},
   title: {
     fontSize: 20,
     fontWeight: '700',

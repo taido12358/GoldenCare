@@ -6,6 +6,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 function storageGbForPlan(planName: string): number {
@@ -51,7 +52,7 @@ export default function PaymentResultScreen() {
       <View style={styles.container}>
         <View style={styles.content}>
           <FadeInView pop>
-            <Text style={styles.successIcon}>✅</Text>
+            <Icon name="checkmark-circle" size={80} color={Colors.success} style={styles.successIcon} />
           </FadeInView>
           <FadeInView delay={120}>
           <Text style={styles.successTitle}>
@@ -94,7 +95,7 @@ export default function PaymentResultScreen() {
     <View style={styles.container}>
       <View style={styles.content}>
         <FadeInView pop>
-          <Text style={styles.failureIcon}>❌</Text>
+          <Icon name="close-circle" size={80} color={Colors.danger} style={styles.failureIcon} />
         </FadeInView>
         <FadeInView delay={120}>
         <Text style={styles.failureTitle}>Thanh toán thất bại</Text>
@@ -132,7 +133,6 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
   },
   successIcon: {
-    fontSize: 80,
     marginBottom: Spacing.lg,
   },
   successTitle: {
@@ -189,7 +189,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   failureIcon: {
-    fontSize: 80,
     marginBottom: Spacing.lg,
   },
   failureTitle: {
