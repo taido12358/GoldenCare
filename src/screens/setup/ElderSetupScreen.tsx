@@ -19,6 +19,7 @@ import {getTypography} from '../../theme/typography';
 import {toast} from '../../store/useToastStore';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -123,13 +124,12 @@ export default function ElderSetupScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title={`Thiết lập cho ${elderName}`} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
         <FadeInView>
-        <Text style={styles.title}>Thiết lập cho {elderName}</Text>
-
         <CollapsibleSection
           icon="camera-outline"
           title="CẤP QUYỀN"
@@ -336,12 +336,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.lg,
   },
   sectionCard: {
     marginBottom: Spacing.md,

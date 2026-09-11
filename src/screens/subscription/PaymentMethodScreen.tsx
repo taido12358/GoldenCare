@@ -20,6 +20,7 @@ import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import PressScale from '../../components/PressScale';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 
 type PaymentMethod = 'momo' | 'zalopay' | 'vnpay' | 'bank_card';
 
@@ -156,12 +157,11 @@ export default function PaymentMethodScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Thanh toán" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}>
         <FadeInView>
-        <Text style={styles.title}>Thanh toán</Text>
-
         <Card style={styles.planInfoCard}>
           <Text style={styles.planInfoLabel}>Gói đã chọn</Text>
           <Text style={styles.planInfoValue}>
@@ -236,12 +236,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
   planInfoCard: {
     marginBottom: Spacing.lg,

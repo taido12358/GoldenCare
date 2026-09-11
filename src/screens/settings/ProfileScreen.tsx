@@ -24,6 +24,7 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function ProfileScreen() {
@@ -129,6 +130,7 @@ export default function ProfileScreen() {
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScreenHeader title="Hồ sơ cá nhân" isElder={isElder} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -137,10 +139,6 @@ export default function ProfileScreen() {
         ]}
         keyboardShouldPersistTaps="handled">
         <FadeInView>
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
-          Hồ sơ cá nhân
-        </Text>
-
         <View style={styles.avatarSection}>
           <TouchableOpacity
             onPress={handleChangeAvatar}
@@ -259,16 +257,6 @@ const styles = StyleSheet.create({
   },
   elderScrollContent: {
     padding: Spacing.lg,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.lg,
-  },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.xl,
   },
   avatarSection: {
     alignItems: 'center',

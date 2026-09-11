@@ -24,6 +24,7 @@ import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import EngagementInsightCard from '../../components/EngagementInsightCard';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import {formatFull} from '../../utils/dateFormatter';
 
@@ -172,6 +173,7 @@ export default function MemberManagementScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Thành viên nhóm" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -179,8 +181,6 @@ export default function MemberManagementScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
         <FadeInView>
-        <Text style={styles.title}>Thành viên nhóm</Text>
-
         <Card style={styles.inviteCard}>
           <Text style={styles.familyName}>{familyName}</Text>
           {inviteCode && (
@@ -309,12 +309,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
   inviteCard: {
     marginBottom: Spacing.lg,

@@ -22,6 +22,7 @@ import ErrorState from '../../components/ErrorState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 export default function PlansScreen() {
@@ -116,6 +117,7 @@ export default function PlansScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Gói Family Cloud" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -123,8 +125,6 @@ export default function PlansScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
         <FadeInView>
-        <Text style={styles.title}>Gói Family Cloud</Text>
-
         <Card style={styles.storageCard}>
           <View style={styles.storageRow}>
             <Icon name="cloud-outline" size={32} color={Colors.primary} />
@@ -340,12 +340,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
 
   // ── Storage card ──

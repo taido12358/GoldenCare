@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   RefreshControl,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
@@ -17,6 +16,7 @@ import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
+import ScreenHeader from '../../components/ScreenHeader';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 export default function MemberListScreen() {
@@ -44,13 +44,13 @@ export default function MemberListScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Thiết lập cho Ông/Bà" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        <Text style={styles.title}>Thiết lập cho Ông/Bà</Text>
         <Text style={styles.subtitle}>Chọn người để thiết lập:</Text>
 
         {elders.length === 0 ? (
@@ -62,20 +62,18 @@ export default function MemberListScreen() {
         ) : (
           elders.map((elder, index) => (
               <ListReveal key={elder.user_id} index={index}>
-              <TouchableOpacity
-                activeOpacity={0.7}
+              <Card
+                style={styles.memberCard}
                 onPress={() => navigateToSetup(elder.user_id, elder.name)}>
-                <Card style={styles.memberCard}>
-                  <View style={styles.memberRow}>
-                    <Avatar name={elder.name} size={48} />
-                    <View style={styles.memberInfo}>
-                      <Text style={styles.memberName}>{elder.name}</Text>
-                      <Text style={styles.memberRole}>Vai: Ông bà</Text>
-                    </View>
-                    <Text style={styles.chevron}>›</Text>
+                <View style={styles.memberRow}>
+                  <Avatar name={elder.name} size={48} />
+                  <View style={styles.memberInfo}>
+                    <Text style={styles.memberName}>{elder.name}</Text>
+                    <Text style={styles.memberRole}>Vai: Ông bà</Text>
                   </View>
-                </Card>
-              </TouchableOpacity>
+                  <Text style={styles.chevron}>›</Text>
+                </View>
+              </Card>
               </ListReveal>
           ))
         )}
@@ -95,12 +93,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.xs,
   },
   subtitle: {
     fontSize: 14,

@@ -6,6 +6,7 @@ import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 
 interface CommitmentItem {
   number: string;
@@ -55,12 +56,11 @@ const COMMITMENTS: CommitmentItem[] = [
 export default function PrivacyPolicyScreen() {
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Chính sách bảo mật" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}>
         <FadeInView>
-        <Text style={styles.title}>Chính sách bảo mật</Text>
-
         <Card style={styles.introCard}>
           <View style={styles.introIconCircle}>
             <Icon name="lock-closed-outline" size={28} color={Colors.success} />
@@ -131,12 +131,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
   introCard: {
     marginBottom: Spacing.md,

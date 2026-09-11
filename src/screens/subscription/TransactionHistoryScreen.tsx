@@ -23,6 +23,7 @@ import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import PressScale from '../../components/PressScale';
 import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 interface TransactionGroup {
@@ -78,6 +79,7 @@ export default function TransactionHistoryScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Lịch sử thanh toán" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -85,8 +87,6 @@ export default function TransactionHistoryScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
         <FadeInView>
-        <Text style={styles.title}>Lịch sử thanh toán</Text>
-
         {groups.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
@@ -234,12 +234,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.lg,
   },
   monthHeader: {
     fontSize: 16,
