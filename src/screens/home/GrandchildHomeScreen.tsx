@@ -423,7 +423,13 @@ export default function GrandchildHomeScreen() {
                       })
                     }>
                     <View>
-                      <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
+                      {item.cover_photo_url ? (
+                        <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
+                      ) : (
+                        <View style={[styles.memImg, styles.memImgPlaceholder]}>
+                          <Icon name="image-outline" size={22} color={Colors.textLight} />
+                        </View>
+                      )}
                       <View style={styles.memScrim}>
                         <Text style={styles.memTitle} numberOfLines={1}>{item.title}</Text>
                         <Text style={styles.memDate} numberOfLines={1}>{formatShort(item.event_date)}</Text>
@@ -620,6 +626,7 @@ const styles = StyleSheet.create({
   memList: {paddingRight: 4, paddingBottom: 4},
   memThumb: {width: 140, marginRight: 10},
   memImg: {width: 140, height: 140, borderRadius: Radius.lg, backgroundColor: Colors.border},
+  memImgPlaceholder: {alignItems: 'center', justifyContent: 'center'},
   memScrim: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
     borderBottomLeftRadius: Radius.lg, borderBottomRightRadius: Radius.lg,

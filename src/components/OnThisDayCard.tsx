@@ -59,7 +59,13 @@ export default function OnThisDayCard({familyId, onPressMemory}: Props) {
             activeOpacity={0.85}
             onPress={() => onPressMemory(m.id)}>
             <View style={styles.thumbWrap}>
-              <Image source={{uri: m.cover_photo_url}} style={styles.thumb} resizeMode="cover" />
+              {m.cover_photo_url ? (
+                <Image source={{uri: m.cover_photo_url}} style={styles.thumb} resizeMode="cover" />
+              ) : (
+                <View style={[styles.thumb, styles.thumbPlaceholder]}>
+                  <Icon name="image-outline" size={22} color={Colors.textLight} />
+                </View>
+              )}
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{yearsAgoLabel(m.years_ago)}</Text>
               </View>
@@ -87,6 +93,11 @@ const styles = StyleSheet.create({
   item: {width: 104},
   thumbWrap: {width: 104, height: 104, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: Colors.border},
   thumb: {width: '100%', height: '100%'},
+  thumbPlaceholder: {
+    backgroundColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   badge: {
     position: 'absolute',
     top: 6,

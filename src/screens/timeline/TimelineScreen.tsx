@@ -37,9 +37,9 @@ interface TimelineItem {
   id: string;
   title: string;
   eventDate: string;
-  coverPhotoUrl: string;
+  coverPhotoUrl: string | null;
   photoCount: number;
-  previewUrls: string[];
+  previewUrls: (string | null)[];
   createdByName: string;
   createdByAvatar: string | null;
   contributorCount: number;
@@ -170,77 +170,83 @@ export default function TimelineScreen() {
     );
   }
 
-  const renderTimelineItem = ({item, index}: {item: TimelineItem; index: number}) => (
+  // Ông/Bà: giữ nguyên dạng timeline dọc (ngày + tên người tạo to, dễ đọc) theo Rule 05 —
+  // không đổi sang lưới ảnh dày đặc, khó nhìn với người lớn tuổi.
+  const renderTimelineItemElder = ({item, index}: {item: TimelineItem; index: number}) => (
     <ListReveal index={index} style={styles.timelineRow}>
-      {/* Timeline left: dot + line */}
       <View style={styles.timelineLeft}>
         <View style={styles.timelineDot} />
         <View style={styles.timelineLine} />
       </View>
-
-      {/* Content */}
       <TouchableOpacity
         style={styles.timelineContent}
         activeOpacity={0.7}
         onPress={() => navigation.navigate('MemoryDetail', {memoryId: item.id})}>
-        {/* Date + Title */}
         <View style={styles.itemHeader}>
-          <Text style={styles.itemDate}>
-            {formatMedium(item.eventDate)}
-          </Text>
+          <Text style={styles.itemDate}>{formatMedium(item.eventDate)}</Text>
           <Text style={styles.itemTitle}>— {item.title}</Text>
         </View>
-
-        {/* Photo previews */}
-        <View
-          style={[
-            styles.previewRow,
-            isElderMode && styles.previewRowElder,
-          ]}>
-          {item.previewUrls.slice(0, isElderMode ? 1 : 3).map((url, idx) => (
-            <Image
-              key={`${item.id}-${idx}`}
-              source={{uri: url}}
-              style={[
-                styles.previewThumb,
-                isElderMode && styles.previewThumbElder,
-              ]}
-              resizeMode="cover"
-            />
-          ))}
-          {!isElderMode && item.photoCount > 3 && (
-            <View style={styles.photoCountOverlay}>
-              <Text style={styles.photoCountText}>
-                +{item.photoCount - 3}
-              </Text>
-            </View>
+        <View style={[styles.previewRow, styles.previewRowElder]}>
+          {item.previewUrls.slice(0, 1).map((url, idx) =>
+            url ? (
+              <Image
+                key={`${item.id}-${idx}`}
+                source={{uri: url}}
+                style={styles.previewThumbElder}
+                resizeMode="cover"
+              />
+            ) : (
+              <View key={`${item.id}-${idx}`} style={[styles.previewThumbElder, styles.previewThumbPlaceholder]}>
+                <Icon name="image-outline" size={32} color={Colors.textLight} />
+              </View>
+            ),
           )}
-          {isElderMode && item.photoCount > 1 && (
+          {item.photoCount > 1 && (
             <View style={styles.photoCountBadge}>
-              <Text style={styles.photoCountBadgeText}>
-                +{item.photoCount - 1}
-              </Text>
+              <Text style={styles.photoCountBadgeText}>+{item.photoCount - 1}</Text>
             </View>
           )}
         </View>
-
-        {/* Creator info */}
         <View style={styles.creatorRow}>
-          <Avatar name={item.createdByName} size={isElderMode ? 28 : 20} />
-          <Text
-            style={[
-              styles.creatorName,
-              isElderMode && styles.creatorNameElder,
-            ]}>
+          <Avatar name={item.createdByName} size={28} />
+          <Text style={[styles.creatorName, styles.creatorNameElder]}>
             {item.createdByName}
-            {item.contributorCount > 1
-              ? ` + ${item.contributorCount - 1} người khác`
-              : ''}
           </Text>
         </View>
       </TouchableOpacity>
     </ListReveal>
   );
+
+  // Con cháu: lưới ảnh vuông sát cạnh — giống cách trình duyệt ảnh trên điện thoại (Google
+  // Photos/Ảnh iOS) hiển thị album, thay vì danh sách dòng thời gian chữ + ảnh nhỏ trước đây.
+  const renderGridItem = ({item, index}: {item: TimelineItem; index: number}) => {
+    const coverUrl = item.previewUrls[0];
+    return (
+      <ListReveal index={Math.min(index, 8)} style={styles.gridCellWrap}>
+        <TouchableOpacity
+          style={styles.gridCell}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('MemoryDetail', {memoryId: item.id})}>
+          {coverUrl ? (
+            <Image source={{uri: coverUrl}} style={styles.gridImage} resizeMode="cover" />
+          ) : (
+            <View style={[styles.gridImage, styles.previewThumbPlaceholder]}>
+              <Icon name="image-outline" size={28} color={Colors.textLight} />
+            </View>
+          )}
+          <View style={styles.gridScrim} />
+          {item.photoCount > 1 && (
+            <View style={styles.gridPhotoCountBadge}>
+              <Icon name="images-outline" size={11} color={Colors.white} />
+              <Text style={styles.gridPhotoCountText}>{item.photoCount}</Text>
+            </View>
+          )}
+          <Text style={styles.gridTitle} numberOfLines={1}>{item.title}</Text>
+          <Text style={styles.gridDate} numberOfLines={1}>{formatMedium(item.eventDate)}</Text>
+        </TouchableOpacity>
+      </ListReveal>
+    );
+  };
 
   const renderFooter = () => {
     if (!isLoadingMore) {return null;}
@@ -349,15 +355,18 @@ export default function TimelineScreen() {
         </Card>
       )}
 
-      {/* Timeline List */}
+      {/* Danh sách: Ông/Bà dùng timeline dọc, Con cháu dùng lưới ảnh 3 cột kiểu ứng dụng Ảnh */}
       <FlatList
+        key={isElderMode ? 'timeline' : 'grid'}
         data={memories}
         keyExtractor={item => item.id}
-        renderItem={renderTimelineItem}
+        renderItem={isElderMode ? renderTimelineItemElder : renderGridItem}
+        numColumns={isElderMode ? 1 : 3}
+        columnWrapperStyle={isElderMode ? undefined : styles.gridRow}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={isElderMode ? styles.listContent : styles.gridListContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -530,12 +539,77 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.primary,
   },
-  // List
+  // List (Ông/Bà — timeline dọc)
   listContent: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: 100,
   },
-  // Timeline Items
+  // Lưới ảnh (Con cháu) — sát cạnh, 3 cột, giống app Ảnh trên điện thoại
+  gridListContent: {
+    paddingHorizontal: 2,
+    paddingBottom: 100,
+  },
+  gridRow: {
+    gap: 2,
+  },
+  gridCellWrap: {
+    flex: 1 / 3,
+    marginBottom: 2,
+  },
+  gridCell: {
+    aspectRatio: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
+    backgroundColor: Colors.border,
+  },
+  gridImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gridScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '55%',
+    backgroundColor: Colors.overlayDark,
+  },
+  gridPhotoCountBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.overlayDarker,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  gridPhotoCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  gridTitle: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
+    bottom: 20,
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  gridDate: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
+    bottom: 6,
+    fontSize: 10,
+    color: Colors.white,
+    opacity: 0.85,
+  },
+  // Timeline Items (Ông/Bà)
   timelineRow: {
     flexDirection: 'row',
     marginBottom: Spacing.xs,
@@ -579,7 +653,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.xs,
     flex: 1,
   },
-  // Previews
+  // Previews (Ông/Bà)
   previewRow: {
     flexDirection: 'row',
     gap: 6,
@@ -588,29 +662,15 @@ const styles = StyleSheet.create({
   previewRowElder: {
     gap: 0,
   },
-  previewThumb: {
-    width: 80,
-    height: 80,
-    borderRadius: 10,
-    backgroundColor: Colors.border,
-  },
   previewThumbElder: {
     width: 120,
     height: 120,
     borderRadius: 12,
   },
-  photoCountOverlay: {
-    width: 80,
-    height: 80,
-    borderRadius: 10,
-    backgroundColor: Colors.overlayDark,
+  previewThumbPlaceholder: {
+    backgroundColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  photoCountText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: Colors.white,
   },
   photoCountBadge: {
     position: 'absolute',

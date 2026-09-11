@@ -4,7 +4,8 @@ export interface Memory {
   id: string;
   title: string;
   event_date: string;
-  cover_photo_url: string;
+  // Null khi kỷ niệm chưa có ảnh nào hoặc vừa xoá hết ảnh — xem server/src/routes/memory.ts.
+  cover_photo_url: string | null;
   photo_count: number;
   created_by: {
     id: string;
