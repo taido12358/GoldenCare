@@ -21,6 +21,7 @@ import {calcAge} from '../../utils/age';
 import {toast} from '../../store/useToastStore';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
+import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
@@ -143,12 +144,16 @@ export default function ProfileScreen() {
           <TouchableOpacity
             onPress={handleChangeAvatar}
             disabled={isElder || uploadingAvatar}
-            activeOpacity={0.7}>
+            activeOpacity={0.7}
+            style={styles.avatarTouch}>
             <Avatar
               uri={avatarUrl}
               name={name || user?.name || 'U'}
               size={isElder ? 100 : 80}
             />
+            {!isElder && (
+              <View style={styles.cameraBadge}><Text style={styles.cameraBadgeIcon}>📷</Text></View>
+            )}
           </TouchableOpacity>
           {!isElder && (
             <TouchableOpacity
@@ -161,7 +166,8 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
+        <Card style={styles.formCard} padding={isElder ? 20 : 16}>
+        <Text style={[styles.inputLabel, isElder && styles.elderInputLabel, styles.inputLabelFirst]}>
           Tên hiển thị
         </Text>
         <TextInput
@@ -222,6 +228,7 @@ export default function ProfileScreen() {
             ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI/TDEE`
             : 'Dùng để tự tính tuổi cho trang BMI/TDEE'}
         </Text>
+        </Card>
 
         <Button
           title="LƯU THAY ĐỔI"
@@ -266,12 +273,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.lg,
   },
+  avatarTouch: {position: 'relative'},
+  cameraBadge: {
+    position: 'absolute', right: -2, bottom: -2,
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: Colors.primary,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: Colors.white,
+  },
+  cameraBadgeIcon: {fontSize: 13},
   changeAvatarText: {
     fontSize: 14,
     color: Colors.primary,
     fontWeight: '600',
     marginTop: Spacing.sm,
   },
+  formCard: {marginBottom: Spacing.md},
+  inputLabelFirst: {marginTop: 0},
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',

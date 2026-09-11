@@ -225,13 +225,25 @@ export default function MemberManagementScreen() {
                       <Text style={styles.adminIcon}>👑</Text>
                     )}
                   </View>
-                  <Text style={styles.memberRole}>
-                    {member.role === 'admin'
-                      ? 'Con cháu — Quản trị viên'
-                      : member.role === 'member'
-                      ? 'Con cháu — Thành viên'
-                      : 'Ông bà'}
-                  </Text>
+                  <View
+                    style={[
+                      styles.roleBadge,
+                      member.role === 'admin' && styles.roleBadgeAdmin,
+                      member.role === 'elder' && styles.roleBadgeElder,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.roleBadgeText,
+                        member.role === 'admin' && styles.roleBadgeTextAdmin,
+                        member.role === 'elder' && styles.roleBadgeTextElder,
+                      ]}>
+                      {member.role === 'admin'
+                        ? 'Quản trị viên'
+                        : member.role === 'member'
+                        ? 'Con cháu'
+                        : 'Ông bà'}
+                    </Text>
+                  </View>
                   {member.joined_at && (
                     <Text style={styles.memberJoined}>
                       Tham gia: {member.joined_at}
@@ -384,6 +396,19 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 2,
   },
+  roleBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.tintBlue,
+    borderRadius: 20,
+    paddingHorizontal: 9,
+    paddingVertical: 2,
+    marginTop: 3,
+  },
+  roleBadgeAdmin: {backgroundColor: Colors.secondaryLight},
+  roleBadgeElder: {backgroundColor: Colors.primaryLight},
+  roleBadgeText: {fontSize: 11, fontWeight: '700', color: Colors.primary},
+  roleBadgeTextAdmin: {color: Colors.secondaryDark},
+  roleBadgeTextElder: {color: Colors.primaryDark},
   memberJoined: {
     fontSize: 12,
     color: Colors.textLight,
@@ -410,8 +435,7 @@ const styles = StyleSheet.create({
     color: Colors.primaryDark,
   },
   removeButton: {
-    backgroundColor: Colors.danger,
-    opacity: 0.15,
+    backgroundColor: Colors.dangerLight,
   },
   removeButtonText: {
     color: Colors.danger,

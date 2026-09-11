@@ -20,6 +20,7 @@ export const Colors = {
 
   // Vàng hổ phách — ống khói logo
   secondary: '#D97706',
+  secondaryDark: '#92400E',
   secondaryLight: '#FEF3C7',
 
   success: '#10B981',
