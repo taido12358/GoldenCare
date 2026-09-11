@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom
 import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
 import { Layout } from './components/Layout'
+import { PageTransition } from './components/PageTransition'
 import { PageLoader } from './components/Spinner'
 import { ToastHost } from './components/Toast'
 import { GlobalSearchModal } from './components/GlobalSearchModal'
@@ -83,9 +84,11 @@ function RequireNotElder() {
 function AppLayout() {
   return (
     <Layout>
-      <Suspense fallback={<PageLoader />}>
-        <Outlet />
-      </Suspense>
+      <PageTransition>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </PageTransition>
     </Layout>
   )
 }
