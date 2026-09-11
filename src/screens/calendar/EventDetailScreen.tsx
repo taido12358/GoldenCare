@@ -24,6 +24,7 @@ import {
 } from '../../services/calendarService';
 import {formatShort} from '../../utils/dateFormatter';
 import {toast} from '../../store/useToastStore';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
@@ -104,10 +105,14 @@ export default function EventDetailScreen() {
     if (!familyId || newTodo.trim().length === 0) {
       return;
     }
-    const res = await calendarService.addTodo(familyId, eventId, newTodo.trim());
-    if (res.data.success) {
-      setTodos(prev => [...prev, res.data.data.todo]);
-      setNewTodo('');
+    try {
+      const res = await calendarService.addTodo(familyId, eventId, newTodo.trim());
+      if (res.data.success) {
+        setTodos(prev => [...prev, res.data.data.todo]);
+        setNewTodo('');
+      }
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thêm được việc cần làm'));
     }
   }, [familyId, eventId, newTodo]);
 
@@ -115,9 +120,13 @@ export default function EventDetailScreen() {
     if (!familyId) {
       return;
     }
-    const res = await calendarService.applyTodoTemplate(familyId, eventId, event?.event_type);
-    if (res.data.success) {
-      setTodos(res.data.data.todos);
+    try {
+      const res = await calendarService.applyTodoTemplate(familyId, eventId, event?.event_type);
+      if (res.data.success) {
+        setTodos(res.data.data.todos);
+      }
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Không áp dụng được mẫu việc cần làm'));
     }
   }, [familyId, eventId, event]);
 
@@ -126,11 +135,19 @@ export default function EventDetailScreen() {
       if (!familyId) {
         return;
       }
-      const next = !(todo.is_done === 1 || todo.is_done === true);
+      const wasDone = todo.is_done === 1 || todo.is_done === true;
+      const next = !wasDone;
       setTodos(prev =>
         prev.map(t => (t.id === todo.id ? {...t, is_done: next ? 1 : 0} : t)),
       );
-      await calendarService.updateTodo(familyId, eventId, todo.id, {is_done: next});
+      try {
+        await calendarService.updateTodo(familyId, eventId, todo.id, {is_done: next});
+      } catch (err: unknown) {
+        setTodos(prev =>
+          prev.map(t => (t.id === todo.id ? {...t, is_done: wasDone ? 1 : 0} : t)),
+        );
+        toast.error(getFriendlyErrorMessage(err, 'Không cập nhật được việc cần làm'));
+      }
     },
     [familyId, eventId],
   );
@@ -140,20 +157,30 @@ export default function EventDetailScreen() {
       if (!familyId) {
         return;
       }
+      const prevTodos = todos;
       setTodos(prev => prev.filter(t => t.id !== todoId));
-      await calendarService.deleteTodo(familyId, eventId, todoId);
+      try {
+        await calendarService.deleteTodo(familyId, eventId, todoId);
+      } catch (err: unknown) {
+        setTodos(prevTodos);
+        toast.error(getFriendlyErrorMessage(err, 'Không xoá được việc cần làm'));
+      }
     },
-    [familyId, eventId],
+    [familyId, eventId, todos],
   );
 
   const addInvitee = useCallback(async () => {
     if (!familyId || newInvitee.trim().length === 0) {
       return;
     }
-    const res = await calendarService.addInvitee(familyId, eventId, {name: newInvitee.trim()});
-    if (res.data.success) {
-      setInvitees(prev => [...prev, res.data.data.invitee]);
-      setNewInvitee('');
+    try {
+      const res = await calendarService.addInvitee(familyId, eventId, {name: newInvitee.trim()});
+      if (res.data.success) {
+        setInvitees(prev => [...prev, res.data.data.invitee]);
+        setNewInvitee('');
+      }
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thêm được người cần mời'));
     }
   }, [familyId, eventId, newInvitee]);
 
@@ -165,7 +192,12 @@ export default function EventDetailScreen() {
       const idx = STATUS_ORDER.indexOf(inv.status);
       const next = STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
       setInvitees(prev => prev.map(i => (i.id === inv.id ? {...i, status: next} : i)));
-      await calendarService.updateInvitee(familyId, eventId, inv.id, {status: next});
+      try {
+        await calendarService.updateInvitee(familyId, eventId, inv.id, {status: next});
+      } catch (err: unknown) {
+        setInvitees(prev => prev.map(i => (i.id === inv.id ? {...i, status: inv.status} : i)));
+        toast.error(getFriendlyErrorMessage(err, 'Không cập nhật được trạng thái mời'));
+      }
     },
     [familyId, eventId],
   );
@@ -175,10 +207,16 @@ export default function EventDetailScreen() {
       if (!familyId) {
         return;
       }
+      const prevInvitees = invitees;
       setInvitees(prev => prev.filter(i => i.id !== inviteeId));
-      await calendarService.deleteInvitee(familyId, eventId, inviteeId);
+      try {
+        await calendarService.deleteInvitee(familyId, eventId, inviteeId);
+      } catch (err: unknown) {
+        setInvitees(prevInvitees);
+        toast.error(getFriendlyErrorMessage(err, 'Không xoá được người cần mời'));
+      }
     },
-    [familyId, eventId],
+    [familyId, eventId, invitees],
   );
 
   const handleDelete = useCallback(() => {
@@ -191,8 +229,12 @@ export default function EventDetailScreen() {
         text: 'Xoá',
         style: 'destructive',
         onPress: async () => {
-          await calendarService.deleteEvent(familyId, eventId);
-          navigation.goBack();
+          try {
+            await calendarService.deleteEvent(familyId, eventId);
+            navigation.goBack();
+          } catch (err: unknown) {
+            toast.error(getFriendlyErrorMessage(err, 'Không xoá được sự kiện'));
+          }
         },
       },
     ]);
