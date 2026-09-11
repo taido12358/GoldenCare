@@ -115,6 +115,8 @@ export default function CompleteProfileScreen() {
               <Text style={styles.backText}>← Quay lại</Text>
             </TouchableOpacity>
 
+            <View style={styles.stepBadge}><Text style={styles.stepBadgeText}>Bước 2/3</Text></View>
+
             <Text style={[styles.title, isElder && styles.titleLarge]}>
               Bạn tên là gì?
             </Text>
@@ -205,6 +207,15 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontWeight: '500',
   },
+  stepBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    marginBottom: Spacing.md,
+  },
+  stepBadgeText: {fontSize: 12, fontWeight: '700', color: Colors.primary},
   title: {
     fontSize: 28,
     fontWeight: '700',

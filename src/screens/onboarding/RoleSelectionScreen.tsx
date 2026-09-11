@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   SafeAreaView,
   ScrollView,
 } from 'react-native';
@@ -15,6 +14,7 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Logo from '../../components/Logo';
 import FadeInView from '../../components/FadeInView';
+import PressScale from '../../components/PressScale';
 
 export default function RoleSelectionScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
@@ -45,16 +45,17 @@ export default function RoleSelectionScreen() {
           <Text style={styles.brandName}>Golden Memories!</Text>
           <Text style={styles.subtitle}>Bạn là ai trong gia đình?</Text>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setSelectedRole('grandchild')}
-            style={styles.cardWrapper}>
+          <PressScale onPress={() => setSelectedRole('grandchild')} style={styles.cardWrapper}>
             <Card
               style={[
                 styles.roleCard,
                 selectedRole === 'grandchild' && styles.roleCardSelected,
                 isElder && styles.roleCardLarge,
               ]}>
+              {selectedRole === 'grandchild' && (
+                <View style={styles.checkBadge}><Text style={styles.checkBadgeText}>✓</Text></View>
+              )}
+              <View style={styles.recommendedBadge}><Text style={styles.recommendedText}>Khuyên dùng</Text></View>
               <Text
                 style={[
                   styles.roleIcon,
@@ -77,18 +78,18 @@ export default function RoleSelectionScreen() {
                 Người thiết lập & quản lý{'\n'}cho Ông Bà
               </Text>
             </Card>
-          </TouchableOpacity>
+          </PressScale>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setSelectedRole('elder')}
-            style={styles.cardWrapper}>
+          <PressScale onPress={() => setSelectedRole('elder')} style={styles.cardWrapper}>
             <Card
               style={[
                 styles.roleCard,
                 selectedRole === 'elder' && styles.roleCardSelected,
                 isElder && styles.roleCardLarge,
               ]}>
+              {selectedRole === 'elder' && (
+                <View style={styles.checkBadge}><Text style={styles.checkBadgeText}>✓</Text></View>
+              )}
               <Text
                 style={[
                   styles.roleIcon,
@@ -111,7 +112,7 @@ export default function RoleSelectionScreen() {
                 Người dùng — Đơn giản,{'\n'}dễ dùng, chữ to
               </Text>
             </Card>
-          </TouchableOpacity>
+          </PressScale>
 
           <View style={styles.buttonContainer}>
             <Button
@@ -176,7 +177,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 2,
     borderColor: 'transparent',
+    position: 'relative',
   },
+  checkBadge: {
+    position: 'absolute', top: 10, right: 10,
+    width: 24, height: 24, borderRadius: 12,
+    backgroundColor: Colors.primary,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  checkBadgeText: {color: Colors.white, fontSize: 13, fontWeight: '800'},
+  recommendedBadge: {
+    position: 'absolute', top: 10, left: 10,
+    backgroundColor: Colors.secondary, borderRadius: 20,
+    paddingHorizontal: 8, paddingVertical: 3,
+  },
+  recommendedText: {color: Colors.white, fontSize: 10, fontWeight: '700'},
   roleCardSelected: {
     borderColor: Colors.primary,
     backgroundColor: Colors.primaryLight,

@@ -176,6 +176,10 @@ export default function CreateFamilyScreen() {
               <Text style={styles.backText}>← Quay lại</Text>
             </TouchableOpacity>
 
+            <FadeInView delay={40} pop style={styles.iconWrap}>
+              <View style={styles.iconCircle}><Text style={styles.iconEmoji}>🏡</Text></View>
+            </FadeInView>
+
             <Text style={styles.title}>Tạo nhóm gia đình</Text>
             <Text style={styles.subtitle}>
               Cùng nhau lưu giữ kỷ niệm nhé!
@@ -249,17 +253,27 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontWeight: '500',
   },
+  iconWrap: {alignItems: 'center', marginBottom: Spacing.md},
+  iconCircle: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: Colors.primaryLight,
+  },
+  iconEmoji: {fontSize: 30},
   title: {
     fontSize: 28,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
     color: Colors.textSecondary,
     lineHeight: 22,
     marginBottom: Spacing.xl,
+    textAlign: 'center',
   },
   inputWrapper: {
     marginBottom: Spacing.lg,
