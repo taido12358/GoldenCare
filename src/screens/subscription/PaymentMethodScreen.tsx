@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   Linking,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
@@ -19,6 +18,7 @@ import Card from '../../components/Card';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import PressScale from '../../components/PressScale';
 
 type PaymentMethod = 'momo' | 'zalopay' | 'vnpay' | 'bank_card';
 
@@ -27,27 +27,31 @@ interface PaymentMethodOption {
   icon: string;
   name: string;
   description: string;
+  iconBg: string;
 }
 
 const PAYMENT_METHODS: PaymentMethodOption[] = [
-  {id: 'momo', icon: '💰', name: 'MoMo', description: 'Ví điện tử MoMo'},
+  {id: 'momo', icon: '💗', name: 'MoMo', description: 'Ví điện tử MoMo', iconBg: Colors.tintRed},
   {
     id: 'zalopay',
-    icon: '💰',
+    icon: '💙',
     name: 'ZaloPay',
     description: 'Ví điện tử ZaloPay',
+    iconBg: Colors.infoLight,
   },
   {
     id: 'vnpay',
-    icon: '💰',
+    icon: '💚',
     name: 'VNPay',
     description: 'Cổng thanh toán VNPay',
+    iconBg: Colors.successLight,
   },
   {
     id: 'bank_card',
     icon: '💳',
     name: 'Thẻ ngân hàng',
     description: 'Visa, Mastercard, JCB',
+    iconBg: Colors.secondaryLight,
   },
 ];
 
@@ -163,9 +167,7 @@ export default function PaymentMethodScreen() {
 
         {PAYMENT_METHODS.map((method, index) => (
           <ListReveal key={method.id} index={index}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setSelectedMethod(method.id)}>
+          <PressScale onPress={() => setSelectedMethod(method.id)}>
             <Card
               style={[
                 styles.methodCard,
@@ -181,14 +183,16 @@ export default function PaymentMethodScreen() {
                     <View style={styles.radioInner} />
                   )}
                 </View>
-                <Text style={styles.methodIcon}>{method.icon}</Text>
+                <View style={[styles.methodIconCircle, {backgroundColor: method.iconBg}]}>
+                  <Text style={styles.methodIcon}>{method.icon}</Text>
+                </View>
                 <View style={styles.methodInfo}>
                   <Text style={styles.methodName}>{method.name}</Text>
                   <Text style={styles.methodDesc}>{method.description}</Text>
                 </View>
               </View>
             </Card>
-          </TouchableOpacity>
+          </PressScale>
           </ListReveal>
         ))}
 
@@ -284,9 +288,13 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: Colors.primary,
   },
-  methodIcon: {
-    fontSize: 28,
+  methodIconCircle: {
+    width: 44, height: 44, borderRadius: 22,
+    alignItems: 'center', justifyContent: 'center',
     marginRight: Spacing.md,
+  },
+  methodIcon: {
+    fontSize: 20,
   },
   methodInfo: {
     flex: 1,
