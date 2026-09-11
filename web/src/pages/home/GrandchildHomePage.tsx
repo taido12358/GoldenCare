@@ -7,12 +7,15 @@ import { PageLoader } from '../../components/Spinner'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
 import { OnboardingTour, hasSeenOnboardingTour } from '../../components/OnboardingTour'
+import { Icon, IconName } from '../../components/Icon'
+import { Avatar } from '../../components/Avatar'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
 import { familyService } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
+import { healthService, HealthRecord } from '../../services/healthService'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -31,6 +34,7 @@ export default function GrandchildHomePage() {
   const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
   const [loading, setLoading] = useState(true)
   const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour())
+  const [elderHealth, setElderHealth] = useState<HealthRecord | null>(null)
 
   // Tự vệ thêm ở tầng component (không chỉ dựa vào route guard `RequireNotElder` ở App.tsx) — Ông bà
   // không bao giờ được gọi API/thấy dữ liệu thanh toán & dung lượng, kể cả nếu route guard sau này
@@ -47,6 +51,22 @@ export default function GrandchildHomePage() {
     ]).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, isElder, setMembers])
 
+  // Người thân nổi bật ở panel bên phải — chỉ số sức khỏe hôm nay của 1 thành
+  // viên vai trò "elder" trong gia đình (nếu có), dùng dữ liệu thật từ
+  // healthService — không suy diễn/khớp cứng theo mock, ẩn hẳn panel nếu
+  // không có elder hoặc chưa có bản ghi hôm nay.
+  const elderMember = members.find(m => m.role === 'elder') ?? null
+  const elderUserId = elderMember?.user_id
+  useEffect(() => {
+    if (isElder || !elderUserId) { setElderHealth(null); return }
+    // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    healthService.getRecord(today, elderUserId)
+      .then(r => setElderHealth(r.data.data))
+      .catch(() => setElderHealth(null))
+  }, [isElder, elderUserId])
+
   if (isElder) return null
 
   if (loading) return <PageLoader />
@@ -55,11 +75,11 @@ export default function GrandchildHomePage() {
   const plan = PLANS[planId] ?? PLANS.free
   const storagePercent = sub ? Math.round((sub.storage_used_bytes / sub.storage_limit_bytes) * 100) : 0
 
-  const QUICK_ACTIONS = [
-    { label: 'Thêm kỷ niệm', icon: '📸', to: '/memories/create', color: 'bg-tint-blue' },
-    { label: 'Gửi lời chúc', icon: '💌', to: '/greetings/send', color: 'bg-tint-purple' },
-    { label: 'Thêm sự kiện', icon: '📅', to: '/calendar/add', color: 'bg-tint-yellow' },
-    { label: 'Quản lý thuốc', icon: '💊', to: '/health/medications', color: 'bg-tint-green' },
+  const QUICK_ACTIONS: { label: string; icon: IconName; to: string }[] = [
+    { label: 'Thêm kỷ niệm', icon: 'camera', to: '/memories/create' },
+    { label: 'Gửi lời chúc', icon: 'mail-heart', to: '/greetings/send' },
+    { label: 'Thêm sự kiện', icon: 'calendar', to: '/calendar/add' },
+    { label: 'Quản lý thuốc', icon: 'pill', to: '/health/medications' },
   ]
 
   return (
@@ -102,9 +122,7 @@ export default function GrandchildHomePage() {
 
       {/* Quick actions */}
       <div>
-        <h2 className="section-title">
-          <span>⚡</span> Thao tác nhanh
-        </h2>
+        <h2 className="section-title">Thao tác nhanh</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {QUICK_ACTIONS.map((a) => (
             <button
@@ -114,10 +132,9 @@ export default function GrandchildHomePage() {
             >
               {/* Subtle background decoration */}
               <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-warm-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
-              <span className="absolute top-2.5 right-2.5 text-secondary text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-300">✨</span>
 
-              <div className="w-14 h-14 rounded-2xl bg-warm-50 group-hover:bg-primary-light flex items-center justify-center text-3xl transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 shadow-sm">
-                {a.icon}
+              <div className="w-14 h-14 rounded-2xl bg-primary-light text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 shadow-sm">
+                <Icon name={a.icon} size={24} />
               </div>
               <span className="text-sm font-bold text-ink-soft group-hover:text-ink transition-colors">{a.label}</span>
             </button>
@@ -150,9 +167,7 @@ export default function GrandchildHomePage() {
         {/* Upcoming events (Col 1-2) */}
         <div className="md:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="section-title mb-0">
-              <span>📅</span> Sự kiện sắp tới
-            </h2>
+            <h2 className="section-title mb-0">Sự kiện sắp tới</h2>
             <button onClick={() => navigate('/calendar/upcoming')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
               Xem tất cả →
             </button>
@@ -192,12 +207,44 @@ export default function GrandchildHomePage() {
 
         {/* Right column sidebar */}
         <div className="space-y-6">
+          {/* Người thân nổi bật — chỉ số sức khỏe hôm nay của 1 thành viên elder (nếu có) */}
+          {elderMember && elderHealth && (
+            <Card padding="md" className="bg-wood-soft space-y-5 animate-fade-in">
+              <div className="flex items-center gap-3.5">
+                <Avatar src={elderMember.avatar_url} name={elderMember.name} size="lg" ring />
+                <div className="min-w-0">
+                  <p className="font-extrabold text-ink text-base truncate">{elderMember.name}</p>
+                  <p className="text-xs font-bold text-primary mt-0.5">Ông bà</p>
+                </div>
+              </div>
+              {(elderHealth.height_cm || elderHealth.weight_kg) && (
+                <div className="flex divide-x divide-border/70 rounded-2xl bg-warm-50 py-2.5">
+                  {elderHealth.height_cm != null && (
+                    <div className="flex-1 text-center px-1">
+                      <p className="text-sm font-extrabold text-ink">{elderHealth.height_cm}cm</p>
+                      <p className="text-[11px] font-semibold text-muted">Chiều cao</p>
+                    </div>
+                  )}
+                  {elderHealth.weight_kg != null && (
+                    <div className="flex-1 text-center px-1">
+                      <p className="text-sm font-extrabold text-ink">{elderHealth.weight_kg}kg</p>
+                      <p className="text-[11px] font-semibold text-muted">Cân nặng</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="space-y-3.5">
+                <p className="eyebrow">Hôm nay</p>
+                <HomeStatBar icon="footprints" label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
+                <HomeStatBar icon="droplet" label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
+              </div>
+            </Card>
+          )}
+
           {/* Members */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="section-title mb-0">
-                <span>👥</span> Gia đình ({members.length})
-              </h2>
+              <h2 className="section-title mb-0">Gia đình ({members.length})</h2>
               <button onClick={() => navigate('/settings/members')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
                 Quản lý
               </button>
@@ -218,9 +265,7 @@ export default function GrandchildHomePage() {
 
           {/* Storage usage */}
           <div className="space-y-4">
-            <h2 className="section-title mb-0">
-              <span>💾</span> Dung lượng lưu trữ
-            </h2>
+            <h2 className="section-title mb-0">Dung lượng lưu trữ</h2>
             <Card padding="md" className="bg-wood-soft space-y-4">
               <div className="flex items-start justify-between">
                 <div>
@@ -253,5 +298,25 @@ export default function GrandchildHomePage() {
       </div>
     </div>
     </>
+  )
+}
+
+function HomeStatBar({ icon, label, value, goal, unit }: { icon: IconName; label: string; value: number; goal: number; unit: string }) {
+  const percent = goal > 0 ? Math.min(Math.round((value / goal) * 100), 100) : 0
+  return (
+    <div className="flex items-center gap-3">
+      <div className="w-9 h-9 rounded-xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+        <Icon name={icon} size={17} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between mb-1">
+          <p className="text-xs font-bold text-ink-soft">{label}</p>
+          <p className="text-xs font-semibold text-muted">{value}{unit}/{goal}{unit}</p>
+        </div>
+        <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden">
+          <div className="h-2 rounded-full bg-primary transition-all duration-500" style={{ width: `${percent}%` }} />
+        </div>
+      </div>
+    </div>
   )
 }

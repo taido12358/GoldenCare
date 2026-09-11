@@ -6,8 +6,9 @@ import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon, IconName } from '../../components/Icon'
 
-interface SettingItem { label: string; icon: string; to?: string; action?: () => void; danger?: boolean; badge?: string }
+interface SettingItem { label: string; icon: IconName; to?: string; action?: () => void; danger?: boolean; badge?: string }
 
 export default function SettingsPage() {
   const navigate = useNavigate()
@@ -33,13 +34,13 @@ export default function SettingsPage() {
         {
           title: 'Tài khoản',
           items: [
-            { label: 'Hồ sơ cá nhân', icon: '👤', to: '/settings/profile' },
+            { label: 'Hồ sơ cá nhân', icon: 'user', to: '/settings/profile' },
           ],
         },
         {
           title: 'Ứng dụng',
           items: [
-            { label: 'Đăng xuất', icon: '🚪', action: handleLogout, danger: true },
+            { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
           ],
         },
       ]
@@ -47,22 +48,22 @@ export default function SettingsPage() {
         {
           title: 'Tài khoản',
           items: [
-            { label: 'Hồ sơ cá nhân', icon: '👤', to: '/settings/profile' },
-            { label: 'Gói đăng ký', icon: '💎', to: '/subscription', badge: (currentFamily?.subscription_plan ?? 'free').toUpperCase() },
-            { label: 'Lịch sử giao dịch', icon: '🧾', to: '/subscription/history' },
+            { label: 'Hồ sơ cá nhân', icon: 'user', to: '/settings/profile' },
+            { label: 'Gói đăng ký', icon: 'wallet', to: '/subscription', badge: (currentFamily?.subscription_plan ?? 'free').toUpperCase() },
+            { label: 'Lịch sử giao dịch', icon: 'history', to: '/subscription/history' },
           ],
         },
         {
           title: 'Gia đình',
           items: [
-            { label: 'Thành viên', icon: '👨‍👩‍👧', to: '/settings/members' },
+            { label: 'Thành viên', icon: 'users', to: '/settings/members' },
           ],
         },
         {
           title: 'Ứng dụng',
           items: [
-            { label: 'Chính sách bảo mật', icon: '🔒', to: '/privacy' },
-            { label: 'Đăng xuất', icon: '🚪', action: handleLogout, danger: true },
+            { label: 'Chính sách bảo mật', icon: 'shield', to: '/privacy' },
+            { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
           ],
         },
       ]
@@ -71,7 +72,7 @@ export default function SettingsPage() {
     <div className="page-container space-y-8 animate-fade-in">
       <PageHeader
         variant="hero"
-        icon="⚙️"
+        icon={<Icon name="settings" size={26} />}
         eyebrow="Tùy chỉnh"
         title="Cài đặt"
         subtitle="Quản lý tài khoản cá nhân, thông tin gia đình và cấu hình ứng dụng"
@@ -107,7 +108,9 @@ export default function SettingsPage() {
                     i > 0 ? 'border-t border-warm-200' : ''
                   }`}
                 >
-                  <span className="text-2xl filter drop-shadow-sm">{item.icon}</span>
+                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${item.danger ? 'bg-danger-light text-danger' : 'bg-primary-light text-primary'}`}>
+                    <Icon name={item.icon} size={18} />
+                  </span>
                   <span className={`flex-1 text-sm font-bold ${item.danger ? 'text-danger' : 'text-ink-soft'}`}>
                     {item.label}
                   </span>

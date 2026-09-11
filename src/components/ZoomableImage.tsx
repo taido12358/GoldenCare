@@ -88,8 +88,11 @@ export default function ZoomableImage({uri, width, height, onSingleTap, onDouble
         if (scale.value > 1.02) {
           translateX.value = savedTranslateX.value + e.translationX;
           translateY.value = savedTranslateY.value + e.translationY;
-        } else if (e.translationY > 0) {
-          dismissY.value = e.translationY;
+        } else {
+          // Luôn cập nhật (kể cả kéo ngược lên) để theo sát ngón tay — trước đây chỉ
+          // cập nhật khi translationY > 0 nên vuốt xuống rồi kéo ngược lên bị "kẹt"
+          // ở giá trị cũ thay vì thu về 0 mượt theo cử chỉ.
+          dismissY.value = Math.max(0, e.translationY);
         }
       })
       .onEnd(e => {

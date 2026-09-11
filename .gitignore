@@ -60,6 +60,9 @@ buck-out/
 # testing
 /coverage
 
+# Web build output — Dockerfile tự chạy `npm run build`, không cần commit dist/
+web/dist/
+
 # Android build outputs
 android/app/build/
 android/build/

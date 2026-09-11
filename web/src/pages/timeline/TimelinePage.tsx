@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
+import { Icon } from '../../components/Icon'
 
 /** Minh hoạ tối giản khi kỷ niệm chưa có ảnh bìa hoặc ảnh lỗi/không tải được. */
 function CoverPlaceholder() {
@@ -57,7 +58,7 @@ export default function TimelinePage() {
     <div className="page-container space-y-8 animate-fade-in">
       <PageHeader
         variant="hero"
-        icon="📸"
+        icon={<Icon name="image" size={26} />}
         eyebrow="Khoảnh khắc gia đình"
         title="Dòng thời gian kỷ niệm"
         subtitle={`Gia đình bạn đã chia sẻ ${total} khoảnh khắc quý giá`}
@@ -77,7 +78,7 @@ export default function TimelinePage() {
 
       {memories.length === 0 ? (
         <EmptyState
-          icon="📸"
+          icon={<Icon name="image" size={36} />}
           title="Chưa có kỷ niệm nào"
           message="Hãy cùng nhau ghi lại những khoảnh khắc đáng nhớ của gia đình để lưu giữ mãi về sau."
           action={<Button onClick={() => navigate('/memories/create')}>Tạo kỷ niệm đầu tiên</Button>}

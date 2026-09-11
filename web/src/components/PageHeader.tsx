@@ -7,7 +7,7 @@ interface PageHeaderProps {
   title: string
   subtitle?: string
   eyebrow?: string
-  icon?: string
+  icon?: ReactNode
   variant?: 'hero' | 'plain'
   tone?: Tone
   backTo?: string

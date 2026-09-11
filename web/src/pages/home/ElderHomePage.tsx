@@ -12,7 +12,11 @@ import { LazyImage } from '../../components/LazyImage'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { REACTIONS } from '../../config/constants'
 
-const today = () => new Date().toISOString().split('T')[0]
+// Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
+const today = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 /** Câu đọc-to cho sự kiện gần nhất — ngôn ngữ ấm áp, không ghi ngày tháng khô khan. */
 function eventSentence(ev: CalendarEvent): string {

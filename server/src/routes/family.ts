@@ -39,8 +39,16 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
   await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
 
+  // GET / và GET /:id đều ẩn storage/subscription_plan khi người xem là elder (hideStorageIfElder,
+  // rule bất biến #2) nhưng route này trả thẳng _getFamilyWithStorage() không qua hideStorageIfElder
+  // — nếu người TẠO gia đình là Ông/Bà (chưa có ai mời nên tự tạo, xem usePostLogin.ts điều hướng
+  // '/create-family' khi chưa thuộc gia đình nào, kể cả role=elder), response vẫn lộ đủ
+  // storage_used_bytes/storage_limit_bytes/subscription_plan. Dùng users.role (không phải
+  // family_members.role — người tạo luôn được gán 'admin' ở DB để gia đình có người quản lý mời/xoá
+  // thành viên) làm tín hiệu ẩn, đúng tín hiệu account thật của người gọi.
+  const creator = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
   const family = await _getFamilyWithStorage(fid)
-  res.status(201).json({ success: true, data: { family } })
+  res.status(201).json({ success: true, data: { family: family ? hideStorageIfElder(family, creator?.role) : family } })
 })
 
 // Mỗi gói (PLAN_META.maxMembers) có quảng cáo "Tối đa N thành viên" ở UI (web/src/config/constants.ts
@@ -85,15 +93,18 @@ router.post('/join', requireAuth, async (req: Request, res: Response): Promise<v
 })
 
 // GET /v1/families
+// Fallback storage_limit_bytes trước đây hardcode 1GB ở đây nhưng 2GB ở _getFamilyWithStorage()
+// bên dưới — 2 route trả 2 con số khác nhau cho CÙNG 1 gia đình (chưa có bản ghi subscriptions)
+// tuỳ gọi qua danh sách hay chi tiết. Dùng chung PLAN_META.free.storage (gói Free thật = 2GB).
 router.get('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const rows = await query<{ id: string; name: string; invite_code: string; created_by: string; subscription_plan: string; my_role: string; storage_used_bytes: number; storage_limit_bytes: number }>(
     `SELECT f.id, f.name, f.invite_code, f.created_by, f.subscription_plan,
             fm.role AS my_role,
             COALESCE(s.storage_used_bytes,0) AS storage_used_bytes,
-            COALESCE(s.storage_limit_bytes,1073741824) AS storage_limit_bytes
+            COALESCE(s.storage_limit_bytes,?) AS storage_limit_bytes
      FROM families f
      INNER JOIN family_members fm ON f.id = fm.family_id AND fm.user_id = ?
-     LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [req.user!.id]
+     LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [PLAN_META.free.storage, req.user!.id]
   )
   res.json({ success: true, data: { families: rows.map(r => hideStorageIfElder(r, r.my_role)) } })
 })
@@ -217,8 +228,8 @@ router.get('/:fid/engagement-insight', requireAuth, requireFamilyMember, require
 
 async function _getFamilyWithStorage(fid: string) {
   return queryOne(
-    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,2147483648) AS storage_limit_bytes
-     FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`, [fid]
+    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,?) AS storage_limit_bytes
+     FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`, [PLAN_META.free.storage, fid]
   )
 }
 

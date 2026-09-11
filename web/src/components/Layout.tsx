@@ -6,17 +6,18 @@ import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
 import { NotificationBell } from './NotificationBell'
+import { Icon, IconName } from './Icon'
 import { useSearchModalStore } from '../store/useSearchModalStore'
 
-interface NavItem { to: string; icon: string; label: string; roles?: string[] }
+interface NavItem { to: string; icon: IconName; label: string; roles?: string[] }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/home', icon: '🏠', label: 'Trang chủ' },
-  { to: '/memories', icon: '📸', label: 'Kỷ niệm' },
-  { to: '/calendar', icon: '📅', label: 'Lịch Âm' },
-  { to: '/greetings', icon: '💌', label: 'Lời chúc' },
-  { to: '/health', icon: '💊', label: 'Sức khỏe' },
-  { to: '/settings', icon: '⚙️', label: 'Cài đặt' },
+  { to: '/home', icon: 'home', label: 'Trang chủ' },
+  { to: '/calendar', icon: 'calendar', label: 'Lịch Âm' },
+  { to: '/memories', icon: 'image', label: 'Kỷ niệm' },
+  { to: '/greetings', icon: 'mail-heart', label: 'Lời chúc' },
+  { to: '/health', icon: 'heart-pulse', label: 'Sức khỏe' },
+  { to: '/settings', icon: 'settings', label: 'Cài đặt' },
 ]
 
 interface LayoutProps { children: ReactNode }
@@ -36,7 +37,7 @@ export function Layout({ children }: LayoutProps) {
       .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
       .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item)),
     // Quản trị hệ thống — hiện với is_admin (đầy đủ quyền) hoặc can_view_reports (chỉ xem báo cáo)
-    ...(user?.is_admin || user?.can_view_reports ? [{ to: '/admin', icon: '🛡️', label: 'Quản trị' }] : []),
+    ...(user?.is_admin || user?.can_view_reports ? [{ to: '/admin', icon: 'shield' as IconName, label: 'Quản trị' }] : []),
   ]
 
   const handleLogout = async () => {
@@ -68,7 +69,7 @@ export function Layout({ children }: LayoutProps) {
                   aria-label="Tìm kiếm (⌘K)"
                   title="Tìm kiếm (⌘K)"
                 >
-                  <span className="text-xl leading-none">🔍</span>
+                  <Icon name="search" size={19} />
                 </button>
                 <NotificationBell />
               </div>
@@ -90,7 +91,7 @@ export function Layout({ children }: LayoutProps) {
                 }`
               }
             >
-              <span className="text-xl filter drop-shadow-sm transition-transform duration-200 group-hover:scale-110">{item.icon}</span>
+              <Icon name={item.icon} size={20} className="transition-transform duration-200 group-hover:scale-110" />
               {item.label}
             </NavLink>
           ))}
@@ -109,7 +110,7 @@ export function Layout({ children }: LayoutProps) {
             onClick={handleLogout} 
             className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-semibold text-danger hover:bg-danger-light active:scale-95 transition-all duration-200"
           >
-            <span className="text-lg">🚪</span> Đăng xuất
+            <Icon name="logout" size={19} /> Đăng xuất
           </button>
         </div>
       </aside>
@@ -137,7 +138,7 @@ export function Layout({ children }: LayoutProps) {
               {navItems.map(item => (
                 <NavLink key={item.to} to={item.to} onClick={() => setMobileOpen(false)}
                   className={({ isActive }) => `nav-sweep flex items-center gap-3.5 pl-5 pr-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 ${isActive ? 'is-active bg-primary-light text-primary' : 'text-ink-soft hover:bg-primary-light/40'}`}>
-                  <span className="text-xl">{item.icon}</span>{item.label}
+                  <Icon name={item.icon} size={20} />{item.label}
                 </NavLink>
               ))}
             </nav>
@@ -153,7 +154,7 @@ export function Layout({ children }: LayoutProps) {
                 onClick={handleLogout}
                 className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl text-sm font-semibold text-danger hover:bg-danger-light transition-all"
               >
-                <span className="text-lg">🚪</span> Đăng xuất
+                <Icon name="logout" size={19} /> Đăng xuất
               </button>
             </div>
           </aside>
@@ -174,7 +175,7 @@ export function Layout({ children }: LayoutProps) {
             {user?.role !== 'elder' && (
               <>
                 <button onClick={openSearch} className="p-1.5 text-ink-soft hover:bg-warm-100 rounded-xl transition-colors" aria-label="Tìm kiếm">
-                  <span className="text-lg leading-none">🔍</span>
+                  <Icon name="search" size={18} />
                 </button>
                 <NotificationBell />
               </>

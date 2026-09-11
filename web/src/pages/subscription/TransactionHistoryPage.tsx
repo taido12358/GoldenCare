@@ -6,6 +6,7 @@ import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
 
 const STATUS_CONFIG: Record<string, { label: string; color: 'green' | 'yellow' | 'red' | 'gray' }> = {
   success: { label: 'Thành công', color: 'green' },
@@ -37,7 +38,7 @@ export default function TransactionHistoryPage() {
   return (
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
-        icon="🧾"
+        icon={<Icon name="history" size={22} />}
         title="Lịch sử giao dịch"
         subtitle="Toàn bộ giao dịch nâng cấp gói của gia đình"
         backTo="/subscription"
@@ -52,7 +53,7 @@ export default function TransactionHistoryPage() {
             const s = STATUS_CONFIG[t.status] ?? { label: t.status, color: 'gray' as const }
             return (
               <div key={t.id} className="bg-wood-soft rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
-                <div className="w-12 h-12 rounded-2xl bg-primary-light flex items-center justify-center text-xl flex-shrink-0">💳</div>
+                <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="wallet" size={20} /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-extrabold text-ink">Gói {t.plan.toUpperCase()}</p>
                   <p className="text-xs font-semibold text-muted mt-0.5">{t.payment_method} · {new Date(t.created_at).toLocaleDateString('vi-VN')}</p>

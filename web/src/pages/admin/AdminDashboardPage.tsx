@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { Avatar } from '../../components/Avatar'
 import { PageLoader } from '../../components/Spinner'
 import { BarChart } from '../../components/Charts'
+import { CountUp } from '../../components/CountUp'
+import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import {
   adminService,
@@ -29,7 +31,7 @@ function dayLabel(date: string): string {
   return `${parseInt(d)}/${parseInt(m)}`
 }
 
-interface StatTileProps { icon: string; label: string; value: string; sub?: string; tone?: string }
+interface StatTileProps { icon: string; label: string; value: ReactNode; sub?: string; tone?: string }
 
 function StatTile({ icon, label, value, sub, tone = 'bg-primary-light' }: StatTileProps) {
   return (
@@ -117,7 +119,7 @@ export default function AdminDashboardPage() {
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
         variant="hero"
-        icon="🛡️"
+        icon={<Icon name="shield" size={26} />}
         eyebrow="QUẢN TRỊ HỆ THỐNG"
         title="Bảng điều khiển"
         subtitle="Thống kê sử dụng và quản lý người dùng toàn hệ thống Golden Memories"
@@ -129,19 +131,19 @@ export default function AdminDashboardPage() {
         <>
           {/* Người dùng & truy cập */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatTile icon="👥" label="Tổng người dùng" value={fmt(overview.users.total)}
+            <StatTile icon="👥" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
               sub={overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : undefined} />
-            <StatTile icon="🟢" label="Hoạt động 7 ngày qua" value={fmt(overview.users.active_7d)} tone="bg-success-light" />
-            <StatTile icon="🌐" label="Lượt vào web (7 ngày)" value={fmt(overview.visits.web_7d)}
+            <StatTile icon="🟢" label="Hoạt động 7 ngày qua" value={<CountUp value={overview.users.active_7d} />} tone="bg-success-light" />
+            <StatTile icon="🌐" label="Lượt vào web (7 ngày)" value={<CountUp value={overview.visits.web_7d} />}
               sub={`Hôm nay: ${fmt(overview.visits.web_today)}`} tone="bg-info-light" />
-            <StatTile icon="📱" label="Người dùng app (7 ngày)" value={fmt(overview.visits.app_users_7d)} tone="bg-secondary-light" />
+            <StatTile icon="📱" label="Người dùng app (7 ngày)" value={<CountUp value={overview.visits.app_users_7d} />} tone="bg-secondary-light" />
           </div>
 
           {/* Nội dung & gia đình */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatTile icon="🏡" label="Gia đình" value={fmt(overview.families.total)} />
+            <StatTile icon="🏡" label="Gia đình" value={<CountUp value={overview.families.total} />} />
             <StatTile icon="📸" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} tone="bg-secondary-light" />
-            <StatTile icon="💌" label="Lời chúc đã gửi" value={fmt(overview.content.greetings)} tone="bg-danger-light" />
+            <StatTile icon="💌" label="Lời chúc đã gửi" value={<CountUp value={overview.content.greetings} />} tone="bg-danger-light" />
             <StatTile icon="💾" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} tone="bg-info-light" />
           </div>
         </>

@@ -32,10 +32,14 @@ export async function downgradeExpiredSubscriptions(): Promise<number> {
   )
 
   // Chỉ báo admin (người quản lý gói) — Ông bà không bao giờ được thấy thông báo thanh toán/dung
-  // lượng (rule bất biến #2), và 'member' thường không phải người trả phí/gia hạn.
+  // lượng (rule bất biến #2), và 'member' thường không phải người trả phí/gia hạn. Lọc thêm
+  // u.role<>'elder': người tạo gia đình luôn được gán family_members.role='admin' (xem family.ts
+  // POST /) kể cả khi chính họ là Ông/Bà tự tạo gia đình lúc chưa có ai mời — nếu chỉ lọc theo
+  // family_members.role='admin' thì elder đó vẫn lọt vào danh sách nhận thông báo hết hạn gói.
   for (const { family_id } of expired) {
     const admins = await query<{ user_id: string }>(
-      `SELECT user_id FROM family_members WHERE family_id=? AND role='admin'`, [family_id],
+      `SELECT fm.user_id FROM family_members fm INNER JOIN users u ON u.id = fm.user_id
+       WHERE fm.family_id=? AND fm.role='admin' AND u.role<>'elder'`, [family_id],
     )
     for (const a of admins) {
       await createNotification({

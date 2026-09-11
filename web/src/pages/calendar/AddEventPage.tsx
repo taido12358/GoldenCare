@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input, Textarea, Select } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, EventType, Recurrence, EventCategory } from '../../services/calendarService'
 import { EVENT_TYPES } from '../../config/constants'
@@ -24,7 +25,9 @@ export default function AddEventPage() {
   const { currentFamily } = useFamilyStore()
   const [title, setTitle] = useState('')
   const [eventType, setEventType] = useState<EventType>('birthday')
-  const todayIso = new Date().toISOString().split('T')[0]
+  // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
+  const nowLocal = new Date()
+  const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`
   const todayLunar = isoToLunar(todayIso)
   const [solarDate, setSolarDate] = useState(todayIso)
   const [lunarMonth, setLunarMonth] = useState(String(todayLunar.lunarMonth))
@@ -138,7 +141,7 @@ export default function AddEventPage() {
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="📅"
+        icon={<Icon name="calendar" size={22} />}
         title="Thêm sự kiện"
         subtitle="Tạo ngày kỷ niệm, ngày lễ hoặc ngày giỗ nhắc nhở gia đình"
         backTo="/calendar"

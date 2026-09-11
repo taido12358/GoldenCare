@@ -24,6 +24,7 @@ import {uploadPhotoToMemory} from '../../services/photoService';
 import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {toYMD} from '../../utils/dateFormatter';
 
 const MAX_PHOTOS = 20;
 
@@ -77,7 +78,7 @@ export default function CreateMemoryScreen() {
       // Bước 1: tạo bản ghi kỷ niệm
       const createRes = await memoryService.createMemory(familyId, {
         title: title.trim(),
-        event_date: eventDate.toISOString().split('T')[0],
+        event_date: toYMD(eventDate),
         description: description.trim() || undefined,
       });
 

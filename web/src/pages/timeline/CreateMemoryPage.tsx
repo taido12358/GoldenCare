@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input, Textarea } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
+import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService } from '../../services/memoryService'
 
@@ -11,7 +12,11 @@ export default function CreateMemoryPage() {
   const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
   const [title, setTitle] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
+  const [date, setDate] = useState(() => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  })
   const [desc, setDesc] = useState('')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -41,7 +46,7 @@ export default function CreateMemoryPage() {
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="📸"
+        icon={<Icon name="camera" size={22} />}
         title="Tạo kỷ niệm mới"
         subtitle="Lưu giữ khoảnh khắc ấm áp bên người thân"
         backTo="/memories"

@@ -5,11 +5,12 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { Avatar } from '../../components/Avatar'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
-import { Modal } from '../../components/Modal'
+import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { EngagementInsightCard } from '../../components/EngagementInsightCard'
+import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
@@ -24,8 +25,8 @@ export default function MemberManagementPage() {
   const [members, setLocalMembers] = useState<FamilyMember[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [showInvite, setShowInvite] = useState(false)
   const [regenerating, setRegenerating] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const fetchMembers = () => {
     if (!currentFamily) { setLoading(false); return }
@@ -88,16 +89,41 @@ export default function MemberManagementPage() {
   }
 
   const isAdmin = currentFamily?.my_role === 'admin'
+  const copyCode = () => {
+    navigator.clipboard.writeText(currentFamily?.invite_code ?? '')
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
 
   return (
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
-        icon="👨‍👩‍👧"
+        icon={<Icon name="users" size={22} />}
         title="Thành viên gia đình"
-        subtitle={`${members.length} thành viên đang kết nối`}
+        subtitle={`${currentFamily?.name ?? ''} · ${members.length} thành viên`}
         backTo="/settings"
-        actions={isAdmin ? <Button size="sm" onClick={() => setShowInvite(true)}><span>＋</span> Mời thành viên</Button> : undefined}
       />
+
+      {isAdmin && (
+        <Card padding="lg" className="bg-gradient-to-br from-primary-mid to-primary-dark text-white relative overflow-hidden">
+          <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">Mã mời tham gia</p>
+              <p className="text-3xl font-extrabold tracking-[0.2em]">{currentFamily?.invite_code ?? '------'}</p>
+              <p className="text-xs font-medium text-white/70 mt-2">Gửi mã này cho người thân để họ tham gia gia đình</p>
+            </div>
+            <div className="flex gap-2 flex-shrink-0">
+              <Button onClick={copyCode} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
+                <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Đã sao chép' : 'Sao chép mã'}
+              </Button>
+              <Button onClick={handleRegenerateCode} disabled={regenerating} loading={regenerating} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
+                Tạo mã mới
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {isAdmin && currentFamily && <EngagementInsightCard familyId={currentFamily.id} />}
 
@@ -126,23 +152,6 @@ export default function MemberManagementPage() {
           </div>
         ))}
       </div>
-
-      <Modal open={showInvite} onClose={() => setShowInvite(false)} title="Mã mời tham gia">
-        <div className="text-center space-y-4">
-          <div className="text-5xl font-bold text-primary tracking-widest bg-primary-light rounded-xl py-4">
-            {currentFamily?.invite_code ?? '------'}
-          </div>
-          <p className="text-sm text-muted">Chia sẻ mã này với thành viên muốn tham gia. Nếu mã bị lộ ra ngoài, hãy tạo mã mới bên dưới — mã cũ sẽ ngừng hoạt động ngay.</p>
-          <Button onClick={() => navigator.clipboard.writeText(currentFamily?.invite_code ?? '')} variant="outline" className="w-full">
-            📋 Sao chép mã
-          </Button>
-          {isAdmin && (
-            <Button onClick={handleRegenerateCode} disabled={regenerating} loading={regenerating} variant="ghost" className="w-full text-sm">
-              🔄 Tạo mã mới
-            </Button>
-          )}
-        </div>
-      </Modal>
     </div>
   )
 }

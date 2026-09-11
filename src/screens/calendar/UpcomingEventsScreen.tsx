@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback, useRef} from 'react';
+import React, {useState, useEffect, useCallback} from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  Animated,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -55,12 +54,15 @@ interface EventGroup {
 
 interface SwipeableEventItemProps {
   event: CalendarEvent;
+  onPress: (event: CalendarEvent) => void;
   onDelete: (eventId: string) => void;
 }
 
-function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
-  const translateX = useRef(new Animated.Value(0)).current;
-
+// Trước đây có "vuốt để xoá" (Animated.Value translateX + nền xoá ẩn phía sau) nhưng không có
+// PanResponder/gesture handler nào set giá trị đó — translateX luôn bằng 0 nên nền xoá bị thẻ sự
+// kiện che kín vĩnh viễn, không ai chạm tới được (nút xoá tồn tại trong cây view nhưng vô dụng
+// thật sự). Thay bằng nút xoá hiện rõ ngay trên thẻ — chắc chắn bấm được, không giả vờ có gesture.
+function SwipeableEventItem({event, onPress, onDelete}: SwipeableEventItemProps) {
   const handleDelete = useCallback(() => {
     Alert.alert(
       'Xoá sự kiện',
@@ -82,48 +84,41 @@ function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
   };
 
   return (
-    <View style={styles.swipeContainer}>
-      <TouchableOpacity
-        style={styles.deleteBackground}
-        onPress={handleDelete}
-        activeOpacity={0.8}>
-        <Text style={styles.deleteText}>🗑 Xoá</Text>
-      </TouchableOpacity>
-
-      <Animated.View
-        style={[
-          styles.eventItem,
-          {transform: [{translateX}]},
-        ]}>
-        <TouchableOpacity
-          activeOpacity={0.95}
-          style={styles.eventTouchable}>
-          <Card style={styles.eventCard}>
-            <View style={styles.eventContent}>
-              <Text style={styles.eventIcon}>
-                {EVENT_ICONS[event.event_type]}
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onPress(event)}>
+      <Card style={styles.eventCard}>
+        <View style={styles.eventContent}>
+          <Text style={styles.eventIcon}>
+            {EVENT_ICONS[event.event_type]}
+          </Text>
+          <View style={styles.eventInfo}>
+            <Text style={styles.eventTitle}>{event.title}</Text>
+            <Text style={styles.eventDate}>
+              {formatSolarDate(event.solar_date)}
+              {'  '}({formatLunarDate(event.lunar_month, event.lunar_day, event.is_leap_month)})
+            </Text>
+            {event.remind_days_before !== undefined && (
+              <Text style={styles.reminderInfo}>
+                Nhắc: trước {event.remind_days_before} ngày
+                {event.remind_morning ? ' + sáng' : ''}
               </Text>
-              <View style={styles.eventInfo}>
-                <Text style={styles.eventTitle}>{event.title}</Text>
-                <Text style={styles.eventDate}>
-                  {formatSolarDate(event.solar_date)}
-                  {'  '}({formatLunarDate(event.lunar_month, event.lunar_day, event.is_leap_month)})
-                </Text>
-                {event.remind_days_before !== undefined && (
-                  <Text style={styles.reminderInfo}>
-                    Nhắc: trước {event.remind_days_before} ngày
-                    {event.remind_morning ? ' + sáng' : ''}
-                  </Text>
-                )}
-              </View>
-              <Text style={styles.eventTypeBadge}>
-                {EVENT_LABELS[event.event_type]}
-              </Text>
-            </View>
-          </Card>
-        </TouchableOpacity>
-      </Animated.View>
-    </View>
+            )}
+          </View>
+          <Text style={styles.eventTypeBadge}>
+            {EVENT_LABELS[event.event_type]}
+          </Text>
+          <TouchableOpacity
+            onPress={handleDelete}
+            hitSlop={8}
+            style={styles.deleteButton}
+            accessibilityLabel={`Xoá sự kiện "${event.title}"`}
+            accessibilityRole="button">
+            <Text style={styles.deleteButtonText}>🗑</Text>
+          </TouchableOpacity>
+        </View>
+      </Card>
+    </TouchableOpacity>
   );
 }
 
@@ -273,6 +268,7 @@ export default function UpcomingEventsScreen() {
               <ListReveal key={event.id} index={index}>
                 <SwipeableEventItem
                   event={event}
+                  onPress={ev => navigation.navigate('EventDetail', {eventId: ev.id, title: ev.title})}
                   onDelete={handleDelete}
                 />
               </ListReveal>
@@ -354,34 +350,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.white,
   },
-  swipeContainer: {
-    marginBottom: Spacing.sm,
-    position: 'relative',
-  },
-  deleteBackground: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: 80,
-    backgroundColor: Colors.danger,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteText: {
-    color: Colors.white,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  eventItem: {
-    backgroundColor: 'transparent',
-  },
-  eventTouchable: {
-    flex: 1,
-  },
   eventCard: {
-    marginBottom: 0,
+    marginBottom: Spacing.sm,
+  },
+  deleteButton: {
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.xs,
+    marginLeft: Spacing.xs,
+  },
+  deleteButtonText: {
+    fontSize: 18,
   },
   eventContent: {
     flexDirection: 'row',
