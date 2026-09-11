@@ -230,30 +230,58 @@ export default function MemoryDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
         <FadeInView>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            activeOpacity={0.7}
-            onPress={() => navigation.goBack()}
-            accessibilityLabel="Quay lại Timeline">
-            <Text style={styles.backText}>← Timeline</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {memory.title}
-          </Text>
-          <View style={styles.backButton} />
-        </View>
+        {/* Ảnh bìa lớn + nút quay lại nổi trên ảnh — chỉ cho Con cháu (có ảnh bìa). Giữ nguyên
+            header đơn giản cho Ông bà (Rule/05-ux-ong-ba.md: không thêm trang trí cho màn Ông bà
+            thấy được — màn này dùng chung cho cả 2 vai). */}
+        {!isElderMode && memory.cover_photo_url ? (
+          <View style={styles.hero}>
+            <Image source={{uri: memory.cover_photo_url}} style={styles.heroImage} resizeMode="cover" />
+            <View style={styles.heroScrim} />
+            <TouchableOpacity
+              style={styles.heroBackButton}
+              activeOpacity={0.7}
+              onPress={() => navigation.goBack()}
+              accessibilityLabel="Quay lại Timeline">
+              <Text style={styles.heroBackIcon}>←</Text>
+            </TouchableOpacity>
+            <View style={styles.heroTextBlock}>
+              <Text style={styles.heroDate}>{formatDisplayDate(memory.event_date)}</Text>
+              <Text style={styles.heroTitle} numberOfLines={2}>{memory.title}</Text>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.backButton}
+              activeOpacity={0.7}
+              onPress={() => navigation.goBack()}
+              accessibilityLabel="Quay lại Timeline">
+              <Text style={styles.backText}>← Timeline</Text>
+            </TouchableOpacity>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {memory.title}
+            </Text>
+            <View style={styles.backButton} />
+          </View>
+        )}
 
-        {/* Date and Description */}
-        <Card style={styles.infoCard}>
-          <Text style={styles.eventDate}>
-            {formatDisplayDate(memory.event_date)}
-          </Text>
-          {memory.description ? (
-            <Text style={styles.description}>{memory.description}</Text>
-          ) : null}
-        </Card>
+        {/* Ngày + mô tả — khi đã có hero ảnh bìa ở trên thì chỉ còn cần hiện mô tả (ngày đã hiện trên ảnh) */}
+        {!isElderMode && memory.cover_photo_url ? (
+          memory.description ? (
+            <Card style={styles.infoCard}>
+              <Text style={styles.description}>{memory.description}</Text>
+            </Card>
+          ) : null
+        ) : (
+          <Card style={styles.infoCard}>
+            <Text style={styles.eventDate}>
+              {formatDisplayDate(memory.event_date)}
+            </Text>
+            {memory.description ? (
+              <Text style={styles.description}>{memory.description}</Text>
+            ) : null}
+          </Card>
+        )}
 
         {/* Thả cảm xúc — hiện cho cả 2 vai (giống nút tim ở SendHeartScreen/PhotoViewer) */}
         <View style={styles.reactionRow}>
@@ -285,6 +313,10 @@ export default function MemoryDetailScreen() {
             message="Hãy thêm ảnh vào kỷ niệm này."
           />
         ) : (
+          <>
+          {!isElderMode && (
+            <Text style={styles.galleryTitle}>🖼 Thư viện ảnh ({photos.length})</Text>
+          )}
           <View style={styles.photoGrid}>
             {photos.map((photo, index) => (
               <ListReveal key={photo.id} index={index}>
@@ -305,6 +337,7 @@ export default function MemoryDetailScreen() {
               </ListReveal>
             ))}
           </View>
+          </>
         )}
 
         {!isElderMode && photos.length > 0 && (
@@ -424,6 +457,23 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
+  // Hero (Con cháu, có ảnh bìa)
+  hero: {width: '100%', aspectRatio: 4 / 3, position: 'relative'},
+  heroImage: {width: '100%', height: '100%', backgroundColor: Colors.border},
+  heroScrim: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%',
+    backgroundColor: 'rgba(20,10,4,0.55)',
+  },
+  heroBackButton: {
+    position: 'absolute', top: Spacing.md, left: Spacing.md,
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: Colors.overlayOnDark,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  heroBackIcon: {fontSize: 18, color: Colors.white, fontWeight: '700'},
+  heroTextBlock: {position: 'absolute', left: Spacing.lg, right: Spacing.lg, bottom: Spacing.md},
+  heroDate: {fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: '600', marginBottom: 4},
+  heroTitle: {fontSize: 22, fontWeight: '800', color: Colors.white},
   // Info Card
   infoCard: {
     marginHorizontal: Spacing.lg,
@@ -442,6 +492,13 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   // Photo Grid
+  galleryTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+  },
   photoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
