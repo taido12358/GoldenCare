@@ -61,7 +61,9 @@ export default function PrivacyPolicyScreen() {
         <Text style={styles.title}>Chính sách bảo mật</Text>
 
         <Card style={styles.introCard}>
-          <Text style={styles.introIcon}>🔒</Text>
+          <View style={styles.introIconCircle}>
+            <Text style={styles.introIcon}>🔒</Text>
+          </View>
           <Text style={styles.introTitle}>
             CAM KẾT CỦA CHÚNG TÔI
           </Text>
@@ -141,9 +143,14 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: Colors.success,
   },
-  introIcon: {
-    fontSize: 40,
+  introIconCircle: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: Colors.successLight,
+    alignItems: 'center', justifyContent: 'center',
     marginBottom: Spacing.sm,
+  },
+  introIcon: {
+    fontSize: 28,
   },
   introTitle: {
     fontSize: 18,
