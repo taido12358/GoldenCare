@@ -39,8 +39,16 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
   await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
 
+  // GET / và GET /:id đều ẩn storage/subscription_plan khi người xem là elder (hideStorageIfElder,
+  // rule bất biến #2) nhưng route này trả thẳng _getFamilyWithStorage() không qua hideStorageIfElder
+  // — nếu người TẠO gia đình là Ông/Bà (chưa có ai mời nên tự tạo, xem usePostLogin.ts điều hướng
+  // '/create-family' khi chưa thuộc gia đình nào, kể cả role=elder), response vẫn lộ đủ
+  // storage_used_bytes/storage_limit_bytes/subscription_plan. Dùng users.role (không phải
+  // family_members.role — người tạo luôn được gán 'admin' ở DB để gia đình có người quản lý mời/xoá
+  // thành viên) làm tín hiệu ẩn, đúng tín hiệu account thật của người gọi.
+  const creator = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
   const family = await _getFamilyWithStorage(fid)
-  res.status(201).json({ success: true, data: { family } })
+  res.status(201).json({ success: true, data: { family: family ? hideStorageIfElder(family, creator?.role) : family } })
 })
 
 // Mỗi gói (PLAN_META.maxMembers) có quảng cáo "Tối đa N thành viên" ở UI (web/src/config/constants.ts
