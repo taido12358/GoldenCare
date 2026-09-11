@@ -79,7 +79,7 @@ export function Ring({ value, max, color, size = 80, children }: { value: number
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <svg viewBox="0 0 80 80" className="w-full h-full -rotate-90">
         <circle cx="40" cy="40" r={r} stroke={palette.warm[200]} strokeWidth="7" fill="none" />
-        <circle cx="40" cy="40" r={r} stroke={color} strokeWidth="7" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} strokeLinecap="round" />
+        <circle cx="40" cy="40" r={r} stroke={color} strokeWidth="7" fill="none" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} strokeLinecap="round" className="transition-[stroke-dashoffset] duration-700 ease-out" />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>
     </div>
