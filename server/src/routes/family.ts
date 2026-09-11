@@ -85,15 +85,18 @@ router.post('/join', requireAuth, async (req: Request, res: Response): Promise<v
 })
 
 // GET /v1/families
+// Fallback storage_limit_bytes trước đây hardcode 1GB ở đây nhưng 2GB ở _getFamilyWithStorage()
+// bên dưới — 2 route trả 2 con số khác nhau cho CÙNG 1 gia đình (chưa có bản ghi subscriptions)
+// tuỳ gọi qua danh sách hay chi tiết. Dùng chung PLAN_META.free.storage (gói Free thật = 2GB).
 router.get('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const rows = await query<{ id: string; name: string; invite_code: string; created_by: string; subscription_plan: string; my_role: string; storage_used_bytes: number; storage_limit_bytes: number }>(
     `SELECT f.id, f.name, f.invite_code, f.created_by, f.subscription_plan,
             fm.role AS my_role,
             COALESCE(s.storage_used_bytes,0) AS storage_used_bytes,
-            COALESCE(s.storage_limit_bytes,1073741824) AS storage_limit_bytes
+            COALESCE(s.storage_limit_bytes,?) AS storage_limit_bytes
      FROM families f
      INNER JOIN family_members fm ON f.id = fm.family_id AND fm.user_id = ?
-     LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [req.user!.id]
+     LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [PLAN_META.free.storage, req.user!.id]
   )
   res.json({ success: true, data: { families: rows.map(r => hideStorageIfElder(r, r.my_role)) } })
 })
@@ -217,8 +220,8 @@ router.get('/:fid/engagement-insight', requireAuth, requireFamilyMember, require
 
 async function _getFamilyWithStorage(fid: string) {
   return queryOne(
-    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,2147483648) AS storage_limit_bytes
-     FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`, [fid]
+    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,?) AS storage_limit_bytes
+     FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`, [PLAN_META.free.storage, fid]
   )
 }
 
