@@ -8,16 +8,16 @@ import {
   TextInput,
   Switch,
 } from 'react-native';
+import {useRoute, type RouteProp} from '@react-navigation/native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import {useAuthStore} from '../../store/useAuthStore';
-import {useHealthStore} from '../../store/useHealthStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import FadeInView from '../../components/FadeInView';
 import {getTypography} from '../../theme/typography';
 import {toast} from '../../store/useToastStore';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -59,11 +59,10 @@ function CollapsibleSection({
 }
 
 export default function ElderSetupScreen() {
-  const user = useAuthStore(s => s.user);
-  const {stepGoal, waterGoal, setStepGoal} = useHealthStore();
+  const {params} = useRoute<RouteProp<SettingsStackParamList, 'ElderSetup'>>();
+  const {elderName} = params;
 
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
   >({
@@ -83,12 +82,15 @@ export default function ElderSetupScreen() {
   const [widgetEnabled, setWidgetEnabled] = useState(true);
   const [defaultPhotoUri] = useState<string | null>(null);
 
-  const [stepGoalInput, setStepGoalInput] = useState(String(stepGoal));
-  const [waterGoalInput, setWaterGoalInput] = useState(String(waterGoal));
+  // Chưa có API đọc/ghi mục tiêu sức khoẻ của MỘT thành viên khác (server chỉ hỗ trợ
+  // PUT /health/records/:date cho chính người gọi — xem server/src/routes/health.ts). Trước đây
+  // màn này seed từ + lưu thẳng vào useHealthStore của CHÍNH người đang cấu hình (Con cháu), tức
+  // Con cháu bấm "Lưu" ở đây vô tình ghi đè mục tiêu bước chân/nước của chính mình chứ không phải
+  // của Ông/Bà đang chọn. Bỏ seed + bỏ ghi cho tới khi có API đúng theo `elderId`.
+  const [stepGoalInput, setStepGoalInput] = useState('');
+  const [waterGoalInput, setWaterGoalInput] = useState('');
 
-  const [fontSize, setFontSize] = useState<FontSizeOption>(
-    user?.font_size ?? 'large',
-  );
+  const [fontSize, setFontSize] = useState<FontSizeOption>('large');
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev => ({
@@ -105,20 +107,10 @@ export default function ElderSetupScreen() {
   }, []);
 
   const handleSave = useCallback(async () => {
-    setSaving(true);
-    try {
-      const newStepGoal = parseInt(stepGoalInput, 10);
-      if (newStepGoal && newStepGoal > 0) {
-        setStepGoal(newStepGoal);
-      }
-
-      toast.success('Đã đồng bộ cấu hình cho Ông/Bà!');
-    } catch (err: unknown) {
-      toast.error('Không thể lưu cấu hình. Vui lòng thử lại.');
-    } finally {
-      setSaving(false);
-    }
-  }, [stepGoalInput, setStepGoal]);
+    // Chưa có API lưu cấu hình theo elderId thật (xem ghi chú ở khai báo stepGoalInput/
+    // waterGoalInput bên trên) — báo rõ cho Con cháu thay vì giả vờ đã lưu.
+    toast.error('Chưa hỗ trợ lưu cấu hình từ xa cho Ông/Bà — tính năng đang phát triển.');
+  }, []);
 
   if (loading) {
     return <LoadingScreen message="Đang tải cấu hình..." />;
@@ -135,7 +127,7 @@ export default function ElderSetupScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
         <FadeInView>
-        <Text style={styles.title}>Thiết lập cho Ông Năm</Text>
+        <Text style={styles.title}>Thiết lập cho {elderName}</Text>
 
         <CollapsibleSection
           icon="📷"
@@ -309,8 +301,6 @@ export default function ElderSetupScreen() {
           title="LƯU CẤU HÌNH"
           variant="primary"
           onPress={handleSave}
-          loading={saving}
-          disabled={saving}
           style={styles.saveButton}
         />
         </FadeInView>
