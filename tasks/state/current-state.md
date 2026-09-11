@@ -55,6 +55,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - Storage R2, SMS/Email provider thật, đều đang ở chế độ dev (`local`/`console`/`mock`) — chỉ cần đổi `.env`, không cần sửa code.
 - Test coverage hẹp — mobile có `lunarCalendar.test.ts` + `age.test.ts` + `dateFormatter.test.ts` (chỉ util thuần logic). Backend và web **chưa có test framework nào** (cần cài Jest/Vitest + Supertest — quyết định công cụ, hỏi người dùng trước khi tự cài).
 - Deploy thật lên mini PC — cấu hình xong, cần xác minh thực tế đang chạy hay chưa (xem [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md)).
+- **Màn "Thiết lập cho Ông Bà" (app, `MemberListScreen.tsx` → `ElderSetupScreen.tsx`) là mockup, chưa hoạt động thật** — phát hiện khi rà soát lỗi 2026-09-11: tiến độ thiết lập của từng Ông/Bà ở `MemberListScreen` là số ngẫu nhiên giả (`Math.floor(Math.random() * 6)`), bấm vào thẻ gọi `navigateToSetup` là no-op (không điều hướng đi đâu). `ElderSetupScreen` (nếu vào được bằng cách khác) bỏ qua tham số route (`elderId`/`elderName` — tiêu đề luôn hardcode "Thiết lập cho Ông Năm"), thao tác nhầm lên `useHealthStore` của chính người dùng hiện tại thay vì của Ông/Bà được chọn, và nhiều nút (chọn ảnh, "Quản lý thuốc →", "+ Thêm ngày giỗ...") không có `onPress`. Cần task riêng để làm lại đúng, không phải sửa vá — chưa tạo task tại `tasks/backlog/`.
 
 ## Known Issues
 
