@@ -261,43 +261,35 @@ export default function HealthDashboardScreen() {
           <FadeInView delay={80}>
           <View style={styles.statRow}>
             <View style={styles.statHalf}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('BMITDEE')}>
-                <Card style={styles.bmiCard}>
-                  <Icon name="body-outline" size={28} style={styles.statIcon} />
-                  <Text style={styles.statLabel}>BMI</Text>
-                  <Text style={styles.statValue}>
-                    {bmi !== null ? bmi.toFixed(1) : '--'}
+              <Card style={styles.bmiCard} onPress={() => navigation.navigate('BMITDEE')}>
+                <Icon name="body-outline" size={28} style={styles.statIcon} />
+                <Text style={styles.statLabel}>BMI</Text>
+                <Text style={styles.statValue}>
+                  {bmi !== null ? bmi.toFixed(1) : '--'}
+                </Text>
+                {bmi !== null && (
+                  <Text
+                    style={[
+                      styles.bmiCategory,
+                      {color: getBMIColor(bmi)},
+                    ]}>
+                    {getBMICategory(bmi)}
                   </Text>
-                  {bmi !== null && (
-                    <Text
-                      style={[
-                        styles.bmiCategory,
-                        {color: getBMIColor(bmi)},
-                      ]}>
-                      {getBMICategory(bmi)}
-                    </Text>
-                  )}
-                </Card>
-              </TouchableOpacity>
+                )}
+              </Card>
             </View>
             <View style={styles.statHalf}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('WaterTracker')}>
-                <Card style={styles.waterMiniCard}>
-                  <Icon name="water-outline" size={28} style={styles.statIcon} />
-                  <Text style={styles.statLabel}>Nước</Text>
-                  <Text style={styles.statValue}>{waterMl}ml</Text>
-                  <Text style={styles.statSub}>/ {waterGoal}ml</Text>
-                  <ProgressBar
-                    progress={waterPercent}
-                    height={6}
-                    style={styles.miniProgress}
-                  />
-                </Card>
-              </TouchableOpacity>
+              <Card style={styles.waterMiniCard} onPress={() => navigation.navigate('WaterTracker')}>
+                <Icon name="water-outline" size={28} style={styles.statIcon} />
+                <Text style={styles.statLabel}>Nước</Text>
+                <Text style={styles.statValue}>{waterMl}ml</Text>
+                <Text style={styles.statSub}>/ {waterGoal}ml</Text>
+                <ProgressBar
+                  progress={waterPercent}
+                  height={6}
+                  style={styles.miniProgress}
+                />
+              </Card>
             </View>
           </View>
           </FadeInView>
@@ -521,10 +513,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.lg,
   },
-  elderMedButtons: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
   elderMedTaken: {
     backgroundColor: Colors.success,
     borderRadius: 16,
@@ -542,18 +530,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: Colors.white,
-  },
-  elderMedRemind: {
-    backgroundColor: Colors.border,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.md,
-    minWidth: 140,
-    alignItems: 'center',
-  },
-  elderMedRemindText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textSecondary,
   },
 });
