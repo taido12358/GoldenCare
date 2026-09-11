@@ -274,7 +274,13 @@ export default function OTPVerifyScreen() {
           <Text style={styles.backText}>← Sửa SĐT</Text>
         </TouchableOpacity>
 
-        <Text style={styles.title}>Nhập mã xác nhận</Text>
+        <FadeInView delay={60} pop style={styles.iconWrap}>
+          <View style={styles.iconCircle}>
+            <Text style={styles.iconEmoji}>🛡️</Text>
+          </View>
+        </FadeInView>
+
+        <Text style={styles.title}>Xác nhận mã OTP</Text>
         <Text style={styles.subtitle}>
           Mã gồm 6 số đã gửi đến{'\n'}
           <Text style={styles.phoneText}>{formatPhoneDisplay(phone)}</Text>
@@ -341,7 +347,7 @@ export default function OTPVerifyScreen() {
         ) : (
           <View style={styles.buttonContainer}>
             <Button
-              title="XÁC NHẬN"
+              title="Xác nhận tài khoản →"
               onPress={() => verifyOtp(otp.join(''))}
               disabled={!allDigitsFilled || isLocked}
               loading={isVerifying}
@@ -349,6 +355,8 @@ export default function OTPVerifyScreen() {
             />
           </View>
         )}
+
+        <Text style={styles.securityNote}>🔒 Bảo mật thông tin tài khoản của bạn</Text>
       </FadeInView>
     </SafeAreaView>
   );
@@ -374,17 +382,27 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontWeight: '500',
   },
+  iconWrap: {alignItems: 'center', marginBottom: Spacing.lg},
+  iconCircle: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: Colors.primaryLight,
+  },
+  iconEmoji: {fontSize: 30},
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
     color: Colors.textSecondary,
     lineHeight: 22,
     marginBottom: Spacing.xl,
+    textAlign: 'center',
   },
   phoneText: {
     color: Colors.textPrimary,
@@ -447,5 +465,11 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     marginTop: Spacing.sm,
+  },
+  securityNote: {
+    fontSize: 12,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: Spacing.lg,
   },
 });

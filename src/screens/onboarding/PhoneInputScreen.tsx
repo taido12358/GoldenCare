@@ -163,19 +163,37 @@ export default function PhoneInputScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled">
-          <FadeInView style={styles.container}>
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          {/* ── Header gradient — logo + tên app ── */}
+          <FadeInView style={styles.hero}>
+            <View style={styles.heroBg}>
+              <View style={styles.glowOne} />
+              <View style={styles.glowTwo} />
+            </View>
             <TouchableOpacity
               style={styles.backButton}
-              onPress={() => navigation.goBack()}>
+              onPress={() => navigation.goBack()}
+              accessibilityLabel="Quay lại">
               <Text style={styles.backText}>← Quay lại</Text>
             </TouchableOpacity>
+            <View style={styles.heroBrand}>
+              <View style={styles.logoCircle}>
+                <Text style={styles.logoEmoji}>🏡</Text>
+              </View>
+              <Text style={styles.logoText}>GoldenCare</Text>
+            </View>
+            <Text style={styles.heroTagline}>Gắn kết yêu thương · Trọn vẹn từng thế hệ</Text>
+          </FadeInView>
 
+          {/* ── Card đăng nhập ── */}
+          <FadeInView delay={90} style={styles.card}>
             <Text style={styles.title}>Đăng nhập</Text>
             <Text style={styles.subtitle}>
               Nhập số điện thoại của bạn để{'\n'}nhận mã xác nhận
             </Text>
 
+            <Text style={styles.fieldLabel}>Số điện thoại</Text>
             <View style={styles.phoneInputRow}>
               <View style={styles.prefixContainer}>
                 <Text style={styles.flag}>🇻🇳</Text>
@@ -202,7 +220,7 @@ export default function PhoneInputScreen() {
 
             <View style={styles.buttonContainer}>
               <Button
-                title={isSubmitting ? '' : 'GỬI MÃ XÁC NHẬN'}
+                title={isSubmitting ? '' : 'Gửi mã xác nhận →'}
                 onPress={handleSubmit}
                 disabled={isDisabled}
                 loading={isSubmitting}
@@ -212,7 +230,7 @@ export default function PhoneInputScreen() {
 
             <View style={styles.dividerRow}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>hoặc</Text>
+              <Text style={styles.dividerText}>hoặc tiếp tục với</Text>
               <View style={styles.dividerLine} />
             </View>
 
@@ -249,7 +267,7 @@ export default function PhoneInputScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.primary,
   },
   flex: {
     flex: 1,
@@ -257,23 +275,48 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
-  container: {
+
+  // Hero gradient header
+  hero: {position: 'relative', paddingHorizontal: Spacing.lg, paddingTop: 8, paddingBottom: 28},
+  heroBg: {
+    position: 'absolute', inset: 0,
+    backgroundColor: Colors.primary,
+    overflow: 'hidden',
+  },
+  glowOne: {
+    position: 'absolute', top: -50, right: -30,
+    width: 180, height: 180, borderRadius: 90,
+    backgroundColor: Colors.primaryGlow,
+  },
+  glowTwo: {
+    position: 'absolute', bottom: -60, left: -40,
+    width: 160, height: 160, borderRadius: 80,
+    backgroundColor: Colors.glowSoft,
+  },
+  backButton: {alignSelf: 'flex-start', paddingVertical: Spacing.sm},
+  backText: {fontSize: 15, color: Colors.white, fontWeight: '600'},
+  heroBrand: {flexDirection: 'row', alignItems: 'center', marginTop: Spacing.md},
+  logoCircle: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: Colors.overlayOnDark,
+    alignItems: 'center', justifyContent: 'center', marginRight: 10,
+  },
+  logoEmoji: {fontSize: 20},
+  logoText: {fontSize: 20, fontWeight: '800', color: Colors.white, letterSpacing: 0.2},
+  heroTagline: {fontSize: 13, color: Colors.primaryLight, marginTop: 8, fontWeight: '500'},
+
+  // Card
+  card: {
     flex: 1,
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    marginBottom: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
-  backText: {
-    fontSize: 16,
-    color: Colors.primary,
-    fontWeight: '500',
+    paddingTop: Spacing.xl,
+    marginTop: -18,
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
@@ -282,8 +325,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Colors.textSecondary,
     lineHeight: 22,
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
   },
+  fieldLabel: {fontSize: 13, fontWeight: '600', color: Colors.textSecondary, marginBottom: 6},
   phoneInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
