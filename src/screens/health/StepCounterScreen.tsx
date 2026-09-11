@@ -140,6 +140,12 @@ export default function StepCounterScreen() {
     : 0;
   const daysReached = weeklyHistory.filter(d => d.steps > 0 && d.steps >= stepGoal).length;
 
+  // Ước tính đơn giản từ số bước (chưa có cảm biến đo trực tiếp calo/khoảng cách/thời gian) —
+  // hệ số phổ biến cho ước tính đi bộ: ~40 kcal & ~0.7km mỗi 1.000 bước, nhịp ~100 bước/phút.
+  const estimatedKcal = Math.round(todaySteps * 0.04);
+  const estimatedKm = (todaySteps * 0.0007).toFixed(1);
+  const estimatedMinutes = Math.round(todaySteps / 100);
+
   const handleSave = async () => {
     const goalNum = parseInt(newGoal, 10);
     const stepsNum = parseInt(newSteps, 10);
@@ -220,6 +226,22 @@ export default function StepCounterScreen() {
         <Text style={[styles.message, isElder && styles.elderMessage]}>
           {message}
         </Text>
+
+        {/* Ước tính từ số bước — app chưa đo trực tiếp calo/quãng đường/thời gian vận động. */}
+        <View style={styles.statRow}>
+          <View style={styles.statPill}>
+            <Text style={[styles.statPillValue, isElder && styles.elderStatPillValue]}>{estimatedKcal}</Text>
+            <Text style={[styles.statPillLabel, isElder && styles.elderStatPillLabel]}>kcal</Text>
+          </View>
+          <View style={styles.statPill}>
+            <Text style={[styles.statPillValue, isElder && styles.elderStatPillValue]}>{estimatedKm}</Text>
+            <Text style={[styles.statPillLabel, isElder && styles.elderStatPillLabel]}>km</Text>
+          </View>
+          <View style={styles.statPill}>
+            <Text style={[styles.statPillValue, isElder && styles.elderStatPillValue]}>{estimatedMinutes}</Text>
+            <Text style={[styles.statPillLabel, isElder && styles.elderStatPillLabel]}>phút</Text>
+          </View>
+        </View>
 
         <Card style={styles.historyCard}>
           <View style={styles.historyHeader}>
@@ -330,20 +352,23 @@ export default function StepCounterScreen() {
   );
 }
 
+// Cùng bộ thông điệp với HealthDashboardScreen.tsx (dùng chung cho cả 2 vai) — trước đây màn
+// này gọi cứng "Ông" dù StepCounter cũng được Con cháu dùng để xem bước chân của chính mình
+// (HealthTab không bị chặn theo role, xem AppNavigator.tsx), làm sai ngữ cảnh cho Con cháu.
 function getStepMessage(percent: number): string {
   if (percent >= 1) {
-    return 'Tuyệt vời! Ông đã đạt mục tiêu hôm nay! 🎉';
+    return 'Tuyệt vời! Bạn đã đạt mục tiêu hôm nay! 🎉';
   }
   if (percent >= 0.8) {
-    return 'Còn một chút nữa thôi ông ơi! 🔥';
+    return 'Còn một chút nữa thôi, cố lên! 🔥';
   }
   if (percent >= 0.5) {
-    return 'Ông sắp đạt mục tiêu rồi, cố lên! 🌟';
+    return 'Bạn sắp đạt mục tiêu rồi, cố lên! 🌟';
   }
   if (percent >= 0.25) {
-    return 'Ông đã đi được nửa đường rồi, cố lên ông ơi! 💪';
+    return 'Bạn đã đi được một phần tư chặng đường! 💪';
   }
-  return 'Ông ơi, đi bộ một chút cho khoẻ nhé! 🚶';
+  return 'Đi bộ một chút cho khoẻ nhé! 🚶';
 }
 
 const styles = StyleSheet.create({
@@ -440,6 +465,17 @@ const styles = StyleSheet.create({
     fontSize: 20,
     marginBottom: Spacing.xl,
   },
+  statRow: {
+    flexDirection: 'row',
+    width: '100%',
+    justifyContent: 'space-around',
+    marginBottom: Spacing.lg,
+  },
+  statPill: {alignItems: 'center'},
+  statPillValue: {fontSize: 18, fontWeight: '700', color: Colors.textPrimary},
+  elderStatPillValue: {fontSize: 24},
+  statPillLabel: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
+  elderStatPillLabel: {fontSize: 15},
   historyCard: {
     width: '100%',
     marginBottom: Spacing.lg,
