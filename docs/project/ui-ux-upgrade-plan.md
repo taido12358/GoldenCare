@@ -9,7 +9,7 @@
 | Giai đoạn | Mục | Trạng thái | Task |
 |---|---|---|---|
 | A | 1. Toast/Snackbar | ✅ IMPLEMENTED | [TASK-002](../../tasks/backlog/TASK-002.md) |
-| A | 2. Bộ icon line/duotone thay emoji | ⏸ Chưa làm — cần thêm thư viện icon mới, nên hỏi ý kiến trước (Phosphor/Lucide?) | — |
+| A | 2. Bộ icon line/duotone thay emoji | ✅ IMPLEMENTED (chỉ web — `web/src/components/Icon.tsx`, tự vẽ SVG, không cần thư viện ngoài, xem commit `4334b06`); app di động vẫn dùng emoji, chưa làm | — |
 | A | 3. Token `motion.ts` + dark token chuẩn bị | ✅ IMPLEMENTED | [TASK-003](../../tasks/backlog/TASK-003.md) |
 | B | 4. "Ngày này năm xưa" | ✅ IMPLEMENTED | [TASK-004](../../tasks/backlog/TASK-004.md) |
 | B | 5. Trung tâm thông báo trong app | ✅ IMPLEMENTED | [TASK-005](../../tasks/backlog/TASK-005.md) |
@@ -17,7 +17,7 @@
 | C | 7. Tìm kiếm toàn cục | ✅ IMPLEMENTED | [TASK-007](../../tasks/backlog/TASK-007.md) |
 | C | 8. Bình luận/thả tim trên kỷ niệm | ✅ IMPLEMENTED (thiếu video ngắn — cần đánh giá quota trước) | [TASK-008](../../tasks/backlog/TASK-008.md) |
 | C | 9. Xuất `.ics` | ✅ IMPLEMENTED, chỉ web (app cần dependency mới; feed webcal cần quyết định bảo mật riêng) | [TASK-009](../../tasks/backlog/TASK-009.md) |
-| C | 10. Dark mode Con cháu (bật UI thật) | ⏸ Chưa làm — diện rộng, cần QA thị giác thật trên nhiều trang, rủi ro cao nếu làm mù | — |
+| C | 10. Dark mode Con cháu (bật UI thật) | ✅ IMPLEMENTED, chỉ web (app di động chưa làm — Reanimated theme switch khác cơ chế) — `darkMode: 'class'` + CSS variable cho 9 token lõi + warm-50/100, toggle ở Cài đặt, Ông bà luôn bị ép sáng. Verify trực tiếp bằng Chrome (phiên đăng nhập giả) trên các trang không cần dữ liệu API thật; trang cần dữ liệu thật (Trang chủ, Quản lý thành viên...) chưa verify | — |
 | D | 11. Widget màn hình chính native | ⏸ Blocked hạ tầng — cần build/test trên thiết bị thật (đã có trong `tasks/backlog/README.md` từ trước) | — |
 | D | 12. Onboarding tour | ✅ IMPLEMENTED | [TASK-010](../../tasks/backlog/TASK-010.md) |
 | D | 12. App Lock (PIN/vân tay) | ⏸ Chưa làm — cần thêm dependency (`react-native-keychain`/sinh trắc học) + test thiết bị thật | — |
@@ -26,7 +26,7 @@
 | D | 13. "Năm nhìn lại" cuối năm | ✅ IMPLEMENTED (chưa xuất PDF/chia sẻ ra ngoài) | [TASK-012](../../tasks/backlog/TASK-012.md) |
 | D | 14. Cây gia phả, offline-first | ⏸ Chưa làm — quy mô lớn, nên tách kế hoạch riêng | — |
 
-**11/17 mục đã IMPLEMENTED** (một số một phần, ghi rõ trong từng dòng). 6 mục còn lại đều bị chặn bởi 1 trong 3 lý do: (a) cần thêm dependency mới → nên hỏi ý kiến người dùng trước khi thêm, (b) cần build/test trên thiết bị thật mà môi trường này không làm được, hoặc (c) quy mô đủ lớn để xứng đáng có kế hoạch/task riêng thay vì làm vội trong đợt này.
+**13/17 mục đã IMPLEMENTED** (một số một phần hoặc chỉ web, ghi rõ trong từng dòng — cập nhật 2026-09-11: mục 2 icon set và mục 10 dark mode đã bật cho web trong đợt tìm lỗi + nâng cấp mở rộng, xem `logs/ai-agent/sessions/2026/09/2026-09-11-session-004.md` và commit `36cf8ef`). 4 mục còn lại đều bị chặn bởi 1 trong 3 lý do: (a) cần thêm dependency mới → nên hỏi ý kiến người dùng trước khi thêm, (b) cần build/test trên thiết bị thật mà môi trường này không làm được, hoặc (c) quy mô đủ lớn để xứng đáng có kế hoạch/task riêng thay vì làm vội trong đợt này.
 
 ---
 
@@ -171,8 +171,8 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 
 **Giai đoạn A — Nền tảng thiết kế (làm trước, mọi thứ sau phụ thuộc vào đây)**
 1. ✅ **IMPLEMENTED** — Toast/Snackbar 2 nền tảng (thay `Alert.alert`/`alert()` cho thông báo không cần xác nhận). Chi tiết: [`../../tasks/backlog/TASK-002.md`](../../tasks/backlog/TASK-002.md). Còn giữ nguyên `Alert.alert` cho dialog xác nhận phá huỷ, action-sheet nhiều lựa chọn, nội dung cần đọc kỹ, và 2 màn hình elder-facing (`ElderGreetingsScreen`, `PermissionScreen`) — đúng nguyên tắc mục 3.3.
-2. Bộ icon line/duotone thay emoji ở nav/nút hành động chính (giữ emoji ở nội dung văn hoá).
-3. ✅ **IMPLEMENTED** — Mở rộng token: `motion.ts` (app) + dark token (web). Chi tiết: [`../../tasks/backlog/TASK-003.md`](../../tasks/backlog/TASK-003.md). Chưa bật dark mode UI thật — chỉ token + `darkMode: 'class'` (cơ chế), chưa có trang nào dùng `dark:` variant.
+2. ✅ **IMPLEMENTED (chỉ web)** — Bộ icon line thay emoji ở nav/nút hành động chính (`Icon.tsx`, tự vẽ SVG). App di động chưa làm, vẫn dùng emoji.
+3. ✅ **IMPLEMENTED** — Mở rộng token: `motion.ts` (app) + dark token (web). Chi tiết: [`../../tasks/backlog/TASK-003.md`](../../tasks/backlog/TASK-003.md). Dark mode UI thật đã bật cho web (xem mục 10 bên dưới) — app di động vẫn chỉ có token, chưa bật UI.
 
 **Giai đoạn B — Tính năng cảm xúc lõi (giá trị cao, chi phí vừa phải)**
 4. ✅ **IMPLEMENTED** — "Ngày này năm xưa" ở Home + Timeline. Chi tiết: [`../../tasks/backlog/TASK-004.md`](../../tasks/backlog/TASK-004.md). Chỉ giao diện Con cháu — không gắn vào Ông bà (Rule 05).
@@ -183,7 +183,7 @@ Không gắn ngày cụ thể (tuỳ tốc độ thực tế của người dùn
 7. ✅ **IMPLEMENTED** — Tìm kiếm toàn cục. Chi tiết: [`../../tasks/backlog/TASK-007.md`](../../tasks/backlog/TASK-007.md).
 8. ✅ **IMPLEMENTED một phần** — Bình luận/thả tim kỷ niệm xong, chi tiết: [`../../tasks/backlog/TASK-008.md`](../../tasks/backlog/TASK-008.md). Video ngắn trong Timeline **CHƯA làm** — cần thiết kế kỹ giới hạn thời lượng/dung lượng + ảnh hưởng quota lưu trữ trước khi code, để lại lượt sau.
 9. ✅ **IMPLEMENTED một phần (web)** — Xuất `.ics`/đồng bộ lịch ngoài. Chi tiết: [`../../tasks/backlog/TASK-009.md`](../../tasks/backlog/TASK-009.md). App di động chưa làm (cần thư viện lưu file/share mới); feed đăng ký webcal chưa làm (cần token công khai, quyết định bảo mật riêng).
-10. Dark mode Con cháu (web trước, app sau — Tailwind `class` dễ làm hơn Reanimated theme switch).
+10. ✅ **IMPLEMENTED (web)** — Dark mode Con cháu, xem mục 3. App di động chưa làm (Reanimated theme switch khác cơ chế `darkMode: 'class'` của Tailwind).
 
 **Giai đoạn D — Chiều sâu & khác biệt hoá**
 11. Widget native (song song hạ tầng đã có trong backlog) — áp thiết kế mục 4.1.
