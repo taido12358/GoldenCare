@@ -24,6 +24,7 @@ import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import EngagementInsightCard from '../../components/EngagementInsightCard';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {formatFull} from '../../utils/dateFormatter';
 
 export default function MemberManagementScreen() {
   const {
@@ -246,7 +247,7 @@ export default function MemberManagementScreen() {
                   </View>
                   {member.joined_at && (
                     <Text style={styles.memberJoined}>
-                      Tham gia: {member.joined_at}
+                      Tham gia: {formatFull(member.joined_at)}
                     </Text>
                   )}
                 </View>

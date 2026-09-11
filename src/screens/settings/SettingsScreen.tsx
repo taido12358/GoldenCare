@@ -24,6 +24,7 @@ import {logger} from '../../utils/logger';
 import type {RootScreenNavigationProp} from '../../navigation/types';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
+import Avatar from '../../components/Avatar';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 
@@ -42,19 +43,20 @@ interface MenuItem {
   icon: string;
   label: string;
   screen: NoParamSettingsRoute;
+  iconBg: string;
 }
 
-const GRANDCHILD_MENU: MenuItem[] = [
-  {icon: '👤', label: 'Hồ sơ cá nhân', screen: 'Profile'},
-  {icon: '👨‍👩‍👧‍👦', label: 'Quản lý thành viên', screen: 'MemberManagement'},
-  {icon: '⚙️', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList'},
-  {icon: '💾', label: 'Gói Family Cloud', screen: 'Plans'},
-  {icon: '🧾', label: 'Lịch sử giao dịch', screen: 'TransactionHistory'},
-  {icon: '🔒', label: 'Chính sách bảo mật', screen: 'PrivacyPolicy'},
+const ELDER_MENU: MenuItem[] = [
+  {icon: '👤', label: 'Hồ sơ cá nhân', screen: 'Profile', iconBg: Colors.primaryLight},
 ];
 
-const ELDER_MENU: MenuItem[] = [
-  {icon: '👤', label: 'Hồ sơ cá nhân', screen: 'Profile'},
+/** Hiển thị dưới Card hồ sơ ở đầu màn — không lặp lại mục "Hồ sơ cá nhân" trong danh sách. */
+const GRANDCHILD_MENU: MenuItem[] = [
+  {icon: '👨‍👩‍👧‍👦', label: 'Quản lý thành viên', screen: 'MemberManagement', iconBg: Colors.infoLight},
+  {icon: '⚙️', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList', iconBg: Colors.tintCyan},
+  {icon: '💾', label: 'Gói Family Cloud', screen: 'Plans', iconBg: Colors.tintBlue},
+  {icon: '🧾', label: 'Lịch sử giao dịch', screen: 'TransactionHistory', iconBg: Colors.successLight},
+  {icon: '🔒', label: 'Chính sách bảo mật', screen: 'PrivacyPolicy', iconBg: Colors.warningLight},
 ];
 
 export default function SettingsScreen() {
@@ -153,24 +155,51 @@ export default function SettingsScreen() {
           Cài đặt
         </Text>
 
-        {menuItems.map((item, idx) => (
-          <ListReveal key={idx} index={idx}>
-          <TouchableOpacity
-            style={[styles.menuItem, isElder && styles.elderMenuItem]}
-            onPress={() => handleNavigation(item.screen)}
-            activeOpacity={0.6}>
-            <Text style={[styles.menuIcon, isElder && styles.elderMenuIcon]}>
-              {item.icon}
-            </Text>
-            <Text style={[styles.menuLabel, isElder && styles.elderMenuLabel]}>
-              {item.label}
-            </Text>
-            <Text style={[styles.menuArrow, isElder && styles.elderMenuArrow]}>
-              ›
-            </Text>
-          </TouchableOpacity>
-          </ListReveal>
-        ))}
+        {!isElder && (
+          <Card
+            style={styles.profileCard}
+            onPress={() => handleNavigation('Profile')}>
+            <Avatar uri={user?.avatar_url} name={user?.name ?? '?'} size={56} />
+            <View style={styles.profileInfo}>
+              <Text style={styles.profileName}>{user?.name ?? 'Người dùng'}</Text>
+              <Text style={styles.profileHint}>Xem hồ sơ cá nhân</Text>
+            </View>
+            <Text style={styles.menuArrow}>›</Text>
+          </Card>
+        )}
+
+        {menuItems.map((item, idx) =>
+          isElder ? (
+            <ListReveal key={idx} index={idx}>
+              <TouchableOpacity
+                style={[styles.menuItem, styles.elderMenuItem]}
+                onPress={() => handleNavigation(item.screen)}
+                activeOpacity={0.6}>
+                <Text style={[styles.menuIcon, styles.elderMenuIcon]}>
+                  {item.icon}
+                </Text>
+                <Text style={[styles.menuLabel, styles.elderMenuLabel]}>
+                  {item.label}
+                </Text>
+                <Text style={[styles.menuArrow, styles.elderMenuArrow]}>
+                  ›
+                </Text>
+              </TouchableOpacity>
+            </ListReveal>
+          ) : (
+            <ListReveal key={idx} index={idx}>
+              <Card
+                style={styles.menuItemCard}
+                onPress={() => handleNavigation(item.screen)}>
+                <View style={[styles.menuIconCircle, {backgroundColor: item.iconBg}]}>
+                  <Text style={styles.menuIconInCircle}>{item.icon}</Text>
+                </View>
+                <Text style={styles.menuLabel}>{item.label}</Text>
+                <Text style={styles.menuArrow}>›</Text>
+              </Card>
+            </ListReveal>
+          ),
+        )}
 
         {isElder && (
           <Card style={styles.elderSection}>
@@ -280,6 +309,38 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     borderRadius: 16,
     marginBottom: Spacing.md,
+  },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.md,
+  },
+  profileInfo: {
+    flex: 1,
+    marginLeft: Spacing.md,
+  },
+  profileName: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  profileHint: {
+    fontSize: 13,
+    color: Colors.textLight,
+    marginTop: 2,
+  },
+  menuItemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
+  menuIconCircle: {
+    width: 44, height: 44, borderRadius: 22,
+    alignItems: 'center', justifyContent: 'center',
+    marginRight: Spacing.md,
+  },
+  menuIconInCircle: {
+    fontSize: 20,
   },
   menuIcon: {
     fontSize: 22,

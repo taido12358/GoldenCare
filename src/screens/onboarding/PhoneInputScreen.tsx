@@ -181,7 +181,7 @@ export default function PhoneInputScreen() {
               <View style={styles.logoCircle}>
                 <Text style={styles.logoEmoji}>🏡</Text>
               </View>
-              <Text style={styles.logoText}>GoldenCare</Text>
+              <Text style={styles.logoText}>Golden Memories</Text>
             </View>
             <Text style={styles.heroTagline}>Gắn kết yêu thương · Trọn vẹn từng thế hệ</Text>
           </FadeInView>
