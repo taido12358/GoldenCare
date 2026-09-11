@@ -1,7 +1,10 @@
 # Latest AI Session
 
 Latest session:
-→ [logs/ai-agent/sessions/2026/09/2026-09-05-session-002.md](sessions/2026/09/2026-09-05-session-002.md)
+→ [logs/ai-agent/sessions/2026/09/2026-09-11-session-003.md](sessions/2026/09/2026-09-11-session-003.md)
 
 Previous session:
+→ [logs/ai-agent/sessions/2026/09/2026-09-05-session-002.md](sessions/2026/09/2026-09-05-session-002.md)
+
+Session trước nữa:
 → [logs/ai-agent/sessions/2026/08/2026-08-22-session-001.md](sessions/2026/08/2026-08-22-session-001.md) (session đầu tiên dùng hệ thống tài liệu này). Lịch sử làm việc trước đó nằm ở [`../progress/current.md`](../progress/current.md) mục "Completed" và [`../../taido/ChucNang.md`](../../taido/ChucNang.md).
