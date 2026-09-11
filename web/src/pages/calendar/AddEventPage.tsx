@@ -25,7 +25,9 @@ export default function AddEventPage() {
   const { currentFamily } = useFamilyStore()
   const [title, setTitle] = useState('')
   const [eventType, setEventType] = useState<EventType>('birthday')
-  const todayIso = new Date().toISOString().split('T')[0]
+  // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
+  const nowLocal = new Date()
+  const todayIso = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`
   const todayLunar = isoToLunar(todayIso)
   const [solarDate, setSolarDate] = useState(todayIso)
   const [lunarMonth, setLunarMonth] = useState(String(todayLunar.lunarMonth))

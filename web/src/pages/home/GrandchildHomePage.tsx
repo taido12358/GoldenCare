@@ -59,7 +59,9 @@ export default function GrandchildHomePage() {
   const elderUserId = elderMember?.user_id
   useEffect(() => {
     if (isElder || !elderUserId) { setElderHealth(null); return }
-    const today = new Date().toISOString().slice(0, 10)
+    // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     healthService.getRecord(today, elderUserId)
       .then(r => setElderHealth(r.data.data))
       .catch(() => setElderHealth(null))
