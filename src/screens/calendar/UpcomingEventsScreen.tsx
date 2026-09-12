@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
@@ -243,7 +243,7 @@ export default function UpcomingEventsScreen() {
         <View style={styles.headerSpacer} />
       </View>
 
-      <FlatList
+      <FlashList
         data={eventGroups}
         keyExtractor={item => `group-${item.daysUntil}`}
         contentContainerStyle={styles.listContent}

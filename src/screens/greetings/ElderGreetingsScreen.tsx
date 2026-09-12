@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
   ActivityIndicator,
   Animated,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
@@ -381,7 +381,7 @@ export default function ElderGreetingsScreen() {
             message="Gửi một lời chúc ấm áp tới ông bà, cha mẹ hay người thân của bạn."
           />
         ) : (
-          <FlatList
+          <FlashList
             data={sentGroups}
             keyExtractor={item => item.key}
             renderItem={renderSentGroup}
@@ -399,7 +399,7 @@ export default function ElderGreetingsScreen() {
           }
         />
       ) : (
-        <FlatList
+        <FlashList
           data={greetings}
           keyExtractor={item => item.id}
           renderItem={renderGreeting}

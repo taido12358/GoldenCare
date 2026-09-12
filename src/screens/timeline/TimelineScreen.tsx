@@ -2,7 +2,6 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
-  FlatList,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -10,6 +9,7 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -356,13 +356,12 @@ export default function TimelineScreen() {
       )}
 
       {/* Danh sách: Ông/Bà dùng timeline dọc, Con cháu dùng lưới ảnh 3 cột kiểu ứng dụng Ảnh */}
-      <FlatList
+      <FlashList
         key={isElderMode ? 'timeline' : 'grid'}
         data={memories}
         keyExtractor={item => item.id}
         renderItem={isElderMode ? renderTimelineItemElder : renderGridItem}
         numColumns={isElderMode ? 1 : 3}
-        columnWrapperStyle={isElderMode ? undefined : styles.gridRow}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
@@ -544,16 +543,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingBottom: 100,
   },
-  // Lưới ảnh (Con cháu) — sát cạnh, 3 cột, giống app Ảnh trên điện thoại
+  // Lưới ảnh (Con cháu) — sát cạnh, 3 cột, giống app Ảnh trên điện thoại.
+  // FlashList (khác FlatList) không hỗ trợ `columnWrapperStyle` — gap ngang giữa các cột được
+  // thay bằng padding trên chính từng ô (1px mỗi bên = 2px gap, khớp số cũ).
   gridListContent: {
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
     paddingBottom: 100,
-  },
-  gridRow: {
-    gap: 2,
   },
   gridCellWrap: {
     flex: 1 / 3,
+    paddingHorizontal: 1,
     marginBottom: 2,
   },
   gridCell: {

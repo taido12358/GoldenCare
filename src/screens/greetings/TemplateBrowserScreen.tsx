@@ -6,8 +6,8 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  FlatList,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
@@ -154,7 +154,7 @@ export default function TemplateBrowserScreen() {
           </TouchableOpacity>
         </View>
       ) : (
-        <FlatList
+        <FlashList
           data={templates}
           keyExtractor={item => String(item.id)}
           renderItem={renderTemplateCard}

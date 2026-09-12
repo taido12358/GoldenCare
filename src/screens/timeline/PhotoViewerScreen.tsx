@@ -2,12 +2,12 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   TouchableOpacity,
   Dimensions,
   Animated,
 } from 'react-native';
+import {FlashList, type FlashListRef} from '@shopify/flash-list';
 import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
@@ -45,7 +45,7 @@ export default function PhotoViewerScreen() {
   );
   const [likedPhotos, setLikedPhotos] = useState<Set<string>>(new Set());
 
-  const flatListRef = useRef<FlatList<PhotoItem>>(null);
+  const flatListRef = useRef<FlashListRef<PhotoItem>>(null);
   const headerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartIdCounter = useRef(0);
 
@@ -126,8 +126,8 @@ export default function PhotoViewerScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Photo FlatList */}
-      <FlatList
+      {/* Photo FlashList — item cỡ cố định (SCREEN_WIDTH x SCREEN_HEIGHT) nên đo/định vị tức thì */}
+      <FlashList
         ref={flatListRef}
         data={photos}
         keyExtractor={item => item.id}
@@ -137,11 +137,6 @@ export default function PhotoViewerScreen() {
         scrollEnabled={!isZoomed}
         showsHorizontalScrollIndicator={false}
         initialScrollIndex={initialIndex}
-        getItemLayout={(_, index) => ({
-          length: SCREEN_WIDTH,
-          offset: SCREEN_WIDTH * index,
-          index,
-        })}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         onMomentumScrollEnd={() => {

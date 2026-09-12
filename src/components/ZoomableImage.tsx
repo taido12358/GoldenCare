@@ -21,7 +21,7 @@ interface Props {
   onDoubleTap?: () => void;
   /** Vuốt xuống đủ xa/đủ nhanh khi chưa zoom — đóng trình xem ảnh. */
   onDismiss?: () => void;
-  /** Báo cho màn cha biết đang zoom hay không, để tự tắt `scrollEnabled` của FlatList. */
+  /** Báo cho màn cha biết đang zoom hay không, để tự tắt `scrollEnabled` của FlashList. */
   onZoomChange?: (zoomed: boolean) => void;
 }
 
@@ -70,8 +70,8 @@ export default function ZoomableImage({uri, width, height, onSingleTap, onDouble
     });
 
   // Cấu hình khác nhau tuỳ trạng thái zoom: chưa zoom → chỉ nhận vuốt DỌC (vuốt
-  // ngang nhường cho FlatList lật ảnh, tránh giật/giành gesture); đã zoom → nhận
-  // mọi hướng (FlatList lúc này đã bị khoá `scrollEnabled=false` ở màn cha, hết
+  // ngang nhường cho FlashList lật ảnh, tránh giật/giành gesture); đã zoom → nhận
+  // mọi hướng (FlashList lúc này đã bị khoá `scrollEnabled=false` ở màn cha, hết
   // tranh chấp). Rebuild lại mỗi khi `isZoomed` đổi — GestureDetector nhận
   // gesture object mới ở mỗi lần render bình thường.
   const pan = useMemo(() => {

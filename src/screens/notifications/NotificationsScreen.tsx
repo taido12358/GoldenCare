@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, FlatList, RefreshControl} from 'react-native';
+import {View, Text, StyleSheet, TouchableOpacity, RefreshControl} from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -102,7 +103,7 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      <FlatList
+      <FlashList
         data={items}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}

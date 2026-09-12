@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {View, Text, StyleSheet, FlatList, TouchableOpacity} from 'react-native';
+import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -87,7 +88,7 @@ export default function ElderUpcomingEventsScreen() {
           message="Con cháu sẽ thêm ngày giỗ, sinh nhật, lễ vào lịch nhà mình"
         />
       ) : (
-        <FlatList
+        <FlashList
           data={events}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.list}

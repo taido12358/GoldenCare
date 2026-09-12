@@ -6,10 +6,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  FlatList,
   Image,
   Pressable,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -406,9 +406,10 @@ export default function GrandchildHomeScreen() {
             {recentMemories.length === 0 ? (
               <EmptyState icon="camera-outline" title="Chưa có kỷ niệm nào" message="Hãy tạo kỷ niệm đầu tiên!" />
             ) : (
-              <FlatList
+              <FlashList
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={styles.memListWrap}
                 data={recentMemories}
                 keyExtractor={i => i.id}
                 contentContainerStyle={styles.memList}
@@ -623,6 +624,9 @@ const styles = StyleSheet.create({
   healthIcon: {fontSize: 20, marginLeft: 8},
 
   // Memories
+  // FlashList (khác FlatList) cần chiều cao rõ ràng khi nằm ngang trong ScrollView, không tự co
+  // giãn theo nội dung — khớp memImg (140) + paddingBottom của memList (4) + chút đệm.
+  memListWrap: {height: 150},
   memList: {paddingRight: 4, paddingBottom: 4},
   memThumb: {width: 140, marginRight: 10},
   memImg: {width: 140, height: 140, borderRadius: Radius.lg, backgroundColor: Colors.border},
