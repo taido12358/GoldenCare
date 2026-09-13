@@ -62,7 +62,7 @@ export default function ProfileSetupPage() {
                   key={r.id}
                   type="button"
                   onClick={() => setRole(r.id as 'grandchild' | 'elder')}
-                  className={`flex flex-col items-center gap-2 p-5 rounded-2xl border-2 transition-all duration-300 active:scale-95 text-center
+                  className={`flex flex-col items-center gap-2 p-5 rounded-2xl border-2 transition-[transform,border-color,background-color,box-shadow,color] duration-300 active:scale-95 text-center
                     ${role === r.id
                       ? 'border-primary bg-primary-light/60 shadow-sm shadow-primary/5 text-primary'
                       : 'border-border bg-surface hover:border-ink-faint/50 hover:bg-warm-50 text-ink'}`}

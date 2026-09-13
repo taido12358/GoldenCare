@@ -46,7 +46,7 @@ export function VoiceReminderCard({ familyId, elder = false }: Props) {
         <button
           onClick={play}
           disabled={playing}
-          className={`mt-3 inline-flex items-center gap-2 rounded-full bg-primary text-white font-bold hover:bg-primary-dark transition-colors disabled:opacity-60 ${elder ? 'text-lg px-5 py-2.5' : 'text-sm px-4 py-2'}`}
+          className={`mt-3 inline-flex items-center gap-2 rounded-full bg-primary text-white font-bold hover:bg-primary-dark transition-colors disabled:opacity-60 ${playing ? 'animate-pulse-subtle' : ''} ${elder ? 'text-lg px-5 py-2.5' : 'text-sm px-4 py-2'}`}
         >
           {playing ? '🔊 Đang đọc...' : '▶ Nghe đọc'}
         </button>

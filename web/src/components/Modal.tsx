@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from 'react'
+import { useMountTransition } from '../hooks/useMountTransition'
 
 interface ModalProps {
   open: boolean
@@ -11,11 +12,15 @@ interface ModalProps {
 const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' }
 
 export function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
+  const { shouldRender, isExiting } = useMountTransition(open, 180)
+
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden'
+    // Khoá scroll nền tới khi modal biến mất HẲN (kể cả lúc đang chạy animation đóng) — tránh
+    // nội dung phía sau nhảy/scroll trong lúc modal còn đang mờ dần.
+    if (shouldRender) document.body.style.overflow = 'hidden'
     else document.body.style.overflow = ''
     return () => { document.body.style.overflow = '' }
-  }, [open])
+  }, [shouldRender])
 
   useEffect(() => {
     if (!open) return
@@ -24,12 +29,12 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  if (!open) return null
+  if (!shouldRender) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in" />
+      <div className={`absolute inset-0 bg-ink/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
       <div
-        className={`relative bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg w-full ${sizes[size]} max-h-[90vh] overflow-y-auto animate-scale-in`}
+        className={`relative bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg w-full ${sizes[size]} max-h-[90vh] overflow-y-auto ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}
         onClick={e => e.stopPropagation()}
       >
         {title && (

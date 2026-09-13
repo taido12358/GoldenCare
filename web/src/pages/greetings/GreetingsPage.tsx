@@ -87,7 +87,7 @@ export default function GreetingsPage() {
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
           >
             {label} <span className="opacity-60">({count})</span>
           </button>
@@ -105,7 +105,7 @@ export default function GreetingsPage() {
             action={<Button onClick={() => navigate('/greetings/send')}>Gửi lời chúc đầu tiên</Button>}
           />
         ) : (
-          <div className="grid gap-6">
+          <div className="grid gap-6 stagger-list">
             {received.map(g => <ReceivedCard key={g.id} g={g} onReact={handleReact} />)}
           </div>
         )
@@ -125,7 +125,7 @@ export default function GreetingsPage() {
             <SummaryTile icon="❤️" label="Ông Bà thả tim" value={elderHearts} valueClass="text-rose-500" />
           </div>
 
-          <div className="grid gap-6">
+          <div className="grid gap-6 stagger-list">
             {sentGroups.map(grp => <SentGroupCard key={grp.key} group={grp} />)}
           </div>
         </div>
@@ -137,7 +137,7 @@ export default function GreetingsPage() {
 /* ── Card: lời chúc ĐÃ NHẬN (có nút phản hồi) ── */
 function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: ReactionType) => void }) {
   return (
-    <div className={`bg-wood-soft rounded-3xl border p-6 md:p-8 shadow-card hover:border-primary/20 transition-all space-y-4 relative ${
+    <div className={`bg-wood-soft rounded-3xl border p-6 md:p-8 shadow-card hover:border-primary/20 transition-colors space-y-4 relative ${
       !g.read_at ? 'border-primary/30 bg-primary-light/10 ring-1 ring-primary/10' : 'border-border/70'
     }`}>
       <div className="flex items-center gap-4">
@@ -176,7 +176,7 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
           <button
             key={key}
             onClick={() => onReact(g.id, key)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border-2 transition-all active:scale-95 cursor-pointer ${
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border-2 transition-[transform,border-color,background-color,color] active:scale-95 cursor-pointer ${
               g.reaction === key
                 ? 'bg-primary-light border-primary text-primary'
                 : 'border-border/80 bg-surface hover:bg-warm-50 text-ink-soft'

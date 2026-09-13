@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useMountTransition } from '../hooks/useMountTransition'
 
 const SEEN_KEY = 'onboarding_tour_seen_v1'
 
@@ -47,21 +48,28 @@ const STEPS: Step[] = [
  * riêng theo trình duyệt), chỉ dùng ở giao diện Con cháu (Ông bà có `ElderHomePage` tối
  * giản riêng, không cần thêm overlay). Xem docs/project/ui-ux-upgrade-plan.md mục 6
  * Giai đoạn D, mục 12 "Onboarding tour".
+ *
+ * `open` do cha điều khiển và LUÔN render component này (không bọc `{open && <...>}`) —
+ * `useMountTransition` mới là cái quyết định lúc nào thật sự gỡ khỏi DOM, để kịp chạy
+ * animation đóng (fade-out/scale-out) thay vì tour biến mất đột ngột khi bấm "Bỏ qua".
  */
-export function OnboardingTour({ onDone }: { onDone: () => void }) {
+export function OnboardingTour({ open, onDone }: { open: boolean; onDone: () => void }) {
   const [index, setIndex] = useState(0)
   const step = STEPS[index]
   const isLast = index === STEPS.length - 1
+  const { shouldRender, isExiting } = useMountTransition(open, 180)
 
   const finish = () => {
     try { localStorage.setItem(SEEN_KEY, '1') } catch { /* xem ghi chú ở hasSeenOnboardingTour */ }
     onDone()
   }
 
+  if (!shouldRender) return null
+
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in" />
-      <div className="relative w-full max-w-md bg-surface rounded-4xl shadow-lg overflow-hidden animate-scale-in">
+      <div className={`absolute inset-0 bg-ink/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
+      <div className={`relative w-full max-w-md bg-surface rounded-4xl shadow-lg overflow-hidden ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}>
         <button
           onClick={finish}
           className="absolute top-4 right-4 text-sm font-bold text-ink-faint hover:text-ink-soft transition-colors"
@@ -88,7 +96,7 @@ export function OnboardingTour({ onDone }: { onDone: () => void }) {
 
         <button
           onClick={() => (isLast ? finish() : setIndex((i) => i + 1))}
-          className="w-full bg-gradient-to-r from-primary to-primary-mid text-white font-bold py-4 hover:brightness-105 transition-all active:scale-[0.99]"
+          className="w-full bg-gradient-to-r from-primary to-primary-mid text-white font-bold py-4 hover:brightness-105 transition-[filter,transform] active:scale-[0.99]"
         >
           {isLast ? 'Bắt đầu' : 'Tiếp theo'}
         </button>

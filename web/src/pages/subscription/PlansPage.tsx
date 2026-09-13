@@ -65,7 +65,7 @@ export default function PlansPage() {
           return (
             <div 
               key={plan.id} 
-              className={`bg-wood-soft rounded-3xl border-2 p-6 md:p-8 shadow-card flex flex-col justify-between relative transition-all duration-300 hover-lift ${
+              className={`bg-wood-soft rounded-3xl border-2 p-6 md:p-8 shadow-card flex flex-col justify-between relative hover-lift ${
                 isCurrent 
                   ? 'border-primary ring-2 ring-primary/5' 
                   : isPopular 

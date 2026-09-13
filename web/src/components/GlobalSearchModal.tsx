@@ -4,6 +4,7 @@ import { useSearchModalStore } from '../store/useSearchModalStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { searchService, GlobalSearchResult } from '../services/searchService'
+import { useMountTransition } from '../hooks/useMountTransition'
 
 const EVENT_ICON: Record<string, string> = {
   birthday: '🎂',
@@ -79,13 +80,14 @@ export function GlobalSearchModal() {
 
   const hasResults = result.memories.length + result.events.length + result.members.length + result.greetings.length > 0
 
-  if (!isOpen) return null
+  const { shouldRender, isExiting } = useMountTransition(isOpen, 180)
+  if (!shouldRender) return null
 
   return (
     <div className="fixed inset-0 z-[200] flex items-start justify-center pt-24 px-4" onClick={close}>
-      <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm animate-fade-in" />
+      <div className={`absolute inset-0 bg-ink/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
       <div
-        className="relative w-full max-w-xl bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg overflow-hidden animate-scale-in"
+        className={`relative w-full max-w-xl bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg overflow-hidden ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border/60">

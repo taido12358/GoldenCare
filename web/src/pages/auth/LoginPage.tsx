@@ -85,14 +85,14 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => switchMethod('phone')}
-          className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          className={`flex-1 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
         >
           📱 Số điện thoại
         </button>
         <button
           type="button"
           onClick={() => switchMethod('email')}
-          className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          className={`flex-1 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
         >
           ✉️ Email
         </button>

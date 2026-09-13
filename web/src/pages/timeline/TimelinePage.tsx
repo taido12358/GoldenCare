@@ -92,21 +92,21 @@ export default function TimelinePage() {
               <button
                 type="button"
                 onClick={() => changeSort('newest')}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'newest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${sort === 'newest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
               >
                 Mới nhất
               </button>
               <button
                 type="button"
                 onClick={() => changeSort('oldest')}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${sort === 'oldest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${sort === 'oldest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
               >
                 Cũ nhất
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr pb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr pb-2 stagger-list">
             {memories.map((m, i) => (
               <Card
                 key={m.id}

@@ -127,7 +127,7 @@ export default function MemberManagementPage() {
 
       {isAdmin && currentFamily && <EngagementInsightCard familyId={currentFamily.id} />}
 
-      <div className="grid gap-3.5">
+      <div className="grid gap-3.5 stagger-list">
         {members.map(m => (
           <div key={m.id} className="bg-wood-soft rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
             <Avatar name={m.name} src={m.avatar_url} size="md" ring className="ring-2 ring-primary/10" />
@@ -141,12 +141,12 @@ export default function MemberManagementPage() {
             {isAdmin && m.user_id !== user?.id && (
               <div className="flex items-center gap-2 flex-shrink-0">
                 <select value={m.role} onChange={e => handleRoleChange(m.id, e.target.value)}
-                  className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-all focus:ring-4 focus:ring-primary/10 focus:border-primary">
+                  className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-[border-color,box-shadow] focus:ring-4 focus:ring-primary/10 focus:border-primary">
                   <option value="admin">Quản trị</option>
                   <option value="member">Thành viên</option>
                   <option value="elder">Ông bà</option>
                 </select>
-                <button onClick={() => handleRemove(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all font-bold flex-shrink-0">✕</button>
+                <button onClick={() => handleRemove(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors font-bold flex-shrink-0">✕</button>
               </div>
             )}
           </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card } from '../../components/Card'
+import { CountUp } from '../../components/CountUp'
 import { healthService, HealthRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
@@ -84,7 +85,7 @@ export default function StepsPage() {
         <div className="flex flex-col items-center">
           <Ring value={curSteps} max={record?.step_goal ?? HEALTH_DEFAULTS.stepGoal} color={palette.primary.DEFAULT} size={200}>
             <div className="text-center">
-              <p className="text-4xl font-black text-ink leading-none">{curSteps.toLocaleString('vi-VN')}</p>
+              <p className="text-4xl font-black text-ink leading-none"><CountUp value={curSteps} /></p>
               <p className="text-xs font-bold text-muted mt-1.5">/ {(record?.step_goal ?? HEALTH_DEFAULTS.stepGoal).toLocaleString('vi-VN')} bước</p>
             </div>
           </Ring>

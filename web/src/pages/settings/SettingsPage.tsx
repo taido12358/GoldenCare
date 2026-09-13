@@ -107,7 +107,7 @@ export default function SettingsPage() {
                 <button 
                   key={item.label} 
                   onClick={item.action ?? (() => item.to && navigate(item.to))}
-                  className={`w-full flex items-center gap-4 px-5 py-4 hover:bg-warm-50 transition-all text-left cursor-pointer ${
+                  className={`w-full flex items-center gap-4 px-5 py-4 hover:bg-warm-50 transition-colors text-left cursor-pointer ${
                     i > 0 ? 'border-t border-warm-200' : ''
                   }`}
                 >

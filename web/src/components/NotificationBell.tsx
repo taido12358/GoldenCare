@@ -33,12 +33,12 @@ export function NotificationBell({ className = '' }: Props) {
   return (
     <button
       onClick={() => navigate('/notifications')}
-      className={`relative p-2 rounded-xl text-ink-soft hover:bg-primary-light/40 hover:text-primary transition-colors ${className}`}
+      className={`relative p-2 rounded-xl text-ink-soft hover:bg-primary-light/40 hover:text-primary active:scale-90 transition-[background-color,color,transform] ${className}`}
       aria-label="Thông báo"
     >
       <span className="text-xl leading-none">🔔</span>
       {unread > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-surface">
+        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-surface animate-scale-in">
           {unread > 9 ? '9+' : unread}
         </span>
       )}

@@ -79,9 +79,12 @@ export default {
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out forwards',
+        'fade-out': 'fadeOut 0.18s ease-in forwards',
         'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'slide-right': 'slideRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'scale-in': 'scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'scale-out': 'scaleOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards',
+        'pop-in': 'popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both',
         'shake': 'shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97)',
         'float-slow': 'floatSlow 6s ease-in-out infinite',
         'pulse-subtle': 'pulseSubtle 2s ease-in-out infinite',
@@ -102,6 +105,18 @@ export default {
         scaleIn: {
           '0%': { opacity: '0', transform: 'scale(0.94) translateY(8px)' },
           '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        fadeOut: {
+          '0%': { opacity: '1' },
+          '100%': { opacity: '0' },
+        },
+        scaleOut: {
+          '0%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+          '100%': { opacity: '0', transform: 'scale(0.96) translateY(6px)' },
+        },
+        popIn: {
+          '0%': { opacity: '0', transform: 'scale(0.3)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
         },
         shake: {
           '0%, 100%': { transform: 'translateX(0)' },

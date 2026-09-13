@@ -71,7 +71,7 @@ export default function NotificationsPage() {
       {items.length === 0 ? (
         <EmptyState icon={<Icon name="bell" size={36} />} title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 stagger-list">
           {items.map(n => (
             <Card
               key={n.id}

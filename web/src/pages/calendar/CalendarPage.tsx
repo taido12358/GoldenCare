@@ -174,10 +174,10 @@ export default function CalendarPage() {
       {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem */}
       <div className="bg-wood-soft rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">‹</button>
+          <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform]">‹</button>
           <p className="font-extrabold text-ink capitalize text-base sm:text-lg tracking-tight min-w-[10rem] text-center">{periodLabel}</p>
-          <button onClick={() => step(1)} aria-label="Sau" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink transition-colors">›</button>
-          <button onClick={() => { setSelectedKey(null); setAnchor(new Date()) }} className="ml-1 px-3 h-10 rounded-xl text-sm font-bold text-primary hover:bg-primary-light transition-colors">
+          <button onClick={() => step(1)} aria-label="Sau" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform]">›</button>
+          <button onClick={() => { setSelectedKey(null); setAnchor(new Date()) }} className="ml-1 px-3 h-10 rounded-xl text-sm font-bold text-primary hover:bg-primary-light active:scale-95 transition-[background-color,transform]">
             Hôm nay
           </button>
         </div>
@@ -189,7 +189,7 @@ export default function CalendarPage() {
               <button
                 key={m}
                 onClick={() => setCalMode(m)}
-                className={`px-3.5 py-2 rounded-xl text-sm font-bold transition-all ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`px-3.5 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {label}
               </button>
@@ -201,7 +201,7 @@ export default function CalendarPage() {
               <button
                 key={v}
                 onClick={() => { setSelectedKey(null); setView(v) }}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${view === v ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${view === v ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {label}
               </button>
@@ -297,7 +297,7 @@ export default function CalendarPage() {
                         <button
                           key={k}
                           onClick={() => setSelectedKey(selected ? null : k)}
-                          className={`relative text-left rounded-2xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-all hover:border-primary/40
+                          className={`relative text-left rounded-2xl border p-1.5 min-h-[4.5rem] sm:min-h-[5.5rem] transition-[border-color,box-shadow,background-color] hover:border-primary/40
                             ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
                             ${inMonth ? 'bg-surface' : 'bg-warm-50/40'}`}
                         >
@@ -389,7 +389,7 @@ export default function CalendarPage() {
                   action={<Button onClick={() => navigate('/calendar/add')} size="sm">Thêm sự kiện mới</Button>}
                 />
               ) : (
-                <div className="grid gap-4">
+                <div className="grid gap-4 stagger-list">
                   {listEvents.map(ev => (
                     <EventCard
                       key={ev.id}
@@ -423,7 +423,7 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
   return (
     <div
       onClick={() => onOpen(ev.id)}
-      className="bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-start gap-4 hover-lift cursor-pointer"
+      className="bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-start gap-4 hover-lift cursor-pointer"
     >
       <div className="w-14 h-14 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-3xl flex-shrink-0">
         {ev.category_icon || et.icon}
@@ -461,7 +461,7 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
       {!isHoliday && (
         <button
           onClick={e => { e.stopPropagation(); onDelete(ev.id) }}
-          className="w-8 h-8 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 flex-shrink-0 font-bold"
+          className="w-8 h-8 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors duration-200 flex-shrink-0 font-bold"
         >
           ✕
         </button>
