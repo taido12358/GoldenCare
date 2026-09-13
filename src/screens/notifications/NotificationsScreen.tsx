@@ -14,6 +14,7 @@ import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import LoadingScreen from '../../components/LoadingScreen';
 import Icon from '../../components/Icon';
+import ListReveal from '../../components/ListReveal';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 
 type NavProp = CompositeNavigationProp<
@@ -111,23 +112,25 @@ export default function NotificationsScreen() {
         ListEmptyComponent={
           <EmptyState icon="notifications-outline" title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
         }
-        renderItem={({item}) => (
-          <Card
-            style={item.is_read ? styles.row : {...styles.row, ...styles.rowUnread}}
-            elevation="low"
-            onPress={() => openItem(item)}>
-            <View style={styles.rowContent}>
-              <View style={styles.iconCircle}>
-                <Icon name={TYPE_ICON[item.type]} size={19} color={Colors.primary} />
+        renderItem={({item, index}) => (
+          <ListReveal index={index}>
+            <Card
+              style={item.is_read ? styles.row : {...styles.row, ...styles.rowUnread}}
+              elevation="low"
+              onPress={() => openItem(item)}>
+              <View style={styles.rowContent}>
+                <View style={styles.iconCircle}>
+                  <Icon name={TYPE_ICON[item.type]} size={19} color={Colors.primary} />
+                </View>
+                <View style={styles.textBlock}>
+                  <Text style={item.is_read ? styles.title : {...styles.title, ...styles.titleUnread}}>{item.title}</Text>
+                  {item.body ? <Text style={styles.body} numberOfLines={2}>{item.body}</Text> : null}
+                  <Text style={styles.time}>{new Date(item.created_at).toLocaleString('vi-VN')}</Text>
+                </View>
+                {!item.is_read && <View style={styles.dot} />}
               </View>
-              <View style={styles.textBlock}>
-                <Text style={item.is_read ? styles.title : {...styles.title, ...styles.titleUnread}}>{item.title}</Text>
-                {item.body ? <Text style={styles.body} numberOfLines={2}>{item.body}</Text> : null}
-                <Text style={styles.time}>{new Date(item.created_at).toLocaleString('vi-VN')}</Text>
-              </View>
-              {!item.is_read && <View style={styles.dot} />}
-            </View>
-          </Card>
+            </Card>
+          </ListReveal>
         )}
       />
     </SafeAreaView>

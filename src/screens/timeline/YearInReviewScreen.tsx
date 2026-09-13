@@ -13,6 +13,8 @@ import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import Icon from '../../components/Icon';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -81,26 +83,30 @@ export default function YearInReviewScreen() {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.statsGrid}>
-            <StatTile icon="camera-outline" label="Kỷ niệm đã lưu" value={String(review.total_memories)} />
-            <StatTile icon="images-outline" label="Bức ảnh đã chụp" value={String(review.total_photos)} />
-            <StatTile icon="mail-outline" label="Lời chúc đã gửi" value={String(review.total_greetings)} />
-            <StatTile icon="calendar-outline" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} />
-          </View>
+          <FadeInView delay={0}>
+            <View style={styles.statsGrid}>
+              <StatTile icon="camera-outline" label="Kỷ niệm đã lưu" value={String(review.total_memories)} />
+              <StatTile icon="images-outline" label="Bức ảnh đã chụp" value={String(review.total_photos)} />
+              <StatTile icon="mail-outline" label="Lời chúc đã gửi" value={String(review.total_greetings)} />
+              <StatTile icon="calendar-outline" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} />
+            </View>
+          </FadeInView>
 
           {review.top_contributor && (
-            <Card style={styles.contributorCard} elevation="low">
-              <Avatar uri={review.top_contributor.avatar_url} name={review.top_contributor.name ?? '?'} size={52} />
-              <View style={styles.contributorText}>
-                <View style={styles.contributorTitleRow}>
-                  <Icon name="trophy-outline" size={14} color={Colors.secondaryDark} />
-                  <Text style={styles.contributorTitle}>{review.top_contributor.name ?? 'Thành viên'}</Text>
+            <FadeInView delay={100}>
+              <Card style={styles.contributorCard} elevation="low">
+                <Avatar uri={review.top_contributor.avatar_url} name={review.top_contributor.name ?? '?'} size={52} />
+                <View style={styles.contributorText}>
+                  <View style={styles.contributorTitleRow}>
+                    <Icon name="trophy-outline" size={14} color={Colors.secondaryDark} />
+                    <Text style={styles.contributorTitle}>{review.top_contributor.name ?? 'Thành viên'}</Text>
+                  </View>
+                  <Text style={styles.contributorSub}>
+                    Người lưu giữ nhiều kỷ niệm nhất năm {year} — {review.top_contributor.memory_count} kỷ niệm
+                  </Text>
                 </View>
-                <Text style={styles.contributorSub}>
-                  Người lưu giữ nhiều kỷ niệm nhất năm {year} — {review.top_contributor.memory_count} kỷ niệm
-                </Text>
-              </View>
-            </Card>
+              </Card>
+            </FadeInView>
           )}
 
           {review.highlights.length > 0 && (
@@ -110,20 +116,21 @@ export default function YearInReviewScreen() {
                 <Text style={styles.sectionTitle}>Kỷ niệm nổi bật</Text>
               </View>
               <View style={styles.highlightsGrid}>
-                {review.highlights.map(h => (
-                  <TouchableOpacity
-                    key={h.id}
-                    style={styles.highlightItem}
-                    activeOpacity={0.85}
-                    onPress={() => navigation.navigate('MemoryDetail', {memoryId: h.id})}>
-                    <Image
-                      source={h.cover_photo_url ? {uri: h.cover_photo_url} : undefined}
-                      style={styles.highlightImage}
-                      resizeMode="cover"
-                    />
-                    <Text style={styles.highlightTitle} numberOfLines={1}>{h.title}</Text>
-                    <Text style={styles.highlightSub}>{h.photo_count} ảnh</Text>
-                  </TouchableOpacity>
+                {review.highlights.map((h, index) => (
+                  <ListReveal key={h.id} index={index}>
+                    <TouchableOpacity
+                      style={styles.highlightItem}
+                      activeOpacity={0.85}
+                      onPress={() => navigation.navigate('MemoryDetail', {memoryId: h.id})}>
+                      <Image
+                        source={h.cover_photo_url ? {uri: h.cover_photo_url} : undefined}
+                        style={styles.highlightImage}
+                        resizeMode="cover"
+                      />
+                      <Text style={styles.highlightTitle} numberOfLines={1}>{h.title}</Text>
+                      <Text style={styles.highlightSub}>{h.photo_count} ảnh</Text>
+                    </TouchableOpacity>
+                  </ListReveal>
                 ))}
               </View>
             </View>

@@ -1,6 +1,7 @@
 import React from 'react';
 import {StyleProp, ViewStyle} from 'react-native';
 import Animated, {FadeInDown, FadeOutUp, LinearTransition} from 'react-native-reanimated';
+import {useReducedMotion} from '../hooks/useReducedMotion';
 
 interface ListRevealProps {
   children: React.ReactNode;
@@ -16,6 +17,14 @@ interface ListRevealProps {
  */
 export default function ListReveal({children, index = 0, style}: ListRevealProps) {
   const staggerDelay = Math.min(index, 8) * 50;
+  const reducedMotion = useReducedMotion();
+
+  // "Giảm chuyển động": bỏ hẳn animation vào/ra/xếp-lại-vị-trí thay vì chỉ rút ngắn — các
+  // item vẫn xuất hiện/biến mất/dồn vị trí bình thường, chỉ là không chuyển động mượt qua
+  // lại nữa (đúng tinh thần cờ trợ năng, khác `duration: 0` vẫn có thể gây 1 frame giật).
+  if (reducedMotion) {
+    return <Animated.View style={style}>{children}</Animated.View>;
+  }
 
   return (
     <Animated.View
