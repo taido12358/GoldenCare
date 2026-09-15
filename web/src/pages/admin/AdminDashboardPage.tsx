@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PageHeader } from '../../components/PageHeader'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
@@ -13,6 +13,7 @@ import {
   type AdminOverview, type AdminSeriesPoint, type AdminUser, type AdminFamily,
 } from '../../services/adminService'
 import { useAuthStore } from '../../store/useAuthStore'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const PLAN_LABELS: Record<string, string> = { free: 'Miễn phí', premium: 'Premium', family_plus: 'Family+' }
 
@@ -61,9 +62,14 @@ export default function AdminDashboardPage() {
   const [busy, setBusy] = useState<string | null>(null)   // id user đang thao tác
   const [error, setError] = useState('')
 
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — gõ nhanh trước đây có
+  // thể khiến kết quả của từ khoá CŨ hiện đè lên kết quả của từ khoá MỚI.
+  const requestSeqRef = useRef(0)
+
   const loadUsers = useCallback(async (q: string) => {
+    const seq = ++requestSeqRef.current
     const { data } = await adminService.getUsers(q)
-    setUsers(data.data.users)
+    if (seq === requestSeqRef.current) setUsers(data.data.users)
   }, [])
 
   useEffect(() => {
@@ -79,10 +85,10 @@ export default function AdminDashboardPage() {
   }, [])
 
   // Tìm kiếm người dùng (debounce 400ms)
+  const debouncedSearch = useDebouncedValue(search, 400)
   useEffect(() => {
-    const t = setTimeout(() => { loadUsers(search).catch(() => {}) }, 400)
-    return () => clearTimeout(t)
-  }, [search, loadUsers])
+    loadUsers(debouncedSearch).catch(() => {})
+  }, [debouncedSearch, loadUsers])
 
   const toggleUser = async (u: AdminUser, patch: { is_locked?: boolean; is_admin?: boolean; can_view_reports?: boolean }) => {
     const who = u.name ?? u.phone ?? u.email

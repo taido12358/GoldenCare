@@ -9,6 +9,7 @@ import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { EVENT_TYPES } from '../../config/constants'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 function daysLabel(n: number): string {
   if (n === 0) return 'Hôm nay'
@@ -24,23 +25,22 @@ export default function SearchEventsPage() {
   const [results, setResults] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const debouncedQ = useDebouncedValue(q, 300)
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước.
+  const requestSeqRef = useRef(0)
 
-  const run = (text: string) => {
-    if (!currentFamily || !text.trim()) { setResults([]); setSearched(false); return }
+  useEffect(() => {
+    const text = debouncedQ.trim()
+    if (!currentFamily || !text) { setResults([]); setSearched(false); return }
+    const seq = ++requestSeqRef.current
     setLoading(true)
-    calendarService.searchEvents(currentFamily.id, text.trim())
-      .then(r => { setResults(r.data.data.events); setSearched(true) })
-      .catch(() => {}).finally(() => setLoading(false))
-  }
+    calendarService.searchEvents(currentFamily.id, text)
+      .then(r => { if (seq === requestSeqRef.current) { setResults(r.data.data.events); setSearched(true) } })
+      .catch(() => {})
+      .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
+  }, [debouncedQ, currentFamily])
 
-  useEffect(() => () => { if (debounce.current) clearTimeout(debounce.current) }, [])
-
-  const onChange = (text: string) => {
-    setQ(text)
-    if (debounce.current) clearTimeout(debounce.current)
-    debounce.current = setTimeout(() => run(text), 300)
-  }
+  const onChange = (text: string) => setQ(text)
 
   return (
     <div className="page-container max-w-2xl animate-fade-in space-y-6">

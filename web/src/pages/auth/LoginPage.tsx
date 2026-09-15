@@ -6,6 +6,7 @@ import { GoogleSignInButton } from '../../components/GoogleSignInButton'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 const hasGoogleAuth = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -32,8 +33,10 @@ export default function LoginPage() {
     try {
       await authService.requestOtp(cleaned)
       navigate('/otp', { state: { phone: cleaned } })
-    } catch {
-      setError('Không thể gửi OTP. Vui lòng thử lại.')
+    } catch (err) {
+      // Đọc thông điệp thật từ server (vd 429 rate-limit) thay vì chuỗi cứng — trước đây
+      // luôn hiện "Không thể gửi OTP..." kể cả khi lỗi là do gửi quá nhiều lần.
+      setError(getFriendlyErrorMessage(err, 'Không thể gửi OTP. Vui lòng thử lại.'))
     } finally {
       setLoading(false)
     }
@@ -48,8 +51,8 @@ export default function LoginPage() {
     try {
       await authService.requestEmailOtp(cleaned)
       navigate('/email-otp', { state: { email: cleaned } })
-    } catch {
-      setError('Không thể gửi email. Vui lòng thử lại.')
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err, 'Không thể gửi email. Vui lòng thử lại.'))
     } finally {
       setLoading(false)
     }
