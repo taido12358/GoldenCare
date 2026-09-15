@@ -6,6 +6,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
+  Alert,
+  Linking,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -152,6 +154,28 @@ export default function HealthDashboardScreen() {
   );
 
   const firstPendingMed = medications.find(m => m.status === 'pending');
+
+  // Gọi thẳng tổng đài cấp cứu 115 (Việt Nam) — chưa có API gửi cảnh báo tới cả gia
+  // đình (backend hiện chưa có endpoint broadcast/push thật), nên KHÔNG giả vờ "đã báo
+  // cho người thân". Đây là hành động thật, hoạt động ngay cả khi offline.
+  const handleSOS = useCallback(() => {
+    Alert.alert(
+      'Gọi cấp cứu 115?',
+      'Cuộc gọi sẽ được thực hiện tới tổng đài cấp cứu y tế quốc gia.',
+      [
+        {text: 'Huỷ', style: 'cancel'},
+        {
+          text: 'Gọi ngay',
+          style: 'destructive',
+          onPress: () => {
+            Linking.openURL('tel:115').catch(() =>
+              toast.error('Không mở được ứng dụng gọi điện.'),
+            );
+          },
+        },
+      ],
+    );
+  }, []);
 
   if (loading) {
     return <LoadingScreen message="Đang tải dữ liệu sức khoẻ..." />;
@@ -315,6 +339,20 @@ export default function HealthDashboardScreen() {
             </TouchableOpacity>
           </Card>
         )}
+
+        <FadeInView delay={140}>
+          <TouchableOpacity
+            style={[styles.sosButton, isElder && styles.sosButtonElder]}
+            activeOpacity={0.85}
+            onPress={handleSOS}
+            accessibilityLabel="Gọi cấp cứu 115"
+            accessibilityRole="button">
+            <Icon name="alert-circle" size={isElder ? 30 : 22} color={Colors.white} />
+            <Text style={[styles.sosButtonText, isElder && styles.sosButtonTextElder]}>
+              SOS Khẩn cấp — Gọi 115
+            </Text>
+          </TouchableOpacity>
+        </FadeInView>
 
       </ScrollView>
       )}
@@ -530,5 +568,28 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: Colors.white,
+  },
+  sosButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.danger,
+    borderRadius: 16,
+    height: 56,
+    marginTop: Spacing.lg,
+  },
+  sosButtonElder: {
+    height: 72,
+    borderRadius: 20,
+  },
+  sosButtonText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: Colors.white,
+    letterSpacing: 0.3,
+  },
+  sosButtonTextElder: {
+    fontSize: 19,
   },
 });
