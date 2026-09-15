@@ -10,7 +10,7 @@ import {
   Image,
   RefreshControl,
 } from 'react-native';
-import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -119,20 +119,34 @@ function DateStepper({value, onChange, minDate, allowEmpty, emptyBase}: DateStep
 
 export default function MedicationManagerScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<HealthStackParamList>>();
+  const route = useRoute<RouteProp<HealthStackParamList, 'MedicationManager'>>();
+  const requestedElderId = route.params?.elderId;
   const members = useFamilyStore(s => s.members);
   const elders = members.filter(m => m.role === 'elder');
 
   const [selectedElderId, setSelectedElderId] = useState<string>(
-    elders[0]?.user_id ?? '',
+    requestedElderId ?? elders[0]?.user_id ?? '',
   );
 
   // elders có thể nạp SAU khi màn hình này mount — nếu không đồng bộ lại, selectedElderId
   // kẹt ở rỗng mãi mãi và danh sách thuốc không bao giờ tải được dù server đã có dữ liệu.
+  // Trước đây cũng BỎ QUA hẳn route.params.elderId (khai báo trong HealthStackParamList
+  // nhưng chưa từng đọc) — vào từ "Quản lý thuốc" của một Ông/Bà cụ thể (vd từ màn Thiết lập)
+  // vẫn luôn hiển thị/sửa thuốc của elders[0], tức có thể thao tác nhầm sang thuốc của
+  // Ông/Bà khác trong cùng gia đình. Nay ưu tiên elderId được truyền vào, nếu còn hợp lệ.
   useEffect(() => {
-    if (!selectedElderId && elders.length > 0) {
-      setSelectedElderId(elders[0].user_id);
+    if (elders.length === 0) {
+      return;
     }
-  }, [elders, selectedElderId]);
+    if (selectedElderId && elders.some(e => e.user_id === selectedElderId)) {
+      return;
+    }
+    const wanted =
+      requestedElderId && elders.some(e => e.user_id === requestedElderId)
+        ? requestedElderId
+        : elders[0].user_id;
+    setSelectedElderId(wanted);
+  }, [elders, selectedElderId, requestedElderId]);
 
   const [medications, setMedications] = useState<Medication[]>([]);
   const [todayLogs, setTodayLogs] = useState<MedicationLog[]>([]);
