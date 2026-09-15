@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useRef} from 'react';
+import React, {useState, useCallback, useEffect, useRef} from 'react';
 import {
   View,
   Text,
@@ -20,6 +20,7 @@ import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
+import {useDebouncedValue} from '../../hooks/useDebouncedValue';
 
 export default function SearchEventsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<CalendarStackParamList>>();
@@ -29,39 +30,44 @@ export default function SearchEventsScreen() {
   const [results, setResults] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searched, setSearched] = useState<boolean>(false);
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debouncedQuery = useDebouncedValue(query, 300);
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — cùng lý do đã sửa ở
+  // GlobalSearchScreen.tsx.
+  const requestSeqRef = useRef(0);
 
   const runSearch = useCallback(
     async (q: string) => {
-      if (!familyId || q.trim().length === 0) {
+      const trimmed = q.trim();
+      if (!familyId || trimmed.length === 0) {
         setResults([]);
         setSearched(false);
         return;
       }
+      const seq = ++requestSeqRef.current;
+      setLoading(true);
       try {
-        setLoading(true);
-        const res = await calendarService.searchEvents(familyId, q.trim());
+        const res = await calendarService.searchEvents(familyId, trimmed);
+        if (seq !== requestSeqRef.current) {return;}
         if (res.data.success) {
           setResults(res.data.data.events);
         }
         setSearched(true);
       } finally {
-        setLoading(false);
+        if (seq === requestSeqRef.current) {setLoading(false);}
       }
     },
     [familyId],
   );
 
-  const onChange = useCallback(
-    (text: string) => {
-      setQuery(text);
-      if (debounce.current) {
-        clearTimeout(debounce.current);
-      }
-      debounce.current = setTimeout(() => runSearch(text), 300);
-    },
-    [runSearch],
-  );
+  // Gõ chữ → chờ debounce rồi tìm. Bấm "Tìm kiếm" trên bàn phím (onSubmitEditing) →
+  // tìm ngay, không chờ debounce (xem JSX bên dưới).
+  useEffect(() => {
+    runSearch(debouncedQuery);
+  }, [debouncedQuery, runSearch]);
+
+  const onChange = useCallback((text: string) => {
+    setQuery(text);
+  }, []);
 
   const formatDaysUntil = (n: number): string => {
     if (n === 0) {

@@ -162,6 +162,58 @@ export async function uploadPhotoToMemory(
   logger.info('photoService: uploaded photo to memory', {memoryId});
 }
 
+// Số ảnh xử lý song song cùng lúc khi upload nhiều ảnh — không phải toàn bộ cùng lúc
+// (tránh nghẽn/timeout với kết nối chậm của ông bà), cũng không phải 1 ảnh/lượt (trước
+// đây UploadPhotosScreen.tsx/CreateMemoryScreen.tsx đều tự viết vòng lặp for...await
+// tuần tự — với tối đa 20 ảnh, mỗi ảnh ~5 lượt round-trip mạng, tổng thời gian chờ gấp
+// nhiều lần không cần thiết so với chạy song song có giới hạn).
+const UPLOAD_CONCURRENCY = 3;
+
+export interface BatchUploadResult {
+  succeeded: number;
+  failed: number;
+}
+
+/**
+ * Upload nhiều ảnh vào 1 kỷ niệm, tối đa `UPLOAD_CONCURRENCY` ảnh cùng lúc. Lỗi 1 ảnh
+ * không chặn các ảnh còn lại — trả về số ảnh thành công/thất bại để caller tự báo cho
+ * người dùng (theo đúng cách UploadPhotosScreen.tsx/CreateMemoryScreen.tsx đã làm).
+ */
+export async function uploadPhotosToMemory(
+  familyId: string,
+  memoryId: string,
+  photos: PickedPhoto[],
+  onPhotoDone?: (completedCount: number, total: number) => void,
+): Promise<BatchUploadResult> {
+  let succeeded = 0;
+  let failed = 0;
+  let completed = 0;
+  let nextIndex = 0;
+
+  async function worker(): Promise<void> {
+    for (;;) {
+      const i = nextIndex++;
+      if (i >= photos.length) {return;}
+      try {
+        await uploadPhotoToMemory(familyId, memoryId, photos[i]);
+        succeeded += 1;
+      } catch (err) {
+        failed += 1;
+        logger.warn('photoService: upload 1 ảnh trong batch thất bại', err);
+      } finally {
+        completed += 1;
+        onPhotoDone?.(completed, photos.length);
+      }
+    }
+  }
+
+  await Promise.all(
+    Array.from({length: Math.min(UPLOAD_CONCURRENCY, photos.length)}, worker),
+  );
+
+  return {succeeded, failed};
+}
+
 // Avatar nhỏ gọn — chỉ cần 1 kích thước vuông vừa phải.
 const AVATAR_WIDTH = 400;
 const AVATAR_QUALITY = 80;

@@ -43,6 +43,7 @@ export default function EmailOTPVerifyScreen() {
   const [attempts, setAttempts] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [lockTimer, setLockTimer] = useState(0);
+  const [isResending, setIsResending] = useState(false);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
@@ -179,10 +180,13 @@ export default function EmailOTPVerifyScreen() {
   verifyRef.current = verify;
 
   const handleResend = useCallback(async () => {
-    if (countdown > 0 || isLocked || isVerifying) {
+    // isResending chặn bấm trùng trong lúc request đang bay — xem ghi chú tương tự
+    // ở OTPVerifyScreen.tsx (bản SĐT).
+    if (countdown > 0 || isLocked || isVerifying || isResending) {
       return;
     }
     setError(null);
+    setIsResending(true);
     try {
       const response = await authService.requestEmailOtp(email);
       if (response.data.success) {
@@ -190,10 +194,20 @@ export default function EmailOTPVerifyScreen() {
         setOtp(Array(OTP_LENGTH).fill(''));
         inputRefs.current[0]?.focus();
       }
-    } catch {
-      setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+    } catch (err: unknown) {
+      const axiosErr = err as {response?: {status?: number; data?: {error?: string}}};
+      if (axiosErr?.response?.status === 429) {
+        setError(
+          axiosErr.response.data?.error ||
+            'Bạn đã yêu cầu gửi lại mã quá nhiều lần. Vui lòng thử lại sau ít phút.',
+        );
+      } else {
+        setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+      }
+    } finally {
+      setIsResending(false);
     }
-  }, [countdown, isLocked, isVerifying, email]);
+  }, [countdown, isLocked, isVerifying, isResending, email]);
 
   const formatCountdown = (seconds: number): string => {
     const m = Math.floor(seconds / 60);
@@ -249,13 +263,13 @@ export default function EmailOTPVerifyScreen() {
               Chưa nhận được mã? Gửi lại ({formatCountdown(countdown)})
             </Text>
           ) : (
-            <TouchableOpacity onPress={handleResend} disabled={isLocked || isVerifying}>
+            <TouchableOpacity onPress={handleResend} disabled={isLocked || isVerifying || isResending}>
               <Text
                 style={[
                   styles.resendActive,
-                  (isLocked || isVerifying) && styles.resendDisabled,
+                  (isLocked || isVerifying || isResending) && styles.resendDisabled,
                 ]}>
-                Gửi lại mã xác nhận
+                {isResending ? 'Đang gửi lại...' : 'Gửi lại mã xác nhận'}
               </Text>
             </TouchableOpacity>
           )}

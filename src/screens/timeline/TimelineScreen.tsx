@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import {FlashList} from '@shopify/flash-list';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useNavigation, useFocusEffect} from '@react-navigation/native';
+import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
@@ -27,6 +27,7 @@ import ListReveal from '../../components/ListReveal';
 import OnThisDayCard from '../../components/OnThisDayCard';
 import Icon from '../../components/Icon';
 import {memoryService, Memory, MemorySort} from '../../services/memoryService';
+import {useRefetchOnFocus} from '../../hooks/useRefetchOnFocus';
 import {formatMedium} from '../../utils/dateFormatter';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
@@ -67,10 +68,16 @@ export default function TimelineScreen() {
   const isElderMode = user?.role === 'elder';
 
   const availableMonths = useRef(generateMonthOptions());
+  // Chặn 2 lệnh gọi fetchMemories chồng nhau (vd bấm "Thử lại" liên tục, hoặc "Thử lại"
+  // trong lúc pull-to-refresh đang chạy) — trước đây không có guard nào ở đây, chỉ dựa
+  // vào cờ isLoading/isLoadingMore/refreshing riêng của TỪNG nơi gọi, không chặn được
+  // trường hợp 2 nơi khác nhau cùng gọi hàm này gần như đồng thời.
+  const isFetchingRef = useRef(false);
 
   const fetchMemories = useCallback(
     async (pageNum: number, month: string, append = false) => {
-      if (!familyId) {return;}
+      if (!familyId || isFetchingRef.current) {return;}
+      isFetchingRef.current = true;
       try {
         setError(null);
 
@@ -107,6 +114,8 @@ export default function TimelineScreen() {
         setTotalCount(total);
       } catch (err: unknown) {
         setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu. Vui lòng thử lại.'));
+      } finally {
+        isFetchingRef.current = false;
       }
     },
     [familyId, sort],
@@ -123,14 +132,9 @@ export default function TimelineScreen() {
   }, [familyId, selectedMonth, fetchMemories]);
 
   // Khi quay lại màn hình (vd: sau khi tạo kỷ niệm) → tải lại để thấy mục mới.
-  // Bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount.
-  const isFirstFocus = useRef(true);
-  useFocusEffect(
+  // useRefetchOnFocus tự bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount.
+  useRefetchOnFocus(
     useCallback(() => {
-      if (isFirstFocus.current) {
-        isFirstFocus.current = false;
-        return;
-      }
       if (familyId) {
         setPage(1);
         fetchMemories(1, selectedMonth, false);
