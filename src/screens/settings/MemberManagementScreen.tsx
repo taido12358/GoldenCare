@@ -17,6 +17,7 @@ import {familyService} from '../../services/familyService';
 import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
@@ -227,25 +228,17 @@ export default function MemberManagementScreen() {
                       <Icon name="ribbon" size={16} color={Colors.secondary} style={styles.adminIcon} />
                     )}
                   </View>
-                  <View
-                    style={[
-                      styles.roleBadge,
-                      member.role === 'admin' && styles.roleBadgeAdmin,
-                      member.role === 'elder' && styles.roleBadgeElder,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.roleBadgeText,
-                        member.role === 'admin' && styles.roleBadgeTextAdmin,
-                        member.role === 'elder' && styles.roleBadgeTextElder,
-                      ]}>
-                      {member.role === 'admin'
+                  <Badge
+                    label={
+                      member.role === 'admin'
                         ? 'Quản trị viên'
                         : member.role === 'member'
                         ? 'Con cháu'
-                        : 'Ông bà'}
-                    </Text>
-                  </View>
+                        : 'Ông bà'
+                    }
+                    variant={member.role === 'admin' ? 'warning' : member.role === 'elder' ? 'brand' : 'info'}
+                    style={styles.roleBadge}
+                  />
                   {member.joined_at && (
                     <Text style={styles.memberJoined}>
                       Tham gia: {formatFull(member.joined_at)}
@@ -385,24 +378,9 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   adminIcon: {},
-  memberRole: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
   roleBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: Colors.tintBlue,
-    borderRadius: 20,
-    paddingHorizontal: 9,
-    paddingVertical: 2,
     marginTop: 3,
   },
-  roleBadgeAdmin: {backgroundColor: Colors.secondaryLight},
-  roleBadgeElder: {backgroundColor: Colors.primaryLight},
-  roleBadgeText: {fontSize: 11, fontWeight: '700', color: Colors.primary},
-  roleBadgeTextAdmin: {color: Colors.secondaryDark},
-  roleBadgeTextElder: {color: Colors.primaryDark},
   memberJoined: {
     fontSize: 12,
     color: Colors.textLight,
