@@ -12,6 +12,7 @@ import {searchService, GlobalSearchResult} from '../../services/searchService';
 import {logger} from '../../utils/logger';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 import Icon from '../../components/Icon';
+import {useDebouncedValue} from '../../hooks/useDebouncedValue';
 
 type NavProp = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList, 'GlobalSearch'>,
@@ -40,24 +41,34 @@ export default function GlobalSearchScreen() {
   const [q, setQ] = useState('');
   const [result, setResult] = useState<GlobalSearchResult>(EMPTY);
   const [loading, setLoading] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const debouncedQ = useDebouncedValue(q, 300);
+  // Đếm thứ tự request để bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước
+  // (mạng có thể trả kết quả không đúng thứ tự gửi đi) — trước đây không có bảo vệ này,
+  // gõ nhanh có thể khiến kết quả của từ khoá CŨ hiện đè lên kết quả của từ khoá MỚI.
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
-    if (debounceRef.current) {clearTimeout(debounceRef.current);}
-    if (!q.trim() || !familyId) {
+    if (!debouncedQ.trim() || !familyId) {
       setResult(EMPTY);
       setLoading(false);
       return;
     }
+    const seq = ++requestSeqRef.current;
     setLoading(true);
-    debounceRef.current = setTimeout(() => {
-      searchService.search(familyId, q.trim())
-        .then(res => setResult(res.data?.data ?? EMPTY))
-        .catch(err => { logger.warn('GlobalSearchScreen: tìm kiếm thất bại', err); setResult(EMPTY); })
-        .finally(() => setLoading(false));
-    }, 300);
-    return () => { if (debounceRef.current) {clearTimeout(debounceRef.current);} };
-  }, [q, familyId]);
+    searchService.search(familyId, debouncedQ.trim())
+      .then(res => {
+        if (seq !== requestSeqRef.current) {return;}
+        setResult(res.data?.data ?? EMPTY);
+      })
+      .catch(err => {
+        if (seq !== requestSeqRef.current) {return;}
+        logger.warn('GlobalSearchScreen: tìm kiếm thất bại', err);
+        setResult(EMPTY);
+      })
+      .finally(() => {
+        if (seq === requestSeqRef.current) {setLoading(false);}
+      });
+  }, [debouncedQ, familyId]);
 
   const hasResults = result.memories.length + result.events.length + result.members.length + result.greetings.length > 0;
 

@@ -33,6 +33,10 @@ export default function MedicationPage() {
   const [adherence, setAdherence] = useState<AdherenceResult | null>(null)
   const [adherenceDays, setAdherenceDays] = useState<7 | 30>(7)
   const today = ymd(new Date())
+  // Theo dõi id đang xử lý (log/thuốc) để chặn double-click gửi trùng request — trước
+  // đây handleLog/handleToggle/handleDelete không có guard nào (khác AdminDashboardPage
+  // đã dùng đúng pattern `busy` này).
+  const [busy, setBusy] = useState<string | null>(null)
 
   useEffect(() => {
     if (!selectedUserId) return
@@ -56,9 +60,11 @@ export default function MedicationPage() {
   const isOwnSchedule = !!user && selectedUserId === user.id
 
   const handleLog = async (logId: string, status: 'taken' | 'skipped') => {
-    if (!isOwnSchedule) return
+    if (!isOwnSchedule || busy === logId) return
+    setBusy(logId)
     setTodayLogs(prev => prev.map(l => l.id === logId ? { ...l, status } : l))
     try { await healthService.updateMedicationLog(logId, status) } catch { loadToday() }
+    finally { setBusy(null) }
   }
 
   const handleAdd = async () => {
@@ -101,19 +107,23 @@ export default function MedicationPage() {
   // cháu quản lý thuốc ông bà) nên đi qua màn hình xác nhận riêng, tránh bấm nhầm tắt/xoá lịch
   // thuốc của người khác chỉ bằng 1 click khi đang xem chung danh sách thành viên.
   const handleToggle = async (med: Medication) => {
-    if (!isOwnSchedule) return
+    if (!isOwnSchedule || busy === med.id) return
+    setBusy(med.id)
     setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: !m.is_active } : m))
     try {
       await healthService.updateMedication(med.id, { is_active: !med.is_active })
     } catch {
       setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: med.is_active } : m))
       toast.error('Không thể cập nhật thuốc. Vui lòng thử lại.')
+    } finally {
+      setBusy(null)
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!isOwnSchedule) return
+    if (!isOwnSchedule || busy === id) return
     if (!confirm('Xoá thuốc này?')) return
+    setBusy(id)
     const prevMeds = meds
     setMeds(prev => prev.filter(m => m.id !== id))
     try {
@@ -121,6 +131,8 @@ export default function MedicationPage() {
     } catch {
       setMeds(prevMeds)
       toast.error('Không thể xoá thuốc. Vui lòng thử lại.')
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -239,13 +251,15 @@ export default function MedicationPage() {
                       <>
                         <button
                           onClick={() => handleLog(l.id, 'skipped')}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
+                          disabled={busy === l.id}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
                         >
                           Bỏ qua
                         </button>
                         <button
                           onClick={() => handleLog(l.id, 'taken')}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
+                          disabled={busy === l.id}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
                         >
                           ✓ Đã uống
                         </button>
@@ -295,7 +309,8 @@ export default function MedicationPage() {
                     <div className="flex items-center gap-3.5 flex-shrink-0">
                       <button
                         onClick={() => handleToggle(m)}
-                        className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer ${
+                        disabled={busy === m.id}
+                        className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                           m.is_active ? 'bg-success' : 'bg-warm-200'
                         }`}
                       >
@@ -305,7 +320,8 @@ export default function MedicationPage() {
                       </button>
                       <button
                         onClick={() => handleDelete(m.id)}
-                        className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200"
+                        disabled={busy === m.id}
+                        className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         ✕
                       </button>

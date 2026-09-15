@@ -5,6 +5,7 @@ import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
 import { LIMITS } from '../../config/constants'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 const OTP_LENGTH = LIMITS.otpLengthDigits
 
@@ -18,6 +19,7 @@ export default function OTPPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [cooldown, setCooldown] = useState(0)
+  const [isResending, setIsResending] = useState(false)
   const refs = useRef<(HTMLInputElement | null)[]>([])
 
   useEffect(() => {
@@ -59,8 +61,21 @@ export default function OTPPage() {
   }
 
   const resend = async () => {
-    setCooldown(LIMITS.otpResendCooldownSec)
-    try { await authService.requestOtp(phone) } catch { setError('Không thể gửi lại OTP') }
+    // isResending chặn bấm trùng trong lúc request đang bay — trước đây cooldown được
+    // set NGAY LẬP TỨC trước khi gọi API nên vô tình chặn được double-click, nhưng khi
+    // request lỗi, cooldown vẫn chạy hết dù KHÔNG có mã nào được gửi thật (người dùng
+    // phải chờ oan), và lỗi luôn hiện chuỗi cứng thay vì thông điệp 429 thật từ server.
+    if (isResending || cooldown > 0) return
+    setIsResending(true)
+    setError('')
+    try {
+      const res = await authService.requestOtp(phone)
+      setCooldown(res.data.data.expires_in_seconds || LIMITS.otpResendCooldownSec)
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err, 'Không thể gửi lại OTP. Vui lòng thử lại.'))
+    } finally {
+      setIsResending(false)
+    }
   }
 
   return (
@@ -113,8 +128,12 @@ export default function OTPPage() {
               Gửi lại mã sau <span className="text-ink font-bold">{cooldown} giây</span>
             </p>
           ) : (
-            <button onClick={resend} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors underline underline-offset-4">
-              Gửi lại mã OTP
+            <button
+              onClick={resend}
+              disabled={isResending}
+              className="text-sm font-bold text-primary hover:text-primary-dark transition-colors underline underline-offset-4 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isResending ? 'Đang gửi lại...' : 'Gửi lại mã OTP'}
             </button>
           )}
         </div>

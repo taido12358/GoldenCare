@@ -45,6 +45,7 @@ export default function OTPVerifyScreen() {
   const [attempts, setAttempts] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [lockTimer, setLockTimer] = useState(0);
+  const [isResending, setIsResending] = useState(false);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
@@ -233,11 +234,16 @@ export default function OTPVerifyScreen() {
   verifyOtpRef.current = verifyOtp;
 
   const handleResend = useCallback(async () => {
-    if (countdown > 0 || isLocked || isVerifying) {
+    // isResending chặn bấm trùng trong lúc request đang bay — trước đây không có cờ
+    // này, chỉ chặn theo countdown/isLocked/isVerifying (không phải trạng thái của
+    // chính request gửi lại), nên bấm 2 lần liên tiếp lúc countdown vừa về 0 sẽ bắn
+    // 2 request gửi OTP giống hệt nhau.
+    if (countdown > 0 || isLocked || isVerifying || isResending) {
       return;
     }
 
     setError(null);
+    setIsResending(true);
 
     try {
       const response = await authService.requestOtp(phone);
@@ -246,10 +252,23 @@ export default function OTPVerifyScreen() {
         setOtp(Array(OTP_LENGTH).fill(''));
         inputRefs.current[0]?.focus();
       }
-    } catch {
-      setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+    } catch (err: unknown) {
+      // Rate limiter (middleware/rateLimit.ts) trả lỗi 429 dạng {error: string}, khác
+      // với field "message" các lỗi 400/410 ở trên dùng — đọc đúng field mới hiện được
+      // thông điệp cooldown thật từ server thay vì rơi về câu chung chung.
+      const axiosErr = err as {response?: {status?: number; data?: {error?: string}}};
+      if (axiosErr?.response?.status === 429) {
+        setError(
+          axiosErr.response.data?.error ||
+            'Bạn đã yêu cầu gửi lại mã quá nhiều lần. Vui lòng thử lại sau ít phút.',
+        );
+      } else {
+        setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+      }
+    } finally {
+      setIsResending(false);
     }
-  }, [countdown, isLocked, isVerifying, phone]);
+  }, [countdown, isLocked, isVerifying, isResending, phone]);
 
   const formatCountdown = (seconds: number): string => {
     const m = Math.floor(seconds / 60);
@@ -327,13 +346,13 @@ export default function OTPVerifyScreen() {
           ) : (
             <TouchableOpacity
               onPress={handleResend}
-              disabled={isLocked || isVerifying}>
+              disabled={isLocked || isVerifying || isResending}>
               <Text
                 style={[
                   styles.resendActive,
-                  (isLocked || isVerifying) && styles.resendDisabled,
+                  (isLocked || isVerifying || isResending) && styles.resendDisabled,
                 ]}>
-                Gửi lại mã xác nhận
+                {isResending ? 'Đang gửi lại...' : 'Gửi lại mã xác nhận'}
               </Text>
             </TouchableOpacity>
           )}

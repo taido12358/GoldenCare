@@ -55,16 +55,28 @@ export async function notifyOtherFamilyMembers(params: {
     'SELECT user_id FROM family_members WHERE family_id=? AND user_id<>?',
     [params.familyId, params.excludeUserId],
   )
-  await Promise.all(
-    members.map(m =>
-      createNotification({
-        userId: m.user_id,
-        familyId: params.familyId,
-        type: params.type,
-        title: params.title,
-        body: params.body,
-        data: params.data,
-      }),
-    ),
-  )
+  if (members.length === 0) return
+
+  // 1 câu INSERT nhiều dòng thay vì N câu INSERT riêng (trước đây Promise.all gọi
+  // createNotification cho từng thành viên = N round-trip DB) — hàm này chạy trên các
+  // đường ghi nóng nhất (mỗi kỷ niệm/bình luận/cảm xúc/lời chúc mới), gộp lại giảm tải
+  // đáng kể dù N bị chặn nhỏ (PLAN_META.maxMembers tối đa 12).
+  const dataJson = params.data ? JSON.stringify(params.data) : null
+  const values: unknown[] = []
+  const placeholders = members
+    .map(m => {
+      values.push(uuid(), m.user_id, params.familyId, params.type, params.title, params.body ?? null, dataJson)
+      return '(?, ?, ?, ?, ?, ?, ?)'
+    })
+    .join(', ')
+
+  try {
+    await query(
+      `INSERT INTO notifications (id, user_id, family_id, type, title, body, data) VALUES ${placeholders}`,
+      values,
+    )
+  } catch {
+    // Cố ý nuốt lỗi — xem docstring createNotification ở trên: ghi thông báo là phụ,
+    // không được làm hỏng thao tác chính (gửi lời chúc/tạo kỷ niệm).
+  }
 }

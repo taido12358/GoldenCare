@@ -75,11 +75,23 @@ export async function getOccurrences(
   to: string,
   includeHolidays = true,
 ): Promise<ReturnType<typeof toOccurrence>[]> {
+  // Đẩy lọc khoảng ngày xuống SQL thay vì lấy HẾT sự kiện của gia đình rồi lọc bằng JS
+  // (trước đây luôn full-scan mọi sự kiện, kể cả gia đình dùng nhiều năm có hàng nghìn
+  // sự kiện — endpoint này bị gọi bởi hầu hết màn bận: xem lịch tháng, sắp tới, tìm
+  // kiếm, dashboard, cron nhắc giọng nói hằng ngày). Điều kiện phải giữ ĐÚNG với
+  // expandOccurrences() (utils/recurrence.ts): 1 sự kiện lặp lại không bao giờ có lần
+  // xảy ra TRƯỚC solar_date (mốc neo), và dừng hẳn sau recurrence_end_date nếu có —
+  // nên: mốc neo phải <= to (không có lần nào trước khi khoảng kết thúc), sự kiện
+  // KHÔNG lặp lại còn phải neo >= from (chỉ xảy ra đúng 1 lần, đúng ngày đó), và nếu
+  // đã đặt recurrence_end_date thì phải >= from (chưa kết thúc trước khi khoảng bắt đầu).
   const rows = await query<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
-     WHERE e.family_id=? AND (e.is_private=0 OR e.created_by=?)`,
-    [familyId, userId],
+     WHERE e.family_id=? AND (e.is_private=0 OR e.created_by=?)
+       AND e.solar_date <= ?
+       AND (e.recurrence <> 'none' OR e.solar_date >= ?)
+       AND (e.recurrence_end_date IS NULL OR e.recurrence_end_date >= ?)`,
+    [familyId, userId, to, from, from],
   )
 
   const today = todayISO()

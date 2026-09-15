@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, Memory, MemorySort } from '../../services/memoryService'
@@ -35,14 +35,23 @@ export default function TimelinePage() {
   const [total, setTotal] = useState(0)
   const [sort, setSort] = useState<MemorySort>('newest')
   const PER_PAGE = 12
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — trước đây nút "Trước/Sau"
+  // chỉ disable theo biên trang, không theo `loading`, nên bấm liên tục lúc trang trước
+  // chưa tải xong bắn nhiều request chồng nhau; nếu mạng trả về không đúng thứ tự gửi đi,
+  // trang hiển thị cuối cùng có thể sai.
+  const requestSeqRef = useRef(0)
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
+    const seq = ++requestSeqRef.current
     setLoading(true)
     memoryService.getMemories(currentFamily.id, page, PER_PAGE, undefined, sort).then(r => {
+      if (seq !== requestSeqRef.current) return
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
-    }).catch(() => {}).finally(() => setLoading(false))
+    }).catch(() => {}).finally(() => {
+      if (seq === requestSeqRef.current) setLoading(false)
+    })
   }, [currentFamily, page, sort])
 
   // Đổi cách sắp xếp → quay về trang 1 để không lệch phân trang.
@@ -144,10 +153,10 @@ export default function TimelinePage() {
 
           {total > PER_PAGE && (
             <div className="flex items-center justify-center gap-4 mt-10 pb-4">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                disabled={page === 1} 
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page === 1 || loading}
                 onClick={() => setPage(p => p - 1)}
               >
                 Trước
@@ -155,10 +164,10 @@ export default function TimelinePage() {
               <span className="text-sm font-bold text-ink-soft">
                 Trang {page} / {Math.ceil(total / PER_PAGE)}
               </span>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                disabled={page >= Math.ceil(total / PER_PAGE)} 
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= Math.ceil(total / PER_PAGE) || loading}
                 onClick={() => setPage(p => p + 1)}
               >
                 Sau

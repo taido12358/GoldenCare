@@ -30,7 +30,7 @@ import { notificationRouter } from './routes/notification'
 import searchRouter             from './routes/search'
 import yearInReviewRouter       from './routes/yearInReview'
 import { errorHandler }      from './middleware/errorHandler'
-import { pool, query }       from './config/db'
+import { pool, query, queryOne } from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
 import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO }          from './utils/dateUtils'
@@ -67,6 +67,17 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   next()
 })
+// Log method/path/status/thời gian xử lý mỗi request — quan trắc nhẹ (không cần thêm
+// dependency morgan) để có số liệu thật xác nhận endpoint nào thật sự chậm/bị gọi nhiều,
+// thay vì đoán khi tối ưu hiệu năng.
+app.use((req, res, next) => {
+  const start = Date.now()
+  res.on('finish', () => {
+    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`)
+  })
+  next()
+})
+
 app.use(express.json({ limit: '10mb' }))
 app.use('/static', express.static(uploadsDir))   // phục vụ ảnh đã upload
 
@@ -160,6 +171,26 @@ cron.schedule('0 * * * *', async () => {
     if (n > 0) logger.info('[CRON] Đã downgrade', n, 'gia đình hết hạn gói về Free')
   } catch (e) {
     logger.error('[CRON SUBSCRIPTION EXPIRY ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron mỗi ngày lúc 03:00 — dọn upload_tokens hết hạn ─────────────────────
+// Trước đây không có cron nào dọn bảng này — mỗi lần upload ảnh tạo 2 token (thumbnail + full,
+// xem photoService.ts) và KHÔNG BAO GIỜ bị xoá dù đã hết hạn (`expires_at`, mặc định ngắn),
+// bảng phình to vô hạn theo thời gian dù index mới (migrations/018) đã giảm chi phí mỗi lần
+// tra cứu — chỉ xoá bản ghi TOKEN (không đụng file vật lý đã upload, vì token hết hạn không có
+// nghĩa ảnh chưa được lưu metadata thành công; xoá file cần đối chiếu chéo với mọi bảng có thể
+// tham chiếu URL — photos/users.avatar_url/medications.photo_url/... — chưa làm ở đợt này).
+cron.schedule('0 3 * * *', async () => {
+  try {
+    // Đếm trước rồi xoá — query()/queryOne() (config/db.ts) ép kiểu kết quả thành mảng row (đúng
+    // cho SELECT), không phù hợp để đọc `affectedRows` của DELETE trực tiếp.
+    const before = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM upload_tokens WHERE expires_at < NOW()')
+    if (!before?.n) return
+    await query('DELETE FROM upload_tokens WHERE expires_at < NOW()')
+    logger.info('[CRON] Đã xoá', before.n, 'upload_tokens hết hạn')
+  } catch (e) {
+    logger.error('[CRON UPLOAD TOKENS CLEANUP ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 

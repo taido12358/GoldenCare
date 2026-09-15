@@ -1,13 +1,24 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
+import { randomInt } from 'crypto'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middleware/auth'
+import { rateLimit } from '../middleware/rateLimit'
 import { PLAN_META } from './subscription'
 
 const router = Router()
 
-function randomInviteCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase()
+// CSPRNG (randomInt) thay vì Math.random() — nhất quán với cách sinh mã OTP (routes/auth.ts).
+// Math.random() không phải nguồn ngẫu nhiên an toàn cho 1 giá trị dùng như secret (đoán được
+// nếu biết trạng thái PRNG của V8), và cũ hơn còn có thể sinh RA CHUỖI NGẮN HƠN 6 KÝ TỰ trong
+// vài trường hợp (toString(36) của số ngẫu nhiên không phải lúc nào cũng đủ 8 ký tự để cắt).
+const INVITE_CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+function randomInviteCode(): string {
+  let code = ''
+  for (let i = 0; i < 6; i++) {
+    code += INVITE_CODE_CHARS[randomInt(0, INVITE_CODE_CHARS.length)]
+  }
+  return code
 }
 
 // Ông bà không bao giờ được xem thanh toán/dung lượng (rule bất biến #2) — trước đây chỉ ẩn ở UI
@@ -67,8 +78,18 @@ async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boo
   return true
 }
 
+// Mã mời là 1 secret 6 ký tự (36^6 ≈ 2.2 tỷ khả năng) nhưng trước đây route này KHÔNG có bất
+// kỳ giới hạn tốc độ nào — 1 script có thể thử hàng loạt mã liên tục để dò trúng gia đình của
+// người khác. Giới hạn rộng hơn OTP (20 so với 5-10/10min) vì đây là hành động người dùng thật
+// làm không thường xuyên nhưng có thể gõ sai vài lần.
+const joinFamilyLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  message: 'Bạn đã thử mã mời quá nhiều lần. Vui lòng thử lại sau ít phút.',
+})
+
 // POST /v1/families/join
-router.post('/join', requireAuth, async (req: Request, res: Response): Promise<void> => {
+router.post('/join', requireAuth, joinFamilyLimiter, async (req: Request, res: Response): Promise<void> => {
   const { invite_code } = req.body as { invite_code?: string }
   if (!invite_code) { res.status(400).json({ success: false, error: 'invite_code là bắt buộc' }); return }
 

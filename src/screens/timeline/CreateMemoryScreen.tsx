@@ -21,7 +21,7 @@ import FadeInView from '../../components/FadeInView';
 import Icon from '../../components/Icon';
 import {memoryService} from '../../services/memoryService';
 import {toast} from '../../store/useToastStore';
-import {uploadPhotoToMemory} from '../../services/photoService';
+import {uploadPhotosToMemory} from '../../services/photoService';
 import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
@@ -88,18 +88,15 @@ export default function CreateMemoryScreen() {
         throw new Error('Không thể tạo kỷ niệm');
       }
 
-      // Bước 2: nén + upload từng ảnh (thumbnail 200px + full 1080px)
+      // Bước 2: nén + upload ảnh (thumbnail 200px + full 1080px), song song có giới
+      // hạn (3 ảnh/lượt) thay vì tuần tự từng ảnh — nhanh hơn đáng kể khi chọn nhiều ảnh.
       const totalPhotos = selectedPhotos.length;
-      let failed = 0;
-
-      for (let i = 0; i < totalPhotos; i++) {
-        try {
-          await uploadPhotoToMemory(familyId, memoryId, selectedPhotos[i]);
-        } catch {
-          failed += 1;
-        }
-        setUploadProgress(Math.round(((i + 1) / totalPhotos) * 100));
-      }
+      const {failed} = await uploadPhotosToMemory(
+        familyId,
+        memoryId,
+        selectedPhotos,
+        completedCount => setUploadProgress(Math.round((completedCount / totalPhotos) * 100)),
+      );
 
       if (failed === totalPhotos) {
         throw new Error('Không tải được ảnh nào lên. Vui lòng thử lại.');

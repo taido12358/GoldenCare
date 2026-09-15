@@ -37,10 +37,27 @@ export default function WaterTrackerPage() {
   }, [user, today, loadHistory])
 
   const add = async (ml: number) => {
+    if (loading) return
     const next = Math.min(intake + ml, goal * 1.5)
     setLoading(true)
     try {
       await healthService.upsertRecord(today, { water_intake_ml: next, water_goal_ml: goal })
+      setIntake(next)
+      loadHistory()
+    } catch { /* ignore */ }
+    finally { setLoading(false) }
+  }
+
+  // Trước đây nút "Hoàn tác" không có guard nào (không disabled, không chia sẻ `loading`
+  // với các nút +ml) — bấm liên tục bắn nhiều request upsertRecord chồng nhau, và vì
+  // `intake` được chụp theo closure lúc bấm (không phải giá trị mới nhất từ lần bấm
+  // trước), kết quả cuối cùng có thể sai.
+  const undo = async () => {
+    if (loading) return
+    const next = Math.max(0, intake - HEALTH_DEFAULTS.waterPortionMl)
+    setLoading(true)
+    try {
+      await healthService.upsertRecord(today, { water_intake_ml: next })
       setIntake(next)
       loadHistory()
     } catch { /* ignore */ }
@@ -116,14 +133,12 @@ export default function WaterTrackerPage() {
         </div>
 
         {intake > 0 && (
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="w-full text-danger border-t border-warm-100 pt-4 hover:bg-danger-light" 
-            onClick={async () => {
-              await healthService.upsertRecord(today, { water_intake_ml: Math.max(0, intake - HEALTH_DEFAULTS.waterPortionMl) })
-              setIntake(prev => Math.max(0, prev - HEALTH_DEFAULTS.waterPortionMl))
-            }}
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={loading}
+            className="w-full text-danger border-t border-warm-100 pt-4 hover:bg-danger-light"
+            onClick={undo}
           >
             ↩️ Hoàn tác cốc nước vừa uống
           </Button>

@@ -10,7 +10,7 @@ import {
   Animated,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useNavigation, useFocusEffect} from '@react-navigation/native';
+import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 import type {CompositeNavigationProp} from '@react-navigation/native';
@@ -37,6 +37,7 @@ import {todayYMD} from '../../utils/dateFormatter';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 import Icon from '../../components/Icon';
+import {useRefetchOnFocus} from '../../hooks/useRefetchOnFocus';
 
 const AnimatedIcon = Animated.createAnimatedComponent(Icon);
 
@@ -114,8 +115,14 @@ export default function ElderHomeScreen() {
     return () => loop.stop();
   }, [pendingMed, medPulse]);
 
+  // Chặn 2 lệnh gọi fetchData chồng nhau (vd bấm "Thử lại" liên tục, hoặc quay lại màn
+  // trong lúc pull-to-refresh đang chạy) — mỗi lần gọi đã kéo 6 request song song
+  // (Promise.all bên dưới), gọi trùng nghĩa là 12 request thay vì 6.
+  const isFetchingRef = useRef(false);
+
   const fetchData = useCallback(async () => {
-    if (!user?.id || !familyId) {return;}
+    if (!user?.id || !familyId || isFetchingRef.current) {return;}
+    isFetchingRef.current = true;
     try {
       setError(null);
       // Widget ghép từ API thật (ảnh + lời chúc + sự kiện); sức khỏe/thuốc/sự kiện lấy
@@ -174,6 +181,8 @@ export default function ElderHomeScreen() {
       setNextEvent(sorted[0] ?? null);
     } catch (err: unknown) {
       setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu. Vui lòng thử lại.'));
+    } finally {
+      isFetchingRef.current = false;
     }
   }, [user?.id, familyId, persistWidget]);
 
@@ -181,12 +190,10 @@ export default function ElderHomeScreen() {
     fetchData().finally(() => setIsLoading(false));
   }, [fetchData]);
 
-  // Về lại trang chủ sau khi đã uống thuốc / xem sự kiện → cập nhật ngay.
-  useFocusEffect(
-    useCallback(() => {
-      fetchData();
-    }, [fetchData]),
-  );
+  // Về lại trang chủ sau khi đã uống thuốc / xem sự kiện → cập nhật ngay. useRefetchOnFocus
+  // tự bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount — trước đây dùng
+  // useFocusEffect trần không điều kiện nên gọi trùng (6 request x2) ngay lúc mở màn lần đầu.
+  useRefetchOnFocus(fetchData);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

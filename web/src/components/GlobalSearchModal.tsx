@@ -4,6 +4,7 @@ import { useSearchModalStore } from '../store/useSearchModalStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { searchService, GlobalSearchResult } from '../services/searchService'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 
 const EVENT_ICON: Record<string, string> = {
   birthday: '🎂',
@@ -34,7 +35,9 @@ export function GlobalSearchModal() {
   const [result, setResult] = useState<GlobalSearchResult>(EMPTY)
   const [loading, setLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const debouncedQ = useDebouncedValue(q, 300)
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước.
+  const requestSeqRef = useRef(0)
 
   // ⌘K / Ctrl+K mở hộp tìm kiếm từ bất kỳ đâu trong app; Esc đóng lại.
   // Tìm kiếm toàn cục chỉ dành cho Con cháu (nút mở đã ẩn với Ông bà ở Layout.tsx) — chặn
@@ -63,17 +66,14 @@ export function GlobalSearchModal() {
   }, [isOpen])
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    if (!q.trim() || !currentFamily) { setResult(EMPTY); setLoading(false); return }
+    if (!debouncedQ.trim() || !currentFamily) { setResult(EMPTY); setLoading(false); return }
+    const seq = ++requestSeqRef.current
     setLoading(true)
-    debounceRef.current = setTimeout(() => {
-      searchService.search(currentFamily.id, q.trim())
-        .then((r) => setResult(r.data.data))
-        .catch(() => setResult(EMPTY))
-        .finally(() => setLoading(false))
-    }, 300)
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current) }
-  }, [q, currentFamily])
+    searchService.search(currentFamily.id, debouncedQ.trim())
+      .then((r) => { if (seq === requestSeqRef.current) setResult(r.data.data) })
+      .catch(() => { if (seq === requestSeqRef.current) setResult(EMPTY) })
+      .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
+  }, [debouncedQ, currentFamily])
 
   const goTo = (path: string) => { close(); navigate(path) }
 

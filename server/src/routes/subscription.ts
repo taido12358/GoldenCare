@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { rateLimit } from '../middleware/rateLimit'
 
 // ── /v1/subscriptions ────────────────────────────────────────────────────────
 export const subscriptionRouter = Router()
@@ -36,7 +37,18 @@ subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
 //     chỉ ẩn UI (đúng rule bảo mật của dự án).
 //  3. Ở chế độ PAYMENT_PROVIDER=mock (server), CHỈ cho phép chạy khi KHÔNG phải production — chặn
 //     việc nâng cấp "miễn phí" xảy ra thật trên môi trường thật do quên đổi PAYMENT_PROVIDER.
-subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Response): Promise<void> => {
+// Trước đây route này không có rate limit lẫn chống ghi trùng — nếu client (web/app) gửi lại
+// request do timeout mạng trong khi server đã xử lý xong request đầu, mỗi lần gửi lại tạo thêm
+// 1 dòng transactions 'success' + reset lại expires_at, gây lệch sổ sách thanh toán thật.
+const checkoutLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  bodyKeyField: 'family_id',
+  message: 'Bạn thao tác thanh toán quá nhanh. Vui lòng đợi ít phút rồi thử lại.',
+})
+const CHECKOUT_IDEMPOTENCY_WINDOW_SEC = 30
+
+subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: Request, res: Response): Promise<void> => {
   const { family_id, plan, payment_method } = req.body as { family_id?: string; plan?: string; payment_method?: string }
   if (!family_id || !plan) { res.status(400).json({ success: false, error: 'family_id và plan là bắt buộc' }); return }
 
@@ -67,6 +79,20 @@ subscriptionRouter.post('/checkout', requireAuth, async (req: Request, res: Resp
   // qua webhook/callback riêng của cổng đó — chưa triển khai ở đây (xem PAYMENT_PROVIDER trong docs).
   if (provider !== 'mock') {
     res.status(501).json({ success: false, error: 'Cổng thanh toán này chưa được hỗ trợ' })
+    return
+  }
+
+  // Chống ghi trùng: nếu đã có giao dịch 'success' cho ĐÚNG gia đình + gói này trong
+  // CHECKOUT_IDEMPOTENCY_WINDOW_SEC giây gần nhất, coi đây là request gửi lại (client retry do
+  // timeout) — trả về giao dịch đã có thay vì tạo thêm 1 dòng transactions + reset expires_at lần nữa.
+  const recentTx = await queryOne<{ id: string }>(
+    `SELECT id FROM transactions
+     WHERE family_id=? AND plan=? AND status='success' AND completed_at >= (NOW() - INTERVAL ? SECOND)
+     ORDER BY completed_at DESC LIMIT 1`,
+    [family_id, plan, CHECKOUT_IDEMPOTENCY_WINDOW_SEC],
+  )
+  if (recentTx) {
+    res.json({ success: true, data: { transaction_id: recentTx.id, payment_url: 'mock', expires_in_seconds: 1800 } })
     return
   }
 

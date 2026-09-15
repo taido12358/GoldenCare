@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   Image,
   RefreshControl,
 } from 'react-native';
-import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
@@ -37,6 +37,7 @@ import Icon from '../../components/Icon';
 import {todayYMD, toYMD, formatFull} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useRefetchOnFocus} from '../../hooks/useRefetchOnFocus';
 
 const DEFAULT_REMINDER_TIMES = ['07:00', '13:00', '21:00'];
 
@@ -142,10 +143,14 @@ export default function MedicationManagerScreen() {
   const [showForm, setShowForm] = useState(false);
   const [editingMed, setEditingMed] = useState<Medication | null>(null);
 
+  // Chặn 2 lệnh gọi fetchMedications chồng nhau — cùng lý do đã sửa ở ElderHomeScreen.tsx.
+  const isFetchingRef = useRef(false);
+
   const fetchMedications = useCallback(async () => {
-    if (!selectedElderId) {
+    if (!selectedElderId || isFetchingRef.current) {
       return;
     }
+    isFetchingRef.current = true;
     try {
       setError(null);
       const [medRes, todayRes] = await Promise.all([
@@ -160,6 +165,8 @@ export default function MedicationManagerScreen() {
           ? err.message
           : 'Không thể tải danh sách thuốc';
       setError(message);
+    } finally {
+      isFetchingRef.current = false;
     }
   }, [selectedElderId]);
 
@@ -168,12 +175,10 @@ export default function MedicationManagerScreen() {
     fetchMedications().finally(() => setLoading(false));
   }, [fetchMedications]);
 
-  // Sau khi quét đơn thuốc & lưu ở màn PrescriptionReview, quay lại đây cần thấy thuốc mới ngay.
-  useFocusEffect(
-    useCallback(() => {
-      fetchMedications();
-    }, [fetchMedications]),
-  );
+  // Sau khi quét đơn thuốc & lưu ở màn PrescriptionReview, quay lại đây cần thấy thuốc mới
+  // ngay. useRefetchOnFocus tự bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount
+  // — trước đây dùng useFocusEffect trần không điều kiện nên gọi trùng lúc mở màn lần đầu.
+  useRefetchOnFocus(fetchMedications);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
