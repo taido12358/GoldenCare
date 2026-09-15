@@ -92,7 +92,7 @@ export default function SendGreetingPage() {
               <button
                 type="button"
                 onClick={toggleAll}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 border ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-[transform,background-color,color,border-color] active:scale-95 border ${
                   allSelected ? 'bg-primary text-white border-primary' : 'bg-primary-light text-primary border-primary/20 hover:bg-primary/10'
                 }`}
               >
@@ -108,7 +108,7 @@ export default function SendGreetingPage() {
               Chưa có thành viên nào khác trong gia đình để gửi lời chúc.
             </p>
           ) : (
-            <div className="grid gap-2">
+            <div className="grid gap-2 stagger-list">
               {recipients.map(m => {
                 const on = selected.includes(m.user_id)
                 return (
@@ -116,11 +116,11 @@ export default function SendGreetingPage() {
                     key={m.user_id}
                     type="button"
                     onClick={() => toggle(m.user_id)}
-                    className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-all active:scale-[0.99] text-left ${
+                    className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-[transform,border-color,background-color] active:scale-[0.99] text-left ${
                       on ? 'border-primary bg-primary-light' : 'border-border/70 bg-surface hover:bg-warm-50'
                     }`}
                   >
-                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-all ${
+                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 transition-[background-color,border-color,color] ${
                       on ? 'bg-primary border-primary text-white' : 'border-border bg-surface'
                     }`}>
                       {on && <span className="text-xs font-black">✓</span>}
@@ -156,7 +156,7 @@ export default function SendGreetingPage() {
                     const t = templates.find(t => t.style === s.id)
                     if (t) setContent(t.content)
                   }}
-                  className="px-3.5 py-2 rounded-xl border border-border/80 text-xs font-bold text-ink-soft bg-warm-50 hover:bg-primary-light hover:border-primary hover:text-primary transition-all active:scale-95 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-border/80 text-xs font-bold text-ink-soft bg-warm-50 hover:bg-primary-light hover:border-primary hover:text-primary transition-[transform,background-color,border-color,color] active:scale-95 cursor-pointer"
                 >
                   {s.label}
                 </button>

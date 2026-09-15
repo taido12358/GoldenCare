@@ -48,7 +48,7 @@ export default function TransactionHistoryPage() {
       {loading ? <PageLoader /> : txns.length === 0 ? (
         <EmptyState icon="🧾" title="Chưa có giao dịch nào" message="Các giao dịch nâng cấp gói sẽ hiển thị tại đây." />
       ) : (
-        <div className="grid gap-3.5">
+        <div className="grid gap-3.5 stagger-list">
           {txns.map(t => {
             const s = STATUS_CONFIG[t.status] ?? { label: t.status, color: 'gray' as const }
             return (

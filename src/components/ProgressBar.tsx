@@ -26,7 +26,7 @@ export default function ProgressBar({
     if (animated) {
       Animated.spring(widthAnim, {
         toValue: clamp,
-        useNativeDriver: false,
+        useNativeDriver: true,
         speed: 12,
         bounciness: 0,
       }).start();
@@ -45,11 +45,6 @@ export default function ProgressBar({
           ? Colors.secondary
           : Colors.danger);
 
-  const widthInterpolated = widthAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
-
   return (
     <View
       style={[
@@ -61,7 +56,7 @@ export default function ProgressBar({
         style={[
           styles.fill,
           {
-            width: widthInterpolated,
+            transform: [{scaleX: widthAnim}],
             backgroundColor: fillColor,
             borderRadius: height / 2,
           },
@@ -75,7 +70,12 @@ const styles = StyleSheet.create({
   track: {
     overflow: 'hidden',
   },
+  // `width: '100%'` cố định + animate `transform: scaleX` (thay vì animate `width`) — width
+  // không chạy được trên native driver (buộc tính lại layout mỗi frame trên JS thread), còn
+  // scaleX là transform thuần nên chạy hẳn trên UI thread, mượt hơn nhiều trên máy yếu.
   fill: {
+    width: '100%',
     height: '100%',
+    transformOrigin: 'left',
   },
 });

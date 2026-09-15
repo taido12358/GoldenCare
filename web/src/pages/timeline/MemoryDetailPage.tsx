@@ -169,7 +169,7 @@ export default function MemoryDetailPage() {
         <button
           onClick={handleToggleHeart}
           disabled={reacting}
-          className={`flex items-center gap-2 px-4 py-2 rounded-2xl border font-bold text-sm transition-all active:scale-95 disabled:opacity-60 ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-2xl border font-bold text-sm transition-[transform,border-color,background-color,color,opacity] active:scale-95 disabled:opacity-60 ${
             memory.user_reaction === 'heart'
               ? 'bg-danger-light border-danger/30 text-danger'
               : 'bg-wood-soft border-border/60 text-ink-soft hover:border-danger/30 hover:text-danger'
@@ -178,7 +178,7 @@ export default function MemoryDetailPage() {
           <span className="text-lg">{memory.user_reaction === 'heart' ? '❤️' : '🤍'}</span>
           {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
         </button>
-        <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-wood-soft text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-all">
+        <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-wood-soft text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
           <span className="text-lg">💬</span>
           {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
         </a>
@@ -213,12 +213,12 @@ export default function MemoryDetailPage() {
           action={<Button size="sm" onClick={() => fileRef.current?.click()} loading={uploading}>Chọn ảnh tải lên</Button>}
         />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 stagger-list">
           {memory.photos.map(p => (
             <LazyImage
               key={p.id}
               src={p.thumbnail_url}
-              wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-all duration-300 hover:-translate-y-0.5"
+              wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5"
               imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
               onClick={() => setViewPhoto(p)}
             />

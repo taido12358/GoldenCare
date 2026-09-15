@@ -19,6 +19,7 @@ import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
 import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useReducedMotion} from '../../hooks/useReducedMotion';
 
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
 
@@ -224,6 +225,7 @@ export default function SendHeartScreen() {
   const [isSending, setIsSending] = useState<boolean>(false);
   const [sent, setSent] = useState<boolean>(false);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
+  const reducedMotion = useReducedMotion();
 
   const heartScale = useRef(new Animated.Value(1)).current;
   const pulseAnim = useRef<Animated.CompositeAnimation | null>(null);
@@ -266,7 +268,10 @@ export default function SendHeartScreen() {
       });
 
       setSent(true);
-      setShowConfetti(true);
+      // Pháo giấy/tim bay là hiệu ứng toàn màn hình, quy mô lớn — đúng loại chuyển động
+      // "Giảm chuyển động" của hệ điều hành nhắm tới nên bỏ qua khi cờ này bật, khác với
+      // hiệu ứng nhỏ cục bộ (nhịp đập trái tim bên dưới) vẫn giữ nguyên.
+      if (!reducedMotion) {setShowConfetti(true);}
 
       pulseAnim.current?.stop();
       Animated.sequence([
@@ -296,7 +301,7 @@ export default function SendHeartScreen() {
     } finally {
       setIsSending(false);
     }
-  }, [isSending, sent, familyId, elderId, elderName, heartScale, navigation]);
+  }, [isSending, sent, familyId, elderId, elderName, heartScale, navigation, reducedMotion]);
 
   const stepPercent = stepGoal > 0 ? Math.min(100, Math.round((steps / stepGoal) * 100)) : 0;
 
@@ -304,7 +309,7 @@ export default function SendHeartScreen() {
     <View style={styles.container}>
       <ConfettiAnimation active={showConfetti} />
       <HeartBurstAnimation
-        active={sent}
+        active={sent && !reducedMotion}
         onComplete={() => {}}
       />
 

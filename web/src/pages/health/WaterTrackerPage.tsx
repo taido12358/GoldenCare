@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card } from '../../components/Card'
+import { CountUp } from '../../components/CountUp'
 import { healthService, HealthRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
@@ -92,7 +93,7 @@ export default function WaterTrackerPage() {
         <div className="flex flex-col items-center">
           <Ring value={intake} max={goal} color={palette.info.DEFAULT} size={200}>
             <div className="text-center">
-              <p className="text-4xl font-black text-ink leading-none">{intake}</p>
+              <p className="text-4xl font-black text-ink leading-none"><CountUp value={intake} /></p>
               <p className="text-xs font-bold text-muted mt-1.5">/ {goal} ml</p>
             </div>
           </Ring>
@@ -104,7 +105,7 @@ export default function WaterTrackerPage() {
           {Array.from({ length: goalGlasses }).map((_, i) => (
             <span 
               key={i} 
-              className={`text-3xl transition-all duration-300 filter drop-shadow-sm ${
+              className={`text-3xl transition-[opacity,transform,filter] duration-300 filter drop-shadow-sm ${
                 i < glasses ? 'opacity-100 scale-105' : 'opacity-15 grayscale'
               }`}
             >

@@ -1,5 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useToastStore, ToastItem, ToastVariant } from '../store/useToastStore'
+
+const EXIT_MS = 180
 
 const VARIANT_STYLE: Record<ToastVariant, { bg: string; icon: string }> = {
   success: { bg: 'bg-success', icon: '✓' },
@@ -19,17 +21,27 @@ const DURATION_MS: Record<ToastVariant, number> = {
 function ToastCard({ item }: { item: ToastItem }) {
   const dismiss = useToastStore((s) => s.dismiss)
   const style = VARIANT_STYLE[item.variant]
+  const [isExiting, setIsExiting] = useState(false)
+
+  // Chờ animation "đóng" (fade-out) chạy xong 180ms rồi mới thật sự bỏ khỏi mảng `toasts` —
+  // biến mất đột ngột (unmount ngay khi dismiss) trông giật, đặc biệt khi vài toast xếp
+  // chồng và 1 cái rớt khỏi danh sách làm các cái còn lại nhảy vị trí ngay lập tức.
+  const close = () => {
+    setIsExiting(true)
+    setTimeout(() => dismiss(item.id), EXIT_MS)
+  }
 
   useEffect(() => {
-    const t = setTimeout(() => dismiss(item.id), DURATION_MS[item.variant])
+    const t = setTimeout(close, DURATION_MS[item.variant])
     return () => clearTimeout(t)
-  }, [item.id, item.variant, dismiss])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id, item.variant])
 
   return (
     <button
-      onClick={() => dismiss(item.id)}
+      onClick={close}
       role="alert"
-      className={`${style.bg} pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-white shadow-lg animate-slide-up`}
+      className={`${style.bg} pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-white shadow-lg ${isExiting ? 'animate-fade-out' : 'animate-slide-up'}`}
     >
       <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-white/25 text-xs font-extrabold">
         {style.icon}

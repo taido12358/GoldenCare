@@ -120,7 +120,7 @@ export default function ElderHomePage() {
           <button
             key={b.to}
             onClick={() => navigate(b.to)}
-            className={`bg-gradient-to-tr ${b.color} text-white rounded-3xl p-6 md:p-8 flex flex-col items-center justify-center gap-4 shadow-lg hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer min-h-[140px] md:min-h-[180px] border border-white/10`}
+            className={`bg-gradient-to-tr ${b.color} text-white rounded-3xl p-6 md:p-8 flex flex-col items-center justify-center gap-4 shadow-lg hover:scale-[1.02] active:scale-95 transition-transform duration-200 cursor-pointer min-h-[140px] md:min-h-[180px] border border-white/10`}
           >
             <span className="text-5xl md:text-6xl filter drop-shadow-md">{b.icon}</span>
             <span className="text-lg md:text-xl font-bold tracking-tight text-center">{b.label}</span>
@@ -177,7 +177,7 @@ export default function ElderHomePage() {
             {events.slice(1).map(ev => (
               <div
                 key={ev.id}
-                className="bg-wood-soft rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-all"
+                className="bg-wood-soft rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-colors"
               >
                 <div className="w-14 h-14 rounded-2xl bg-secondary-light flex items-center justify-center text-3xl flex-shrink-0">
                   🗓️
@@ -231,7 +231,7 @@ export default function ElderHomePage() {
                     <button
                       key={key}
                       onClick={() => handleReact(g.id, key)}
-                      className={`flex items-center gap-2 px-5 py-3 rounded-full text-lg font-bold border-2 transition-all active:scale-95 cursor-pointer min-h-[56px] ${
+                      className={`flex items-center gap-2 px-5 py-3 rounded-full text-lg font-bold border-2 transition-[transform,border-color,background-color,color] active:scale-95 cursor-pointer min-h-[56px] ${
                         g.reaction === key
                           ? 'bg-primary-light border-primary text-primary'
                           : 'border-border bg-surface hover:bg-warm-50 text-ink-soft'

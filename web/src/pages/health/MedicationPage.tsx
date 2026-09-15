@@ -158,7 +158,7 @@ export default function MedicationPage() {
             <button 
               key={m.user_id} 
               onClick={() => setSelectedUserId(m.user_id)}
-              className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold border-2 transition-all duration-200 active:scale-95 cursor-pointer ${
+              className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold border-2 transition-[transform,background-color,border-color,color,box-shadow] duration-200 active:scale-95 cursor-pointer ${
                 selectedUserId === m.user_id 
                   ? 'bg-primary border-primary text-white shadow-sm shadow-primary/10' 
                   : 'border-border bg-surface text-ink-soft hover:bg-warm-50'
@@ -180,7 +180,7 @@ export default function MedicationPage() {
                 <button
                   key={d}
                   onClick={() => setAdherenceDays(d)}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all ${
+                  className={`px-3 py-1 rounded-xl text-xs font-bold border transition-colors ${
                     adherenceDays === d
                       ? 'bg-primary text-white border-primary'
                       : 'bg-surface text-ink-soft border-border hover:bg-warm-50'
@@ -236,7 +236,9 @@ export default function MedicationPage() {
               </span>
             </div>
             <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden mb-4">
-              <div className="h-full bg-success rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+              {/* scaleX thay vì animate width — width đổi gây reflow mỗi frame trong suốt 500ms,
+                  scaleX chỉ tốn compositor (GPU) nên mượt hơn. */}
+              <div className="h-full w-full origin-left bg-success rounded-full transition-transform duration-500" style={{ transform: `scaleX(${pct / 100})` }} />
             </div>
             <div className="grid gap-2.5">
               {todayLogs.map(l => (
@@ -252,14 +254,14 @@ export default function MedicationPage() {
                         <button
                           onClick={() => handleLog(l.id, 'skipped')}
                           disabled={busy === l.id}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
                         >
                           Bỏ qua
                         </button>
                         <button
                           onClick={() => handleLog(l.id, 'taken')}
                           disabled={busy === l.id}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
                         >
                           ✓ Đã uống
                         </button>
@@ -291,7 +293,7 @@ export default function MedicationPage() {
           {meds.map(m => (
             <div 
               key={m.id} 
-              className={`bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card transition-all duration-300 flex items-start gap-4 hover-lift ${
+              className={`bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card transition-[transform,box-shadow,border-color,opacity,background-color] duration-300 flex items-start gap-4 hover-lift ${
                 !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
               }`}
             >
@@ -321,7 +323,7 @@ export default function MedicationPage() {
                       <button
                         onClick={() => handleDelete(m.id)}
                         disabled={busy === m.id}
-                        className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         ✕
                       </button>

@@ -8,18 +8,34 @@ import {
   TextInput,
   Switch,
 } from 'react-native';
-import {useRoute, type RouteProp} from '@react-navigation/native';
+import {
+  useNavigation,
+  useRoute,
+  type CompositeNavigationProp,
+  type RouteProp,
+} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
+import {useFamilyStore} from '../../store/useFamilyStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import FadeInView from '../../components/FadeInView';
 import {getTypography} from '../../theme/typography';
 import {toast} from '../../store/useToastStore';
-import type {SettingsStackParamList} from '../../navigation/AppNavigator';
+import type {SettingsStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
+import {calendarService} from '../../services/calendarService';
 import Icon from '../../components/Icon';
 import ScreenHeader from '../../components/ScreenHeader';
+
+/** Điều hướng cần đi tới HealthTab (Quản lý thuốc) và CalendarTab (Thêm ngày giỗ)
+ * từ 1 màn nằm trong SettingsStack — giống pattern đã dùng ở GlobalSearchScreen. */
+type ElderSetupNavigationProp = CompositeNavigationProp<
+  NativeStackNavigationProp<SettingsStackParamList, 'ElderSetup'>,
+  BottomTabNavigationProp<MainTabParamList>
+>;
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -62,7 +78,9 @@ function CollapsibleSection({
 
 export default function ElderSetupScreen() {
   const {params} = useRoute<RouteProp<SettingsStackParamList, 'ElderSetup'>>();
-  const {elderName} = params;
+  const {elderId, elderName} = params;
+  const navigation = useNavigation<ElderSetupNavigationProp>();
+  const familyId = useFamilyStore(s => s.familyId);
 
   const [loading, setLoading] = useState(true);
   const [expandedSections, setExpandedSections] = useState<
@@ -94,6 +112,12 @@ export default function ElderSetupScreen() {
 
   const [fontSize, setFontSize] = useState<FontSizeOption>('large');
 
+  // Số ngày giỗ/kỷ niệm thật của gia đình — trước đây hardcode "3" giả làm số liệu thật
+  // (cùng lỗi với tiến độ thiết lập giả ở MemberListScreen). Chưa có endpoint đếm tổng, nên
+  // lấy từ /events/upcoming?days=400 (đủ phủ 1 năm sự kiện lặp hằng năm) và đếm số sự kiện
+  // (event.id) khác nhau — xấp xỉ thật, không phải số bịa.
+  const [importantDatesCount, setImportantDatesCount] = useState<number | null>(null);
+
   const toggleSection = (section: string) => {
     setExpandedSections(prev => ({
       ...prev,
@@ -108,11 +132,54 @@ export default function ElderSetupScreen() {
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!familyId) {
+      return;
+    }
+    let cancelled = false;
+    calendarService
+      .getUpcomingEvents(familyId, 400)
+      .then(res => {
+        if (cancelled || !res.data.success) {
+          return;
+        }
+        const distinctIds = new Set(res.data.data.events.map(e => e.id));
+        setImportantDatesCount(distinctIds.size);
+      })
+      .catch(() => {
+        // Chỉ là số tham khảo hiển thị trong mục đã thu gọn — lỗi thì bỏ qua, không chặn màn.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [familyId]);
+
   const handleSave = useCallback(async () => {
     // Chưa có API lưu cấu hình theo elderId thật (xem ghi chú ở khai báo stepGoalInput/
     // waterGoalInput bên trên) — báo rõ cho Con cháu thay vì giả vờ đã lưu.
     toast.error('Chưa hỗ trợ lưu cấu hình từ xa cho Ông/Bà — tính năng đang phát triển.');
   }, []);
+
+  const handleChoosePhoto = useCallback(() => {
+    // Ảnh widget lấy tự động từ ảnh kỷ niệm mới nhất của gia đình (xem widgetService.
+    // getWidgetData) — chưa có API lưu "ảnh mặc định" riêng khi chưa có kỷ niệm nào
+    // (server/src/routes/widget.ts hiện chỉ có GET, không có route ghi). Báo rõ thay vì
+    // giả vờ đã đổi ảnh.
+    toast.error('Chưa hỗ trợ đổi ảnh mặc định cho widget — tính năng đang phát triển.');
+  }, []);
+
+  const handleManageMedication = useCallback(() => {
+    // MedicationManagerScreen nhận elderId qua route params và ưu tiên nó khi chọn Ông/Bà
+    // đang quản lý (đã sửa lỗi bỏ qua param này — trước đây luôn mặc định elders[0]).
+    navigation.navigate('HealthTab', {
+      screen: 'MedicationManager',
+      params: {elderId},
+    });
+  }, [navigation, elderId]);
+
+  const handleAddImportantDate = useCallback(() => {
+    navigation.navigate('CalendarTab', {screen: 'AddEvent'});
+  }, [navigation]);
 
   if (loading) {
     return <LoadingScreen message="Đang tải cấu hình..." />;
@@ -219,7 +286,10 @@ export default function ElderSetupScreen() {
               thumbColor={widgetEnabled ? Colors.primary : Colors.textLight}
             />
           </View>
-          <TouchableOpacity style={styles.photoPicker} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.photoPicker}
+            activeOpacity={0.7}
+            onPress={handleChoosePhoto}>
             <Text style={styles.photoPickerText}>
               {defaultPhotoUri ? 'Đổi ảnh mặc định' : 'Chọn ảnh mặc định'}
             </Text>
@@ -252,7 +322,10 @@ export default function ElderSetupScreen() {
             placeholderTextColor={Colors.textLight}
           />
 
-          <TouchableOpacity style={styles.linkButton} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.linkButton}
+            activeOpacity={0.7}
+            onPress={handleManageMedication}>
             <Text style={styles.linkButtonText}>Quản lý thuốc →</Text>
           </TouchableOpacity>
         </CollapsibleSection>
@@ -264,8 +337,15 @@ export default function ElderSetupScreen() {
           expanded={expandedSections.calendar}
           onToggle={() => toggleSection('calendar')}>
           <View style={styles.calendarInfo}>
-            <Text style={styles.calendarCount}>Đã có 3 ngày quan trọng</Text>
-            <TouchableOpacity style={styles.linkButton} activeOpacity={0.7}>
+            <Text style={styles.calendarCount}>
+              {importantDatesCount === null
+                ? 'Đang tải số ngày quan trọng...'
+                : `Đã có ${importantDatesCount} ngày quan trọng trong 1 năm tới`}
+            </Text>
+            <TouchableOpacity
+              style={styles.linkButton}
+              activeOpacity={0.7}
+              onPress={handleAddImportantDate}>
               <Text style={styles.linkButtonText}>+ Thêm ngày giỗ, kỷ niệm...</Text>
             </TouchableOpacity>
           </View>

@@ -84,7 +84,7 @@ export default function GrandchildHomePage() {
 
   return (
     <>
-      {showTour && <OnboardingTour onDone={() => setShowTour(false)} />}
+      <OnboardingTour open={showTour} onDone={() => setShowTour(false)} />
       <div className="page-container space-y-8">
       {/* Greeting Banner */}
       <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
@@ -133,7 +133,7 @@ export default function GrandchildHomePage() {
               {/* Subtle background decoration */}
               <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-warm-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
 
-              <div className="w-14 h-14 rounded-2xl bg-primary-light text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-primary-light text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-[background-color,color,transform] duration-300 group-hover:scale-110 group-hover:-rotate-3 shadow-sm">
                 <Icon name={a.icon} size={24} />
               </div>
               <span className="text-sm font-bold text-ink-soft group-hover:text-ink transition-colors">{a.label}</span>
@@ -186,7 +186,7 @@ export default function GrandchildHomePage() {
                     key={ev.id} 
                     padding="sm" 
                     hoverLift 
-                    className="flex items-center gap-4 bg-wood-soft hover:border-primary/20 transition-all border border-border/70"
+                    className="flex items-center gap-4 bg-wood-soft hover:border-primary/20 border border-border/70"
                   >
                     <div className="w-12 h-12 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-2xl flex-shrink-0">
                       {et.icon}
@@ -283,11 +283,11 @@ export default function GrandchildHomePage() {
               </div>
               <div>
                 <div className="w-full bg-warm-100 rounded-full h-2.5 overflow-hidden">
-                  <div 
-                    className={`h-2.5 rounded-full transition-all duration-500 ${
+                  <div
+                    className={`h-2.5 w-full origin-left rounded-full transition-transform duration-500 ${
                       storagePercent > 80 ? 'bg-danger' : storagePercent > 50 ? 'bg-warning' : 'bg-primary'
-                    }`} 
-                    style={{ width: `${Math.min(storagePercent, 100)}%` }} 
+                    }`}
+                    style={{ transform: `scaleX(${Math.min(storagePercent, 100) / 100})` }}
                   />
                 </div>
                 <p className="text-xs font-semibold text-muted mt-2 text-right">{storagePercent}% đã sử dụng</p>
@@ -314,7 +314,7 @@ function HomeStatBar({ icon, label, value, goal, unit }: { icon: IconName; label
           <p className="text-xs font-semibold text-muted">{value}{unit}/{goal}{unit}</p>
         </div>
         <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden">
-          <div className="h-2 rounded-full bg-primary transition-all duration-500" style={{ width: `${percent}%` }} />
+          <div className="h-2 w-full origin-left rounded-full bg-primary transition-transform duration-500" style={{ transform: `scaleX(${percent / 100})` }} />
         </div>
       </div>
     </div>

@@ -99,7 +99,7 @@ export default function HealthDashboardPage() {
       <div>
         <p className="eyebrow mb-3">Hôm nay</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <button onClick={() => navigate('/health/steps')} className="text-left">
+          <button onClick={() => navigate('/health/steps')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
               <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><span className="text-lg">🚶</span></Ring>
               <div className="min-w-0">
@@ -109,7 +109,7 @@ export default function HealthDashboardPage() {
             </Card>
           </button>
 
-          <button onClick={() => navigate('/health/water')} className="text-left">
+          <button onClick={() => navigate('/health/water')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
               <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><span className="text-lg">💧</span></Ring>
               <div className="min-w-0">
@@ -119,7 +119,7 @@ export default function HealthDashboardPage() {
             </Card>
           </button>
 
-          <button onClick={() => navigate('/health/bmi')} className="text-left">
+          <button onClick={() => navigate('/health/bmi')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
               <p className="text-xs font-extrabold text-muted uppercase tracking-wide">⚖️ Cân nặng</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{latestWeight ?? '—'}<span className="text-sm font-bold text-muted"> kg</span></p>
@@ -130,7 +130,7 @@ export default function HealthDashboardPage() {
             </Card>
           </button>
 
-          <button onClick={() => navigate('/health/medications')} className="text-left">
+          <button onClick={() => navigate('/health/medications')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
               <p className="text-xs font-extrabold text-muted uppercase tracking-wide">💊 Uống thuốc</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
@@ -200,7 +200,7 @@ export default function HealthDashboardPage() {
           { label: 'Quản lý uống thuốc', icon: '💊', to: '/health/medications', cls: 'bg-tint-green border-success/20 hover:bg-success-light/50' },
           { label: 'Chỉ số cơ thể BMI', icon: '⚖️', to: '/health/bmi', cls: 'bg-tint-yellow border-secondary/20 hover:bg-secondary-light/50' },
         ].map(item => (
-          <button key={item.to} onClick={() => navigate(item.to)} className={`rounded-3xl p-5 flex items-center gap-4 border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm active:scale-98 ${item.cls}`}>
+          <button key={item.to} onClick={() => navigate(item.to)} className={`rounded-3xl p-5 flex items-center gap-4 border transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm active:scale-98 ${item.cls}`}>
             <span className="text-3xl">{item.icon}</span>
             <span className="text-base font-extrabold text-ink-soft text-left leading-snug">{item.label}</span>
           </button>

@@ -26,16 +26,21 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140 
         )}
         {data.map((d, i) => {
           const h = max > 0 ? (d.value / max) * 100 : 0
+          const scale = Math.max(h, d.value > 0 ? 3 : 0) / 100
           const reached = goal ? d.value >= goal : false
           return (
             <div
               key={i}
-              className="flex-1 flex flex-col justify-end items-center"
+              className="flex-1 h-full flex flex-col justify-end items-center"
               title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
             >
+              {/* Cột luôn cao 100% khung, chỉ scaleY theo tỉ lệ giá trị (transform-origin ở đáy)
+                  thay vì animate `height` — height đổi buộc trình duyệt tính lại layout mỗi
+                  frame (reflow), transform thì compositor lo hết nên mượt hơn hẳn khi vẽ nhiều
+                  cột cùng lúc (biểu đồ sức khỏe có 7 cột/tuần đổi giá trị đồng thời). */}
               <div
-                className={`w-full rounded-t-md transition-all ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
-                style={{ height: `${Math.max(h, d.value > 0 ? 3 : 0)}%` }}
+                className={`w-full h-full rounded-t-md origin-bottom transition-transform ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
+                style={{ transform: `scaleY(${scale})` }}
               />
             </div>
           )

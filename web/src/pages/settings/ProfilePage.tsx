@@ -124,7 +124,7 @@ export default function ProfilePage() {
                 key={k}
                 type="button"
                 onClick={() => setFontSize(k as 'normal' | 'large' | 'x-large')}
-                className={`py-3 rounded-2xl border-2 font-bold transition-all duration-200 active:scale-95
+                className={`py-3 rounded-2xl border-2 font-bold transition-[transform,border-color,background-color,color,box-shadow] duration-200 active:scale-95
                   ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : 'text-lg'}
                   ${fontSize === k
                     ? 'border-primary bg-primary-light/60 text-primary shadow-sm shadow-primary/5'

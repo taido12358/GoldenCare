@@ -75,13 +75,13 @@ export default function UpcomingEventsPage() {
           message={`Không có sự kiện gia đình nào trong ${days} ngày tới.`}
         />
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-4 stagger-list">
           {events.map(ev => {
             const et = EVENT_TYPES[ev.event_type]
             return (
               <div 
                 key={ev.id} 
-                className="bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 transition-all flex items-center gap-4 hover-lift"
+                className="bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-center gap-4 hover-lift"
               >
                 <div className="text-center min-w-[4rem] px-2 py-1 bg-warm-50 rounded-2xl border border-warm-200">
                   <p className={`text-2xl font-black ${ev.days_until === 0 ? 'text-danger animate-pulse' : 'text-primary'}`}>

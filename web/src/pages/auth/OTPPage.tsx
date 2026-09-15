@@ -103,7 +103,7 @@ export default function OTPPage() {
               value={d}
               onChange={e => handleChange(i, e.target.value)}
               onKeyDown={e => handleKeyDown(i, e)}
-              className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
+              className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
                 ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-surface/70'}
                 ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : ''}`}
             />

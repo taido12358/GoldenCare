@@ -6,6 +6,7 @@ import {Colors} from '../theme/colors';
 import {Radius, Spacing, Elevation} from '../theme/spacing';
 import {Duration, Curve, Spring} from '../theme/motion';
 import Icon from './Icon';
+import {useReducedMotion} from '../hooks/useReducedMotion';
 
 // Bg mỗi variant đã tự mang màu trạng thái (success/error/warning/info) — icon
 // giữ trắng để tương phản trên nền màu đó, không ép về cam thương hiệu.
@@ -36,9 +37,16 @@ export default function ToastHost() {
   const translateY = useRef(new Animated.Value(24)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reducedMotion = useReducedMotion();
 
   const dismiss = () => {
     if (timerRef.current) {clearTimeout(timerRef.current);}
+    if (reducedMotion) {
+      translateY.setValue(24);
+      opacity.setValue(0);
+      hide();
+      return;
+    }
     Animated.parallel([
       Animated.timing(translateY, {toValue: 24, duration: Duration.fast, easing: Curve.accelerate, useNativeDriver: true}),
       Animated.timing(opacity, {toValue: 0, duration: Duration.fast, easing: Curve.accelerate, useNativeDriver: true}),
@@ -47,12 +55,19 @@ export default function ToastHost() {
 
   useEffect(() => {
     if (!item) {return;}
-    translateY.setValue(24);
-    opacity.setValue(0);
-    Animated.parallel([
-      Animated.spring(translateY, {toValue: 0, useNativeDriver: true, ...Spring.gentle}),
-      Animated.timing(opacity, {toValue: 1, duration: Duration.fast, easing: Curve.decelerate, useNativeDriver: true}),
-    ]).start();
+    if (reducedMotion) {
+      // Vẫn fade rất nhanh (không tắt hẳn opacity) để không "chớp" đột ngột — chỉ bỏ phần
+      // trượt lên (translateY) là chuyển động lớn hơn, đúng thứ prefers-reduced-motion nhắm tới.
+      translateY.setValue(0);
+      Animated.timing(opacity, {toValue: 1, duration: 100, useNativeDriver: true}).start();
+    } else {
+      translateY.setValue(24);
+      opacity.setValue(0);
+      Animated.parallel([
+        Animated.spring(translateY, {toValue: 0, useNativeDriver: true, ...Spring.gentle}),
+        Animated.timing(opacity, {toValue: 1, duration: Duration.fast, easing: Curve.decelerate, useNativeDriver: true}),
+      ]).start();
+    }
 
     if (timerRef.current) {clearTimeout(timerRef.current);}
     timerRef.current = setTimeout(dismiss, DURATION_MS[item.variant]);

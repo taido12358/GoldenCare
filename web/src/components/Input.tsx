@@ -15,7 +15,7 @@ export function Input({ label, error, hint, leftIcon, rightIcon, className = '',
       <div className="relative flex items-center">
         {leftIcon && <span className="absolute left-4 text-ink-faint flex items-center">{leftIcon}</span>}
         <input
-          className={`w-full border rounded-2xl py-3 text-sm bg-surface/70 backdrop-blur-sm text-ink placeholder:text-ink-faint/80 transition-all duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary disabled:bg-bg disabled:cursor-not-allowed shadow-sm
+          className={`w-full border rounded-2xl py-3 text-sm bg-surface/70 backdrop-blur-sm text-ink placeholder:text-ink-faint/80 transition-[border-color,box-shadow] duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary disabled:bg-bg disabled:cursor-not-allowed shadow-sm
             ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : 'border-border hover:border-ink-faint/50'}
             ${leftIcon ? 'pl-11' : 'pl-4'}
             ${rightIcon ? 'pr-11' : 'pr-4'}
@@ -39,7 +39,7 @@ export function Textarea({ label, error, hint, className = '', ...props }: Texta
     <div className="flex flex-col gap-1.5 w-full">
       {label && <label className="text-sm font-semibold text-ink-soft ml-0.5">{label}</label>}
       <textarea
-        className={`w-full border rounded-2xl py-3 px-4 text-sm bg-surface/70 backdrop-blur-sm text-ink placeholder:text-ink-faint/80 transition-all duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary resize-none shadow-sm
+        className={`w-full border rounded-2xl py-3 px-4 text-sm bg-surface/70 backdrop-blur-sm text-ink placeholder:text-ink-faint/80 transition-[border-color,box-shadow] duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary resize-none shadow-sm
           ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : 'border-border hover:border-ink-faint/50'} ${className}`}
         {...props}
       />
@@ -58,7 +58,7 @@ export function Select({ label, error, options, className = '', ...props }: Sele
     <div className="flex flex-col gap-1.5 w-full">
       {label && <label className="text-sm font-semibold text-ink-soft ml-0.5">{label}</label>}
       <select
-        className={`w-full border rounded-2xl py-3 px-4 text-sm bg-surface/70 backdrop-blur-sm text-ink transition-all duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm cursor-pointer
+        className={`w-full border rounded-2xl py-3 px-4 text-sm bg-surface/70 backdrop-blur-sm text-ink transition-[border-color,box-shadow] duration-200 focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm cursor-pointer
           ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : 'border-border hover:border-ink-faint/50'} ${className}`}
         {...props}
       >
