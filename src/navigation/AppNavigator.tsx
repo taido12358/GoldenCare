@@ -17,6 +17,7 @@ import EmailOTPVerifyScreen from '../screens/onboarding/EmailOTPVerifyScreen';
 import CompleteProfileScreen from '../screens/onboarding/CompleteProfileScreen';
 import CreateFamilyScreen from '../screens/onboarding/CreateFamilyScreen';
 import JoinFamilyScreen from '../screens/onboarding/JoinFamilyScreen';
+import DoneScreen from '../screens/onboarding/DoneScreen';
 
 // Home screens
 import GrandchildHomeScreen from '../screens/home/GrandchildHomeScreen';
@@ -57,6 +58,7 @@ import MedicationLogScreen from '../screens/health/MedicationLogScreen';
 import PrescriptionScanScreen from '../screens/health/PrescriptionScanScreen';
 import PrescriptionReviewScreen from '../screens/health/PrescriptionReviewScreen';
 import type {PrescriptionMedicationCandidate} from '../services/healthService';
+import type {PickedPhoto} from '../services/photoService';
 
 // Setup screens
 import MemberListScreen from '../screens/setup/MemberListScreen';
@@ -98,8 +100,10 @@ export type AuthStackParamList = {
   EmailInput: undefined;
   EmailOTPVerify: {email: string; expiresInSeconds?: number};
   CompleteProfile: {role: 'grandchild' | 'elder'; fontSize: string};
-  CreateFamily: undefined;
-  JoinFamily: undefined;
+  CreateFamily: {pendingAvatar?: PickedPhoto} | undefined;
+  JoinFamily: {pendingAvatar?: PickedPhoto} | undefined;
+  NotificationPermission: {permission: 'notification'};
+  Done: undefined;
 };
 
 export type MainTabParamList = {
@@ -206,6 +210,12 @@ function AuthNavigator() {
       <AuthStack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
       <AuthStack.Screen name="CreateFamily" component={CreateFamilyScreen} />
       <AuthStack.Screen name="JoinFamily" component={JoinFamilyScreen} />
+      <AuthStack.Screen
+        name="NotificationPermission"
+        component={PermissionScreen}
+        initialParams={{permission: 'notification'}}
+      />
+      <AuthStack.Screen name="Done" component={DoneScreen} />
     </AuthStack.Navigator>
   );
 }

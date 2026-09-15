@@ -50,7 +50,7 @@ function saveState(state: SensorState): void {
 }
 
 /** Xin quyền ACTIVITY_RECOGNITION (Android 10+). Trả về false nếu bị từ chối. */
-async function ensurePermission(): Promise<boolean> {
+export async function ensurePermission(): Promise<boolean> {
   if (Platform.OS !== 'android') {
     return false;
   }

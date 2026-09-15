@@ -10,10 +10,7 @@ import {
   Linking,
 } from 'react-native';
 import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
-import type {
-  AuthScreenNavigationProp,
-  RootScreenNavigationProp,
-} from '../../navigation/types';
+import type {AuthScreenNavigationProp} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
@@ -23,18 +20,49 @@ import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
 import Icon from '../../components/Icon';
+import {uploadAvatar, type PickedPhoto} from '../../services/photoService';
+import {authService} from '../../services/authService';
+import {toast} from '../../store/useToastStore';
+import {logger} from '../../utils/logger';
 
 const INVITE_CODE_LENGTH = 6;
 
+/** Xem ghi chú giống hệt ở CreateFamilyScreen — chỉ có familyId sau khi tham gia thành công. */
+async function uploadPendingAvatar(
+  familyId: string,
+  photo: PickedPhoto,
+  setUser: ReturnType<typeof useAuthStore.getState>['setUser'],
+): Promise<void> {
+  try {
+    const publicUrl = await uploadAvatar(familyId, photo);
+    setUser({avatar_url: publicUrl});
+    const user = useAuthStore.getState().user;
+    if (user?.name && user.role) {
+      await authService.updateProfile({
+        name: user.name,
+        role: user.role,
+        font_size: user.font_size,
+        avatar_url: publicUrl,
+      });
+    }
+  } catch (err: unknown) {
+    logger.warn('JoinFamilyScreen: upload ảnh đại diện thất bại', err);
+    toast.warning('Chưa lưu được ảnh đại diện — bạn có thể đổi lại sau ở Hồ sơ cá nhân.');
+  }
+}
 
 export default function JoinFamilyScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
-  const route = useRoute<RouteProp<Record<string, {deepLinkCode?: string} | undefined>, string>>();
+  const route = useRoute<
+    RouteProp<Record<string, {deepLinkCode?: string; pendingAvatar?: PickedPhoto} | undefined>, string>
+  >();
   const {setFamily, setMyRole} = useFamilyStore();
   const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
   const isElder = user?.role === 'elder';
 
   const deepLinkCode = route.params?.deepLinkCode;
+  const pendingAvatar = route.params?.pendingAvatar;
   const deepLinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -111,11 +139,7 @@ export default function JoinFamilyScreen() {
       ]).start();
 
       const timer = setTimeout(() => {
-        // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
-        navigation.getParent<RootScreenNavigationProp>()?.reset({
-          index: 0,
-          routes: [{name: 'Main'}],
-        });
+        navigation.navigate('NotificationPermission', {permission: 'notification'});
       }, 2500);
       return () => clearTimeout(timer);
     }
@@ -200,6 +224,9 @@ export default function JoinFamilyScreen() {
           setFamily(family.id, family.name, family.invite_code || '');
           setMyRole(member_role as 'admin' | 'member' | 'elder');
           setJoinedSuccessfully(true);
+          if (pendingAvatar) {
+            void uploadPendingAvatar(family.id, pendingAvatar, setUser);
+          }
         }
       } catch (err: unknown) {
         const axiosErr = err as {
@@ -223,7 +250,7 @@ export default function JoinFamilyScreen() {
         setIsJoining(false);
       }
     },
-    [isJoining, joinedSuccessfully, setFamily, setMyRole, triggerShake],
+    [isJoining, joinedSuccessfully, setFamily, setMyRole, triggerShake, pendingAvatar, setUser],
   );
 
   useEffect(() => {
