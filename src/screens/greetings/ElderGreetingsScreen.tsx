@@ -15,6 +15,7 @@ import {greetingService, Greeting, SentGreeting} from '../../services/greetingSe
 import {toast} from '../../store/useToastStore';
 import GreetingCard from '../../components/GreetingCard';
 import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
 import Avatar from '../../components/Avatar';
 import Card from '../../components/Card';
 import Icon from '../../components/Icon';
@@ -278,20 +279,10 @@ export default function ElderGreetingsScreen() {
   }
 
   if (error) {
-    return (
-      <View style={styles.loadingContainer}>
-        <EmptyState
-          icon="alert-circle-outline"
-          title="Không thể tải lời chúc"
-          message={error}
-        />
-        <TouchableOpacity
-          style={styles.retryButton}
-          onPress={() => fetchGreetings(1)}>
-          <Text style={styles.retryText}>Thử lại</Text>
-        </TouchableOpacity>
-      </View>
-    );
+    // Dùng ErrorState dùng chung thay vì nút "Thử lại" tự viết riêng — ErrorState đã có
+    // sẵn guard chống bấm liên tục (đợt tối ưu hiệu năng trước), nút tự viết ở đây thì
+    // không có guard nào.
+    return <ErrorState message={error} onRetry={() => fetchGreetings(1)} />;
   }
 
   const sentGroups = groupSent(sentGreetings);
@@ -566,18 +557,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     fontSize: 18,
     color: Colors.textSecondary,
-  },
-  retryButton: {
-    marginTop: Spacing.md,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.md,
-    borderRadius: 12,
-    backgroundColor: Colors.primary,
-  },
-  retryText: {
-    color: Colors.white,
-    fontWeight: '600',
-    fontSize: 18,
   },
   loadingMore: {
     flexDirection: 'row',
