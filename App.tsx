@@ -7,8 +7,13 @@ import AppNavigator from './src/navigation/AppNavigator';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import ToastHost from './src/components/Toast';
 import {Colors} from './src/theme/colors';
+import {useNetworkStatus} from './src/hooks/useNetworkStatus';
 
 export default function App() {
+  // Mount 1 lần ở gốc — tự gửi lại hàng đợi offline (ảnh/kỷ niệm chờ đăng) khi có mạng
+  // trở lại hoặc khi mở lại app, theo đúng cách ToastHost được mount ở gốc.
+  useNetworkStatus();
+
   return (
     <ErrorBoundary>
       <GestureHandlerRootView style={{flex: 1}}>

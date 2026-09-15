@@ -26,6 +26,8 @@ import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import {toYMD} from '../../utils/dateFormatter';
+import {checkIsOnline} from '../../hooks/useNetworkStatus';
+import {enqueueCreateMemory} from '../../services/uploadQueueService';
 
 const MAX_PHOTOS = 20;
 
@@ -76,6 +78,22 @@ export default function CreateMemoryScreen() {
     setUploadProgress(0);
 
     try {
+      // Mất mạng: đưa vào hàng đợi cục bộ + báo đã lưu, KHÔNG chờ gọi API — ảnh sẽ tự động
+      // gửi lên khi có mạng trở lại (uploadQueueService.flushQueue, xem useNetworkStatus).
+      const online = await checkIsOnline();
+      if (!online) {
+        await enqueueCreateMemory({
+          familyId,
+          title: title.trim(),
+          eventDate: toYMD(eventDate),
+          description: description.trim() || undefined,
+          photos: selectedPhotos,
+        });
+        toast.success('Đã lưu — sẽ tự động gửi khi có mạng.');
+        navigation.goBack();
+        return;
+      }
+
       // Bước 1: tạo bản ghi kỷ niệm
       const createRes = await memoryService.createMemory(familyId, {
         title: title.trim(),
