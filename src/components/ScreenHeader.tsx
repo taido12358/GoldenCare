@@ -12,6 +12,8 @@ interface ScreenHeaderProps {
   style?: StyleProp<ViewStyle>;
   /** Chế độ Ông/Bà: nút to hơn (≥56dp) + chữ to hơn theo Rule 05. */
   isElder?: boolean;
+  /** Hành động bên phải (vd nút "+ Tạo sự kiện", icon tìm kiếm) — thay cho spacer trống mặc định. */
+  right?: React.ReactNode;
 }
 
 /**
@@ -20,7 +22,7 @@ interface ScreenHeaderProps {
  * điểm chạm rõ ràng trên giao diện (vi phạm Rule 05 mục 6 với màn Ông/Bà, và gây cảm
  * giác "kẹt màn hình" ở người dùng thường).
  */
-export default function ScreenHeader({title, onBack, style, isElder}: ScreenHeaderProps) {
+export default function ScreenHeader({title, onBack, style, isElder, right}: ScreenHeaderProps) {
   const navigation = useNavigation();
 
   return (
@@ -36,7 +38,7 @@ export default function ScreenHeader({title, onBack, style, isElder}: ScreenHead
       <Text style={[styles.title, isElder && styles.elderTitle]} numberOfLines={1}>
         {title}
       </Text>
-      <View style={[styles.spacer, isElder && styles.elderSpacer]} />
+      {right ?? <View style={[styles.spacer, isElder && styles.elderSpacer]} />}
     </View>
   );
 }

@@ -16,7 +16,7 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'outline' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'elder';
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
@@ -49,7 +49,8 @@ export default function Button({
   const sizeStyle = sizeStyles[size];
   const variantStyle = variantStyles[variant];
   const hasGlow = !isDisabled && (variant === 'primary' || variant === 'danger');
-  const glowRadius = size === 'sm' ? Radius.sm : size === 'lg' ? Radius.lg : Radius.md;
+  const glowRadius =
+    size === 'sm' ? Radius.sm : size === 'lg' || size === 'elder' ? Radius.lg : Radius.md;
 
   return (
     <Animated.View
@@ -119,6 +120,11 @@ const sizeStyles = {
   lg: StyleSheet.create({
     container: {height: 60, paddingHorizontal: 28, borderRadius: Radius.lg},
     text: {fontSize: 17},
+  }),
+  // Rule/05-ux-ong-ba.md: nút tối thiểu 56×56dp, chữ tối thiểu 18sp cho ông bà.
+  elder: StyleSheet.create({
+    container: {height: 64, paddingHorizontal: 28, borderRadius: Radius.lg},
+    text: {fontSize: 18},
   }),
 };
 
