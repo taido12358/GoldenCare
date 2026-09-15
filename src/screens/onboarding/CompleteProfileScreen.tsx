@@ -44,6 +44,11 @@ export default function CompleteProfileScreen() {
   const {setUser} = useAuthStore();
 
   const [name, setName] = useState('');
+  // YYYY-MM-DD, tự do gõ — cùng định dạng đơn giản ProfileScreen đang dùng (không có
+  // date-picker native trong app). Không thêm trường "Giới tính" như Figma vì backend
+  // (authService/User model) chưa có cột nào cho giới tính — tránh làm 1 ô nhìn như lưu
+  // được nhưng thực ra rơi mất khi gọi API.
+  const [birthDate, setBirthDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Chưa có familyId ở bước này (family được tạo/tham gia ở bước SAU) nên chưa thể
@@ -111,6 +116,7 @@ export default function CompleteProfileScreen() {
         name: trimmedName,
         role,
         font_size: fontSize,
+        birth_date: birthDate.trim() || null,
       });
 
       if (response.data.success) {
@@ -142,7 +148,7 @@ export default function CompleteProfileScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [trimmedName, isNameValid, isSubmitting, role, fontSize, navigation, setUser, pendingAvatar]);
+  }, [trimmedName, isNameValid, isSubmitting, role, fontSize, navigation, setUser, pendingAvatar, birthDate]);
 
   const placeholderText =
     role === 'elder'
@@ -230,6 +236,28 @@ export default function CompleteProfileScreen() {
                   cái và dấu tiếng Việt
                 </Text>
               )}
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Text style={[styles.fieldLabel, isElder && styles.fieldLabelLarge]}>
+                Ngày sinh (không bắt buộc)
+              </Text>
+              <View style={[styles.inputContainer, isElder && styles.inputContainerLarge]}>
+                <Icon
+                  name="calendar-outline"
+                  color={Colors.primary}
+                  size={isElder ? 28 : 20}
+                  style={[styles.inputIcon, isElder && styles.inputIconLarge]}
+                />
+                <TextInput
+                  style={[styles.textInput, isElder && styles.textInputLarge]}
+                  value={birthDate}
+                  onChangeText={setBirthDate}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor={Colors.textLight}
+                  editable={!isSubmitting}
+                />
+              </View>
             </View>
 
             {error !== null && (
@@ -352,6 +380,15 @@ const styles = StyleSheet.create({
   },
   inputWrapper: {
     marginBottom: Spacing.lg,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    marginBottom: Spacing.xs,
+  },
+  fieldLabelLarge: {
+    fontSize: 16,
   },
   inputContainer: {
     flexDirection: 'row',
