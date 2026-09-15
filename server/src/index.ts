@@ -67,6 +67,17 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer')
   next()
 })
+// Log method/path/status/thời gian xử lý mỗi request — quan trắc nhẹ (không cần thêm
+// dependency morgan) để có số liệu thật xác nhận endpoint nào thật sự chậm/bị gọi nhiều,
+// thay vì đoán khi tối ưu hiệu năng.
+app.use((req, res, next) => {
+  const start = Date.now()
+  res.on('finish', () => {
+    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`)
+  })
+  next()
+})
+
 app.use(express.json({ limit: '10mb' }))
 app.use('/static', express.static(uploadsDir))   // phục vụ ảnh đã upload
 
