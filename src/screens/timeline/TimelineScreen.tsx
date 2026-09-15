@@ -15,10 +15,12 @@ import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {useUploadQueueStore} from '../../store/useUploadQueueStore';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
@@ -27,7 +29,9 @@ import ListReveal from '../../components/ListReveal';
 import OnThisDayCard from '../../components/OnThisDayCard';
 import Icon from '../../components/Icon';
 import {memoryService, Memory, MemorySort} from '../../services/memoryService';
+import type {CreateMemoryQueueItem} from '../../store/useUploadQueueStore';
 import {useRefetchOnFocus} from '../../hooks/useRefetchOnFocus';
+import {retryQueueItem} from '../../services/uploadQueueService';
 import {formatMedium} from '../../utils/dateFormatter';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
@@ -44,6 +48,11 @@ interface TimelineItem {
   createdByName: string;
   createdByAvatar: string | null;
   contributorCount: number;
+  // Chỉ có ở kỷ niệm được tạo lúc offline, đang chờ/đã lỗi gửi lên server (xem
+  // useUploadQueueStore) — chưa có id thật, không thể bấm vào xem chi tiết.
+  isPending?: boolean;
+  syncFailed?: boolean;
+  queueLocalId?: string;
 }
 
 export default function TimelineScreen() {
@@ -66,6 +75,29 @@ export default function TimelineScreen() {
   const [totalCount, setTotalCount] = useState(0);
 
   const isElderMode = user?.role === 'elder';
+
+  // Kỷ niệm tạo lúc offline (chưa có id thật từ server) — chỉ Con cháu mới tạo được (nút "+" đã ẩn
+  // với Ông/Bà), nên chỉ chèn vào lưới ảnh của Con cháu, giữ màn Ông/Bà tối giản theo Rule 05.
+  const queueItems = useUploadQueueStore(state => state.items);
+  const pendingCreateItems = queueItems.filter(
+    (it): it is CreateMemoryQueueItem => it.kind === 'create-memory',
+  );
+  const pendingTimelineItems: TimelineItem[] = isElderMode
+    ? []
+    : pendingCreateItems.map(it => ({
+        id: it.localId,
+        title: it.title,
+        eventDate: it.eventDate,
+        coverPhotoUrl: it.photos[0]?.uri ?? null,
+        photoCount: it.photos.length,
+        previewUrls: [it.photos[0]?.uri ?? null],
+        createdByName: user?.name ?? '',
+        createdByAvatar: null,
+        contributorCount: 1,
+        isPending: it.status !== 'failed',
+        syncFailed: it.status === 'failed',
+        queueLocalId: it.localId,
+      }));
 
   const availableMonths = useRef(generateMonthOptions());
   // Chặn 2 lệnh gọi fetchMemories chồng nhau (vd bấm "Thử lại" liên tục, hoặc "Thử lại"
@@ -227,12 +259,20 @@ export default function TimelineScreen() {
   // Photos/Ảnh iOS) hiển thị album, thay vì danh sách dòng thời gian chữ + ảnh nhỏ trước đây.
   const renderGridItem = ({item, index}: {item: TimelineItem; index: number}) => {
     const coverUrl = item.previewUrls[0];
+    const handlePress = () => {
+      if (item.syncFailed && item.queueLocalId) {
+        retryQueueItem(item.queueLocalId);
+        return;
+      }
+      if (item.isPending) {return;} // chưa có id thật, chưa thể mở xem chi tiết
+      navigation.navigate('MemoryDetail', {memoryId: item.id});
+    };
     return (
       <ListReveal index={Math.min(index, 8)} style={styles.gridCellWrap}>
         <TouchableOpacity
           style={styles.gridCell}
           activeOpacity={0.85}
-          onPress={() => navigation.navigate('MemoryDetail', {memoryId: item.id})}>
+          onPress={handlePress}>
           {coverUrl ? (
             <Image source={{uri: coverUrl}} style={styles.gridImage} resizeMode="cover" />
           ) : (
@@ -246,6 +286,13 @@ export default function TimelineScreen() {
               <Icon name="images-outline" size={11} color={Colors.white} />
               <Text style={styles.gridPhotoCountText}>{item.photoCount}</Text>
             </View>
+          )}
+          {(item.isPending || item.syncFailed) && (
+            <Badge
+              label={item.syncFailed ? 'Gửi lỗi — chạm để thử lại' : 'Đang chờ gửi'}
+              variant={item.syncFailed ? 'danger' : 'warning'}
+              style={styles.gridPendingBadge}
+            />
           )}
           <Text style={styles.gridTitle} numberOfLines={1}>{item.title}</Text>
           <Text style={styles.gridDate} numberOfLines={1}>{formatMedium(item.eventDate)}</Text>
@@ -273,13 +320,26 @@ export default function TimelineScreen() {
   );
 
   // Chỉ Con cháu — giữ màn Ông bà tối giản theo Rule 05, không thêm khối mới.
-  const renderHeader = () =>
-    !isElderMode && familyId ? (
-      <OnThisDayCard
-        familyId={familyId}
-        onPressMemory={memoryId => navigation.navigate('MemoryDetail', {memoryId})}
-      />
-    ) : null;
+  const renderHeader = () => (
+    <>
+      {!isElderMode && queueItems.length > 0 && (
+        <View style={styles.pendingBanner}>
+          <Icon name="cloud-upload-outline" size={16} color={Colors.secondaryDark} />
+          <Text style={styles.pendingBannerText}>
+            Bạn có {queueItems.length} mục đang chờ gửi khi có mạng
+          </Text>
+        </View>
+      )}
+      {!isElderMode && familyId && (
+        <OnThisDayCard
+          familyId={familyId}
+          onPressMemory={memoryId => navigation.navigate('MemoryDetail', {memoryId})}
+        />
+      )}
+    </>
+  );
+
+  const displayItems = [...pendingTimelineItems, ...memories];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -367,7 +427,7 @@ export default function TimelineScreen() {
       {/* Danh sách: Ông/Bà dùng timeline dọc, Con cháu dùng lưới ảnh 3 cột kiểu ứng dụng Ảnh */}
       <FlashList
         key={isElderMode ? 'timeline' : 'grid'}
-        data={memories}
+        data={displayItems}
         keyExtractor={item => item.id}
         renderItem={isElderMode ? renderTimelineItemElder : renderGridItem}
         numColumns={isElderMode ? 1 : 3}
@@ -621,6 +681,28 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: Colors.white,
     opacity: 0.85,
+  },
+  gridPendingBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+  },
+  // Banner "đang chờ gửi"
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+    padding: Spacing.sm,
+    backgroundColor: Colors.warningLight,
+    borderRadius: 12,
+  },
+  pendingBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.secondaryDark,
   },
   // Timeline Items (Ông/Bà)
   timelineRow: {

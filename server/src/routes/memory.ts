@@ -27,6 +27,13 @@ function deleteLocalUploadFile(url: string | null | undefined): void {
 // khác với các route auth khác đã áp dụng).
 const presignedLimiter = rateLimit({ windowMs: 10 * 60_000, max: 120, message: 'Bạn tải lên quá nhiều trong thời gian ngắn. Vui lòng thử lại sau ít phút.' })
 
+// Hàng đợi offline (app di động) có thể gửi lại POST /:fid/memories nếu lần trước response bị mất
+// do mất mạng giữa chừng dù server đã tạo kỷ niệm thành công — trước đây route này không có chống
+// ghi trùng nào (khác POST /checkout đã có CHECKOUT_IDEMPOTENCY_WINDOW_SEC), nên mỗi lần gửi lại sẽ
+// tạo thêm 1 kỷ niệm trùng lặp. Cửa sổ ngắn (60s) vì đây chỉ để chặn retry ngay sau đó, không nhằm
+// chặn người dùng cố ý tạo 2 kỷ niệm cùng tên ở 2 thời điểm khác nhau.
+const MEMORY_CREATE_IDEMPOTENCY_WINDOW_SEC = 60
+
 // GET /v1/families/:fid/memories
 router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // page không có chặn trên trước đây — page cực lớn (vd 1e26) khi parseInt ra number rồi nội suy
@@ -75,6 +82,19 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
 router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { title, event_date, description } = req.body as { title?: string; event_date?: string; description?: string }
   if (!title?.trim()) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
+
+  const recentMemory = await queryOne<{ id: string }>(
+    `SELECT id FROM memories
+     WHERE family_id=? AND created_by=? AND title=? AND created_at >= (NOW() - INTERVAL ? SECOND)
+     ORDER BY created_at DESC LIMIT 1`,
+    [req.params.fid, req.user!.id, title.trim(), MEMORY_CREATE_IDEMPOTENCY_WINDOW_SEC],
+  )
+  if (recentMemory) {
+    const memory = await _memoryRow(recentMemory.id, req.params.fid)
+    res.status(200).json({ success: true, data: { memory } })
+    return
+  }
+
   const mid = uuid()
   await query(
     'INSERT INTO memories (id, family_id, title, description, event_date, created_by) VALUES (?, ?, ?, ?, ?, ?)',

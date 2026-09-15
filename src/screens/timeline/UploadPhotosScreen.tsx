@@ -24,6 +24,8 @@ import {uploadPhotosToMemory} from '../../services/photoService';
 import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {checkIsOnline} from '../../hooks/useNetworkStatus';
+import {enqueueAddPhotos} from '../../services/uploadQueueService';
 
 const MAX_PHOTOS = 20;
 
@@ -48,6 +50,14 @@ export default function UploadPhotosScreen() {
     setError(null);
 
     try {
+      const online = await checkIsOnline();
+      if (!online) {
+        await enqueueAddPhotos({familyId, memoryId, photos: selectedPhotos});
+        toast.success('Đã lưu — sẽ tự động gửi khi có mạng.');
+        navigation.goBack();
+        return;
+      }
+
       const totalPhotos = selectedPhotos.length;
 
       // Upload song song có giới hạn (3 ảnh/lượt) thay vì tuần tự từng ảnh — nhanh hơn
