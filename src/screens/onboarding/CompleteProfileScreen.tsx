@@ -9,16 +9,21 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
+  Image,
 } from 'react-native';
 import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import type {AuthScreenNavigationProp} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
-import {Spacing} from '../../theme/spacing';
+import {Spacing, Radius} from '../../theme/spacing';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import Icon from '../../components/Icon';
+import {pickFromLibrary, takePhoto, type PickedPhoto} from '../../services/photoService';
+import {toast} from '../../store/useToastStore';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface CompleteProfileParams {
   role: 'grandchild' | 'elder';
@@ -39,8 +44,18 @@ export default function CompleteProfileScreen() {
   const {setUser} = useAuthStore();
 
   const [name, setName] = useState('');
+  // YYYY-MM-DD, tự do gõ — cùng định dạng đơn giản ProfileScreen đang dùng (không có
+  // date-picker native trong app). Không thêm trường "Giới tính" như Figma vì backend
+  // (authService/User model) chưa có cột nào cho giới tính — tránh làm 1 ô nhìn như lưu
+  // được nhưng thực ra rơi mất khi gọi API.
+  const [birthDate, setBirthDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Chưa có familyId ở bước này (family được tạo/tham gia ở bước SAU) nên chưa thể
+  // upload lên storage ngay (uploadAvatar cần family_id để tính quota) — chỉ giữ ảnh
+  // đã chọn tạm ở local URI, đẩy qua CreateFamily/JoinFamily để upload sau khi có familyId.
+  const [pendingAvatar, setPendingAvatar] = useState<PickedPhoto | null>(null);
+  const [pickingAvatar, setPickingAvatar] = useState(false);
 
   const trimmedName = name.trim();
   const isNameValid =
@@ -49,6 +64,44 @@ export default function CompleteProfileScreen() {
     VIETNAMESE_NAME_REGEX.test(trimmedName);
 
   const isElder = role === 'elder';
+
+  const handlePickAvatar = useCallback(() => {
+    Alert.alert(
+      'Thêm ảnh đại diện',
+      'Chọn ảnh từ thư viện hoặc chụp ảnh mới',
+      [
+        {text: 'Huỷ', style: 'cancel'},
+        {
+          text: 'Chụp ảnh',
+          onPress: async () => {
+            try {
+              setPickingAvatar(true);
+              const photo = await takePhoto();
+              if (photo) {setPendingAvatar(photo);}
+            } catch (err: unknown) {
+              toast.error(getFriendlyErrorMessage(err, 'Không mở được camera'));
+            } finally {
+              setPickingAvatar(false);
+            }
+          },
+        },
+        {
+          text: 'Thư viện',
+          onPress: async () => {
+            try {
+              setPickingAvatar(true);
+              const photos = await pickFromLibrary(1);
+              if (photos[0]) {setPendingAvatar(photos[0]);}
+            } catch (err: unknown) {
+              toast.error(getFriendlyErrorMessage(err, 'Không mở được thư viện ảnh'));
+            } finally {
+              setPickingAvatar(false);
+            }
+          },
+        },
+      ],
+    );
+  }, []);
 
   const handleSubmit = useCallback(async () => {
     if (!isNameValid || isSubmitting) {
@@ -63,6 +116,7 @@ export default function CompleteProfileScreen() {
         name: trimmedName,
         role,
         font_size: fontSize,
+        birth_date: birthDate.trim() || null,
       });
 
       if (response.data.success) {
@@ -78,9 +132,9 @@ export default function CompleteProfileScreen() {
         });
 
         if (role === 'grandchild') {
-          navigation.navigate('CreateFamily');
+          navigation.navigate('CreateFamily', {pendingAvatar: pendingAvatar ?? undefined});
         } else {
-          navigation.navigate('JoinFamily');
+          navigation.navigate('JoinFamily', {pendingAvatar: pendingAvatar ?? undefined});
         }
       }
     } catch (err: unknown) {
@@ -94,7 +148,7 @@ export default function CompleteProfileScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [trimmedName, isNameValid, isSubmitting, role, fontSize, navigation, setUser]);
+  }, [trimmedName, isNameValid, isSubmitting, role, fontSize, navigation, setUser, pendingAvatar, birthDate]);
 
   const placeholderText =
     role === 'elder'
@@ -124,6 +178,27 @@ export default function CompleteProfileScreen() {
             <Text style={[styles.subtitle, isElder && styles.subtitleLarge]}>
               Ông bà / cả nhà sẽ thấy tên này
             </Text>
+
+            <TouchableOpacity
+              style={styles.avatarPicker}
+              activeOpacity={0.8}
+              onPress={handlePickAvatar}
+              disabled={pickingAvatar}
+              accessibilityLabel="Thêm ảnh đại diện">
+              <View style={[styles.avatarCircle, isElder && styles.avatarCircleLarge]}>
+                {pendingAvatar ? (
+                  <Image source={{uri: pendingAvatar.uri}} style={styles.avatarImage} />
+                ) : (
+                  <Icon name="person" size={isElder ? 44 : 34} color={Colors.primary} />
+                )}
+                <View style={styles.avatarCameraBadge}>
+                  <Icon name="camera" size={14} color={Colors.white} />
+                </View>
+              </View>
+              <Text style={styles.avatarPickerLabel}>
+                {pendingAvatar ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
+              </Text>
+            </TouchableOpacity>
 
             <View style={styles.inputWrapper}>
               <View
@@ -161,6 +236,28 @@ export default function CompleteProfileScreen() {
                   cái và dấu tiếng Việt
                 </Text>
               )}
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Text style={[styles.fieldLabel, isElder && styles.fieldLabelLarge]}>
+                Ngày sinh (không bắt buộc)
+              </Text>
+              <View style={[styles.inputContainer, isElder && styles.inputContainerLarge]}>
+                <Icon
+                  name="calendar-outline"
+                  color={Colors.primary}
+                  size={isElder ? 28 : 20}
+                  style={[styles.inputIcon, isElder && styles.inputIconLarge]}
+                />
+                <TextInput
+                  style={[styles.textInput, isElder && styles.textInputLarge]}
+                  value={birthDate}
+                  onChangeText={setBirthDate}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor={Colors.textLight}
+                  editable={!isSubmitting}
+                />
+              </View>
             </View>
 
             {error !== null && (
@@ -241,8 +338,57 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     marginBottom: Spacing.xxl,
   },
+  avatarPicker: {
+    alignItems: 'center',
+    marginBottom: Spacing.xl,
+  },
+  avatarCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarCircleLarge: {
+    width: 104,
+    height: 104,
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.background,
+  },
+  avatarPickerLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.primary,
+    marginTop: Spacing.sm,
+  },
   inputWrapper: {
     marginBottom: Spacing.lg,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+    marginBottom: Spacing.xs,
+  },
+  fieldLabelLarge: {
+    fontSize: 16,
   },
   inputContainer: {
     flexDirection: 'row',

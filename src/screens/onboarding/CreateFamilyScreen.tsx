@@ -11,11 +11,8 @@ import {
   ScrollView,
   Share,
 } from 'react-native';
-import {useNavigation} from '@react-navigation/native';
-import type {
-  AuthScreenNavigationProp,
-  RootScreenNavigationProp,
-} from '../../navigation/types';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {AuthScreenNavigationProp} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
@@ -23,15 +20,48 @@ import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {useAuthStore} from '../../store/useAuthStore';
 import {toast} from '../../store/useToastStore';
 import Clipboard from '@react-native-clipboard/clipboard';
 import Icon from '../../components/Icon';
+import {uploadAvatar, type PickedPhoto} from '../../services/photoService';
+import {authService} from '../../services/authService';
+import {logger} from '../../utils/logger';
+import type {AuthStackParamList} from '../../navigation/AppNavigator';
 
 const MIN_FAMILY_NAME_LENGTH = 3;
 
+/** Upload ảnh đại diện đã chọn ở bước Thông tin cá nhân — chạy sau khi có familyId (không
+ * chặn flow chính nếu lỗi, ông bà/con cháu vẫn có thể đổi ảnh sau ở Hồ sơ cá nhân). */
+async function uploadPendingAvatar(
+  familyId: string,
+  photo: PickedPhoto,
+  setUser: ReturnType<typeof useAuthStore.getState>['setUser'],
+): Promise<void> {
+  try {
+    const publicUrl = await uploadAvatar(familyId, photo);
+    setUser({avatar_url: publicUrl});
+    const user = useAuthStore.getState().user;
+    if (user?.name && user.role) {
+      await authService.updateProfile({
+        name: user.name,
+        role: user.role,
+        font_size: user.font_size,
+        avatar_url: publicUrl,
+      });
+    }
+  } catch (err: unknown) {
+    logger.warn('CreateFamilyScreen: upload ảnh đại diện thất bại', err);
+    toast.warning('Chưa lưu được ảnh đại diện — bạn có thể đổi lại sau ở Hồ sơ cá nhân.');
+  }
+}
+
 export default function CreateFamilyScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
+  const route = useRoute<RouteProp<AuthStackParamList, 'CreateFamily'>>();
   const {setFamily, setMyRole} = useFamilyStore();
+  const setUser = useAuthStore(s => s.setUser);
+  const pendingAvatar = route.params?.pendingAvatar;
 
   const [familyName, setFamilyName] = useState('');
   const [createdFamily, setCreatedFamily] = useState<Family | null>(null);
@@ -56,6 +86,9 @@ export default function CreateFamilyScreen() {
         setCreatedFamily(family);
         setFamily(family.id, family.name, family.invite_code);
         setMyRole('admin');
+        if (pendingAvatar) {
+          void uploadPendingAvatar(family.id, pendingAvatar, setUser);
+        }
       } else {
         setError('Không thể tạo nhóm. Vui lòng thử lại.');
       }
@@ -70,7 +103,7 @@ export default function CreateFamilyScreen() {
     } finally {
       setIsCreating(false);
     }
-  }, [trimmedName, isNameValid, isCreating, setFamily, setMyRole]);
+  }, [trimmedName, isNameValid, isCreating, setFamily, setMyRole, pendingAvatar, setUser]);
 
   const handleCopyCode = useCallback(async () => {
     if (!createdFamily) {
@@ -99,11 +132,7 @@ export default function CreateFamilyScreen() {
   }, [createdFamily]);
 
   const handleGoHome = useCallback(() => {
-    // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
-    navigation.getParent<RootScreenNavigationProp>()?.reset({
-      index: 0,
-      routes: [{name: 'Main'}],
-    });
+    navigation.navigate('NotificationPermission', {permission: 'notification'});
   }, [navigation]);
 
   const formatInviteCode = (code: string): string => {

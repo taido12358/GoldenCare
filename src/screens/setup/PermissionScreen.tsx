@@ -1,9 +1,20 @@
 import React, {useCallback, useState} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, Alert} from 'react-native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import FadeInView from '../../components/FadeInView';
 import Icon from '../../components/Icon';
+import {requestCameraPermission, requestNotificationPermission} from '../../services/permissionService';
+import {ensurePermission as requestActivityRecognitionPermission} from '../../services/stepSensorService';
+
+// Màn này được dùng lại ở 2 nơi khác nhau: RootStack (modal, gọi từ Cài đặt/Elder
+// setup — có route.params.fromSetup=true) và AuthStack (bước "Cho phép thông báo"
+// trong onboarding — không có fromSetup). Type param-list cụ thể của 2 nơi gọi khác
+// nhau nên dùng kiểu chung thay vì ép về 1 ParamList cố định.
+type PermissionRouteParams = {permission?: PermissionType; fromSetup?: boolean};
+type GenericParamList = Record<string, object | undefined>;
 
 type PermissionType = 'camera' | 'notification' | 'health';
 
@@ -12,6 +23,7 @@ interface PermissionConfig {
   title: string;
   description: string;
   privacyNote: string;
+  request: () => Promise<boolean>;
 }
 
 const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
@@ -22,6 +34,7 @@ const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
       'Để Ông/Bà chụp ảnh gửi cho con cháu, chúng con cần quyền dùng camera ạ!',
     privacyNote:
       'Ảnh Ông/Bà chụp sẽ được lưu riêng tư trong nhóm gia đình, chỉ người nhà mình xem được!',
+    request: requestCameraPermission,
   },
   notification: {
     icon: 'notifications-outline',
@@ -30,6 +43,7 @@ const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
       'Để chúng con báo cho Ông/Bà khi có ảnh mới, lời chúc từ con cháu gửi đến ạ!',
     privacyNote:
       'Ông/Bà sẽ không bỏ lỡ tin nhắn nào từ gia đình mình! ❤️',
+    request: requestNotificationPermission,
   },
   health: {
     icon: 'walk-outline',
@@ -38,43 +52,66 @@ const PERMISSION_CONFIGS: Record<PermissionType, PermissionConfig> = {
       'Để đếm bước chân giúp Ông/Bà khoẻ mạnh mỗi ngày ạ!',
     privacyNote:
       'Con cháu sẽ vui lắm khi thấy Ông/Bà đi bộ đủ bước mỗi ngày!\n\n(Dữ liệu sức khoẻ chỉ để trong nhà mình, không chia sẻ ra ngoài)',
+    request: requestActivityRecognitionPermission,
   },
 };
 
 export default function PermissionScreen() {
-  const [currentPermission] = useState<PermissionType>('camera');
-  const [, setGranted] = useState<Record<PermissionType, boolean>>({
-    camera: false,
-    notification: false,
-    health: false,
-  });
+  const navigation = useNavigation<NativeStackNavigationProp<GenericParamList>>();
+  const route = useRoute<RouteProp<Record<string, PermissionRouteParams>, string>>();
+  // Trước đây màn này hardcode 'camera' bất kể route.params.permission là gì —
+  // khiến màn "Cho phép thông báo"/"health" hiện sai nội dung xin quyền camera.
+  const currentPermission: PermissionType = route.params?.permission ?? 'camera';
+  const fromSetup = route.params?.fromSetup ?? false;
+  const [requesting, setRequesting] = useState(false);
+
+  // Từ Cài đặt/Elder setup (fromSetup=true) → quay lại màn gọi tới. Từ onboarding
+  // (fromSetup=false, đây là bước "Cho phép thông báo" trong AuthStack) → đi tiếp
+  // sang màn Done thay vì lùi lại, vì đây là luồng tuyến tính không có "trước đó".
+  const goNext = useCallback(() => {
+    if (fromSetup) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Done');
+    }
+  }, [fromSetup, navigation]);
 
   const config = PERMISSION_CONFIGS[currentPermission];
 
   const handleAllow = useCallback(async () => {
+    setRequesting(true);
     try {
-      const target = currentPermission;
-      setGranted(prev => ({...prev, [target]: true}));
-      Alert.alert(
-        'Cảm ơn Ông/Bà!',
-        `Quyền ${config.title} đã được cấp. Con cháu cảm ơn Ông/Bà ạ! ❤️`,
-        [{text: 'OK'}],
-      );
-    } catch (err: unknown) {
+      const granted = await config.request();
+      if (granted) {
+        Alert.alert(
+          'Cảm ơn Ông/Bà!',
+          `Quyền ${config.title} đã được cấp. Con cháu cảm ơn Ông/Bà ạ! ❤️`,
+          [{text: 'OK', onPress: goNext}],
+        );
+      } else {
+        Alert.alert(
+          'Chưa cấp được quyền',
+          'Ông/Bà có thể bật quyền này sau trong Cài đặt điện thoại, hoặc nhờ con cháu giúp ạ.',
+          [{text: 'OK', onPress: goNext}],
+        );
+      }
+    } catch {
       Alert.alert(
         'Chưa cấp được',
         'Có lỗi khi xin cấp quyền. Ông/Bà có thể thử lại sau hoặc nhờ con cháu cấp giúp ạ.',
       );
+    } finally {
+      setRequesting(false);
     }
-  }, [currentPermission, config.title]);
+  }, [config, goNext]);
 
   const handleLater = useCallback(() => {
     Alert.alert(
       'Để sau cũng được ạ',
       'Con cháu có thể cấp quyền này giúp Ông/Bà qua phần Thiết lập sau.',
-      [{text: 'OK'}],
+      [{text: 'OK', onPress: goNext}],
     );
-  }, []);
+  }, [goNext]);
 
   return (
     <View style={styles.container}>
@@ -91,10 +128,11 @@ export default function PermissionScreen() {
 
         <View style={styles.buttonContainer}>
           <TouchableOpacity
-            style={styles.allowButton}
+            style={[styles.allowButton, requesting && styles.allowButtonDisabled]}
             onPress={handleAllow}
+            disabled={requesting}
             activeOpacity={0.8}>
-            <Text style={styles.allowButtonText}>ĐỒNG Ý</Text>
+            <Text style={styles.allowButtonText}>{requesting ? 'ĐANG XIN QUYỀN...' : 'ĐỒNG Ý'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -177,6 +215,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 5,
+  },
+  allowButtonDisabled: {
+    opacity: 0.6,
   },
   allowButtonText: {
     fontSize: 24,
