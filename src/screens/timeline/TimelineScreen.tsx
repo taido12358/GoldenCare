@@ -62,6 +62,7 @@ export default function TimelineScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const [sort, setSort] = useState<MemorySort>('newest');
+  const [totalCount, setTotalCount] = useState(0);
 
   const isElderMode = user?.role === 'elder';
 
@@ -103,6 +104,7 @@ export default function TimelineScreen() {
         }
 
         setHasMore(pageNum * PAGE_SIZE < total);
+        setTotalCount(total);
       } catch (err: unknown) {
         setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu. Vui lòng thử lại.'));
       }
@@ -279,7 +281,10 @@ export default function TimelineScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <FadeInView style={styles.header}>
-        <Text style={styles.headerTitle}>Dòng thời gian</Text>
+        <View>
+          <Text style={styles.headerTitle}>Kỷ niệm</Text>
+          {totalCount > 0 && <Text style={styles.headerSubtitle}>{totalCount} kỷ niệm</Text>}
+        </View>
         <View style={styles.headerActions}>
           {!isElderMode && (
             <TouchableOpacity
@@ -439,6 +444,11 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '800',
     color: Colors.textPrimary,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
   headerActions: {
     flexDirection: 'row',

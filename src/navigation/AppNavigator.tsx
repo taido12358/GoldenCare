@@ -419,14 +419,6 @@ function MainTabNavigator() {
           tabBarIcon: ({focused}) => <TabIcon icon="home" focused={focused} isElder={isElder} />,
         }}
       />
-      <MainTab.Screen
-        name="TimelineTab"
-        component={TimelineStackNavigator}
-        options={{
-          tabBarLabel: isElder ? 'Ảnh' : 'Kỷ niệm',
-          tabBarIcon: ({focused}) => <TabIcon icon="images" focused={focused} isElder={isElder} />,
-        }}
-      />
       {!isElder && (
         <MainTab.Screen
           name="CalendarTab"
@@ -438,10 +430,18 @@ function MainTabNavigator() {
         />
       )}
       <MainTab.Screen
+        name="TimelineTab"
+        component={TimelineStackNavigator}
+        options={{
+          tabBarLabel: isElder ? 'Ảnh' : 'Kỷ niệm',
+          tabBarIcon: ({focused}) => <TabIcon icon="camera" focused={focused} isElder={isElder} />,
+        }}
+      />
+      <MainTab.Screen
         name="HealthTab"
         component={HealthStackNavigator}
         options={{
-          tabBarLabel: 'Sức khoẻ',
+          tabBarLabel: isElder ? 'Sức khoẻ' : 'Chăm sóc',
           tabBarIcon: ({focused}) => <TabIcon icon="heart" focused={focused} isElder={isElder} />,
         }}
       />

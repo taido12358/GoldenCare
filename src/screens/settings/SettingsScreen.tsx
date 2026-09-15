@@ -56,7 +56,19 @@ const GRANDCHILD_MENU: MenuItem[] = [
   {icon: 'settings', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList'},
   {icon: 'cloud', label: 'Gói Family Cloud', screen: 'Plans'},
   {icon: 'receipt', label: 'Lịch sử giao dịch', screen: 'TransactionHistory'},
-  {icon: 'shield-checkmark', label: 'Chính sách bảo mật', screen: 'PrivacyPolicy'},
+  {icon: 'shield-checkmark', label: 'Quyền riêng tư và bảo mật', screen: 'PrivacyPolicy'},
+];
+
+/** Nhóm menu theo tiêu đề mục — khớp cách phân nhóm "Tài khoản" / "Khác" trong Figma mới. */
+const GRANDCHILD_MENU_GROUPS: {title: string; items: MenuItem[]}[] = [
+  {
+    title: 'Tài khoản',
+    items: GRANDCHILD_MENU.filter(i => i.screen === 'MemberManagement' || i.screen === 'MemberSetupList'),
+  },
+  {
+    title: 'Khác',
+    items: GRANDCHILD_MENU.filter(i => i.screen === 'Plans' || i.screen === 'TransactionHistory' || i.screen === 'PrivacyPolicy'),
+  },
 ];
 
 export default function SettingsScreen() {
@@ -73,7 +85,7 @@ export default function SettingsScreen() {
     user?.font_size ?? 'large',
   );
 
-  const menuItems = isElder ? ELDER_MENU : GRANDCHILD_MENU;
+  const menuItems = ELDER_MENU;
 
   const handleNavigation = useCallback(
     (screen: NoParamSettingsRoute) => {
@@ -168,36 +180,41 @@ export default function SettingsScreen() {
           </Card>
         )}
 
-        {menuItems.map((item, idx) =>
-          isElder ? (
-            <ListReveal key={idx} index={idx}>
-              <TouchableOpacity
-                style={[styles.menuItem, styles.elderMenuItem]}
-                onPress={() => handleNavigation(item.screen)}
-                activeOpacity={0.6}>
-                <Icon name={item.icon} size={28} color={Colors.primary} style={styles.elderMenuIcon} />
-                <Text style={[styles.menuLabel, styles.elderMenuLabel]}>
-                  {item.label}
-                </Text>
-                <Text style={[styles.menuArrow, styles.elderMenuArrow]}>
-                  ›
-                </Text>
-              </TouchableOpacity>
-            </ListReveal>
-          ) : (
-            <ListReveal key={idx} index={idx}>
-              <Card
-                style={styles.menuItemCard}
-                onPress={() => handleNavigation(item.screen)}>
-                <View style={styles.menuIconCircle}>
-                  <Icon name={item.icon} size={20} color={Colors.primary} />
-                </View>
-                <Text style={styles.menuLabel}>{item.label}</Text>
-                <Text style={styles.menuArrow}>›</Text>
-              </Card>
-            </ListReveal>
-          ),
-        )}
+        {isElder
+          ? menuItems.map((item, idx) => (
+              <ListReveal key={idx} index={idx}>
+                <TouchableOpacity
+                  style={[styles.menuItem, styles.elderMenuItem]}
+                  onPress={() => handleNavigation(item.screen)}
+                  activeOpacity={0.6}>
+                  <Icon name={item.icon} size={28} color={Colors.primary} style={styles.elderMenuIcon} />
+                  <Text style={[styles.menuLabel, styles.elderMenuLabel]}>
+                    {item.label}
+                  </Text>
+                  <Text style={[styles.menuArrow, styles.elderMenuArrow]}>
+                    ›
+                  </Text>
+                </TouchableOpacity>
+              </ListReveal>
+            ))
+          : GRANDCHILD_MENU_GROUPS.map(group => (
+              <View key={group.title} style={styles.menuGroup}>
+                <Text style={styles.menuGroupTitle}>{group.title}</Text>
+                {group.items.map((item, idx) => (
+                  <ListReveal key={item.screen} index={idx}>
+                    <Card
+                      style={styles.menuItemCard}
+                      onPress={() => handleNavigation(item.screen)}>
+                      <View style={styles.menuIconCircle}>
+                        <Icon name={item.icon} size={20} color={Colors.primary} />
+                      </View>
+                      <Text style={styles.menuLabel}>{item.label}</Text>
+                      <Text style={styles.menuArrow}>›</Text>
+                    </Card>
+                  </ListReveal>
+                ))}
+              </View>
+            ))}
 
         {isElder && (
           <Card style={styles.elderSection}>
@@ -333,6 +350,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.textLight,
     marginTop: 2,
+  },
+  menuGroup: {
+    marginBottom: Spacing.sm,
+  },
+  menuGroupTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textMuted,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    marginBottom: Spacing.xs,
+    marginTop: Spacing.xs,
   },
   menuItemCard: {
     flexDirection: 'row',

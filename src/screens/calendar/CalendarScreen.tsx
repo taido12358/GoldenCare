@@ -16,10 +16,21 @@ import {solarToLunar} from '../../utils/lunarCalendar';
 import {formatShort} from '../../utils/dateFormatter';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import Card from '../../components/Card';
+import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
+import {Radius} from '../../theme/spacing';
+
+// Tint nền cho icon-tile theo loại sự kiện — khớp EVENT_TYPE_ICONS bên dưới.
+const EVENT_TYPE_TINTS: Record<EventType, string> = {
+  birthday: Colors.tintYellow,
+  death_anniversary: Colors.tintRed,
+  anniversary: Colors.tintBlue,
+  holiday: Colors.tintGreen,
+  other: Colors.backgroundAlt,
+};
 
 const MONTH_NAMES = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
@@ -279,7 +290,8 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             style={styles.addButton}
             onPress={handleAddEvent}
             activeOpacity={0.7}>
-            <Text style={styles.addButtonText}>+ Thêm</Text>
+            <Icon name="add" size={15} color={Colors.white} />
+            <Text style={styles.addButtonText}>Tạo sự kiện</Text>
           </TouchableOpacity>
         </View>
       </FadeInView>
@@ -412,9 +424,13 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
               }>
               <Card style={styles.eventCard}>
                 <View style={styles.eventRow}>
-                  <View
-                    style={[styles.eventDotIndicator, {backgroundColor: dotColorOf(event)}]}
-                  />
+                  <View style={[styles.eventIconTile, {backgroundColor: EVENT_TYPE_TINTS[event.event_type]}]}>
+                    <Icon
+                      name={EVENT_TYPE_ICONS[event.event_type]}
+                      size={18}
+                      color={dotColorOf(event)}
+                    />
+                  </View>
                   <View style={styles.eventInfo}>
                     <Text style={styles.eventTitle}>
                       {event.category_icon ? `${event.category_icon} ` : ''}
@@ -434,18 +450,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                       {event.is_leap_month ? ' nhuận' : ''} ÂL)
                     </Text>
                   </View>
-                  <View style={styles.eventTypeBadge}>
-                    {!event.category_name && (
-                      <Icon
-                        name={EVENT_TYPE_ICONS[event.event_type]}
-                        size={11}
-                        color={Colors.textSecondary}
-                      />
-                    )}
-                    <Text style={styles.eventTypeText}>
-                      {event.category_name || EVENT_LABELS[event.event_type]}
-                    </Text>
-                  </View>
+                  <Badge label={event.category_name || EVENT_LABELS[event.event_type]} variant="neutral" />
                 </View>
               </Card>
             </TouchableOpacity>
@@ -493,15 +498,18 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.primary,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
-    borderRadius: 20,
+    borderRadius: Radius.pill,
   },
   addButtonText: {
     color: Colors.white,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
   },
   scrollContent: {
     paddingHorizontal: Spacing.md,
@@ -593,10 +601,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   todayCell: {
-    borderWidth: 2,
-    borderColor: Colors.primary,
-    borderRadius: 10,
-    backgroundColor: Colors.primaryLight,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
   },
   otherMonthCell: {
     opacity: 0.35,
@@ -607,7 +613,7 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   todayText: {
-    color: Colors.primary,
+    color: Colors.white,
     fontWeight: '700',
   },
   otherMonthText: {
@@ -648,10 +654,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  eventDotIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  eventIconTile: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: Spacing.sm,
   },
   eventInfo: {
@@ -666,20 +674,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
     marginTop: 2,
-  },
-  eventTypeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: Colors.background,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  eventTypeText: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
   },
   loadingContainer: {
     flex: 1,

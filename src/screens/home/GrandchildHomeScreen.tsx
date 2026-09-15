@@ -21,11 +21,12 @@ import {Colors} from '../../theme/colors';
 import {Spacing, Radius, Elevation} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
-import VoiceReminderCard from '../../components/VoiceReminderCard';
 import OnThisDayCard from '../../components/OnThisDayCard';
+import VoiceReminderCard from '../../components/VoiceReminderCard';
 import FadeInView from '../../components/FadeInView';
 import PressScale from '../../components/PressScale';
 import NotificationBell from '../../components/NotificationBell';
@@ -68,16 +69,9 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
-function getGreetingByHour(): string {
-  const h = new Date().getHours();
-  if (h < 12) {return 'Chào buổi sáng';}
-  if (h < 18) {return 'Chào buổi chiều';}
-  return 'Chào buổi tối';
-}
-
 const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
-/** "Thứ Ba, 05/09" theo giờ địa phương — nhãn ngày dưới chip gia đình ở header. */
+/** "Thứ Ba, 05/09" theo giờ địa phương — nhãn ngày trong banner hoạt động gia đình. */
 function getTodayLabel(): string {
   const d = new Date();
   return `${WEEKDAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -87,7 +81,6 @@ export default function GrandchildHomeScreen() {
   const navigation = useNavigation<GrandchildNavProp>();
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(state => state.familyId);
-  const familyName = useFamilyStore(state => state.familyName);
   const members = useFamilyStore(state => state.members);
 
   const mountedRef = useRef(true);
@@ -211,291 +204,362 @@ export default function GrandchildHomeScreen() {
 
   if (isLoading) {return <LoadingScreen message="Đang tải trang chủ..." />;}
 
-  const hasUrgentEvents = upcomingEvents.some(e => e.days_until < 3);
   const firstName = user?.name?.split(' ').pop() ?? 'bạn';
+  const todayEvents = upcomingEvents.filter(e => e.days_until <= 0);
+  const laterEvents = upcomingEvents.filter(e => e.days_until > 0);
+  // "Hôm nay": gộp sự kiện đúng ngày hôm nay + trạng thái sức khoẻ ông bà cần chú ý,
+  // theo đúng dữ liệu đang có (không bịa mục nhắc thuốc/điểm số — chưa có nguồn dữ liệu
+  // cho Home). Xem ghi chú Phase 2 trong log commit.
+  const todayFeed: Array<
+    | {kind: 'event'; key: string; event: UpcomingEvent}
+    | {kind: 'health'; key: string; health: HealthStatus}
+  > = [
+    ...todayEvents.map(ev => ({kind: 'event' as const, key: `ev-${ev.id}`, event: ev})),
+    ...elderHealth
+      .filter(h => h.status !== 'good')
+      .map(h => ({kind: 'health' as const, key: `h-${h.elderId}`, health: h})),
+  ];
 
   return (
     <>
       {showTour && <OnboardingTour onDone={() => setShowTour(false)} />}
       <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} tintColor={Colors.primary} />
-        }>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scroll}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} tintColor={Colors.primary} />
+          }>
 
-        {/* ── Header ── */}
-        <FadeInView style={styles.header}>
-          <View style={styles.headerBg}>
-            <View style={styles.glowOne} />
-            <View style={styles.glowTwo} />
-          </View>
-          <View style={styles.headerContent}>
+          {/* ── Header ── */}
+          <FadeInView style={styles.header}>
             <View style={styles.headerTop}>
-              <View>
-                <Text style={styles.greeting}>{getGreetingByHour()},</Text>
-                <Text style={styles.userName}>{firstName} 👋</Text>
+              <View style={styles.headerGreeting}>
+                <Text style={styles.userName} numberOfLines={1}>Xin chào, {firstName} 👋</Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>Hôm nay gia đình bạn thế nào?</Text>
+                <View style={styles.onlineRow}>
+                  <View style={styles.onlineDot} />
+                  <Text style={styles.onlineText}>Đang online</Text>
+                </View>
               </View>
               <View style={styles.headerActions}>
                 <TouchableOpacity
-                  style={styles.searchBtn}
+                  style={styles.iconBtn}
                   activeOpacity={0.7}
                   onPress={() => navigation.navigate('GlobalSearch')}
                   accessibilityLabel="Tìm kiếm">
-                  <Icon name="search-outline" color={Colors.white} size={18} style={styles.searchIcon} />
+                  <Icon name="search-outline" color={Colors.textSecondary} size={19} />
                 </TouchableOpacity>
                 <NotificationBell onPress={() => navigation.navigate('Notifications')} />
                 <TouchableOpacity
-                  style={styles.avatarBtn}
                   activeOpacity={0.8}
                   onPress={() => navigation.navigate('SettingsTab', {screen: 'Profile'})}>
-                  <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={42} />
+                  <Avatar uri={user?.avatar_url ?? null} name={user?.name ?? ''} size={40} />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {familyName ? (
-              <View style={styles.familyChip}>
-                <Icon name="home-outline" color={Colors.white} size={14} style={styles.familyChipIcon} />
-                <Text style={styles.familyChipText}>{familyName}</Text>
-                <View style={styles.familyChipDot} />
-                <Text style={styles.familyChipDate}>{getTodayLabel()}</Text>
-              </View>
-            ) : null}
-          </View>
-        </FadeInView>
-
-        <View style={styles.body}>
-          {/* ── Nhắc bằng giọng nói hôm nay ── */}
-          {familyId ? <VoiceReminderCard familyId={familyId} /> : null}
-
-          {/* ── Ngày này năm xưa ── */}
-          {familyId ? (
-            <OnThisDayCard
-              familyId={familyId}
-              onPressMemory={memoryId =>
-                navigation.navigate('TimelineTab', {screen: 'MemoryDetail', params: {memoryId}})
-              }
-            />
-          ) : null}
-
-          {/* ── Quick actions ── */}
-          <FadeInView delay={70}>
-            <SectionHeader title="Thao tác nhanh" emoji="flash-outline" />
-            <View style={styles.quickRow}>
-              {([
-                {icon: 'camera-outline', label: 'Kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab')},
-                {icon: 'calendar-outline', label: 'Lịch', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab')},
-                {icon: 'mail-outline', label: 'Lời chúc', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('TemplateBrowser')},
-                {icon: 'heart', label: 'Sức khoẻ', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
-              ] as const).map(item => (
-                <PressScale key={item.label} style={styles.quickItem} onPress={item.onPress} accessibilityLabel={item.label}>
-                  <View style={[styles.quickIcon, {backgroundColor: item.bg}]}>
-                    <Icon name={item.icon} color={item.color} size={25} style={styles.quickIconText} />
+            {members.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.memberRow}>
+                {members.map(m => (
+                  <View key={m.user_id} style={styles.memberItem}>
+                    <Avatar uri={m.avatar_url} name={m.name} size={40} variant="solid" />
+                    <Text style={styles.memberLabel} numberOfLines={1}>
+                      {m.name.split(' ').pop()}
+                    </Text>
                   </View>
-                  <Text style={[styles.quickLabel, {color: item.color}]}>{item.label}</Text>
-                </PressScale>
-              ))}
-            </View>
+                ))}
+              </ScrollView>
+            )}
           </FadeInView>
 
-          {/* ── Upcoming Events ── */}
-          <FadeInView delay={140}>
-          <SectionHeader title="Sắp tới" emoji="calendar-outline" badge={hasUrgentEvents ? 'GẤP' : undefined} />
-          {upcomingEvents.length === 0 ? (
-            <Card style={styles.card} elevation="low">
-              <Text style={styles.emptyRow}>Không có sự kiện trong 7 ngày tới</Text>
-            </Card>
-          ) : (
-            <>
-              <View style={styles.eventGrid}>
-                {upcomingEvents.slice(0, 4).map(ev => {
-                  const urgent = ev.days_until < 3;
-                  return (
+          <View style={styles.body}>
+            {/* ── Banner hoạt động gia đình hôm nay ── */}
+            <PressScale onPress={() => navigation.navigate('TimelineTab')}>
+              <View style={styles.banner}>
+                <View style={styles.bannerGlow} />
+                {recentMemories.length > 0 && (
+                  <View style={styles.bannerBadge}>
+                    <Text style={styles.bannerBadgeText}>{recentMemories.length}</Text>
+                  </View>
+                )}
+                <Text style={styles.bannerDate}>{getTodayLabel()}</Text>
+                <Text style={styles.bannerTitle}>Hoạt động gia đình ngày hôm nay</Text>
+                {recentMemories.length > 0 ? (
+                  <View style={styles.bannerPhotoRow}>
+                    {recentMemories.slice(0, 4).map(m =>
+                      m.cover_photo_url ? (
+                        <Image key={m.id} source={{uri: m.cover_photo_url}} style={styles.bannerPhoto} />
+                      ) : null,
+                    )}
+                  </View>
+                ) : null}
+                <Text style={styles.bannerSub}>
+                  {recentMemories.length > 0
+                    ? `${recentMemories.length} kỷ niệm mới được chia sẻ`
+                    : 'Chưa có kỷ niệm nào được chia sẻ hôm nay'}
+                </Text>
+              </View>
+            </PressScale>
+
+            {/* ── Nhắc bằng giọng nói hôm nay (Figma mới không vẽ mục này, nhưng đây là
+                tính năng thật đã có — giữ lại, không âm thầm xoá) ── */}
+            {familyId ? <VoiceReminderCard familyId={familyId} /> : null}
+
+            {/* ── Ngày này năm xưa ── */}
+            {familyId ? (
+              <OnThisDayCard
+                familyId={familyId}
+                onPressMemory={memoryId =>
+                  navigation.navigate('TimelineTab', {screen: 'MemoryDetail', params: {memoryId}})
+                }
+              />
+            ) : null}
+
+            {/* ── Quick actions ── */}
+            <FadeInView delay={70}>
+              <SectionHeader title="Thao tác nhanh" emoji="flash-outline" />
+              <View style={styles.quickRow}>
+                {([
+                  {icon: 'camera-outline', label: 'Thêm kỷ niệm', bg: Colors.tintBlue, color: Colors.primary, onPress: () => navigation.navigate('TimelineTab', {screen: 'CreateMemory'})},
+                  {icon: 'calendar-outline', label: 'Tạo sự kiện', bg: Colors.tintGreen, color: Colors.success, onPress: () => navigation.navigate('CalendarTab', {screen: 'AddEvent'})},
+                  {icon: 'notifications-outline', label: 'Nhắc nhở', bg: Colors.tintYellow, color: Colors.secondary, onPress: () => navigation.navigate('HealthTab')},
+                  {icon: 'heart', label: 'Chăm sóc', bg: Colors.tintRed, color: Colors.danger, onPress: () => navigation.navigate('HealthTab')},
+                ] as const).map(item => (
+                  <PressScale key={item.label} style={styles.quickItem} onPress={item.onPress} accessibilityLabel={item.label}>
+                    <View style={[styles.quickIcon, {backgroundColor: item.bg}]}>
+                      <Icon name={item.icon} color={item.color} size={23} />
+                    </View>
+                    <Text style={[styles.quickLabel, {color: item.color}]} numberOfLines={1}>{item.label}</Text>
+                  </PressScale>
+                ))}
+              </View>
+            </FadeInView>
+
+            {/* ── Hôm nay (sự kiện hôm nay + sức khoẻ ông bà cần chú ý) ── */}
+            <FadeInView delay={140}>
+              <SectionHeader
+                title="Hôm nay"
+                emoji="today-outline"
+                onSeeAll={() => navigation.navigate('CalendarTab', {screen: 'UpcomingEvents', params: {days: 1}})}
+              />
+              {todayFeed.length === 0 ? (
+                <Card style={styles.card} elevation="low">
+                  <Text style={styles.emptyRow}>Không có việc gì cần chú ý hôm nay 🎉</Text>
+                </Card>
+              ) : (
+                <Card style={styles.card} elevation="low">
+                  {todayFeed.map((item, i) => (
+                    <Pressable
+                      key={item.key}
+                      style={[styles.todayRow, i > 0 && styles.listDivider]}
+                      onPress={() =>
+                        item.kind === 'event'
+                          ? navigation.navigate('CalendarTab', {
+                              screen: 'EventDetail',
+                              params: {eventId: item.event.id, title: item.event.title},
+                            })
+                          : navigation.navigate('SendHeart', {
+                              elderId: item.health.elderId,
+                              elderName: item.health.elderName,
+                              steps: item.health.steps,
+                              stepGoal: item.health.stepGoal,
+                            })
+                      }>
+                      <View
+                        style={[
+                          styles.todayIconWrap,
+                          {backgroundColor: item.kind === 'event' ? Colors.tintYellow : Colors.tintRed},
+                        ]}>
+                        <Icon
+                          name={item.kind === 'event' ? 'gift-outline' : 'walk-outline'}
+                          size={18}
+                          color={item.kind === 'event' ? Colors.secondary : Colors.danger}
+                        />
+                      </View>
+                      <View style={styles.todayInfo}>
+                        <Text style={styles.todayTitle} numberOfLines={1}>
+                          {item.kind === 'event' ? item.event.title : item.health.elderName}
+                        </Text>
+                        <Text style={styles.todaySub} numberOfLines={1}>
+                          {item.kind === 'event'
+                            ? formatShort(item.event.solar_date)
+                            : `${item.health.steps.toLocaleString('vi-VN')}/${item.health.stepGoal.toLocaleString('vi-VN')} bước`}
+                        </Text>
+                      </View>
+                      <Text style={styles.todayMeta}>
+                        {item.kind === 'event' ? 'Hôm nay' : 'Cần chú ý'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </Card>
+              )}
+
+              {laterEvents.length > 0 && (
+                <View style={styles.upcomingRow}>
+                  {laterEvents.slice(0, 2).map(ev => (
                     <PressScale
                       key={ev.id}
-                      style={styles.eventCardWrap}
+                      style={styles.upcomingCardWrap}
                       onPress={() =>
                         navigation.navigate('CalendarTab', {
                           screen: 'EventDetail',
                           params: {eventId: ev.id, title: ev.title},
                         })
                       }>
-                      <View style={[styles.eventCard, urgent && styles.eventCardUrgent]}>
-                        <View style={styles.eventCardTop}>
-                          <Icon
-                          name={urgent ? 'alert-circle' : 'gift-outline'}
-                          color={urgent ? Colors.danger : Colors.primary}
-                          size={18}
-                          style={styles.eventCardIcon}
+                      <View style={styles.upcomingCard}>
+                        <Text style={styles.upcomingTitle} numberOfLines={2}>{ev.title}</Text>
+                        <Badge
+                          label={`Còn ${ev.days_until} ngày`}
+                          variant={ev.days_until < 3 ? 'danger' : 'warning'}
+                          style={styles.upcomingBadge}
                         />
-                          <View style={[styles.eventDaysPill, urgent && styles.eventDaysPillUrgent]}>
-                            <Text style={[styles.eventDaysText, urgent && styles.eventDaysTextUrgent]}>
-                              Còn {ev.days_until} ngày
-                            </Text>
-                          </View>
-                        </View>
-                        <Text style={styles.eventCardTitle} numberOfLines={2}>{ev.title}</Text>
-                        <Text style={styles.eventCardSub}>{formatShort(ev.solar_date)}</Text>
                       </View>
                     </PressScale>
-                  );
-                })}
-              </View>
-              <Card style={styles.card} elevation="flat" padding={0}>
-                <TouchableOpacity
-                  style={styles.seeAllRow}
-                  activeOpacity={0.7}
-                  onPress={() =>
-                    navigation.navigate('CalendarTab', {
-                      screen: 'UpcomingEvents',
-                      params: {days: 30},
-                    })
-                  }>
-                  <Text style={styles.seeAllText}>Xem tất cả sự kiện ›</Text>
-                </TouchableOpacity>
-              </Card>
-            </>
-          )}
-          </FadeInView>
+                  ))}
+                </View>
+              )}
+            </FadeInView>
 
-          {/* ── Elder Health ── */}
-          <FadeInView delay={200}>
-          <SectionHeader title="Sức khoẻ Ông Bà hôm nay" emoji="heart-outline" />
-          <Card style={styles.card} elevation="low">
-            {elderHealth.length === 0 ? (
-              <Text style={styles.emptyRow}>Chưa có dữ liệu sức khoẻ</Text>
-            ) : (
-              elderHealth.map((h, i) => {
-                const pct = h.stepGoal > 0 ? h.steps / h.stepGoal : 0;
-                const icon = h.status === 'good' ? 'checkmark-circle' : h.status === 'warning' ? 'alert-circle' : 'close-circle';
-                const iconColor = h.status === 'good' ? Colors.success : h.status === 'warning' ? Colors.warning : Colors.danger;
-                return (
-                  <Pressable
-                    key={h.elderId}
-                    style={[styles.healthRow, i > 0 && styles.listDivider]}
-                    onPress={() =>
-                      navigation.navigate('SendHeart', {
-                        elderId: h.elderId,
-                        elderName: h.elderName,
-                        steps: h.steps,
-                        stepGoal: h.stepGoal,
-                      })
-                    }>
-                    <Avatar uri={h.avatarUrl} name={h.elderName} size={38} />
-                    <View style={styles.healthInfo}>
-                      <View style={styles.healthMeta}>
-                        <Text style={styles.healthName}>{h.elderName}</Text>
-                        <Text style={styles.healthSteps}>{h.steps.toLocaleString('vi-VN')} bước</Text>
-                      </View>
-                      <ProgressBar progress={pct} height={6} />
-                    </View>
-                    <Icon name={icon} color={iconColor} size={20} style={styles.healthIcon} />
-                  </Pressable>
-                );
-              })
-            )}
-          </Card>
-          </FadeInView>
-
-          {/* ── Recent Memories ── */}
-          <FadeInView delay={260}>
-          <SectionHeader title="Kỷ niệm mới nhất" emoji="camera-outline" />
-          <Card style={styles.card} elevation="low">
-            {recentMemories.length === 0 ? (
-              <EmptyState icon="camera-outline" title="Chưa có kỷ niệm nào" message="Hãy tạo kỷ niệm đầu tiên!" />
-            ) : (
-              <FlashList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.memListWrap}
-                data={recentMemories}
-                keyExtractor={i => i.id}
-                contentContainerStyle={styles.memList}
-                renderItem={({item}) => (
-                  <PressScale
-                    style={styles.memThumb}
-                    scaleTo={0.97}
-                    onPress={() =>
-                      navigation.navigate('TimelineTab', {
-                        screen: 'MemoryDetail',
-                        params: {memoryId: item.id},
-                      })
-                    }>
-                    <View>
-                      {item.cover_photo_url ? (
-                        <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
-                      ) : (
-                        <View style={[styles.memImg, styles.memImgPlaceholder]}>
-                          <Icon name="image-outline" size={22} color={Colors.textLight} />
-                        </View>
-                      )}
-                      <View style={styles.memScrim}>
-                        <Text style={styles.memTitle} numberOfLines={1}>{item.title}</Text>
-                        <Text style={styles.memDate} numberOfLines={1}>{formatShort(item.event_date)}</Text>
-                      </View>
-                    </View>
-                  </PressScale>
-                )}
+            {/* ── Kỷ niệm gần đây ── */}
+            <FadeInView delay={260}>
+              <SectionHeader
+                title="Kỷ niệm gần đây"
+                emoji="camera-outline"
+                onSeeAll={() => navigation.navigate('TimelineTab')}
               />
-            )}
+              {recentMemories.length === 0 ? (
+                <Card style={styles.card} elevation="low">
+                  <EmptyState icon="camera-outline" title="Chưa có kỷ niệm nào" message="Hãy tạo kỷ niệm đầu tiên!" />
+                </Card>
+              ) : (
+                <View style={styles.memGrid}>
+                  {recentMemories.slice(0, 2).map(item => (
+                    <PressScale
+                      key={item.id}
+                      style={styles.memCardWrap}
+                      onPress={() =>
+                        navigation.navigate('TimelineTab', {
+                          screen: 'MemoryDetail',
+                          params: {memoryId: item.id},
+                        })
+                      }>
+                      <View>
+                        {item.cover_photo_url ? (
+                          <Image source={{uri: item.cover_photo_url}} style={styles.memImg} resizeMode="cover" />
+                        ) : (
+                          <View style={[styles.memImg, styles.memImgPlaceholder]}>
+                            <Icon name="image-outline" size={22} color={Colors.textLight} />
+                          </View>
+                        )}
+                        <View style={styles.memScrim}>
+                          <Text style={styles.memTitle} numberOfLines={1}>{item.title}</Text>
+                          <Text style={styles.memDate} numberOfLines={1}>{formatShort(item.event_date)}</Text>
+                        </View>
+                      </View>
+                    </PressScale>
+                  ))}
+                </View>
+              )}
+              {recentMemories.length > 2 && (
+                <FlashList
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.memListWrap}
+                  data={recentMemories.slice(2)}
+                  keyExtractor={i => i.id}
+                  contentContainerStyle={styles.memList}
+                  renderItem={({item}) => (
+                    <PressScale
+                      style={styles.memThumb}
+                      scaleTo={0.97}
+                      onPress={() =>
+                        navigation.navigate('TimelineTab', {
+                          screen: 'MemoryDetail',
+                          params: {memoryId: item.id},
+                        })
+                      }>
+                      <View>
+                        {item.cover_photo_url ? (
+                          <Image source={{uri: item.cover_photo_url}} style={styles.memImgSmall} resizeMode="cover" />
+                        ) : (
+                          <View style={[styles.memImgSmall, styles.memImgPlaceholder]}>
+                            <Icon name="image-outline" size={20} color={Colors.textLight} />
+                          </View>
+                        )}
+                      </View>
+                    </PressScale>
+                  )}
+                />
+              )}
 
-            {/* Storage */}
-            <View style={styles.storageSep} />
-            <View style={styles.storageRow}>
-              <Text style={styles.storageLabel}>
-                <Icon name="cloud-outline" color={Colors.textSecondary} size={12} /> {subscription.storageUsed} / {subscription.storageLimit}
-              </Text>
-              <Text style={[styles.storagePct, subscription.storagePercent > 80 && styles.storagePctDanger]}>
-                {subscription.storagePercent}%
-              </Text>
-            </View>
-            <ProgressBar progress={subscription.storagePercent / 100} height={6} style={styles.storageProg} />
-            {subscription.storagePercent > 80 && (
-              <TouchableOpacity
-                style={styles.upgradeBtn}
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('SettingsTab', {screen: 'Plans'})}>
-                <Text style={styles.upgradeText}>
-                  <Icon name="arrow-up-circle-outline" color={Colors.primary} size={14} /> Nâng cấp gói lưu trữ
-                </Text>
-              </TouchableOpacity>
-            )}
-          </Card>
-          </FadeInView>
-
-          {/* ── Recent Greetings ── */}
-          {recentGreetings.length > 0 && (
-            <FadeInView delay={320}>
-              <SectionHeader title="Lời chúc gần đây" emoji="mail-outline" />
-              <Card style={styles.card} elevation="low">
-                {recentGreetings.map((g, i) => (
-                  <View key={g.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
-                    <Avatar uri={g.sender.avatar_url} name={g.sender.name} size={36} />
-                    <View style={styles.listTextBlock}>
-                      <Text style={styles.listTitle}>{g.sender.name}</Text>
-                      <Text style={styles.listSub} numberOfLines={2}>{g.content}</Text>
-                    </View>
-                    <Icon name="heart" color={Colors.primary} size={16} style={styles.greetHeart} />
-                  </View>
-                ))}
+              {/* Storage */}
+              <Card style={styles.card} elevation="flat">
+                <View style={styles.storageRow}>
+                  <Text style={styles.storageLabel}>
+                    <Icon name="cloud-outline" color={Colors.textSecondary} size={12} /> {subscription.storageUsed} / {subscription.storageLimit}
+                  </Text>
+                  <Text style={[styles.storagePct, subscription.storagePercent > 80 && styles.storagePctDanger]}>
+                    {subscription.storagePercent}%
+                  </Text>
+                </View>
+                <ProgressBar progress={subscription.storagePercent / 100} height={6} style={styles.storageProg} />
+                {subscription.storagePercent > 80 && (
+                  <TouchableOpacity
+                    style={styles.upgradeBtn}
+                    activeOpacity={0.8}
+                    onPress={() => navigation.navigate('SettingsTab', {screen: 'Plans'})}>
+                    <Text style={styles.upgradeText}>
+                      <Icon name="arrow-up-circle-outline" color={Colors.primary} size={14} /> Nâng cấp gói lưu trữ
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </Card>
             </FadeInView>
-          )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+
+            {/* ── Lời chúc gần đây ── */}
+            {recentGreetings.length > 0 && (
+              <FadeInView delay={320}>
+                <SectionHeader title="Lời chúc gần đây" emoji="mail-outline" />
+                <Card style={styles.card} elevation="low">
+                  {recentGreetings.map((g, i) => (
+                    <View key={g.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
+                      <Avatar uri={g.sender.avatar_url} name={g.sender.name} size={36} />
+                      <View style={styles.listTextBlock}>
+                        <Text style={styles.listTitle}>{g.sender.name}</Text>
+                        <Text style={styles.listSub} numberOfLines={2}>{g.content}</Text>
+                      </View>
+                      <Icon name="heart" color={Colors.primary} size={16} style={styles.greetHeart} />
+                    </View>
+                  ))}
+                </Card>
+              </FadeInView>
+            )}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </>
   );
 }
 
-function SectionHeader({title, emoji, badge}: {title: string; emoji: string; badge?: string}) {
+function SectionHeader({
+  title,
+  emoji,
+  onSeeAll,
+}: {
+  title: string;
+  emoji: string;
+  onSeeAll?: () => void;
+}) {
   return (
     <View style={sectionStyles.row}>
       <Icon name={emoji} color={Colors.primary} size={16} style={sectionStyles.emoji} />
       <Text style={sectionStyles.title}>{title}</Text>
-      {badge && <View style={sectionStyles.badge}><Text style={sectionStyles.badgeText}>{badge}</Text></View>}
+      {onSeeAll && (
+        <TouchableOpacity onPress={onSeeAll} hitSlop={{top: 6, bottom: 6, left: 6, right: 6}}>
+          <Text style={sectionStyles.seeAll}>Xem tất cả</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -504,66 +568,60 @@ const sectionStyles = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', marginBottom: 8, marginTop: 4},
   emoji: {fontSize: 16, marginRight: 6},
   title: {fontSize: 15, fontWeight: '700', color: Colors.textPrimary, flex: 1},
-  badge: {backgroundColor: Colors.danger, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2},
-  badgeText: {color: Colors.white, fontSize: 10, fontWeight: '700'},
+  seeAll: {fontSize: 12, fontWeight: '700', color: Colors.primary},
 });
 
 const styles = StyleSheet.create({
-  safe: {flex: 1, backgroundColor: Colors.primary},
+  safe: {flex: 1, backgroundColor: Colors.background},
   scroll: {paddingBottom: 32},
 
-  // Header
-  header: {position: 'relative', paddingBottom: 22},
-  headerBg: {
-    position: 'absolute', inset: 0,
-    backgroundColor: Colors.primary,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    overflow: 'hidden',
+  // Header — nền kem, không còn block cam full-bleed như bản cũ.
+  header: {paddingHorizontal: Spacing.lg, paddingTop: 8, paddingBottom: 4},
+  headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start'},
+  headerGreeting: {flex: 1, marginRight: Spacing.sm},
+  userName: {fontSize: 20, fontWeight: '800', color: Colors.textPrimary, letterSpacing: 0.1},
+  headerSubtitle: {fontSize: 13, color: Colors.textSecondary, marginTop: 2},
+  onlineRow: {flexDirection: 'row', alignItems: 'center', marginTop: 6},
+  onlineDot: {width: 7, height: 7, borderRadius: 3.5, backgroundColor: Colors.success, marginRight: 5},
+  onlineText: {fontSize: 12, color: Colors.textMuted, fontWeight: '600'},
+  headerActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
+  iconBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: Colors.surfaceAlt,
   },
-  glowOne: {
-    position: 'absolute', top: -50, right: -30,
-    width: 180, height: 180, borderRadius: 90,
+
+  memberRow: {marginTop: Spacing.md},
+  memberItem: {alignItems: 'center', marginRight: Spacing.md, width: 52},
+  memberLabel: {fontSize: 10, color: Colors.textSecondary, marginTop: 4, fontWeight: '600'},
+
+  body: {paddingHorizontal: Spacing.lg, paddingTop: Spacing.md},
+
+  // Banner hoạt động gia đình
+  banner: {
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.xl,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    overflow: 'hidden',
+    ...Elevation.brand,
+  },
+  bannerGlow: {
+    position: 'absolute', top: -40, right: -30,
+    width: 140, height: 140, borderRadius: 70,
     backgroundColor: Colors.primaryGlow,
   },
-  glowTwo: {
-    position: 'absolute', bottom: -60, left: -40,
-    width: 160, height: 160, borderRadius: 80,
-    backgroundColor: Colors.glowSoft,
+  bannerBadge: {
+    position: 'absolute', top: 12, right: 12,
+    minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5,
+    backgroundColor: Colors.danger, alignItems: 'center', justifyContent: 'center',
   },
-  headerContent: {paddingHorizontal: Spacing.lg, paddingTop: 16},
-  headerTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
-  headerActions: {flexDirection: 'row', alignItems: 'center', gap: 10},
-  searchBtn: {
-    width: 44, height: 44, borderRadius: 22,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: Colors.overlayOnDark,
-  },
-  searchIcon: {fontSize: 18},
-  greeting: {fontSize: 13, color: Colors.primaryLight, fontWeight: '500'},
-  userName: {fontSize: 24, fontWeight: '800', color: Colors.white, marginTop: 1, letterSpacing: 0.2},
-  avatarBtn: {
-    width: 44, height: 44, borderRadius: 22,
-    borderWidth: 2, borderColor: Colors.overlayOnDarkBorder,
-    overflow: 'hidden',
-  },
-  familyChip: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: Colors.overlayOnDarkMid,
-    alignSelf: 'flex-start',
-    borderRadius: 20, paddingVertical: 5, paddingHorizontal: 12,
-    marginTop: 10, marginBottom: 4,
-  },
-  familyChipIcon: {fontSize: 14, marginRight: 5},
-  familyChipText: {fontSize: 13, color: Colors.white, fontWeight: '600'},
-  familyChipDot: {
-    width: 3, height: 3, borderRadius: 1.5,
-    backgroundColor: Colors.overlayOnDarkStrong,
-    marginHorizontal: 7,
-  },
-  familyChipDate: {fontSize: 12, color: Colors.primaryLight, fontWeight: '500'},
-
-  body: {backgroundColor: Colors.background, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md},
+  bannerBadgeText: {color: Colors.white, fontSize: 11, fontWeight: '800'},
+  bannerDate: {fontSize: 11, color: Colors.primaryLight, fontWeight: '700', letterSpacing: 0.3},
+  bannerTitle: {fontSize: 17, color: Colors.white, fontWeight: '800', marginTop: 4, marginBottom: 10},
+  bannerPhotoRow: {flexDirection: 'row', gap: 8, marginBottom: 10},
+  bannerPhoto: {width: 56, height: 56, borderRadius: Radius.md, borderWidth: 2, borderColor: Colors.overlayOnDark},
+  bannerSub: {fontSize: 12, color: Colors.textOnDark, fontWeight: '600'},
 
   // Quick actions
   quickRow: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.md},
@@ -573,63 +631,46 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', marginBottom: 7,
     ...Elevation.low,
   },
-  quickIconText: {fontSize: 25},
-  quickLabel: {fontSize: 11, fontWeight: '700', letterSpacing: 0.2},
+  quickLabel: {fontSize: 11, fontWeight: '700', letterSpacing: 0.1, textAlign: 'center'},
 
   // Cards
   card: {marginBottom: Spacing.md},
-  cardUrgent: {borderWidth: 1.5, borderColor: Colors.danger},
 
-  // Upcoming events grid (2 cột)
-  eventGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10},
-  eventCardWrap: {width: '48%'},
-  eventCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.lg,
-    padding: 12,
-    ...Elevation.low,
+  // Hôm nay — feed hàng ngang icon + info + meta
+  todayRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 10},
+  todayIconWrap: {
+    width: 36, height: 36, borderRadius: Radius.sm,
+    alignItems: 'center', justifyContent: 'center', marginRight: 10,
   },
-  eventCardUrgent: {borderWidth: 1.5, borderColor: Colors.danger},
-  eventCardTop: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8},
-  eventCardIcon: {fontSize: 18},
-  eventDaysPill: {backgroundColor: Colors.tintBlue, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3},
-  eventDaysPillUrgent: {backgroundColor: Colors.dangerLight},
-  eventDaysText: {fontSize: 10, fontWeight: '700', color: Colors.primary},
-  eventDaysTextUrgent: {color: Colors.danger},
-  eventCardTitle: {fontSize: 13, fontWeight: '700', color: Colors.textPrimary, marginBottom: 4, minHeight: 34},
-  eventCardSub: {fontSize: 11, color: Colors.textSecondary},
+  todayInfo: {flex: 1},
+  todayTitle: {fontSize: 14, fontWeight: '600', color: Colors.textPrimary},
+  todaySub: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
+  todayMeta: {fontSize: 11, color: Colors.textMuted, fontWeight: '600', marginLeft: 8},
 
-  // List rows
+  // Upcoming (sau hôm nay)
+  upcomingRow: {flexDirection: 'row', gap: 10, marginBottom: 10},
+  upcomingCardWrap: {flex: 1},
+  upcomingCard: {
+    backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: 12, minHeight: 80,
+    justifyContent: 'space-between', ...Elevation.low,
+  },
+  upcomingTitle: {fontSize: 13, fontWeight: '700', color: Colors.textPrimary},
+  upcomingBadge: {marginTop: 8},
+
+  // List rows (lời chúc)
   listRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 10},
   listDivider: {borderTopWidth: 1, borderTopColor: Colors.border},
-  listDot: {fontSize: 16, marginRight: 10},
-  listTextBlock: {flex: 1},
+  listTextBlock: {flex: 1, marginLeft: 10},
   listTitle: {fontSize: 14, fontWeight: '600', color: Colors.textPrimary},
   listSub: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
 
   emptyRow: {fontSize: 13, color: Colors.textMuted, fontStyle: 'italic', paddingVertical: 8},
-  seeAllRow: {paddingTop: 10, marginTop: 4, borderTopWidth: 1, borderTopColor: Colors.border, alignItems: 'center'},
-  seeAllText: {fontSize: 13, fontWeight: '700', color: Colors.primary},
 
-  // Urgent badge
-  urgentBadge: {backgroundColor: Colors.dangerLight, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2},
-  urgentText: {color: Colors.danger, fontSize: 10, fontWeight: '800'},
-
-  // Health
-  healthRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 10},
-  healthInfo: {flex: 1, marginLeft: 10},
-  healthMeta: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6},
-  healthName: {fontSize: 14, fontWeight: '600', color: Colors.textPrimary},
-  healthSteps: {fontSize: 13, color: Colors.primary, fontWeight: '600'},
-  healthIcon: {fontSize: 20, marginLeft: 8},
-
-  // Memories
-  // FlashList (khác FlatList) cần chiều cao rõ ràng khi nằm ngang trong ScrollView, không tự co
-  // giãn theo nội dung — khớp memImg (140) + paddingBottom của memList (4) + chút đệm.
-  memListWrap: {height: 150},
-  memList: {paddingRight: 4, paddingBottom: 4},
-  memThumb: {width: 140, marginRight: 10},
-  memImg: {width: 140, height: 140, borderRadius: Radius.lg, backgroundColor: Colors.border},
+  // Kỷ niệm gần đây — lưới 2 cột lớn + dải nhỏ cuộn ngang nếu còn thêm
+  memGrid: {flexDirection: 'row', gap: 10, marginBottom: 10},
+  memCardWrap: {flex: 1},
+  memImg: {width: '100%', aspectRatio: 1, borderRadius: Radius.lg, backgroundColor: Colors.border},
+  memImgSmall: {width: 90, height: 90, borderRadius: Radius.md, backgroundColor: Colors.border},
   memImgPlaceholder: {alignItems: 'center', justifyContent: 'center'},
   memScrim: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
@@ -639,9 +680,11 @@ const styles = StyleSheet.create({
   },
   memTitle: {fontSize: 12, color: Colors.white, fontWeight: '700'},
   memDate: {fontSize: 10, color: 'rgba(255,255,255,0.85)', marginTop: 1},
+  memListWrap: {height: 90, marginBottom: 10},
+  memList: {paddingRight: 4},
+  memThumb: {marginRight: 8},
 
   // Storage
-  storageSep: {height: 1, backgroundColor: Colors.border, marginTop: 12, marginBottom: 12},
   storageRow: {flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6},
   storageLabel: {fontSize: 12, color: Colors.textSecondary},
   storagePct: {fontSize: 12, fontWeight: '700', color: Colors.success},
