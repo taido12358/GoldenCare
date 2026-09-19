@@ -19,6 +19,8 @@ import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 
 const TREND_DAYS = 90;
 
@@ -50,6 +52,16 @@ export default function BMITDEEScreen() {
   const setUser = useAuthStore(s => s.setUser);
   const {weightKg, heightCm, setBodyMetrics, setBMITDEE} = useHealthStore();
   const isElder = user?.role === 'elder';
+  // Bug thật: các style elderXxx bên dưới trước đây hardcode fontSize cố định (thiết kế theo mức
+  // x-large), bỏ qua hẳn 3 mức "Cỡ chữ" thật của người dùng (user.font_size) — cùng lỗi đã tìm và
+  // sửa ở WaterTrackerScreen.tsx/StepCounterScreen.tsx/HealthDashboardScreen.tsx. Co giãn đúng tỉ lệ.
+  const fontSizeScale = useFontSizeScale();
+  const elderFontSizes = {
+    title: scaledElderFontSize(30, fontSizeScale, 'headline'),
+    input: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    ageHint: scaledElderFontSize(18, fontSizeScale, 'body1'),
+    radioLabel: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+  };
 
   const [weight, setWeight] = useState(weightKg?.toString() ?? '');
   const [height, setHeight] = useState(heightCm?.toString() ?? '');
@@ -171,7 +183,7 @@ export default function BMITDEEScreen() {
         contentContainerStyle={[styles.scrollContent, isElder && styles.elderScrollContent]}
         keyboardShouldPersistTaps="handled">
         <FadeInView>
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
+        <Text style={[styles.title, isElder && {fontSize: elderFontSizes.title, marginBottom: Spacing.lg}]}>
           BMI & TDEE
         </Text>
 
@@ -186,7 +198,7 @@ export default function BMITDEEScreen() {
 
           <Text style={styles.inputLabel}>Cân nặng (kg)</Text>
           <TextInput
-            style={[styles.input, isElder && styles.elderInput]}
+            style={[styles.input, isElder && styles.elderInput, isElder && {fontSize: elderFontSizes.input}]}
             value={weight}
             onChangeText={setWeight}
             keyboardType="decimal-pad"
@@ -196,7 +208,7 @@ export default function BMITDEEScreen() {
 
           <Text style={styles.inputLabel}>Chiều cao (cm)</Text>
           <TextInput
-            style={[styles.input, isElder && styles.elderInput]}
+            style={[styles.input, isElder && styles.elderInput, isElder && {fontSize: elderFontSizes.input}]}
             value={height}
             onChangeText={setHeight}
             keyboardType="decimal-pad"
@@ -206,7 +218,7 @@ export default function BMITDEEScreen() {
 
           <Text style={styles.inputLabel}>Ngày sinh (YYYY-MM-DD)</Text>
           <TextInput
-            style={[styles.input, isElder && styles.elderInput]}
+            style={[styles.input, isElder && styles.elderInput, isElder && {fontSize: elderFontSizes.input}]}
             value={birthDate ?? ''}
             onChangeText={setBirthDate}
             placeholder="Ví dụ: 1955-03-20"
@@ -214,7 +226,7 @@ export default function BMITDEEScreen() {
             autoCapitalize="none"
           />
           {age !== null && (
-            <Text style={[styles.ageHint, isElder && styles.elderAgeHint]}>{age} tuổi</Text>
+            <Text style={[styles.ageHint, isElder && {fontSize: elderFontSizes.ageHint}]}>{age} tuổi</Text>
           )}
 
           <Text style={styles.inputLabel}>Giới tính (chỉ để tính TDEE)</Text>
@@ -234,7 +246,7 @@ export default function BMITDEEScreen() {
               <Text
                 style={[
                   styles.radioLabel,
-                  isElder && styles.elderRadioLabel,
+                  isElder && {fontSize: elderFontSizes.radioLabel},
                 ]}>
                 {option.label}
               </Text>
@@ -260,7 +272,7 @@ export default function BMITDEEScreen() {
               <Text
                 style={[
                   styles.radioLabel,
-                  isElder && styles.elderRadioLabel,
+                  isElder && {fontSize: elderFontSizes.radioLabel},
                 ]}>
                 {option.label}
               </Text>
@@ -566,10 +578,6 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
   },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.lg,
-  },
   errorBanner: {
     backgroundColor: Colors.danger,
     borderRadius: 12,
@@ -613,7 +621,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   elderInput: {
-    fontSize: 20,
     padding: Spacing.lg,
     borderRadius: 16,
   },
@@ -622,9 +629,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.primary,
     marginTop: Spacing.xs,
-  },
-  elderAgeHint: {
-    fontSize: 18,
   },
   radioRow: {
     flexDirection: 'row',
@@ -653,9 +657,6 @@ const styles = StyleSheet.create({
   radioLabel: {
     fontSize: 15,
     color: Colors.textPrimary,
-  },
-  elderRadioLabel: {
-    fontSize: 20,
   },
   calculateButton: {
     marginBottom: Spacing.md,
