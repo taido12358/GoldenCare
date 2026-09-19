@@ -103,20 +103,48 @@ export default function GrandchildHomeScreen() {
     storageLimit: '1 GB',
   });
 
+  // Bug thật (cùng lớp lỗi đã sửa ở web SendGreetingPage.tsx/MemoryDetailPage.tsx): trước đây
+  // memoryService.getMemories/greetingService.getReceivedGreetings gọi trực tiếp trong Promise.all
+  // mà KHÔNG tự bắt lỗi riêng — không giống fetchUpcomingEvents/fetchSubscription/fetchElderHealth
+  // bên dưới, các hàm này đều tự try/catch trả về giá trị mặc định khi lỗi. 1 trong 2 lời gọi
+  // memories/greetings lỗi mạng thoáng qua sẽ làm Promise.all reject toàn bộ, kể cả khi sự
+  // kiện/sức khoẻ ông bà đã tải thành công — catch ngoài chỉ log, không có error state nào, kết quả
+  // là trang chủ giữ nguyên dữ liệu cũ/rỗng không rõ lý do. Bọc riêng theo đúng pattern đã có sẵn
+  // trong chính file này.
+  const fetchRecentMemories = async (fid: string): Promise<Memory[]> => {
+    try {
+      const res = await memoryService.getMemories(fid, 1, 5);
+      return res.data?.data?.memories ?? [];
+    } catch (err: unknown) {
+      logger.warn('GrandchildHome: tải kỷ niệm gần đây thất bại', err);
+      return [];
+    }
+  };
+
+  const fetchRecentGreetings = async (): Promise<Greeting[]> => {
+    try {
+      const res = await greetingService.getReceivedGreetings(1, 3);
+      return res.data?.data?.greetings ?? [];
+    } catch (err: unknown) {
+      logger.warn('GrandchildHome: tải lời chúc gần đây thất bại', err);
+      return [];
+    }
+  };
+
   const fetchAllData = useCallback(async () => {
     if (!familyId) {return;}
     try {
       const elderMembers = members.filter(m => m.role === 'elder');
-      const [memoriesRes, greetingsRes, , eventsData, healthData] = await Promise.all([
-        memoryService.getMemories(familyId, 1, 5),
-        greetingService.getReceivedGreetings(1, 3),
+      const [memories, greetings, , eventsData, healthData] = await Promise.all([
+        fetchRecentMemories(familyId),
+        fetchRecentGreetings(),
         fetchSubscription(familyId),
         fetchUpcomingEvents(familyId),
         fetchElderHealth(elderMembers),
       ]);
       if (!mountedRef.current) {return;}
-      setRecentMemories(memoriesRes.data?.data?.memories ?? []);
-      setRecentGreetings(greetingsRes.data?.data?.greetings ?? []);
+      setRecentMemories(memories);
+      setRecentGreetings(greetings);
       setUpcomingEvents(eventsData);
       setElderHealth(healthData);
     } catch (err: unknown) {
