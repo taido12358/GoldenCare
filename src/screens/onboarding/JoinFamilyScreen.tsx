@@ -24,6 +24,7 @@ import {uploadAvatar, type PickedPhoto} from '../../services/photoService';
 import {authService} from '../../services/authService';
 import {toast} from '../../store/useToastStore';
 import {logger} from '../../utils/logger';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const INVITE_CODE_LENGTH = 6;
 
@@ -229,23 +230,18 @@ export default function JoinFamilyScreen() {
           }
         }
       } catch (err: unknown) {
-        const axiosErr = err as {
-          response?: {status?: number; data?: {message?: string}};
-        };
+        // Bug thật: server trả 404 cho mã mời sai và 400 (không phải 409) cho "đã là thành viên
+        // rồi" — nhánh status===409 ở đây không bao giờ khớp nên "đã là thành viên" luôn rơi vào
+        // else, và else lại đọc sai tên field (`data.message` thay vì `data.error` — server dùng
+        // {success, error}, xem convention chung ở utils/errorMessage.ts). Kết quả: thông điệp cụ
+        // thể của server (đã là thành viên, gia đình đã đạt tối đa thành viên, thử mã quá nhiều
+        // lần bị chặn tạm thời) đều bị mất, chỉ còn "Có lỗi xảy ra. Vui lòng thử lại." chung chung.
+        // Dùng getFriendlyErrorMessage (đã dùng đúng ở các màn khác trong app) thay vì tự parse
+        // theo status code dễ lệch với server.
         triggerShake();
         setInviteCode(Array(INVITE_CODE_LENGTH).fill(''));
         inputRefs.current[0]?.focus();
-
-        if (axiosErr?.response?.status === 404) {
-          setError('Mã mời không tồn tại. Vui lòng kiểm tra lại.');
-        } else if (axiosErr?.response?.status === 409) {
-          setError('Bạn đã là thành viên của nhóm này.');
-        } else {
-          setError(
-            axiosErr?.response?.data?.message ||
-              'Có lỗi xảy ra. Vui lòng thử lại.',
-          );
-        }
+        setError(getFriendlyErrorMessage(err, 'Mã mời không tồn tại. Vui lòng kiểm tra lại.'));
       } finally {
         setIsJoining(false);
       }
