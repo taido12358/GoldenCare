@@ -39,6 +39,19 @@
     --color-warm-100: 52 40 25;
   }
 
+  /* Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx (normal/large/x-large) đã có UI chọn, đã lưu được
+     lên server, nhưng KHÔNG có bất kỳ nơi nào trong app thực sự áp dụng — chọn "Rất lớn" không đổi
+     bất kỳ chữ nào trên màn hình. Cỡ chữ Tailwind ở dự án này dùng đơn vị rem (vd 2xl/3xl/4xl trong
+     tailwind.config.ts, và mặc định text-sm/base/lg/xl của Tailwind cũng là rem) — nên chỉ cần
+     scale font-size gốc của <html> là toàn bộ chữ rem trong app tự scale theo tỉ lệ tương ứng,
+     không phải sửa từng component. Áp dụng qua thuộc tính data-font-scale ở App.tsx (cùng cách
+     `.dark` đã làm cho theme tối). Tỉ lệ khớp với base px đã mô tả sẵn ở FONT_SIZES
+     (constants.ts): normal 14px giữ nguyên 100%, large ≈16px, x-large ≈18px.
+     Ông bà mặc định là "large" từ lúc tạo hồ sơ (ProfileSetupPage.tsx) — trước bug này, mặc định đó
+     chưa từng thực sự phóng to chữ cho Ông bà. */
+  :root[data-font-scale="large"] { font-size: 112.5%; }
+  :root[data-font-scale="x-large"] { font-size: 125%; }
+
   *, *::before, *::after { box-sizing: border-box; }
 
   body {

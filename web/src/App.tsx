@@ -102,6 +102,7 @@ function HomeRedirect() {
 export default function App() {
   const themePreference = useThemeStore(s => s.preference)
   const userRole = useAuthStore(s => s.user?.role)
+  const fontScale = useAuthStore(s => s.user?.font_size)
 
   // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê admin) + làm mới
   // thông tin user để các cờ mới (vd is_admin) cập nhật vào phiên đã đăng nhập sẵn.
@@ -121,6 +122,16 @@ export default function App() {
     const shouldBeDark = themePreference === 'dark' && userRole !== 'elder'
     document.documentElement.classList.toggle('dark', shouldBeDark)
   }, [themePreference, userRole])
+
+  // Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx đã lưu được lên server nhưng chưa từng có nơi nào
+  // đọc lại để áp dụng — xem chú thích chi tiết ở styles/index.css.
+  useEffect(() => {
+    if (fontScale === 'large' || fontScale === 'x-large') {
+      document.documentElement.setAttribute('data-font-scale', fontScale)
+    } else {
+      document.documentElement.removeAttribute('data-font-scale')
+    }
+  }, [fontScale])
 
   return (
     <BrowserRouter>
