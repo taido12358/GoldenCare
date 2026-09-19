@@ -34,6 +34,11 @@ export default function TimelinePage() {
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [sort, setSort] = useState<MemorySort>('newest')
+  // Lọc theo tháng ('' = tất cả, dạng 'YYYY-MM') — server đã hỗ trợ sẵn param `month` (dùng cho
+  // CalendarPage từ lâu), chỉ chưa có UI ở Timeline. Với gia đình có hàng trăm kỷ niệm tích luỹ
+  // qua nhiều năm, lọc nhanh theo tháng/năm đỡ phải bấm "Sau" nhiều lần mới tìm lại được kỷ niệm cũ
+  // (góp ý Gemini UI/UX).
+  const [month, setMonth] = useState('')
   const PER_PAGE = 12
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — trước đây nút "Trước/Sau"
   // chỉ disable theo biên trang, không theo `loading`, nên bấm liên tục lúc trang trước
@@ -45,20 +50,26 @@ export default function TimelinePage() {
     if (!currentFamily) { setLoading(false); return }
     const seq = ++requestSeqRef.current
     setLoading(true)
-    memoryService.getMemories(currentFamily.id, page, PER_PAGE, undefined, sort).then(r => {
+    memoryService.getMemories(currentFamily.id, page, PER_PAGE, month || undefined, sort).then(r => {
       if (seq !== requestSeqRef.current) return
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
     }).catch(() => {}).finally(() => {
       if (seq === requestSeqRef.current) setLoading(false)
     })
-  }, [currentFamily, page, sort])
+  }, [currentFamily, page, sort, month])
 
   // Đổi cách sắp xếp → quay về trang 1 để không lệch phân trang.
   const changeSort = (next: MemorySort) => {
     if (next === sort) return
     setPage(1)
     setSort(next)
+  }
+
+  const changeMonth = (next: string) => {
+    if (next === month) return
+    setPage(1)
+    setMonth(next)
   }
 
   if (loading) return <PageLoader />
@@ -85,7 +96,7 @@ export default function TimelinePage() {
 
       {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
 
-      {memories.length === 0 ? (
+      {memories.length === 0 && !month ? (
         <EmptyState
           icon={<Icon name="image" size={36} />}
           title="Chưa có kỷ niệm nào"
@@ -94,8 +105,20 @@ export default function TimelinePage() {
         />
       ) : (
         <>
-          {/* Sắp xếp theo thời gian */}
-          <div className="flex items-center justify-end gap-3">
+          {/* Lọc theo tháng + sắp xếp theo thời gian */}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <input
+              type="month"
+              value={month}
+              onChange={e => changeMonth(e.target.value)}
+              aria-label="Lọc kỷ niệm theo tháng"
+              className="px-3.5 py-2 rounded-xl text-sm font-bold text-ink-soft bg-warm-50 border border-border/60 cursor-pointer"
+            />
+            {month && (
+              <button type="button" onClick={() => changeMonth('')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
+                Xem tất cả
+              </button>
+            )}
             <span className="text-sm font-bold text-ink-soft">Sắp xếp:</span>
             <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl border border-border/60">
               <button
@@ -115,6 +138,14 @@ export default function TimelinePage() {
             </div>
           </div>
 
+          {memories.length === 0 ? (
+            <EmptyState
+              icon={<Icon name="image" size={36} />}
+              title="Không có kỷ niệm nào trong tháng này"
+              message="Thử chọn tháng khác hoặc xem lại toàn bộ dòng thời gian."
+              action={<Button onClick={() => changeMonth('')}>Xem tất cả</Button>}
+            />
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-fr pb-2 stagger-list">
             {memories.map((m, i) => (
               <Card
@@ -150,6 +181,7 @@ export default function TimelinePage() {
               </Card>
             ))}
           </div>
+          )}
 
           {total > PER_PAGE && (
             <div className="flex items-center justify-center gap-4 mt-10 pb-4">
