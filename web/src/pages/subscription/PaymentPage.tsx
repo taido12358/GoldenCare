@@ -68,7 +68,16 @@ export default function PaymentPage() {
           </div>
           <p className="text-2xl font-black">{formatVnd(plan.price)}</p>
         </div>
+        <p className="text-xs font-medium text-white/80 mt-2 pt-2 border-t border-white/20">
+          Tự động gia hạn hàng tháng · Huỷ bất kỳ lúc nào trong Cài đặt
+        </p>
       </div>
+
+      {currentFamily && (
+        <p className="text-xs font-medium text-muted text-center -mt-2">
+          Nâng cấp cho gia đình: <span className="font-bold text-ink-soft">{currentFamily.name}</span>
+        </p>
+      )}
 
       {/* Payment methods */}
       <Card padding="md" className="bg-wood-soft space-y-3">
