@@ -44,6 +44,18 @@ export async function pickFromLibrary(limit: number): Promise<PickedPhoto[]> {
     quality: 1,
   };
   const result = await launchImageLibrary(options);
+  // Bug thật: trước đây result.errorCode bị bỏ qua hoàn toàn — quyền thư viện ảnh bị TỪ CHỐI (nhất
+  // là trên iOS, nơi requestCameraPermission()/permissionService.ts không thật sự xin quyền trước,
+  // prompt hệ điều hành chỉ hiện NGAY trong launchImageLibrary) trông giống hệt người dùng tự bấm
+  // Huỷ — trả về [] im lặng, không có toast/hướng dẫn nào. Phân biệt 2 trường hợp: throw khi có lỗi
+  // thật để catch ở màn gọi (đã sẵn getFriendlyErrorMessage + toast) hiện thông báo.
+  if (result.errorCode) {
+    throw new Error(
+      result.errorCode === 'permission'
+        ? 'Chưa cấp quyền truy cập thư viện ảnh. Vui lòng bật trong Cài đặt.'
+        : 'Không thể mở thư viện ảnh',
+    );
+  }
   if (result.didCancel || !result.assets) {return [];}
   return result.assets
     .map(assetToPicked)
@@ -62,6 +74,16 @@ export async function takePhoto(): Promise<PickedPhoto | null> {
     saveToPhotos: false,
   };
   const result = await launchCamera(options);
+  // Bug thật: cùng lỗi như pickFromLibrary — result.errorCode bị bỏ qua, quyền camera bị TỪ CHỐI
+  // (nhất là prompt hệ điều hành iOS hiện ngay trong launchCamera) trông giống hệt bấm Huỷ, trả về
+  // null im lặng. Phân biệt để catch ở màn gọi hiện được thông báo.
+  if (result.errorCode) {
+    throw new Error(
+      result.errorCode === 'permission'
+        ? 'Chưa cấp quyền camera. Vui lòng bật trong Cài đặt.'
+        : 'Không thể mở camera',
+    );
+  }
   if (result.didCancel || !result.assets || !result.assets[0]) {return null;}
   return assetToPicked(result.assets[0], 0);
 }
