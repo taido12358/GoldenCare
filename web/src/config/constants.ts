@@ -106,6 +106,13 @@ export const REACTIONS = {
   thanks: { label: 'Cảm ơn', icon: '🙏' },
 } as const
 
+// Chỉ dùng riêng cho công thức tính TDEE (Harris-Benedict khác nhau giữa nam/nữ — chênh lệch vài
+// trăm kcal/ngày) — không lưu vào hồ sơ người dùng, không dùng ở đâu khác ngoài màn tính BMI/TDEE.
+export const GENDERS_FOR_TDEE = [
+  { id: 'male', label: 'Nam' },
+  { id: 'female', label: 'Nữ' },
+] as const
+
 // Mức độ hoạt động (cho BMI/TDEE)
 export const ACTIVITY_LEVELS = [
   { id: 'sedentary', label: 'Ít vận động', multiplier: 1.2 },

@@ -159,6 +159,7 @@ export const healthService = {
     height_cm: number;
     age: number;
     activity_level: string;
+    gender: 'male' | 'female';
   }) => apiClient.post<{success: boolean; data: BMITDEEResult}>('/health/calculate', data),
 
   // Gửi văn bản đã đọc được từ ảnh đơn thuốc (OCR chạy ngay trên điện thoại — xem

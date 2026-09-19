@@ -45,6 +45,6 @@ export const healthService = {
   getMedicationLogs: (userId: string, date: string) =>
     api.get<{ success: boolean; data: { logs: MedicationLog[] } }>('/health/medications/logs', { params: { user_id: userId, date } }),
 
-  calculateBMI: (data: { weight_kg: number; height_cm: number; age: number; activity_level: string }) =>
+  calculateBMI: (data: { weight_kg: number; height_cm: number; age: number; activity_level: string; gender: 'male' | 'female' }) =>
     api.post<{ success: boolean; data: BMIResult }>('/health/calculate', data),
 }

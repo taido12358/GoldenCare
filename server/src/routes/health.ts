@@ -400,10 +400,17 @@ router.get('/medications/logs/:logId/voice', requireAuth, async (req: Request, r
 
 // POST /v1/health/calculate  (BMI + TDEE — không cần DB)
 router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
-  const { weight_kg, height_cm, age, activity_level } = req.body as {
-    weight_kg?: number; height_cm?: number; age?: number; activity_level?: string
+  const { weight_kg, height_cm, age, activity_level, gender } = req.body as {
+    weight_kg?: number; height_cm?: number; age?: number; activity_level?: string; gender?: 'male' | 'female'
   }
   if (!weight_kg || !height_cm || !age) { res.status(400).json({ success: false, error: 'weight_kg, height_cm, age là bắt buộc' }); return }
+  // Công thức Harris-Benedict tính BMR khác nhau giữa nam/nữ (chênh lệch vài trăm kcal/ngày) — trước
+  // đây route này LUÔN dùng công thức nam cho MỌI người dùng (app không có cột gender ở đâu cả), nên
+  // TDEE tính sai có hệ thống cho người dùng nữ. Bắt buộc `gender` thay vì âm thầm đoán hay mặc định
+  // nam — không suy diễn giới tính từ tên/tuổi/chỉ số cơ thể (không đáng tin, có thể xúc phạm).
+  if (gender !== 'male' && gender !== 'female') {
+    res.status(400).json({ success: false, error: 'gender (male/female) là bắt buộc để tính TDEE chính xác' }); return
+  }
   // !x chỉ chặn 0/falsy — vẫn lọt số âm hoặc giá trị phi thực tế (vd height_cm=0.0001 → BMI hàng
   // chục nghìn tỷ). Phát hiện khi test biên qua API thật: weight/height âm ra BMI âm, TDEE âm, vẫn
   // trả 200 kèm "friendly_message" khuyên dinh dưỡng sai lệch hoàn toàn cho người dùng thật. Ngưỡng
@@ -420,8 +427,10 @@ router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
   else if (bmi < 30)   { bmi_category = 'Thừa cân';    friendly_message = 'Nên tăng cường vận động và điều chỉnh chế độ ăn.' }
   else                 { bmi_category = 'Béo phì';     friendly_message = 'Hãy tham khảo bác sĩ để có kế hoạch phù hợp.' }
 
-  // Harris-Benedict BMR → TDEE
-  const bmr = 88.362 + 13.397 * weight_kg + 4.799 * height_cm - 5.677 * age
+  // Harris-Benedict BMR → TDEE (công thức riêng theo giới tính — xem ghi chú ở validate gender trên)
+  const bmr = gender === 'male'
+    ? 88.362 + 13.397 * weight_kg + 4.799 * height_cm - 5.677 * age
+    : 447.593 + 9.247 * weight_kg + 3.098 * height_cm - 4.330 * age
   const activityMap: Record<string, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 }
   const multiplier = activityMap[activity_level ?? 'sedentary'] ?? 1.2
   const tdee_kcal = Math.round(bmr * multiplier)
