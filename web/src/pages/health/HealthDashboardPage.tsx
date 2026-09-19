@@ -99,12 +99,22 @@ export default function HealthDashboardPage() {
       <div>
         <p className="eyebrow mb-3">Hôm nay</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Uống thuốc đặt vị trí đầu — theo góp ý Gemini UI/UX: đây là chỉ số con cháu cần nắm
+              nhanh nhất khi xem sức khoẻ ông bà, không nên chìm cuối lưới 4 thẻ. */}
+          <button onClick={() => navigate('/health/medications')} className="text-left active:scale-[0.98] transition-transform">
+            <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
+              <p className="text-sm font-extrabold text-muted uppercase tracking-wide">💊 Uống thuốc</p>
+              <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
+              <p className="text-sm font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success">✓ Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
+            </Card>
+          </button>
+
           <button onClick={() => navigate('/health/steps')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex items-center gap-4 h-full">
               <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><span className="text-lg">🚶</span></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
-                <p className="text-xs font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
+                <p className="text-sm font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
               </div>
             </Card>
           </button>
@@ -114,27 +124,19 @@ export default function HealthDashboardPage() {
               <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><span className="text-lg">💧</span></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{water}</p>
-                <p className="text-xs font-bold text-muted mt-1">/ {waterGoal} ml</p>
+                <p className="text-sm font-bold text-muted mt-1">/ {waterGoal} ml</p>
               </div>
             </Card>
           </button>
 
           <button onClick={() => navigate('/health/bmi')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
-              <p className="text-xs font-extrabold text-muted uppercase tracking-wide">⚖️ Cân nặng</p>
+              <p className="text-sm font-extrabold text-muted uppercase tracking-wide">⚖️ Cân nặng</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{latestWeight ?? '—'}<span className="text-sm font-bold text-muted"> kg</span></p>
-              <p className="text-xs font-bold mt-1">
+              <p className="text-sm font-bold mt-1">
                 {bmi ? <span className="text-primary">BMI {bmi}</span> : <span className="text-muted">Chưa có BMI</span>}
                 {weightDelta !== 0 && <span className={weightDelta < 0 ? 'text-success ml-2' : 'text-warning ml-2'}>{weightDelta > 0 ? '▲' : '▼'} {Math.abs(weightDelta)}kg</span>}
               </p>
-            </Card>
-          </button>
-
-          <button onClick={() => navigate('/health/medications')} className="text-left active:scale-[0.98] transition-transform">
-            <Card hoverLift className="bg-wood-soft border border-border/60 p-5 flex flex-col justify-center h-full">
-              <p className="text-xs font-extrabold text-muted uppercase tracking-wide">💊 Uống thuốc</p>
-              <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
-              <p className="text-xs font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success">✓ Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
             </Card>
           </button>
         </div>
