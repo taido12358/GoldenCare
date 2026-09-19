@@ -125,7 +125,12 @@ export default function NotificationsScreen() {
                 <View style={styles.textBlock}>
                   <Text style={item.is_read ? styles.title : {...styles.title, ...styles.titleUnread}}>{item.title}</Text>
                   {item.body ? <Text style={styles.body} numberOfLines={2}>{item.body}</Text> : null}
-                  <Text style={styles.time}>{new Date(item.created_at).toLocaleString('vi-VN')}</Text>
+                  {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây (vd "14:30:00"), rối
+                      mắt và không cần thiết cho 1 thông báo (cùng fix đã áp dụng ở web
+                      NotificationsPage.tsx theo góp ý Gemini UI/UX). */}
+                  <Text style={styles.time}>
+                    {new Date(item.created_at).toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})}
+                  </Text>
                 </View>
                 {!item.is_read && <View style={styles.dot} />}
               </View>
@@ -152,7 +157,10 @@ const styles = StyleSheet.create({
   markAllText: {fontSize: 13, fontWeight: '700', color: Colors.primary},
   listContent: {paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xl, flexGrow: 1},
   row: {marginBottom: Spacing.sm},
-  rowUnread: {backgroundColor: Colors.primarySoft, borderWidth: 1, borderColor: Colors.primaryLight},
+  // Dấu hiệu "chưa đọc" trước đây chỉ có chấm tròn nhỏ ở bên phải xa — mắt đọc trái→phải dễ bỏ
+  // qua. Thêm viền trái đậm màu primary — tín hiệu đầu tiên mắt chạm vào khi lướt danh sách (cùng
+  // fix đã áp dụng ở web NotificationsPage.tsx theo góp ý Gemini UI/UX).
+  rowUnread: {backgroundColor: Colors.primarySoft, borderWidth: 1, borderColor: Colors.primaryLight, borderLeftWidth: 4, borderLeftColor: Colors.primary},
   rowContent: {flexDirection: 'row', alignItems: 'flex-start'},
   iconCircle: {
     width: 42, height: 42, borderRadius: Radius.md,
