@@ -24,6 +24,7 @@ import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
 import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {formatBytes} from '../../utils/formatBytes';
 
 export default function PlansScreen() {
   const navigation =
@@ -89,12 +90,12 @@ export default function PlansScreen() {
     return <ErrorState message={error} onRetry={fetchData} />;
   }
 
-  const storageUsedMB = currentSub
-    ? Math.round(currentSub.storage_used_bytes / (1024 * 1024))
-    : 0;
-  const storageLimitMB = currentSub
-    ? Math.round(currentSub.storage_limit_bytes / (1024 * 1024))
-    : 1024;
+  // Bug thật: trước đây hiện số MB nguyên thô không định dạng (vd "0 MB / 10240 MB" cho gói
+  // Premium 10GB) — không có dấu phân cách nghìn, không tự đổi đơn vị KB/MB/GB, khác hẳn màn
+  // GrandchildHomeScreen.tsx hiển thị CÙNG dữ liệu dung lượng nhưng dùng formatBytes() đúng chuẩn
+  // (đã tách thành utils/formatBytes.ts dùng chung cho cả 2 màn).
+  const storageUsedLabel = formatBytes(currentSub?.storage_used_bytes ?? 0);
+  const storageLimitLabel = formatBytes(currentSub?.storage_limit_bytes ?? 1024 * 1024 * 1024);
   const storagePercent = currentSub?.storage_percent ?? 0;
   const storagePercentDecimal = storagePercent / 100;
 
@@ -131,7 +132,7 @@ export default function PlansScreen() {
             <View style={styles.storageInfo}>
               <Text style={styles.storageTitle}>Dung lượng đã dùng</Text>
               <Text style={styles.storageValue}>
-                {storageUsedMB} MB / {storageLimitMB} MB
+                {storageUsedLabel} / {storageLimitLabel}
               </Text>
             </View>
             {currentSub && (

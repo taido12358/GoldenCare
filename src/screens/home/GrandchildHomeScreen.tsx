@@ -38,6 +38,7 @@ import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {subscriptionService, Subscription} from '../../services/subscriptionService';
 import {logger} from '../../utils/logger';
 import {formatShort, todayYMD} from '../../utils/dateFormatter';
+import {formatBytes} from '../../utils/formatBytes';
 import type {HomeStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
 import Icon from '../../components/Icon';
 
@@ -61,12 +62,6 @@ interface SubscriptionInfo {
   storagePercent: number;
   storageUsed: string;
   storageLimit: string;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024 * 1024) {return `${Math.round(bytes / 1024)} KB`;}
-  if (bytes < 1024 * 1024 * 1024) {return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;}
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
 }
 
 const WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
