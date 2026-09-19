@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   addMonths, addWeeks, addYears, eachDayOfInterval, endOfMonth, endOfWeek,
@@ -66,11 +66,25 @@ export default function CalendarPage() {
     return { start: fmtKey(startOfMonth(anchor)), end: fmtKey(endOfMonth(anchor)) }
   }, [view, anchor])
 
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — chuyển tháng/tuần liên tục trước
+  // đây có thể khiến kết quả của khoảng thời gian CŨ hiện đè lên khoảng MỚI.
+  const requestSeqRef = useRef(0)
+
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
+    const seq = ++requestSeqRef.current
     setLoading(true)
     calendarService.getAllEvents(currentFamily.id, range.start, range.end)
-      .then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
+      .then(r => { if (seq === requestSeqRef.current) setEvents(r.data.data.events) })
+      // Bug thật: trước đây lỗi bị nuốt hoàn toàn, không báo gì — lịch hiện ra TRỐNG TRƠN cho
+      // tháng/tuần mới y hệt như tháng đó thật sự không có sự kiện nào, không có cách nào phân biệt
+      // với lỗi tải dữ liệu thật. Báo lỗi rõ ràng bằng toast thay vì âm thầm hiện lịch rỗng sai.
+      .catch(err => {
+        if (seq !== requestSeqRef.current) return
+        setEvents([])
+        toast.error(getFriendlyErrorMessage(err, 'Không tải được sự kiện. Vui lòng thử lại.'))
+      })
+      .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
   }, [currentFamily, range.start, range.end])
 
   const handleDelete = async (id: string) => {
