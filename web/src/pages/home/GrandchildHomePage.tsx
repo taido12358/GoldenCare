@@ -16,7 +16,7 @@ import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
 import { familyService } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
-import { healthService, HealthRecord } from '../../services/healthService'
+import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -98,6 +98,27 @@ export default function GrandchildHomePage() {
       .then(r => setElderHealth(r.data.data))
       .catch(() => setElderHealth(null))
   }, [isElder, elderUserId])
+
+  // "Nhiệm vụ hôm nay" — nhắc thuốc chưa uống của Ông/Bà ngay trên Dashboard, theo đề xuất ưu
+  // tiên cao nhất từ đánh giá tính năng (dựa trên tham khảo Figma + nhu cầu gia đình nhiều thế
+  // hệ): Con cháu THẤY ngay hôm nay còn việc gì cần nhắc mà không phải vào tận màn Quản lý thuốc.
+  //
+  // CHỈ HIỂN THỊ, không cho tích hoàn thành hộ — server chặn đúng (403 "Chỉ có thể cập nhật lịch
+  // uống thuốc của chính mình", xem PUT /health/medications/logs/:id) vì lý do chính đáng: tránh
+  // người khác tích khống "đã uống" thay Ông/Bà, làm sai lệch dữ liệu tuân thủ. Bản đầu tiên có
+  // nút tích hoàn thành trực tiếp ở đây — phát hiện vi phạm đúng luật này khi test thật qua UI,
+  // đã bỏ nút, chỉ còn xem để nhắc bằng lời/điện thoại.
+  const [todayTasks, setTodayTasks] = useState<TodayMedLog[]>([])
+  useEffect(() => {
+    if (isElder || !elderUserId) { setTodayTasks([]); return }
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    healthService.getMedicationsToday(elderUserId, today)
+      .then(r => setTodayTasks(r.data.data.logs))
+      .catch(() => setTodayTasks([]))
+  }, [isElder, elderUserId])
+
+  const pendingTasks = todayTasks.filter(t => t.status === 'pending' || t.status === 'missed')
 
   if (isElder) return null
 
@@ -273,6 +294,37 @@ export default function GrandchildHomePage() {
                 <HomeStatBar icon="droplet" label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
               </div>
             </Card>
+          )}
+
+          {/* Nhiệm vụ hôm nay — CHỈ để Con cháu biết mà nhắc bằng lời/điện thoại, không có nút tích
+              hoàn thành hộ (xem ghi chú ở khai báo pendingTasks phía trên). Bấm vào để đi thẳng
+              tới màn Quản lý thuốc — nơi ĐÚNG người (Ông/Bà) mới tự đánh dấu đã uống được. */}
+          {pendingTasks.length > 0 && (
+            <div className="space-y-4">
+              <h2 className="section-title mb-0">Nhiệm vụ hôm nay</h2>
+              <Card padding="md" className="bg-wood-soft space-y-2.5">
+                {pendingTasks.map(task => (
+                  <button
+                    type="button"
+                    key={task.id}
+                    onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
+                    className="w-full flex items-center gap-3 bg-warm-50 hover:bg-primary-light/40 rounded-2xl p-3 text-left transition-colors"
+                  >
+                    <span
+                      className={`w-2 h-2 flex-shrink-0 rounded-full ${task.status === 'missed' ? 'bg-danger' : 'bg-warning'}`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-ink truncate">{task.medication_name}</p>
+                      <p className="text-xs font-semibold text-muted">
+                        {task.scheduled_time}{task.dosage ? ` · ${task.dosage}` : ''}
+                        {task.status === 'missed' && ' · Đã trễ giờ — nhắc Ông/Bà giúp nhé'}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </Card>
+            </div>
           )}
 
           {/* Members */}
