@@ -53,6 +53,12 @@ export default function SendGreetingPage() {
   const toggleAll = () =>
     setSelected(allSelected ? [] : recipients.map(m => m.user_id))
 
+  // Bug thật: trước đây dùng Promise.all — 1 trong N request thất bại (mạng chập chờn) làm reject
+  // TOÀN BỘ, kể cả khi các request khác đã insert thành công ở server (mỗi request độc lập, không
+  // transaction chung, không idempotency key — xem greeting.ts). UI chỉ hiện 1 lỗi chung, không biết
+  // bao nhiêu người đã nhận. Người dùng bấm "Gửi lại" với nguyên `selected` cũ, gửi trùng lần nữa cho
+  // cả những người đã nhận thành công lần đầu. Đổi sang Promise.allSettled, chỉ giữ lại trong
+  // `selected` những người thật sự thất bại — nút gửi lại chỉ gửi cho đúng nhóm đó.
   const handleSubmit = async () => {
     const errs: Record<string, string> = {}
     if (selected.length === 0) errs.receiver = 'Chọn ít nhất 1 người nhận'
@@ -61,16 +67,22 @@ export default function SendGreetingPage() {
     if (Object.keys(errs).length > 0 || !currentFamily) return
 
     setLoading(true)
-    try {
-      await Promise.all(
-        selected.map(rid =>
-          greetingService.sendGreeting(currentFamily.id, { receiver_id: rid, content: content.trim(), occasion: occasion || undefined }),
-        ),
-      )
-      navigate('/greetings')
-    } catch {
-      setErrors({ form: 'Không thể gửi lời chúc. Vui lòng thử lại.' })
-    } finally { setLoading(false) }
+    const targets = Array.from(new Set(selected))
+    const results = await Promise.allSettled(
+      targets.map(rid =>
+        greetingService.sendGreeting(currentFamily.id, { receiver_id: rid, content: content.trim(), occasion: occasion || undefined }),
+      ),
+    )
+    const failedIds = targets.filter((_, i) => results[i].status === 'rejected')
+    setLoading(false)
+    if (failedIds.length === 0) { navigate('/greetings'); return }
+    setSelected(failedIds)
+    const okCount = targets.length - failedIds.length
+    setErrors({
+      form: okCount > 0
+        ? `Đã gửi thành công ${okCount}/${targets.length} người. Còn ${failedIds.length} người gửi thất bại — bấm "Gửi lời chúc" để thử lại (chỉ gửi cho những người này).`
+        : 'Không thể gửi lời chúc. Vui lòng thử lại.',
+    })
   }
 
   const occasionOptions = ['', ...GREETING_OCCASIONS].map(o => ({ value: o, label: o || '— Dịp lễ (tuỳ chọn) —' }))
