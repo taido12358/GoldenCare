@@ -267,12 +267,22 @@ export default function TimelineScreen() {
       if (item.isPending) {return;} // chưa có id thật, chưa thể mở xem chi tiết
       navigation.navigate('MemoryDetail', {memoryId: item.id});
     };
+    // Theo góp ý UI/UX (đánh giá độ rõ ràng cho người dùng lớn tuổi, không rành công nghệ):
+    // báo rõ bằng accessibilityLabel cho bộ đọc màn hình, vì badge trạng thái chỉ là ảnh/text
+    // nhỏ trên thumbnail, không phải lúc nào cũng đọc được rõ ràng qua giọng đọc mặc định.
+    const pendingA11yLabel = item.syncFailed
+      ? `${item.title}, chưa gửi lên được, chạm để thử gửi lại`
+      : item.isPending
+      ? `${item.title}, đã lưu vào máy, đang chờ gửi khi có mạng`
+      : undefined;
     return (
       <ListReveal index={Math.min(index, 8)} style={styles.gridCellWrap}>
         <TouchableOpacity
           style={styles.gridCell}
           activeOpacity={0.85}
-          onPress={handlePress}>
+          onPress={handlePress}
+          accessibilityRole="button"
+          accessibilityLabel={pendingA11yLabel}>
           {coverUrl ? (
             <Image source={{uri: coverUrl}} style={styles.gridImage} resizeMode="cover" />
           ) : (
@@ -288,9 +298,12 @@ export default function TimelineScreen() {
             </View>
           )}
           {(item.isPending || item.syncFailed) && (
+            // Theo góp ý UI/UX: badge lỗi rút ngắn còn "Thử lại" — chữ dài dễ bị cắt trên
+            // thumbnail lưới 3 cột; badge "đang chờ" đổi sang tông trung tính (neutral) thay
+            // vì vàng cảnh báo, tránh khiến người dùng lớn tuổi tưởng app đang gặp sự cố.
             <Badge
-              label={item.syncFailed ? 'Gửi lỗi — chạm để thử lại' : 'Đang chờ gửi'}
-              variant={item.syncFailed ? 'danger' : 'warning'}
+              label={item.syncFailed ? 'Thử lại' : 'Đang chờ'}
+              variant={item.syncFailed ? 'danger' : 'neutral'}
               style={styles.gridPendingBadge}
             />
           )}
@@ -323,10 +336,13 @@ export default function TimelineScreen() {
   const renderHeader = () => (
     <>
       {!isElderMode && queueItems.length > 0 && (
-        <View style={styles.pendingBanner}>
-          <Icon name="cloud-upload-outline" size={16} color={Colors.secondaryDark} />
+        // Theo góp ý UI/UX: đổi nền vàng cảnh báo sang tông trung tính ấm (backgroundAlt) +
+        // đổi câu chữ sang hướng trấn an ("đã lưu vào máy") thay vì chỉ nói "đang chờ" —
+        // tránh gây cảm giác lo lắng/app gặp sự cố cho người dùng lớn tuổi không rành công nghệ.
+        <View style={styles.pendingBanner} accessibilityLabel={`Đã lưu ${queueItems.length} mục vào máy, sẽ tự động gửi khi có mạng`}>
+          <Icon name="cloud-upload-outline" size={16} color={Colors.textSecondary} />
           <Text style={styles.pendingBannerText}>
-            Bạn có {queueItems.length} mục đang chờ gửi khi có mạng
+            Đã lưu {queueItems.length} mục vào máy. Sẽ tự động gửi khi có mạng.
           </Text>
         </View>
       )}
@@ -695,14 +711,14 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.sm,
     padding: Spacing.sm,
-    backgroundColor: Colors.warningLight,
+    backgroundColor: Colors.backgroundAlt,
     borderRadius: 12,
   },
   pendingBannerText: {
     flex: 1,
     fontSize: 12,
     fontWeight: '600',
-    color: Colors.secondaryDark,
+    color: Colors.textSecondary,
   },
   // Timeline Items (Ông/Bà)
   timelineRow: {
