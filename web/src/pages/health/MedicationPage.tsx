@@ -85,6 +85,12 @@ export default function MedicationPage() {
   }, [selectedUserId, loadToday])
 
   const isOwnSchedule = !!user && selectedUserId === user.id
+  // Ông bà tự vào đây tick lịch của chính mình vẫn dùng chung UI "chữ gọn" với Con cháu quản lý hộ
+  // — trong khi trang chủ riêng cho Ông bà đã có chữ/nút to hơn hẳn (VoiceReminderCard cũng theo
+  // đúng pattern bật/tắt cỡ chữ qua prop `elder`). Theo góp ý Gemini UI/UX: phóng to riêng khu vực
+  // "Hôm nay" — nơi Ông bà thật sự bấm "Đã uống"/"Bỏ qua" — khi người đang xem CHÍNH LÀ Ông bà và
+  // đang xem lịch của chính mình, không đổi gì cho Con cháu hay khi xem lịch người khác.
+  const isElderSelf = isOwnSchedule && user?.role === 'elder'
 
   const handleLog = async (logId: string, status: 'taken' | 'skipped') => {
     if (!isOwnSchedule || busy === logId) return
@@ -274,26 +280,26 @@ export default function MedicationPage() {
             </div>
             <div className="grid gap-2.5">
               {todayLogs.map(l => (
-                <div key={l.id} className={`flex items-center gap-3 p-3 rounded-2xl border ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : l.status === 'missed' ? 'bg-danger-light/40 border-danger/30' : 'bg-wood-soft border-border/60'}`}>
-                  <span className="w-12 text-center text-sm font-black text-ink-soft flex-shrink-0">{l.scheduled_time}</span>
+                <div key={l.id} className={`flex items-center gap-3 rounded-2xl border ${isElderSelf ? 'p-4' : 'p-3'} ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : l.status === 'missed' ? 'bg-danger-light/40 border-danger/30' : 'bg-wood-soft border-border/60'}`}>
+                  <span className={`w-12 text-center font-black text-ink-soft flex-shrink-0 ${isElderSelf ? 'text-lg' : 'text-sm'}`}>{l.scheduled_time}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-ink text-sm truncate">{l.medication_name}</p>
-                    {l.dosage && <p className="text-xs font-semibold text-muted">{l.dosage}</p>}
+                    <p className={`font-bold text-ink truncate ${isElderSelf ? 'text-lg' : 'text-sm'}`}>{l.medication_name}</p>
+                    {l.dosage && <p className={`font-semibold text-muted ${isElderSelf ? 'text-sm' : 'text-xs'}`}>{l.dosage}</p>}
                   </div>
-                  <div className="flex gap-2 flex-shrink-0">
+                  <div className={`flex flex-shrink-0 ${isElderSelf ? 'gap-3' : 'gap-2'}`}>
                     {isOwnSchedule ? (
                       <>
                         <button
                           onClick={() => handleLog(l.id, 'skipped')}
                           disabled={busy === l.id}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
+                          className={`rounded-xl font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${isElderSelf ? 'px-4 py-2.5 text-sm' : 'px-3 py-1.5 text-xs'} ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
                         >
                           Bỏ qua
                         </button>
                         <button
                           onClick={() => handleLog(l.id, 'taken')}
                           disabled={busy === l.id}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
+                          className={`rounded-xl font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${isElderSelf ? 'px-4 py-2.5 text-sm' : 'px-3 py-1.5 text-xs'} ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
                         >
                           ✓ Đã uống
                         </button>
