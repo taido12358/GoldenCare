@@ -40,6 +40,16 @@ export default function MedicationLogScreen() {
   const [selectedElderId, setSelectedElderId] = useState<string>(
     isElder ? user?.id ?? '' : elders[0]?.user_id ?? '',
   );
+  // Bug thật: elders (từ useFamilyStore) có thể nạp SAU khi màn hình này đã mount (gọi song song
+  // lúc đăng nhập) — nếu chỉ khởi tạo 1 lần trong useState, selectedElderId kẹt ở '' mãi mãi, danh
+  // sách lịch sử + biểu đồ tuân thủ không bao giờ tải dù server đã có dữ liệu (cùng lỗi đã sửa ở
+  // MedicationManagerScreen.tsx và HealthDashboardScreen.tsx).
+  useEffect(() => {
+    if (!isElder && !selectedElderId && elders.length > 0) {
+      setSelectedElderId(elders[0].user_id);
+    }
+  }, [isElder, elders, selectedElderId]);
+
   const [currentDate, setCurrentDate] = useState(new Date());
   const [logGroups, setLogGroups] = useState<LogGroup[]>([]);
   const [loading, setLoading] = useState(true);
