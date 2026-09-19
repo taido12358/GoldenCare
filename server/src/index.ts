@@ -33,7 +33,8 @@ import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
 import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
-import { todayISO }          from './utils/dateUtils'
+import { todayISO, addDaysISO } from './utils/dateUtils'
+import { expandOccurrences, RecurringEvent } from './utils/recurrence'
 import { logger }            from './utils/logger'
 
 const app  = express()
@@ -110,15 +111,35 @@ app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptim
 app.use(errorHandler)
 
 // ── Cron 23:00 — cập nhật widget_state ──────────────────────────────────────
+// Bug thật (ADR-0002): trước đây lọc thẳng cột solar_date (mốc neo gốc, không đổi sau khi tạo)
+// bằng BETWEEN CURDATE()..+7 ngày. Với sự kiện lặp hàng năm (yearly/lunar_yearly), solar_date chỉ
+// đúng vào NĂM TẠO sự kiện — mọi năm sau đó, widget "sắp tới" âm thầm mất hẳn sự kiện dù nó vẫn
+// hiển thị đúng ở trang lịch (nơi dùng expandOccurrences). Sửa bằng cách khai triển occurrence
+// thật trong 7 ngày tới cho từng sự kiện, giống mọi endpoint đọc lịch khác. Nhân tiện lọc is_private
+// (trước đây không lọc — sự kiện riêng tư của 1 thành viên lộ ra widget chung cả gia đình).
+interface WidgetEventRow extends RecurringEvent { title: string; event_type: string }
 cron.schedule('0 23 * * *', async () => {
   logger.info('[CRON] Đang cập nhật widget state...')
   try {
     const families = await query<{ id: string }>('SELECT id FROM families')
+    const today = todayISO()
+    const rangeEnd = addDaysISO(today, 7)
     for (const f of families) {
-      const events = await query(
-        'SELECT title, solar_date, event_type FROM calendar_events WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY) ORDER BY solar_date ASC LIMIT 3',
+      const rows = await query<WidgetEventRow>(
+        `SELECT title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, lunar_month, lunar_day,
+                is_leap_month, recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month,
+                DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date
+         FROM calendar_events WHERE family_id=? AND is_private=0`,
         [f.id]
       )
+      const events = rows
+        .map(r => {
+          const occ = expandOccurrences(r, today, rangeEnd)[0]
+          return occ ? { title: r.title, event_type: r.event_type, solar_date: occ } : null
+        })
+        .filter((e): e is { title: string; event_type: string; solar_date: string } => e !== null)
+        .sort((a, b) => (a.solar_date < b.solar_date ? -1 : a.solar_date > b.solar_date ? 1 : 0))
+        .slice(0, 3)
       const data = JSON.stringify({ upcoming_events: events, updated_at: new Date().toISOString() })
       await query(
         'INSERT INTO widget_state (id, family_id, data) VALUES (UUID(), ?, ?) ON DUPLICATE KEY UPDATE data=?, updated_at=NOW()',
