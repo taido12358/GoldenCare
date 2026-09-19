@@ -233,9 +233,19 @@ app.listen(PORT, async () => {
   // upload_url và public_url được dựng từ PUBLIC_BASE_URL — nếu còn localhost khi chạy
   // production thì mọi thiết bị KHÁC máy chủ sẽ không PUT/tải được ảnh.
   const publicBase = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
-  if (process.env.NODE_ENV === 'production' && /localhost|127\.0\.0\.1/.test(publicBase)) {
+  const looksDeployed = !/localhost|127\.0\.0\.1/.test(publicBase)
+  if (process.env.NODE_ENV === 'production' && !looksDeployed) {
     logger.warn(`⚠️  PUBLIC_BASE_URL=${publicBase} — upload ảnh & hiển thị ảnh sẽ HỎNG trên thiết bị khác máy chủ.`)
     logger.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.taido.fun) trong .env rồi khởi động lại.')
+  }
+  // Cảnh báo chiều ngược lại của check trên: PUBLIC_BASE_URL trông như domain thật (không phải
+  // localhost) nhưng NODE_ENV lại KHÔNG phải 'production' — dấu hiệu deploy thật nhưng quên đặt
+  // NODE_ENV=production trong .env. Nguy hiểm cụ thể: otp/verify (routes/auth.ts) chỉ chặn bypass
+  // OTP dev '111111' khi NODE_ENV==='production' — quên đặt biến này khiến '111111' trở thành mã
+  // đăng nhập vạn năng cho MỌI số điện thoại đã từng xin OTP, trên 1 server trông như production.
+  if (process.env.NODE_ENV !== 'production' && looksDeployed) {
+    logger.warn(`🚨 NODE_ENV=${process.env.NODE_ENV || '(chưa đặt)'} nhưng PUBLIC_BASE_URL=${publicBase} trông như server thật (không phải localhost).`)
+    logger.warn('    → Nếu đây là production, đặt NODE_ENV=production trong .env rồi khởi động lại — nếu không, mã OTP dev "111111" đang là mã đăng nhập vạn năng cho mọi số điện thoại.')
   }
 
   // Cảnh báo cấu hình dev-mode đang bật nhầm ở production — 2 tổ hợp này từng chạy thật trên
