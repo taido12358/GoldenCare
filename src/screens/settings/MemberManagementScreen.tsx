@@ -30,6 +30,16 @@ import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import {formatFull} from '../../utils/dateFormatter';
 
+// Bug thật: trước đây có 2 map nhãn vai trò độc lập trong chính file này — badge thành viên hiện
+// "Ông bà"/"Con cháu", nhưng picker đổi vai trò (mở ra từ CHÍNH thành viên đó) lại hiện "Ông/Bà"/
+// "Con cháu (thành viên)" cho cùng giá trị role — lệch nhau trong 1 luồng thao tác liên tục. Dùng
+// chung 1 map duy nhất.
+const ROLE_LABEL: Record<'admin' | 'member' | 'elder', string> = {
+  admin: 'Quản trị viên',
+  member: 'Con cháu',
+  elder: 'Ông bà',
+};
+
 export default function MemberManagementScreen() {
   const {
     familyId,
@@ -117,17 +127,12 @@ export default function MemberManagementScreen() {
       if (!isAdmin) {
         return;
       }
-      const roleLabel: Record<'admin' | 'member' | 'elder', string> = {
-        admin: 'Quản trị viên',
-        member: 'Con cháu (thành viên)',
-        elder: 'Ông/Bà',
-      };
       const options = (['admin', 'member', 'elder'] as const).filter(
         r => r !== member.role,
       );
       Alert.alert(`Đổi vai trò cho ${member.name}`, 'Chọn vai trò mới', [
         ...options.map(role => ({
-          text: roleLabel[role],
+          text: ROLE_LABEL[role],
           onPress: () => persistRole(member, role),
         })),
         {text: 'Huỷ', style: 'cancel' as const},
@@ -238,13 +243,7 @@ export default function MemberManagementScreen() {
                     )}
                   </View>
                   <Badge
-                    label={
-                      member.role === 'admin'
-                        ? 'Quản trị viên'
-                        : member.role === 'member'
-                        ? 'Con cháu'
-                        : 'Ông bà'
-                    }
+                    label={ROLE_LABEL[member.role]}
                     variant={member.role === 'admin' ? 'warning' : member.role === 'elder' ? 'brand' : 'info'}
                     style={styles.roleBadge}
                   />
