@@ -11,6 +11,7 @@ import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import {
   getStatusLabel,
   getMethodName,
+  getPlanLabel,
   formatDate,
   getStatusIconName,
   getStatusIconColor,
@@ -38,7 +39,7 @@ export default function TransactionDetailScreen() {
             <Text style={[styles.amount, isSuccess ? styles.amountSuccess : styles.amountMuted]}>
               -{tx.amount_vnd.toLocaleString('vi-VN')} đ
             </Text>
-            <Text style={styles.planName}>{tx.plan}</Text>
+            <Text style={styles.planName}>{getPlanLabel(tx.plan)}</Text>
             <View style={[styles.statusPill, isSuccess ? styles.statusPillSuccess : styles.statusPillOther]}>
               <Icon name={getStatusIconName(tx.status)} size={14} color={getStatusIconColor(tx.status)} />
               <Text style={[styles.statusPillText, isSuccess ? styles.statusPillTextSuccess : styles.statusPillTextOther]}>

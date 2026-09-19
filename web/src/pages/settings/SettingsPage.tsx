@@ -8,6 +8,7 @@ import { Badge } from '../../components/Badge'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon, IconName } from '../../components/Icon'
 import { useThemeStore } from '../../store/useThemeStore'
+import { PLANS } from '../../config/constants'
 
 interface SettingItem { label: string; icon: IconName; to?: string; action?: () => void; danger?: boolean; badge?: string }
 
@@ -51,7 +52,10 @@ export default function SettingsPage() {
           title: 'Tài khoản',
           items: [
             { label: 'Hồ sơ cá nhân', icon: 'user', to: '/settings/profile' },
-            { label: 'Gói đăng ký', icon: 'wallet', to: '/subscription', badge: (currentFamily?.subscription_plan ?? 'free').toUpperCase() },
+            // Bug thật (cùng lớp lỗi đã sửa ở PlansPage.tsx/TransactionHistoryPage.tsx): plan ID
+            // nội bộ 'free' ánh xạ tên hiển thị "BASIC" (gói TRẢ PHÍ 129.000đ/tháng), không phải
+            // miễn phí — .toUpperCase() trực tiếp từng hiện badge "FREE" sai ngay ở menu Cài đặt.
+            { label: 'Gói đăng ký', icon: 'wallet', to: '/subscription', badge: Object.values(PLANS).find(p => p.id === (currentFamily?.subscription_plan ?? 'free'))?.label ?? (currentFamily?.subscription_plan ?? 'free').toUpperCase() },
             { label: 'Lịch sử giao dịch', icon: 'history', to: '/subscription/history' },
           ],
         },

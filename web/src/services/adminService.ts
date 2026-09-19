@@ -41,6 +41,10 @@ export interface AdminFamily {
   plan: string | null
   storage_used_bytes: number | null
   storage_limit_bytes: number | null
+  // Tín hiệu THẬT để biết gia đình có đang trả phí hay không — xem ghi chú ở admin.ts route.
+  // `plan` không đủ: plan='free' vừa là trạng thái mặc định (chưa từng trả tiền) vừa là ID nội bộ
+  // của gói "Basic" 129.000đ/tháng khi đã thanh toán thật.
+  expires_at: string | null
 }
 
 export const adminService = {

@@ -137,7 +137,9 @@ export default function PlansScreen() {
             {currentSub && (
               <View style={styles.currentPlanBadge}>
                 <Text style={styles.currentPlanBadgeText}>
-                  {normalizePlanId(currentSub.plan).toUpperCase()}
+                  {/* .toUpperCase() trực tiếp trên ID chuẩn hoá ra "FAMILY_PLUS" (gạch dưới) thay vì
+                      "FAMILY+" hiển thị đúng — dùng lại tên đã có sẵn trong displayPlans. */}
+                  {displayPlans.find(p => p.id === currentPlanNorm)?.name ?? normalizePlanId(currentSub.plan).toUpperCase()}
                 </Text>
               </View>
             )}
