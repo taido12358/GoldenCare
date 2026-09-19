@@ -31,6 +31,8 @@ import Avatar from '../../components/Avatar';
 import MedicationManagerScreen from './MedicationManagerScreen';
 import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 
 interface MedicationSummary {
   id: string;
@@ -57,6 +59,17 @@ export default function HealthDashboardScreen() {
   } = useHealthStore();
 
   const isElder = user?.role === 'elder';
+  // Bug thật: các style elderXxx bên dưới trước đây hardcode fontSize cố định (thiết kế theo mức
+  // x-large), bỏ qua hẳn 3 mức "Cỡ chữ" thật của người dùng (user.font_size) — cùng lỗi đã tìm và
+  // sửa ở WaterTrackerScreen.tsx/StepCounterScreen.tsx. Co giãn theo đúng tỉ lệ.
+  const fontSizeScale = useFontSizeScale();
+  const elderFontSizes = {
+    title: scaledElderFontSize(30, fontSizeScale, 'headline'),
+    sosButtonText: scaledElderFontSize(19, fontSizeScale, 'subtitle'),
+    medTitle: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    medDosage: scaledElderFontSize(16, fontSizeScale, 'body1'),
+    medTakenText: scaledElderFontSize(18, fontSizeScale, 'body1'),
+  };
   const elders = members.filter(m => m.role === 'elder');
   const [selectedElderId, setSelectedElderId] = useState<string | null>(
     elders[0]?.user_id ?? null,
@@ -246,7 +259,7 @@ export default function HealthDashboardScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
+        <Text style={[styles.title, isElder && {fontSize: elderFontSizes.title, marginBottom: Spacing.lg}]}>
           {isElder ? 'Sức khoẻ của Ông' : 'Sức khoẻ gia đình'}
         </Text>
 
@@ -332,11 +345,11 @@ export default function HealthDashboardScreen() {
 
         {isElder && firstPendingMed && (
           <Card style={styles.elderMedCard}>
-            <Text style={styles.elderMedTitle}>
+            <Text style={[styles.elderMedTitle, {fontSize: elderFontSizes.medTitle}]}>
               <Icon name="medkit-outline" size={20} color={Colors.textPrimary} /> Đến giờ uống {firstPendingMed.medication_name} rồi ông/bà ơi!
             </Text>
             {firstPendingMed.dosage ? (
-              <Text style={styles.elderMedDosage}>{firstPendingMed.dosage}</Text>
+              <Text style={[styles.elderMedDosage, {fontSize: elderFontSizes.medDosage}]}>{firstPendingMed.dosage}</Text>
             ) : null}
             {/* UX ông bà: 1 thao tác = 1 hành động → chỉ 1 nút lớn. */}
             <TouchableOpacity
@@ -345,7 +358,7 @@ export default function HealthDashboardScreen() {
               onPress={() => handleMarkMedication(firstPendingMed.logId, 'taken')}>
               <View style={styles.elderMedTakenContent}>
                 <Icon name="checkmark-circle" size={18} color={Colors.white} />
-                <Text style={styles.elderMedTakenText}>Đã uống rồi</Text>
+                <Text style={[styles.elderMedTakenText, {fontSize: elderFontSizes.medTakenText}]}>Đã uống rồi</Text>
               </View>
             </TouchableOpacity>
           </Card>
@@ -359,7 +372,7 @@ export default function HealthDashboardScreen() {
             accessibilityLabel="Gọi cấp cứu 115"
             accessibilityRole="button">
             <Icon name="alert-circle" size={isElder ? 30 : 22} color={Colors.white} />
-            <Text style={[styles.sosButtonText, isElder && styles.sosButtonTextElder]}>
+            <Text style={[styles.sosButtonText, isElder && {fontSize: elderFontSizes.sosButtonText}]}>
               SOS Khẩn cấp — Gọi 115
             </Text>
           </TouchableOpacity>
@@ -466,10 +479,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
-  },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.lg,
   },
   memberSelector: {
     marginBottom: Spacing.md,
@@ -599,8 +608,5 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.white,
     letterSpacing: 0.3,
-  },
-  sosButtonTextElder: {
-    fontSize: 19,
   },
 });
