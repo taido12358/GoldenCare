@@ -13,6 +13,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore, FamilyMember} from '../../store/useFamilyStore';
+import {useAuthStore} from '../../store/useAuthStore';
 import {familyService} from '../../services/familyService';
 import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
@@ -39,6 +40,7 @@ export default function MemberManagementScreen() {
     setMembers: updateMembers,
   } = useFamilyStore();
 
+  const user = useAuthStore(state => state.user);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,8 +102,11 @@ export default function MemberManagementScreen() {
         await familyService.updateMemberRole(familyId, member.user_id, newRole);
         await fetchMembers();
       } catch (err: unknown) {
-        void err;
-        toast.error('Không thể đổi vai trò. Vui lòng thử lại.');
+        // Bug thật: trước đây luôn hiện toast chung "Không thể đổi vai trò" — server thật ra đã trả
+        // về lý do cụ thể (vd "Đây là quản trị viên duy nhất..."), bị bỏ qua hoàn toàn nên người
+        // dùng không biết vì sao thao tác thất bại. Dùng getFriendlyErrorMessage như fetchMembers ở
+        // trên đã làm.
+        toast.error(getFriendlyErrorMessage(err, 'Không thể đổi vai trò. Vui lòng thử lại.'));
       }
     },
     [familyId, fetchMembers],
@@ -131,10 +136,15 @@ export default function MemberManagementScreen() {
     [isAdmin, persistRole],
   );
 
+  // Bug thật: trước đây chặn hẳn `member.role === 'admin'` ở client — nghiêm ngặt hơn server (và
+  // hơn cả handleChangeRole ngay phía trên trong chính file này, vốn cho phép đổi vai trò 1 admin
+  // khác thoải mái). Server (family.ts DELETE /members/:mid) chỉ chặn xoá ĐÚNG admin CUỐI CÙNG
+  // (isLastAdmin) — admin không phải cuối cùng vẫn xoá được, đúng như web (MemberManagementPage.tsx)
+  // đã cho phép từ trước. Bỏ chặn cứng ở client, để server tự quyết đúng luật, hiện đúng lý do khi
+  // server từ chối (getFriendlyErrorMessage) thay vì luôn nói "không thể xoá quản trị viên khác".
   const handleRemoveMember = useCallback(
     (member: FamilyMember) => {
-      if (!isAdmin || member.role === 'admin') {
-        toast.warning('Không thể xoá — bạn không thể xoá quản trị viên khác.');
+      if (!isAdmin) {
         return;
       }
       Alert.alert(
@@ -153,8 +163,7 @@ export default function MemberManagementScreen() {
                 await familyService.removeMember(familyId, member.user_id);
                 await fetchMembers();
               } catch (err: unknown) {
-                void err;
-                toast.error('Không thể xoá thành viên. Vui lòng thử lại.');
+                toast.error(getFriendlyErrorMessage(err, 'Không thể xoá thành viên. Vui lòng thử lại.'));
               }
             },
           },
@@ -247,29 +256,33 @@ export default function MemberManagementScreen() {
                 </View>
               </View>
 
-              {isAdmin && (
+              {/* Bug thật: trước đây gate bằng `member.role !== 'admin'` — vừa chặn nhầm việc admin
+                  tự thao tác lên CHÍNH mình (vì vai trò của mình cũng là 'admin'), vừa chặn cả việc
+                  xoá 1 admin khác không phải cuối cùng (server chỉ chặn đúng admin CUỐI CÙNG, xem
+                  isLastAdmin ở family.ts). Web (MemberManagementPage.tsx) dùng đúng điều kiện
+                  `m.user_id !== user?.id` — không cho tự thao tác lên bản thân, nhưng cho thao tác
+                  lên bất kỳ thành viên khác kể cả admin khác. */}
+              {isAdmin && member.user_id !== user?.id && (
                 <View style={styles.memberActions}>
                   <TouchableOpacity
                     style={styles.actionButton}
                     onPress={() => handleChangeRole(member)}>
                     <Text style={styles.actionButtonText}>Đổi vai</Text>
                   </TouchableOpacity>
-                  {member.role !== 'admin' && (
-                    <TouchableOpacity
+                  <TouchableOpacity
+                    style={[
+                      styles.actionButton,
+                      styles.removeButton,
+                    ]}
+                    onPress={() => handleRemoveMember(member)}>
+                    <Text
                       style={[
-                        styles.actionButton,
-                        styles.removeButton,
-                      ]}
-                      onPress={() => handleRemoveMember(member)}>
-                      <Text
-                        style={[
-                          styles.actionButtonText,
-                          styles.removeButtonText,
-                        ]}>
-                        Xoá
-                      </Text>
-                    </TouchableOpacity>
-                  )}
+                        styles.actionButtonText,
+                        styles.removeButtonText,
+                      ]}>
+                      Xoá
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               )}
             </Card>
