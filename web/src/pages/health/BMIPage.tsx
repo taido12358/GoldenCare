@@ -16,6 +16,7 @@ import { LineChart } from '../../components/Charts'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import { ACTIVITY_LEVELS, GENDERS_FOR_TDEE } from '../../config/constants'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
@@ -103,15 +104,31 @@ export default function BMIPage() {
     finally { setLoading(false) }
   }
 
+  // Bug thật: trước đây không kiểm tra lại weight/height tại thời điểm bấm nút này — nút "Lưu cân
+  // nặng" chỉ hiện sau khi handleCalc() đã validate xong 1 lần, nhưng 2 ô nhập vẫn có thể sửa tiếp
+  // sau đó (vd xoá trắng để gõ lại) mà không bị chặn. Xoá trắng rồi bấm "Lưu" gửi
+  // weight_kg: parseFloat('') = NaN — JSON.stringify tự chuyển NaN thành null trên đường truyền,
+  // server COALESCE(null, weight_kg) coi là "không đổi" nên âm thầm GIỮ NGUYÊN giá trị cũ, trong
+  // khi catch cũ hoàn toàn im lặng (không toast gì) nên UI vẫn hiện "✓ Đã lưu cân nặng hôm nay" dù
+  // giá trị mới của người dùng chưa hề được lưu — báo thành công giả. Validate lại + báo lỗi rõ khi
+  // that bại, cùng chuẩn với handleCalc().
   const handleSaveWeight = async () => {
+    const w = parseFloat(weight)
+    const h = parseFloat(height)
+    const e: Record<string, string> = {}
+    if (!weight || Number.isNaN(w) || w <= 0) e.weight = 'Nhập cân nặng hợp lệ'
+    if (!height || Number.isNaN(h) || h <= 0) e.height = 'Nhập chiều cao hợp lệ'
+    if (Object.keys(e).length > 0) { setErrors(e); return }
+
     setSaving(true)
     try {
-      await healthService.upsertRecord(today, { weight_kg: parseFloat(weight), height_cm: parseFloat(height) })
+      await healthService.upsertRecord(today, { weight_kg: w, height_cm: h })
       loadHistory()
       setSaved(true)
       setTimeout(() => setSaved(false), 2200)
-    } catch { /* ignore */ }
-    finally { setSaving(false) }
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể lưu cân nặng. Vui lòng thử lại.'))
+    } finally { setSaving(false) }
   }
 
   const weightPoints = useMemo(
