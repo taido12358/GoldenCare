@@ -30,6 +30,7 @@ import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
+import EmptyState from '../../components/EmptyState';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 
 const RECURRENCE_LABELS: Record<Recurrence, string> = {
@@ -245,6 +246,31 @@ export default function EventDetailScreen() {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
+  // Bug thật (cùng lớp lỗi với EventDetailPage.tsx bên web, đã sửa): trước đây không có nhánh
+  // "không tìm thấy" — khi load() lỗi (404 sự kiện đã xoá, link hỏng, hoặc từ khi sửa luật riêng tư
+  // ở calendar.ts, 1 sự kiện riêng tư của người khác), `event` giữ nguyên null nhưng màn hình vẫn
+  // render nguyên khối "Việc cần làm"/"Người cần mời" trống kèm nút thêm/xoá còn sống bên dưới —
+  // chỉ có 1 toast thoáng qua báo lỗi, dễ bị bỏ lỡ. Header (nút "Quay lại") giữ nguyên vì màn này tự
+  // quản lý header riêng (headerShown: false ở CalendarStackNavigator).
+  if (!isHoliday && !event) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
+            <Text style={styles.backText}>‹ Quay lại</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle} numberOfLines={1}>Sự kiện</Text>
+          <View style={styles.headerSpacer} />
+        </View>
+        <EmptyState
+          icon="calendar-outline"
+          title="Không tìm thấy sự kiện"
+          message="Sự kiện này có thể đã bị xoá hoặc bạn không có quyền xem."
+        />
       </View>
     );
   }
