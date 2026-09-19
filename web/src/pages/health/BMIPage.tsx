@@ -88,9 +88,15 @@ export default function BMIPage() {
   }
 
   const handleCalc = async () => {
+    const w = parseFloat(weight)
+    const h = parseFloat(height)
     const e: Record<string, string> = {}
-    if (!weight || parseFloat(weight) <= 0) e.weight = 'Nhập cân nặng hợp lệ'
-    if (!height || parseFloat(height) <= 0) e.height = 'Nhập chiều cao hợp lệ'
+    // Bug thật: trước đây dùng `!weight || parseFloat(weight) <= 0` — với chuỗi không phải số hợp
+    // lệ (vd nhập qua bàn phím ảo/IME/paste không bị input[type=number] chặn), parseFloat trả về
+    // NaN và `NaN <= 0` luôn là false, nên điều kiện lỗi không được set dù giá trị không hợp lệ —
+    // cùng lỗi NaN-bypass đã tìm và sửa ở handleSaveWeight bên dưới, dùng Number.isNaN cho đồng bộ.
+    if (!weight || Number.isNaN(w) || w <= 0) e.weight = 'Nhập cân nặng hợp lệ'
+    if (!height || Number.isNaN(h) || h <= 0) e.height = 'Nhập chiều cao hợp lệ'
     if (!birthDate || age === null) e.birthDate = 'Chọn ngày sinh hợp lệ'
     if (!gender) e.gender = 'Chọn giới tính để tính TDEE đúng'
     setErrors(e)
@@ -98,7 +104,7 @@ export default function BMIPage() {
 
     setLoading(true)
     try {
-      const res = await healthService.calculateBMI({ weight_kg: parseFloat(weight), height_cm: parseFloat(height), age, activity_level: activity, gender })
+      const res = await healthService.calculateBMI({ weight_kg: w, height_cm: h, age, activity_level: activity, gender })
       setResult(res.data.data)
     } catch { setErrors({ form: 'Không thể tính. Vui lòng thử lại.' }) }
     finally { setLoading(false) }
