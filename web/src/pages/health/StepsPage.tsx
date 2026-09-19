@@ -72,9 +72,13 @@ export default function StepsPage() {
     return { label: WD[d.getDay()], value: r?.steps ?? 0, highlight: key === today }
   }), [recMap, today])
 
-  const goalNum = parseInt(goal) || HEALTH_DEFAULTS.stepGoal
+  // Bug thật: biểu đồ 14 ngày + badge "đạt" trước đây dùng goalNum (input mục tiêu CHƯA lưu) để
+  // chấm điểm các ngày trong quá khứ — gõ số mới vào ô "Mục tiêu bước đi" (trước khi bấm Lưu) làm
+  // các cột đã đạt mục tiêu thật (theo record?.step_goal đã lưu) đổi màu/rớt khỏi "đạt" ngay lập
+  // tức, dù chưa lưu gì. Ring phía trên đã đúng khi dùng record?.step_goal — đồng bộ chart theo đó.
+  const chartGoal = record?.step_goal ?? HEALTH_DEFAULTS.stepGoal
   const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
-  const daysReached = days.filter(d => d.value >= goalNum && d.value > 0).length
+  const daysReached = days.filter(d => d.value >= chartGoal && d.value > 0).length
   const curSteps = record?.steps ?? 0
 
   return (
@@ -127,7 +131,7 @@ export default function StepsPage() {
             <span className="px-2.5 py-1 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold">🔥 {daysReached}/14 đạt</span>
           </div>
         </div>
-        <BarChart data={days} goal={goalNum} unit="bước" color="bg-primary" height={150} />
+        <BarChart data={days} goal={chartGoal} unit="bước" color="bg-primary" height={150} />
       </Card>
     </div>
   )
