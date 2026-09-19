@@ -60,6 +60,16 @@ export default function PhotoViewerScreen() {
   const flatListRef = useRef<FlashListRef<PhotoItem>>(null);
   const headerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartIdCounter = useRef(0);
+  const heartTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  // Bug thật: spawnHeartAnimation đặt setTimeout xoá heart khỏi state sau 1s nhưng không hề dọn
+  // dẹp — double-tap/bấm tim rồi rời màn hình (đóng, vuốt xuống, back) trong vòng 1s khiến
+  // setTimeout gọi setHearts trên component đã unmount ("Can't perform a state update on an
+  // unmounted component"). Dọn tất cả timer còn treo khi unmount.
+  useEffect(() => () => {
+    heartTimersRef.current.forEach(clearTimeout);
+    heartTimersRef.current.clear();
+  }, []);
 
   const resetHeaderTimer = useCallback(() => {
     if (headerTimerRef.current) {
@@ -94,9 +104,11 @@ export default function PhotoViewerScreen() {
   const spawnHeartAnimation = useCallback((x: number, y: number) => {
     const heartId = heartIdCounter.current++;
     setHearts(prev => [...prev, {id: heartId, x, y}]);
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      heartTimersRef.current.delete(timer);
       setHearts(prev => prev.filter(h => h.id !== heartId));
     }, 1000);
+    heartTimersRef.current.add(timer);
   }, []);
 
   const persistReaction = useCallback(
