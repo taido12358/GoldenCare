@@ -11,6 +11,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Đọc cảm biến đếm bước phần cứng (TYPE_STEP_COUNTER) — chip đếm liên tục ở tầng OS
@@ -42,14 +43,24 @@ class StepCounterModule(reactContext: ReactApplicationContext) :
         }
 
         val handler = Handler(Looper.getMainLooper())
-        var settled = false
+        // onSensorChanged chạy trên Looper của thread gọi registerListener (NativeModulesThread,
+        // vì không truyền Handler riêng), còn timeout dưới đây chạy trên main thread — 2 thread
+        // khác nhau cùng có thể chạm `settled` gần như đồng thời. Dùng AtomicBoolean.compareAndSet
+        // (thay vì `var settled` thường) để "giành quyền settle" là 1 thao tác atomic, đảm bảo
+        // đúng 1 trong 2 nhánh gọi promise.resolve/reject dù race thế nào.
+        val settled = AtomicBoolean(false)
+        fun settleOnce(block: () -> Unit) {
+            if (settled.compareAndSet(false, true)) {
+                block()
+            }
+        }
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                if (settled) return
-                settled = true
-                sensorManager.unregisterListener(this)
-                promise.resolve(event.values[0].toDouble())
+                settleOnce {
+                    sensorManager.unregisterListener(this)
+                    promise.resolve(event.values[0].toDouble())
+                }
             }
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -65,8 +76,7 @@ class StepCounterModule(reactContext: ReactApplicationContext) :
         // Cảm biến chỉ báo giá trị khi có thay đổi hoặc lần flush kế tiếp — nếu 3 giây
         // không nhận được gì (máy nằm im tuyệt đối / driver lười) thì bỏ cuộc êm.
         handler.postDelayed({
-            if (!settled) {
-                settled = true
+            settleOnce {
                 sensorManager.unregisterListener(listener)
                 promise.reject("TIMEOUT", "Cảm biến không phản hồi")
             }
