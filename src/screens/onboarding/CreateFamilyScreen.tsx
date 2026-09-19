@@ -23,6 +23,7 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
 import {toast} from '../../store/useToastStore';
 import Clipboard from '@react-native-clipboard/clipboard';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import Icon from '../../components/Icon';
 import {uploadAvatar, type PickedPhoto} from '../../services/photoService';
 import {authService} from '../../services/authService';
@@ -93,13 +94,9 @@ export default function CreateFamilyScreen() {
         setError('Không thể tạo nhóm. Vui lòng thử lại.');
       }
     } catch (err: unknown) {
-      const axiosErr = err as {
-        response?: {status?: number; data?: {message?: string}};
-      };
-      setError(
-        axiosErr?.response?.data?.message ||
-          'Có lỗi xảy ra khi tạo nhóm. Vui lòng thử lại.',
-      );
+      // Bug thật (cùng lớp lỗi vừa sửa ở JoinFamilyScreen.tsx và các màn onboarding khác): đọc sai
+      // tên field (data.message thay vì data.error — server dùng {success, error}).
+      setError(getFriendlyErrorMessage(err, 'Có lỗi xảy ra khi tạo nhóm. Vui lòng thử lại.'));
     } finally {
       setIsCreating(false);
     }

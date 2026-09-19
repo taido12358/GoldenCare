@@ -138,13 +138,11 @@ export default function CompleteProfileScreen() {
         }
       }
     } catch (err: unknown) {
-      const axiosErr = err as {
-        response?: {status?: number; data?: {message?: string}};
-      };
-      setError(
-        axiosErr?.response?.data?.message ||
-          'Không thể lưu hồ sơ. Vui lòng thử lại.',
-      );
+      // Bug thật (cùng lớp lỗi vừa sửa ở JoinFamilyScreen.tsx/OTPVerifyScreen.tsx/
+      // PhoneInputScreen.tsx): đọc sai tên field (data.message thay vì data.error — server dùng
+      // {success, error}), làm mất thông điệp cụ thể server trả về. Dùng getFriendlyErrorMessage
+      // đã import sẵn trong file (đang dùng đúng cho lỗi camera/thư viện ảnh phía trên).
+      setError(getFriendlyErrorMessage(err, 'Không thể lưu hồ sơ. Vui lòng thử lại.'));
     } finally {
       setIsSubmitting(false);
     }
