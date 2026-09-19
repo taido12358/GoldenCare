@@ -35,6 +35,16 @@ const ACTIVITY_OPTIONS: {value: ActivityLevel; label: string}[] = [
   {value: 'active', label: 'Năng động'},
 ];
 
+type Gender = 'male' | 'female';
+
+// Chỉ dùng để chọn đúng công thức Harris-Benedict tính TDEE (nam/nữ chênh lệch vài trăm kcal/ngày)
+// — không lưu vào hồ sơ. Trước đây server luôn dùng công thức nam cho MỌI người vì app không có
+// trường giới tính ở đâu cả, khiến TDEE sai có hệ thống với người dùng nữ.
+const GENDER_OPTIONS: {value: Gender; label: string}[] = [
+  {value: 'male', label: 'Nam'},
+  {value: 'female', label: 'Nữ'},
+];
+
 export default function BMITDEEScreen() {
   const user = useAuthStore(s => s.user);
   const setUser = useAuthStore(s => s.setUser);
@@ -46,6 +56,7 @@ export default function BMITDEEScreen() {
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '');
   const [activityLevel, setActivityLevel] =
     useState<ActivityLevel>('light');
+  const [gender, setGender] = useState<Gender | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<BMITDEEResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +110,10 @@ export default function BMITDEEScreen() {
       setError('Vui lòng nhập cân nặng, chiều cao và ngày sinh hợp lệ');
       return;
     }
+    if (!gender) {
+      setError('Vui lòng chọn giới tính để tính TDEE chính xác');
+      return;
+    }
 
     setCalculating(true);
     setError(null);
@@ -109,6 +124,7 @@ export default function BMITDEEScreen() {
         height_cm: h,
         age,
         activity_level: activityLevel,
+        gender,
       });
 
       const data = res.data?.data;
@@ -142,7 +158,7 @@ export default function BMITDEEScreen() {
     } finally {
       setCalculating(false);
     }
-  }, [weight, height, age, birthDate, activityLevel, user, setUser, setBodyMetrics, setBMITDEE, loadHistory]);
+  }, [weight, height, age, birthDate, activityLevel, gender, user, setUser, setBodyMetrics, setBMITDEE, loadHistory]);
 
   const bmiCategoryColor = result
     ? getBMIColor(result.bmi_category)
@@ -200,6 +216,30 @@ export default function BMITDEEScreen() {
           {age !== null && (
             <Text style={[styles.ageHint, isElder && styles.elderAgeHint]}>{age} tuổi</Text>
           )}
+
+          <Text style={styles.inputLabel}>Giới tính (chỉ để tính TDEE)</Text>
+          {GENDER_OPTIONS.map(option => (
+            <TouchableOpacity
+              key={option.value}
+              style={styles.radioRow}
+              onPress={() => setGender(option.value)}
+              activeOpacity={0.7}>
+              <View
+                style={[
+                  styles.radio,
+                  gender === option.value && styles.radioSelected,
+                ]}>
+                {gender === option.value && <View style={styles.radioInner} />}
+              </View>
+              <Text
+                style={[
+                  styles.radioLabel,
+                  isElder && styles.elderRadioLabel,
+                ]}>
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
 
           <Text style={styles.inputLabel}>Mức vận động</Text>
           {ACTIVITY_OPTIONS.map(option => (

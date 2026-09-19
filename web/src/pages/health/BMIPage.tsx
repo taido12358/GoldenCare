@@ -15,7 +15,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { LineChart } from '../../components/Charts'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
-import { ACTIVITY_LEVELS } from '../../config/constants'
+import { ACTIVITY_LEVELS, GENDERS_FOR_TDEE } from '../../config/constants'
 
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
@@ -30,6 +30,10 @@ export default function BMIPage() {
   const [height, setHeight] = useState('')
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
   const [activity, setActivity] = useState('sedentary')
+  // Chỉ dùng để chọn đúng công thức Harris-Benedict (nam/nữ chênh lệch vài trăm kcal/ngày) —
+  // không lưu vào hồ sơ, không hỏi lại lần sau (giữ đúng nguyên tắc "hỏi ít" của app cho người lớn
+  // tuổi). Trước đây server luôn dùng công thức nam cho MỌI người vì không có trường này ở đâu cả.
+  const [gender, setGender] = useState<'male' | 'female' | ''>('')
   const [result, setResult] = useState<BMIResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -87,12 +91,13 @@ export default function BMIPage() {
     if (!weight || parseFloat(weight) <= 0) e.weight = 'Nhập cân nặng hợp lệ'
     if (!height || parseFloat(height) <= 0) e.height = 'Nhập chiều cao hợp lệ'
     if (!birthDate || age === null) e.birthDate = 'Chọn ngày sinh hợp lệ'
+    if (!gender) e.gender = 'Chọn giới tính để tính TDEE đúng'
     setErrors(e)
-    if (Object.keys(e).length > 0 || age === null) return
+    if (Object.keys(e).length > 0 || age === null || !gender) return
 
     setLoading(true)
     try {
-      const res = await healthService.calculateBMI({ weight_kg: parseFloat(weight), height_cm: parseFloat(height), age, activity_level: activity })
+      const res = await healthService.calculateBMI({ weight_kg: parseFloat(weight), height_cm: parseFloat(height), age, activity_level: activity, gender })
       setResult(res.data.data)
     } catch { setErrors({ form: 'Không thể tính. Vui lòng thử lại.' }) }
     finally { setLoading(false) }
@@ -185,13 +190,25 @@ export default function BMIPage() {
           error={errors.birthDate}
           hint={age !== null ? `${age} tuổi` : undefined}
         />
-        <Select 
-          label="Mức độ hoạt động thể chất" 
-          value={activity} 
+        <div>
+          <Select
+            label="Giới tính *"
+            value={gender}
+            onChange={e => setGender(e.target.value as 'male' | 'female')}
+            options={[{ value: '', label: 'Chọn giới tính' }, ...GENDERS_FOR_TDEE.map(g => ({ value: g.id, label: g.label }))]}
+            error={errors.gender}
+          />
+          {!errors.gender && (
+            <p className="text-xs font-medium text-muted ml-0.5 mt-1">Chỉ dùng để tính TDEE chính xác hơn, không lưu vào hồ sơ</p>
+          )}
+        </div>
+        <Select
+          label="Mức độ hoạt động thể chất"
+          value={activity}
           onChange={e => setActivity(e.target.value)}
-          options={ACTIVITY_LEVELS.map(a => ({ value: a.id, label: a.label }))} 
+          options={ACTIVITY_LEVELS.map(a => ({ value: a.id, label: a.label }))}
         />
-        
+
         {errors.form && <p className="text-sm font-semibold text-danger">{errors.form}</p>}
         <Button onClick={handleCalc} loading={loading} className="w-full mt-2">
           Tính toán ngay chỉ số cơ thể
