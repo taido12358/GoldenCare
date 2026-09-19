@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { familyService, FamilyMember } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -32,6 +32,14 @@ export default function MemberManagementPage() {
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
   const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false)
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Bug thật: setTimeout(() => setCopied(false), 1500) không hề dọn dẹp khi unmount — bấm "Sao
+  // chép mã" rồi rời trang (quay lại Cài đặt) trong vòng 1.5s khiến setCopied gọi trên component
+  // đã unmount, cùng lỗi rò rỉ timer vừa sửa ở PhotoViewerScreen.tsx (mobile).
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+  }, [])
 
   const fetchMembers = () => {
     if (!currentFamily) { setLoading(false); return }
@@ -101,7 +109,8 @@ export default function MemberManagementPage() {
   const copyCode = () => {
     navigator.clipboard.writeText(currentFamily?.invite_code ?? '')
     setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+    copiedTimerRef.current = setTimeout(() => setCopied(false), 1500)
   }
 
   return (

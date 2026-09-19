@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
@@ -28,6 +28,14 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Bug thật: setTimeout(() => setSaved(false), 2000) không hề dọn dẹp khi unmount — lưu hồ sơ rồi
+  // rời trang trong vòng 2s khiến setSaved gọi trên component đã unmount, cùng lỗi rò rỉ timer vừa
+  // sửa ở PhotoViewerScreen.tsx (mobile) và copyCode (MemberManagementPage.tsx).
+  useEffect(() => () => {
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+  }, [])
 
   const age = birthDate ? calcAge(birthDate) : null
 
@@ -43,7 +51,8 @@ export default function ProfilePage() {
       const res = await authService.updateProfile({ name: name.trim(), role: user.role, font_size: fontSize, birth_date: birthDate || null })
       setUser(res.data.data.user)
       setSaved(true)
-      setTimeout(() => setSaved(false), 2000)
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2000)
     } catch (err) { setError(getFriendlyErrorMessage(err, 'Không thể lưu thông tin')) }
     finally { setLoading(false) }
   }
