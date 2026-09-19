@@ -21,6 +21,7 @@ import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
 import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const OTP_LENGTH = 6;
 const INITIAL_COUNTDOWN = 300;
@@ -193,9 +194,12 @@ export default function OTPVerifyScreen() {
           }
         }
       } catch (err: unknown) {
-        const axiosErr = err as {
-          response?: {status?: number; data?: {message?: string}};
-        };
+        // Bug thật: nhánh else trước đây đọc sai tên field (data.message thay vì data.error —
+        // server dùng {success, error}, xem convention chung ở utils/errorMessage.ts) nên các
+        // thông điệp cụ thể của server bị mất, chỉ còn "Có lỗi xảy ra..." chung chung. Dùng
+        // getFriendlyErrorMessage cho nhánh này; giữ nguyên logic đếm số lần thử sai (400) và mã
+        // hết hạn (410) vì đó là UX chủ đích riêng của client, không phải bug.
+        const axiosErr = err as {response?: {status?: number}};
         if (axiosErr?.response?.status === 410) {
           // Code expired
           setError('Mã xác nhận đã hết hạn. Vui lòng yêu cầu mã mới.');
@@ -220,9 +224,7 @@ export default function OTPVerifyScreen() {
           // Refocus first input
           inputRefs.current[0]?.focus();
         } else {
-          setError(
-            axiosErr?.response?.data?.message || 'Có lỗi xảy ra. Vui lòng thử lại.',
-          );
+          setError(getFriendlyErrorMessage(err, 'Có lỗi xảy ra. Vui lòng thử lại.'));
         }
       } finally {
         setIsVerifying(false);
