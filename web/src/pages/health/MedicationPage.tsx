@@ -72,15 +72,20 @@ export default function MedicationPage() {
       .catch(() => setAdherence(null))
   }, [selectedUserId, adherenceDays])
 
+  // Bug thật: trước đây .catch(() => {}) không xoá todayLogs/meds cũ — chuyển thành viên đang xem
+  // (member-pill selector) rồi API của người MỚI lỗi mạng sẽ để nguyên lịch thuốc của người CŨ
+  // hiển thị dưới ngữ cảnh "đang xem" người mới, dễ hiểu nhầm là lịch thuốc của người đang chọn.
+  // Nghiêm trọng hơn các trang khác vì đây là dữ liệu sức khoẻ/thuốc men. Xoá về rỗng khi lỗi, cùng
+  // cách getAdherence ở trên đã làm đúng (setAdherence(null)).
   const loadToday = useCallback(() => {
     if (!selectedUserId) return
-    healthService.getMedicationsToday(selectedUserId, today).then(r => setTodayLogs(r.data.data.logs)).catch(() => {})
+    healthService.getMedicationsToday(selectedUserId, today).then(r => setTodayLogs(r.data.data.logs)).catch(() => setTodayLogs([]))
   }, [selectedUserId, today])
 
   useEffect(() => {
     if (!selectedUserId) { setLoading(false); return }
     setLoading(true)
-    healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).catch(() => {}).finally(() => setLoading(false))
+    healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).catch(() => setMeds([])).finally(() => setLoading(false))
     loadToday()
   }, [selectedUserId, loadToday])
 
