@@ -78,8 +78,15 @@ export async function ensureVoiceReminder(
     return { text: cached.text, audio_url: cached.audio_url, date }
   }
 
-  const todayEvents = (await getOccurrences(familyId, userId, date, date)) as unknown as OccLite[]
-  const soonEvents = (await getOccurrences(familyId, userId, addDaysISO(date, 1), addDaysISO(date, 14))) as unknown as OccLite[]
+  // Bug thật (rò rỉ riêng tư): audio/text ở đây được CACHE DÙNG CHUNG cho cả gia đình theo
+  // (family_id, date) — không theo user (xem UNIQUE KEY voice_reminders). Trước đây gọi
+  // getOccurrences(familyId, userId, ...) không truyền publicOnly, nên câu nhắc được tạo lần ĐẦU
+  // TIÊN trong ngày sẽ lẫn cả sự kiện RIÊNG TƯ của đúng người gọi request đó — mọi người khác
+  // trong gia đình gọi API sau đó nhận lại NGUYÊN VĂN cache này (kể cả không phải người tạo sự
+  // kiện riêng tư đó), lộ thông tin riêng tư qua giọng đọc chung. Bắt buộc publicOnly=true — nội
+  // dung dùng chung tuyệt đối không được chứa sự kiện riêng tư của bất kỳ ai.
+  const todayEvents = (await getOccurrences(familyId, userId, date, date, true, true)) as unknown as OccLite[]
+  const soonEvents = (await getOccurrences(familyId, userId, addDaysISO(date, 1), addDaysISO(date, 14), true, true)) as unknown as OccLite[]
   const text = buildVoiceText(todayEvents, soonEvents)
 
   let audioUrl: string | null = cached?.audio_url ?? null

@@ -74,6 +74,12 @@ export async function getOccurrences(
   from: string,
   to: string,
   includeHolidays = true,
+  // Bug thật (phát hiện khi rà lại voiceReminder.ts): mặc định false = giữ nguyên hành vi cũ (lọc
+  // riêng tư THEO userId — đúng cho mọi request-per-user như xem lịch/tìm kiếm/năm nhìn lại). Đặt
+  // true khi kết quả sẽ bị CACHE DÙNG CHUNG cho nhiều người (vd voice_reminders — cache theo
+  // family_id+date, không theo user) — bắt buộc chỉ lấy sự kiện CÔNG KHAI, không được lẫn is_private
+  // của riêng người gọi đầu tiên vào cache chung, vì người gọi sau nhận lại y nguyên cache đó.
+  publicOnly = false,
 ): Promise<ReturnType<typeof toOccurrence>[]> {
   // Đẩy lọc khoảng ngày xuống SQL thay vì lấy HẾT sự kiện của gia đình rồi lọc bằng JS
   // (trước đây luôn full-scan mọi sự kiện, kể cả gia đình dùng nhiều năm có hàng nghìn
@@ -87,11 +93,11 @@ export async function getOccurrences(
   const rows = await query<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
-     WHERE e.family_id=? AND (e.is_private=0 OR e.created_by=?)
+     WHERE e.family_id=? AND (e.is_private=0${publicOnly ? '' : ' OR e.created_by=?'})
        AND e.solar_date <= ?
        AND (e.recurrence <> 'none' OR e.solar_date >= ?)
        AND (e.recurrence_end_date IS NULL OR e.recurrence_end_date >= ?)`,
-    [familyId, userId, to, from, from],
+    publicOnly ? [familyId, to, from, from] : [familyId, userId, to, from, from],
   )
 
   const today = todayISO()
