@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Image} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
@@ -37,17 +37,24 @@ export default function YearInReviewScreen() {
   const [year, setYear] = useState(CURRENT_YEAR);
   const [review, setReview] = useState<YearInReview | null>(null);
   const [loading, setLoading] = useState(true);
+  // Bug thật (cùng lớp lỗi đã sửa ở web YearInReviewPage.tsx): nút ‹/› đổi năm nằm trong header,
+  // render không phụ thuộc `loading` nên vẫn bấm được khi request trước chưa xong. Bấm liên tục
+  // bắn nhiều request chồng nhau; nếu phản hồi của năm TRƯỚC về sau phản hồi của năm hiện tại
+  // (hoàn toàn có thể xảy ra do mạng), màn hình hiện tiêu đề năm mới nhưng số liệu lại là năm cũ.
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     if (!familyId) {setLoading(false); return;}
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     yearInReviewService.get(familyId, year)
-      .then(res => setReview(res.data?.data ?? null))
+      .then(res => { if (seq === requestSeqRef.current) {setReview(res.data?.data ?? null);} })
       .catch(err => {
+        if (seq !== requestSeqRef.current) {return;}
         logger.warn('YearInReviewScreen: tải thất bại', err);
         setReview(null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (seq === requestSeqRef.current) {setLoading(false);} });
   }, [familyId, year]);
 
   const isEmpty = review && review.total_memories === 0;
