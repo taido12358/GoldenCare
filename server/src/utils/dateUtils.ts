@@ -8,6 +8,17 @@ export function todayISO(): string {
   return vn.toISOString().slice(0, 10)
 }
 
+/**
+ * Mốc 00:00 giờ VN của ngày `dateISO`, quy đổi ra chuỗi DATETIME UTC (`YYYY-MM-DD HH:MM:SS`) để so
+ * sánh trực tiếp với cột `created_at` (MySQL TIMESTAMP lưu UTC nội bộ). Dùng thay cho CURDATE()/NOW()
+ * trong SQL — MySQL (Docker, không set TZ) chạy CURDATE() theo giờ UTC của server DB chứ không phải
+ * giờ VN, nên ranh giới "hôm nay" bị lệch 1 ngày trong khoảng 00:00–07:00 giờ VN mỗi ngày.
+ */
+export function vnMidnightUTC(dateISO: string): string {
+  const t = Date.parse(`${dateISO.slice(0, 10)}T00:00:00+07:00`)
+  return new Date(t).toISOString().slice(0, 19).replace('T', ' ')
+}
+
 /** Tạo chuỗi ISO từ y/m/d. */
 export function toISO(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireAdmin, requireReportAccess, invalidateLockCache } from '../middleware/auth'
+import { todayISO, addDaysISO, vnMidnightUTC } from '../utils/dateUtils'
 
 // ── Quản trị hệ thống (users.is_admin) ───────────────────────────────────────
 // Mọi route đều yêu cầu đăng nhập. Các route CHỈ ĐỌC (overview/timeseries/users/families) dùng
@@ -32,7 +33,11 @@ router.get('/overview', requireReportAccess, async (_req: Request, res: Response
     count('SELECT COUNT(*) n FROM greetings'),
     count('SELECT COUNT(*) n FROM calendar_events'),
     // "Lượt vào web" chỉ đếm kind='visit' (mỗi phiên mở web 1 dòng) — kind='activity' là gọi API.
-    count("SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND created_at >= CURDATE()"),
+    // Bug thật: trước đây dùng CURDATE() — MySQL (Docker, không set TZ) tính theo giờ UTC của server
+    // DB, không phải giờ VN, nên từ 00:00–07:00 giờ VN mỗi ngày "hôm nay" bị lệch về hôm qua. Dùng
+    // mốc 00:00 giờ VN quy đổi UTC (vnMidnightUTC) để khớp với cách "hôm nay" được tính ở mọi nơi
+    // khác trong app (todayISO()).
+    count('SELECT COUNT(*) n FROM visit_logs WHERE platform=\'web\' AND kind=\'visit\' AND created_at >= ?', [vnMidnightUTC(todayISO())]),
     count("SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND created_at >= NOW() - INTERVAL 7 DAY"),
     count("SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='web' AND user_id IS NOT NULL AND created_at >= NOW() - INTERVAL 7 DAY"),
     count("SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='app' AND user_id IS NOT NULL AND created_at >= NOW() - INTERVAL 7 DAY"),
@@ -56,24 +61,30 @@ router.get('/overview', requireReportAccess, async (_req: Request, res: Response
 // GET /v1/admin/timeseries?days=14 — số liệu theo ngày cho biểu đồ (7–60 ngày)
 router.get('/timeseries', requireReportAccess, async (req: Request, res: Response): Promise<void> => {
   const days = Math.min(60, Math.max(7, parseInt(String(req.query.days)) || 14))
+  // Bug thật: trước đây gom nhóm theo ngày bằng CURDATE()/DATE_FORMAT(created_at,...) — chạy theo
+  // giờ UTC của server MySQL (Docker, không set TZ), không phải giờ VN, nên các cột biểu đồ bị lệch
+  // 1 ngày trong khoảng 00:00–07:00 giờ VN. Quy đổi created_at (UTC) sang giờ VN bằng CONVERT_TZ
+  // trước khi gom nhóm, và tính mốc "từ ngày nào" ở JS theo giờ VN (todayISO()/addDaysISO()) rồi
+  // truyền vào SQL thay vì để MySQL tự tính CURDATE().
+  const fromUTC = vnMidnightUTC(addDaysISO(todayISO(), -(days - 1)))
 
   const [newUsers, visits, activeUsers] = await Promise.all([
     query<{ d: string; n: number }>(
-      `SELECT DATE_FORMAT(created_at,'%Y-%m-%d') d, COUNT(*) n FROM users
-       WHERE created_at >= CURDATE() - INTERVAL ? DAY GROUP BY d`, [days - 1]),
+      `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, COUNT(*) n FROM users
+       WHERE created_at >= ? GROUP BY d`, [fromUTC]),
     query<{ d: string; platform: string; n: number }>(
-      `SELECT DATE_FORMAT(created_at,'%Y-%m-%d') d, platform, COUNT(*) n FROM visit_logs
-       WHERE kind='visit' AND created_at >= CURDATE() - INTERVAL ? DAY GROUP BY d, platform`, [days - 1]),
+      `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, platform, COUNT(*) n FROM visit_logs
+       WHERE kind='visit' AND created_at >= ? GROUP BY d, platform`, [fromUTC]),
     query<{ d: string; n: number }>(
-      `SELECT DATE_FORMAT(created_at,'%Y-%m-%d') d, COUNT(DISTINCT user_id) n FROM visit_logs
-       WHERE user_id IS NOT NULL AND created_at >= CURDATE() - INTERVAL ? DAY GROUP BY d`, [days - 1]),
+      `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, COUNT(DISTINCT user_id) n FROM visit_logs
+       WHERE user_id IS NOT NULL AND created_at >= ? GROUP BY d`, [fromUTC]),
   ])
 
-  // Điền đủ mọi ngày (kể cả ngày 0) để biểu đồ không bị thiếu cột
+  // Điền đủ mọi ngày (kể cả ngày 0) để biểu đồ không bị thiếu cột — theo lịch VN, khớp với cách
+  // group ở trên.
   const byDate = new Map<string, { date: string; new_users: number; web_visits: number; app_visits: number; active_users: number }>()
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i)
-    const key = d.toISOString().slice(0, 10)
+    const key = addDaysISO(todayISO(), -i)
     byDate.set(key, { date: key, new_users: 0, web_visits: 0, app_visits: 0, active_users: 0 })
   }
   for (const r of newUsers)   { const row = byDate.get(r.d); if (row) row.new_users = Number(r.n) }
