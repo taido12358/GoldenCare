@@ -106,7 +106,7 @@ export default function BMIPage() {
     try {
       const res = await healthService.calculateBMI({ weight_kg: w, height_cm: h, age, activity_level: activity, gender })
       setResult(res.data.data)
-    } catch { setErrors({ form: 'Không thể tính. Vui lòng thử lại.' }) }
+    } catch (err) { setErrors({ form: getFriendlyErrorMessage(err, 'Không thể tính. Vui lòng thử lại.') }) }
     finally { setLoading(false) }
   }
 
