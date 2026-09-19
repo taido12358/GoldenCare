@@ -14,9 +14,15 @@ const router = Router()
 // (không lọc lại theo family trong query gốc). Nếu không kiểm tra thêm, 1 thành viên hợp lệ của
 // gia đình A có thể sửa/xoá todo/invitee của 1 sự kiện thuộc gia đình B chỉ bằng cách tự đặt
 // :fid=<gia đình A của mình> và :eid=<id sự kiện gia đình B đoán được>. Middleware này chặn điều đó.
+//
+// Bug thật (lộ + sửa/xoá được việc-cần-làm/người-mời của sự kiện RIÊNG TƯ của người khác): cùng lỗi
+// với GET/PUT/DELETE /:fid/events/:eid ở calendar.ts — trước đây chỉ lọc id+family_id, không áp
+// dụng luật riêng tư (is_private=0 OR created_by=?). Middleware này là điểm chặn DUY NHẤT cho cả 8
+// route todos/invitees bên dưới nên sửa 1 chỗ là đủ cho tất cả.
 async function requireEventInFamily(req: Request, res: Response, next: NextFunction): Promise<void> {
   const ev = await queryOne<{ id: string }>(
-    'SELECT id FROM calendar_events WHERE id=? AND family_id=?', [req.params.eid, req.params.fid]
+    'SELECT id FROM calendar_events WHERE id=? AND family_id=? AND (is_private=0 OR created_by=?)',
+    [req.params.eid, req.params.fid, req.user!.id]
   )
   if (!ev) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
   next()

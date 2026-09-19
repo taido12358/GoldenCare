@@ -240,12 +240,18 @@ router.get('/:fid/events', requireAuth, requireFamilyMember, async (req: Request
 })
 
 // GET /v1/families/:fid/events/:eid  (chi tiết — bản gốc đã lưu)
+// Bug thật (lộ + có thể sửa/xoá sự kiện riêng tư của người khác): route này trước đây chỉ lọc theo
+// id+family_id, KHÔNG áp dụng luật riêng tư (is_private=0 OR created_by=?) như getOccurrences()/
+// search.ts đã làm cho danh sách. Bất kỳ thành viên nào biết được eid (UUID) của 1 sự kiện riêng tư
+// của người khác — qua thông báo, log, hay đoán được — đều xem/sửa/xoá được sự kiện đó (xem cùng
+// bug ở PUT/DELETE bên dưới, và requireEventInFamily ở eventExtras.ts). Trả 404 giống hệt thông điệp
+// "không tìm thấy" bình thường (không phải 403) để không lộ ra là có sự kiện riêng tư tồn tại.
 router.get('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const row = await queryOne<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
-     WHERE e.id=? AND e.family_id=?`,
-    [req.params.eid, req.params.fid],
+     WHERE e.id=? AND e.family_id=? AND (e.is_private=0 OR e.created_by=?)`,
+    [req.params.eid, req.params.fid, req.user!.id],
   )
   if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
   const today = todayISO()
@@ -364,12 +370,18 @@ router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Re
   if (invalidRecurrence) { res.status(400).json({ success: false, error: invalidRecurrence }); return }
   // DATE_FORMAT tránh việc mysql2 trả solar_date/recurrence_end_date về JS Date object (không set
   // dateStrings ở pool) rồi lệch múi giờ khi đưa thẳng lại vào UPDATE ở dưới.
+  // Bug thật (sửa được sự kiện riêng tư của người khác): trước đây chỉ lọc id+family_id, không áp
+  // dụng luật riêng tư — xem chú thích chi tiết ở GET /:fid/events/:eid phía trên (cùng lỗi, cùng
+  // cách sửa). Lọc is_private ngay trong SQL (không fetch-rồi-check) để việc kiểm tra quyền luôn xảy
+  // ra dựa trên trạng thái is_private/created_by MỚI NHẤT tại đúng thời điểm ghi, không dựa vào
+  // trạng thái lúc mở form sửa (tránh race condition nếu người tạo vừa đổi is_private 0→1 ở giữa).
   const cur = await queryOne<EventRow>(
-    `SELECT id, family_id, title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date,
+    `SELECT id, family_id, title, event_type, created_by, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date,
             lunar_month, lunar_day, is_leap_month, recurrence, recurrence_interval, recurrence_weekday,
             recurrence_week_of_month, DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date,
             category_id, is_private, remind_days_before, remind_morning, notes
-     FROM calendar_events WHERE id=? AND family_id=?`, [req.params.eid, req.params.fid],
+     FROM calendar_events WHERE id=? AND family_id=? AND (is_private=0 OR created_by=?)`,
+    [req.params.eid, req.params.fid, req.user!.id],
   )
   if (!cur) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
   const recurrence = b.recurrence || b.repeat_yearly != null ? resolveRecurrence(b) : cur.recurrence
@@ -377,7 +389,7 @@ router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Re
     `UPDATE calendar_events SET title=?, event_type=?, solar_date=?, lunar_month=?, lunar_day=?, is_leap_month=?,
       recurrence=?, recurrence_interval=?, recurrence_weekday=?, recurrence_week_of_month=?, recurrence_end_date=?,
       category_id=?, is_private=?, remind_days_before=?, remind_morning=?, notes=?
-     WHERE id=? AND family_id=?`,
+     WHERE id=? AND family_id=? AND (is_private=0 OR created_by=?)`,
     [
       b.title?.trim() || cur.title, b.event_type ?? cur.event_type, b.solar_date ?? cur.solar_date,
       b.lunar_month ?? cur.lunar_month, b.lunar_day ?? cur.lunar_day,
@@ -388,15 +400,20 @@ router.put('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Re
       b.remind_days_before ?? cur.remind_days_before,
       b.remind_morning != null ? (b.remind_morning ? 1 : 0) : cur.remind_morning,
       b.notes ?? cur.notes,
-      req.params.eid, req.params.fid,
+      req.params.eid, req.params.fid, req.user!.id,
     ],
   )
   res.json({ success: true, data: { message: 'Đã cập nhật sự kiện' } })
 })
 
 // DELETE /v1/families/:fid/events/:eid
+// Bug thật (xoá được sự kiện riêng tư của người khác) — cùng lỗi/cùng cách sửa với GET/PUT phía
+// trên: lọc is_private ngay trong SQL, không dựa vào bước check riêng trước đó.
 router.delete('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  await query('DELETE FROM calendar_events WHERE id=? AND family_id=?', [req.params.eid, req.params.fid])
+  await query(
+    'DELETE FROM calendar_events WHERE id=? AND family_id=? AND (is_private=0 OR created_by=?)',
+    [req.params.eid, req.params.fid, req.user!.id],
+  )
   res.json({ success: true, data: { message: 'Đã xoá sự kiện' } })
 })
 
