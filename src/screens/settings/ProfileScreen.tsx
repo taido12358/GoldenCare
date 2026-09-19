@@ -52,18 +52,25 @@ export default function ProfileScreen() {
       try {
         const photo = await pick();
         if (!photo) {return;}
+        if (!user?.name || !user.role) {
+          toast.error('Hồ sơ chưa đầy đủ, không thể đổi ảnh đại diện.');
+          return;
+        }
         setUploadingAvatar(true);
         const publicUrl = await uploadAvatar(familyId, photo);
+        // Bug thật: trước đây setAvatarUrl/setUser (state cục bộ, có persist trên máy) chạy
+        // TRƯỚC khi lưu lên server — nếu updateProfile bên dưới lỗi, máy vẫn hiện avatar mới
+        // vĩnh viễn (kể cả sau khi mở lại app) dù server + các thành viên khác vẫn thấy avatar
+        // cũ, trong khi toast lại báo "đổi ảnh thất bại". Chỉ cập nhật state cục bộ SAU khi lưu
+        // server thành công.
+        await authService.updateProfile({
+          name: user.name,
+          role: user.role,
+          font_size: user.font_size,
+          avatar_url: publicUrl,
+        });
         setAvatarUrl(publicUrl);
         setUser({avatar_url: publicUrl});
-        if (user?.name && user.role) {
-          await authService.updateProfile({
-            name: user.name,
-            role: user.role,
-            font_size: user.font_size,
-            avatar_url: publicUrl,
-          });
-        }
       } catch (err: unknown) {
         logger.warn('ProfileScreen: đổi avatar thất bại', err);
         toast.error(getFriendlyErrorMessage(err, 'Không đổi được ảnh đại diện'));
