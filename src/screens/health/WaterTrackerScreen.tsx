@@ -311,7 +311,14 @@ export default function WaterTrackerScreen() {
           </Text>
           {todayLogs.length === 0 ? (
             <Text style={styles.emptyLog}>
-              Chưa uống nước hôm nay. Hãy uống một cốc nước nhé!
+              {// Bug thật: server chỉ lưu 1 tổng water_intake_ml/ngày, không lưu từng lần uống —
+              // todayLogs chỉ là state cục bộ, luôn rỗng khi vừa mở lại màn hình dù waterMl (tổng)
+              // đã > 0 từ trước (thêm lúc khác trong ngày, hoặc phiên trước). Trước đây luôn hiện
+              // "Chưa uống nước hôm nay" trong trường hợp đó — mâu thuẫn trực tiếp với tổng+cốc nước
+              // hiển thị ngay phía trên. Đổi thông điệp theo waterMl thực tế thay vì giả định rỗng.
+              waterMl > 0
+                ? `Đã ghi nhận ${waterMl.toLocaleString('vi-VN')}ml hôm nay — chưa có chi tiết từng lần uống trong phiên này.`
+                : 'Chưa uống nước hôm nay. Hãy uống một cốc nước nhé!'}
             </Text>
           ) : (
             todayLogs.map((log, idx) => (
