@@ -6,6 +6,7 @@ import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl } from '../../services/uploadService'
 import { calcAge } from '../../utils/age'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { Avatar } from '../../components/Avatar'
@@ -43,7 +44,7 @@ export default function ProfilePage() {
       setUser(res.data.data.user)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
-    } catch { setError('Không thể lưu thông tin') }
+    } catch (err) { setError(getFriendlyErrorMessage(err, 'Không thể lưu thông tin')) }
     finally { setLoading(false) }
   }
 
@@ -62,7 +63,7 @@ export default function ProfilePage() {
       await putToPresignedUrl(upload_url, thumbnail.blob)
       const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, avatar_url: public_url })
       setUser(res.data.data.user)
-    } catch { setError('Không thể cập nhật ảnh đại diện') }
+    } catch (err) { setError(getFriendlyErrorMessage(err, 'Không thể cập nhật ảnh đại diện')) }
     finally { setAvatarUploading(false) }
   }
 
