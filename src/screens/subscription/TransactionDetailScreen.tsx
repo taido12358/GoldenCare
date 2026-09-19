@@ -37,7 +37,11 @@ export default function TransactionDetailScreen() {
         <FadeInView>
           <View style={styles.amountBlock}>
             <Text style={[styles.amount, isSuccess ? styles.amountSuccess : styles.amountMuted]}>
-              -{tx.amount_vnd.toLocaleString('vi-VN')} đ
+              {/* Bug thật: trước đây có khoảng trắng trước "đ" ("150.000 đ"), khác convention không
+                  khoảng trắng dùng ở TransactionHistoryScreen/PlansScreen/PaymentMethodScreen cho
+                  CÙNG field amount_vnd — bấm vào 1 dòng giao dịch thấy số tiền đổi định dạng ngay
+                  trong 1 luồng. Đồng bộ theo convention chung. */}
+              -{tx.amount_vnd.toLocaleString('vi-VN')}đ
             </Text>
             <Text style={styles.planName}>{getPlanLabel(tx.plan)}</Text>
             <View style={[styles.statusPill, isSuccess ? styles.statusPillSuccess : styles.statusPillOther]}>
@@ -59,7 +63,7 @@ export default function TransactionDetailScreen() {
           <Card style={styles.card}>
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Tổng thanh toán</Text>
-              <Text style={styles.totalValue}>{tx.amount_vnd.toLocaleString('vi-VN')} đ</Text>
+              <Text style={styles.totalValue}>{tx.amount_vnd.toLocaleString('vi-VN')}đ</Text>
             </View>
           </Card>
 
