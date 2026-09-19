@@ -25,6 +25,7 @@ import PressScale from '../../components/PressScale';
 import Icon from '../../components/Icon';
 import ScreenHeader from '../../components/ScreenHeader';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface TransactionGroup {
   month: string;
@@ -50,11 +51,11 @@ export default function TransactionHistoryScreen() {
       const transactions = res.data?.data?.transactions ?? [];
       setGroups(groupByMonth(transactions));
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải lịch sử giao dịch';
-      setError(message);
+      // Bug thật: err instanceof Error luôn đúng với lỗi Axios (AxiosError kế thừa Error) nên
+      // err.message luôn được dùng — đó là chuỗi kỹ thuật tiếng Anh của Axios (vd "Request failed
+      // with status code 404"), không phải thông điệp tiếng Việt server thật sự trả về. Dùng
+      // getFriendlyErrorMessage (đúng convention, đọc field `error` server trả) thay vì err.message.
+      setError(getFriendlyErrorMessage(err, 'Không thể tải lịch sử giao dịch'));
     }
   }, [familyId]);
 
