@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, MemoryDetail, MemoryComment, Photo } from '../../services/memoryService'
@@ -18,6 +18,7 @@ import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const location = useLocation()
   const { currentFamily } = useFamilyStore()
   const { user } = useAuthStore()
   const [memory, setMemory] = useState<MemoryDetail | null>(null)
@@ -40,6 +41,15 @@ export default function MemoryDetailPage() {
       .then(r => setComments(r.data.data.comments))
       .catch(() => {})
   }, [currentFamily, id])
+
+  // Vừa tạo kỷ niệm xong (CreateMemoryPage.tsx điều hướng tới đây với cờ justCreated) — trang chi
+  // tiết mới tạo trống trơn, chưa có ảnh nào, dễ khiến người dùng tưởng đã "xong" và quên bấm nút
+  // "Tải ảnh lên" riêng biệt bên dưới. Chủ động nhắc 1 lần (theo góp ý Gemini UI/UX).
+  useEffect(() => {
+    if ((location.state as { justCreated?: boolean } | null)?.justCreated) {
+      toast.success('Đã tạo kỷ niệm! Hãy thêm ngay những bức ảnh đầu tiên 📸')
+    }
+  }, [location.state])
 
   const handleToggleHeart = async () => {
     if (!currentFamily || !id || !memory || reacting) return

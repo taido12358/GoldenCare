@@ -35,7 +35,11 @@ export default function CreateMemoryPage() {
     setLoading(true)
     try {
       const res = await memoryService.createMemory(currentFamily.id, { title: title.trim(), event_date: date, description: desc.trim() || undefined })
-      navigate(`/memories/${res.data.data.memory.id}`)
+      // Theo góp ý Gemini UI/UX: form này chỉ tạo phần chữ, ảnh phải thêm riêng ở trang chi tiết
+      // (2 bước tách rời) — người dùng dễ tưởng đã "xong" sau khi bấm lưu rồi quên quay lại thêm
+      // ảnh. Truyền cờ justCreated để trang chi tiết chủ động nhắc thêm ảnh ngay khi vừa điều
+      // hướng tới, thay vì im lặng hiện 1 trang trống.
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
     } catch {
       setErrors({ form: 'Không thể tạo kỷ niệm. Vui lòng thử lại.' })
     } finally {
@@ -89,12 +93,14 @@ export default function CreateMemoryPage() {
             >
               Hủy bỏ
             </Button>
-            <Button 
-              type="submit" 
-              loading={loading} 
+            {/* "Lưu & thêm ảnh" thay vì "Lưu kỷ niệm" — định hình trước kỳ vọng rằng bước tiếp
+                theo là thêm ảnh, tránh cảm giác "đã xong" ngay sau khi bấm (góp ý Gemini UI/UX). */}
+            <Button
+              type="submit"
+              loading={loading}
               className="flex-1"
             >
-              Lưu kỷ niệm
+              Lưu & thêm ảnh
             </Button>
           </div>
         </form>
