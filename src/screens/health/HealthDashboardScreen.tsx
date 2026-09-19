@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -159,18 +159,27 @@ export default function HealthDashboardScreen() {
     setRefreshing(false);
   }, [fetchData]);
 
+  // Bug thật: TouchableOpacity "Đã uống rồi" (bên dưới) trước đây không hề chặn double-tap — bấm 2
+  // lần liên tiếp (rất tự nhiên, nhất là với Ông/Bà thao tác chậm) gửi 2 request gần như đồng thời,
+  // gây trừ tồn thuốc 2 lần cho 1 liều thật (xem race fix ở server/src/routes/health.ts). Thêm cờ
+  // đang xử lý để chặn tap thứ 2 khi request đầu chưa xong.
+  const markingRef = useRef(false);
   const handleMarkMedication = useCallback(
     async (logId: string | null, status: 'taken' | 'skipped') => {
       if (!logId) {
         toast.warning('Lịch uống thuốc hôm nay chưa sẵn sàng.');
         return;
       }
+      if (markingRef.current) {return;}
+      markingRef.current = true;
       try {
         await healthService.updateMedicationLog(logId, status);
         await fetchData();
       } catch (err: unknown) {
         logger.warn('HealthDashboard: cập nhật log thuốc thất bại', err);
-        toast.error('Không cập nhật được. Vui lòng thử lại.');
+        toast.error(getFriendlyErrorMessage(err, 'Không cập nhật được. Vui lòng thử lại.'));
+      } finally {
+        markingRef.current = false;
       }
     },
     [fetchData],

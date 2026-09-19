@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import path from 'path'
 import fs from 'fs'
-import { query, queryOne } from '../config/db'
+import { query, queryOne, pool } from '../config/db'
 import { requireAuth } from '../middleware/auth'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { ensureLogsForUser } from '../services/medicationLogs'
@@ -342,29 +342,51 @@ router.put('/medications/logs/:logId', requireAuth, async (req: Request, res: Re
   if (!status || !['taken', 'skipped', 'pending'].includes(status)) {
     res.status(400).json({ success: false, error: 'Trạng thái không hợp lệ' }); return
   }
-  const log = await queryOne<{ user_id: string; status: string; medication_id: string }>(
-    'SELECT user_id, status, medication_id FROM medication_logs WHERE id=?', [req.params.logId]
-  )
-  if (!log) { res.status(404).json({ success: false, error: 'Không tìm thấy nhật ký thuốc' }); return }
-  if (log.user_id !== req.user!.id) {
-    res.status(403).json({ success: false, error: 'Chỉ có thể cập nhật lịch uống thuốc của chính mình' }); return
-  }
-  const takenAt = status === 'taken' ? new Date() : null
-  await query('UPDATE medication_logs SET status=?, taken_at=? WHERE id=?', [status, takenAt, req.params.logId])
+  // Bug thật: trước đây SELECT status cũ rồi UPDATE quantity_remaining riêng, không khoá dòng
+  // (TOCTOU race). Double-tap nút "Đã uống rồi" (rất tự nhiên, nhất là với Ông/Bà thao tác chậm)
+  // gửi 2 request gần như đồng thời — cả 2 đều đọc log.status='pending' TRƯỚC khi request kia
+  // UPDATE xong, nên cả 2 đều trừ tồn thuốc: 1 liều thật bị trừ 2 lần, âm thầm làm sai tồn
+  // thuốc/cảnh báo "sắp hết thuốc" sớm. Khoá dòng bằng SELECT ... FOR UPDATE trong transaction để
+  // 2 request tự serialize thay vì đua nhau đọc cùng giá trị cũ.
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    const [rows] = await conn.execute(
+      'SELECT user_id, status, medication_id FROM medication_logs WHERE id=? FOR UPDATE',
+      [req.params.logId]
+    )
+    const log = (rows as Array<{ user_id: string; status: string; medication_id: string }>)[0]
+    if (!log) {
+      await conn.rollback()
+      res.status(404).json({ success: false, error: 'Không tìm thấy nhật ký thuốc' }); return
+    }
+    if (log.user_id !== req.user!.id) {
+      await conn.rollback()
+      res.status(403).json({ success: false, error: 'Chỉ có thể cập nhật lịch uống thuốc của chính mình' }); return
+    }
+    const takenAt = status === 'taken' ? new Date() : null
+    await conn.execute('UPDATE medication_logs SET status=?, taken_at=? WHERE id=?', [status, takenAt, req.params.logId])
 
-  // Theo dõi tồn thuốc (nếu có): vào 'taken' → trừ 1 liều; rời 'taken' → cộng lại 1 liều.
-  if (status === 'taken' && log.status !== 'taken') {
-    await query(
-      'UPDATE medications SET quantity_remaining=GREATEST(0, quantity_remaining-1) WHERE id=? AND quantity_remaining IS NOT NULL',
-      [log.medication_id]
-    )
-  } else if (status !== 'taken' && log.status === 'taken') {
-    await query(
-      'UPDATE medications SET quantity_remaining=LEAST(quantity_total, quantity_remaining+1) WHERE id=? AND quantity_remaining IS NOT NULL',
-      [log.medication_id]
-    )
+    // Theo dõi tồn thuốc (nếu có): vào 'taken' → trừ 1 liều; rời 'taken' → cộng lại 1 liều.
+    if (status === 'taken' && log.status !== 'taken') {
+      await conn.execute(
+        'UPDATE medications SET quantity_remaining=GREATEST(0, quantity_remaining-1) WHERE id=? AND quantity_remaining IS NOT NULL',
+        [log.medication_id]
+      )
+    } else if (status !== 'taken' && log.status === 'taken') {
+      await conn.execute(
+        'UPDATE medications SET quantity_remaining=LEAST(quantity_total, quantity_remaining+1) WHERE id=? AND quantity_remaining IS NOT NULL',
+        [log.medication_id]
+      )
+    }
+    await conn.commit()
+    res.json({ success: true, data: { message: 'Đã cập nhật nhật ký thuốc' } })
+  } catch (err) {
+    await conn.rollback()
+    throw err
+  } finally {
+    conn.release()
   }
-  res.json({ success: true, data: { message: 'Đã cập nhật nhật ký thuốc' } })
 })
 
 // GET /v1/health/medications/logs/:logId/voice — lời nhắc GIỌNG NÓI cho 1 liều thuốc
