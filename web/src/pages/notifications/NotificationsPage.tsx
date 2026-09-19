@@ -78,7 +78,10 @@ export default function NotificationsPage() {
               padding="md"
               hoverLift
               onClick={() => openItem(n)}
-              className={`flex items-start gap-3.5 cursor-pointer ${!n.is_read ? 'bg-primary-light/25 border-primary/20' : ''}`}
+              // Theo góp ý Gemini UI/UX: dấu hiệu "chưa đọc" trước đây chỉ là 1 chấm nhỏ ở góc PHẢI
+              // xa — mắt đọc trái→phải dễ bỏ qua, nhất là khi nền thẻ "hơi nhấn màu" khó phân biệt.
+              // Thêm viền trái đậm màu — tín hiệu đầu tiên mắt chạm vào khi lướt danh sách.
+              className={`flex items-start gap-3.5 cursor-pointer ${!n.is_read ? 'bg-primary-light/25 border-primary/20 border-l-4 !border-l-primary' : ''}`}
             >
               <div className="w-11 h-11 rounded-2xl bg-warm-50 flex items-center justify-center text-xl flex-shrink-0">
                 {TYPE_ICON[n.type]}
@@ -86,7 +89,11 @@ export default function NotificationsPage() {
               <div className="flex-1 min-w-0">
                 <p className={`text-sm ${!n.is_read ? 'font-extrabold text-ink' : 'font-bold text-ink-soft'}`}>{n.title}</p>
                 {n.body && <p className="text-sm text-muted mt-0.5 line-clamp-2">{n.body}</p>}
-                <p className="text-xs font-semibold text-ink-faint mt-1.5">{new Date(n.created_at).toLocaleString('vi-VN')}</p>
+                {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây (vd "14:30:00"), rối mắt và
+                    không cần thiết cho 1 thông báo, đặc biệt khó đọc nhanh với người lớn tuổi. */}
+                <p className="text-xs font-semibold text-ink-faint mt-1.5">
+                  {new Date(n.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </p>
               </div>
               {!n.is_read && <span className="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5" />}
             </Card>
