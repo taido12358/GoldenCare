@@ -15,7 +15,6 @@ import { toast } from '../../store/useToastStore'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
-import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -93,13 +92,20 @@ export default function MemoryDetailPage() {
     }
   }
 
+  // Bug thật (cùng lớp lỗi với SendGreetingPage.tsx): trước đây for...of await tuần tự từng ảnh
+  // trong CHUNG 1 try/catch ngoài vòng lặp — 1 ảnh lỗi (vd timeout mạng) làm throw, dừng hẳn vòng
+  // lặp, các ảnh sau KHÔNG BAO GIỜ được thử, chỉ hiện 1 toast lỗi chung không nói rõ ảnh nào đã lên/
+  // chưa lên. Chọn lại nguyên các file cũ để thử lại làm ảnh đã lên thành công bị tải lên trùng lần
+  // nữa (không có logic dedupe). Đưa try/catch vào bên trong vòng lặp — mỗi ảnh xử lý độc lập, 1 ảnh
+  // lỗi không chặn ảnh khác — rồi hiện 1 toast tổng kết rõ ràng.
   const handleUpload = async (files: FileList | null) => {
     if (!files || !currentFamily || !id || !memory) return
     setUploading(true)
-    try {
-      for (const file of Array.from(files)) {
-        if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { toast.error(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); continue }
-
+    let successCount = 0
+    const failedNames: string[] = []
+    for (const file of Array.from(files)) {
+      if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { toast.error(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); failedNames.push(file.name); continue }
+      try {
         // Nén thành 2 cỡ (thumbnail cho lưới, full cho xem chi tiết) trước khi upload —
         // tránh phục vụ ảnh gốc cho mọi kích thước hiển thị (chậm, tốn băng thông).
         const { thumbnail, full } = await resizePhotoForUpload(file)
@@ -123,9 +129,15 @@ export default function MemoryDetailPage() {
           file_size_bytes: thumbnail.blob.size + full.blob.size,
         })
         setMemory(prev => prev ? { ...prev, photos: [...prev.photos, res.data.data.photo] } : prev)
+        successCount++
+      } catch {
+        failedNames.push(file.name)
       }
-    } catch (err) { toast.error(getFriendlyErrorMessage(err, 'Tải lên thất bại')) }
-    finally { setUploading(false) }
+    }
+    setUploading(false)
+    const total = files.length
+    if (failedNames.length === 0) toast.success(`Đã tải lên ${successCount}/${total} ảnh.`)
+    else toast.error(`Đã tải lên ${successCount}/${total} ảnh. ${failedNames.length} ảnh lỗi: ${failedNames.join(', ')}`)
   }
 
   const handleDelete = async (photoId: string) => {
