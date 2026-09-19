@@ -11,6 +11,7 @@ import { Avatar } from '../../components/Avatar'
 import { LazyImage } from '../../components/LazyImage'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { REACTIONS } from '../../config/constants'
+import { toast } from '../../store/useToastStore'
 
 // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
 const today = () => {
@@ -58,6 +59,10 @@ export default function ElderHomePage() {
     setJustTakenId(log.id)
     setMedLogs(prev => prev.map(l => l.id === log.id ? { ...l, status: 'taken' } : l))
     if (navigator.vibrate) navigator.vibrate(15)
+    // Thẻ thuốc tự chuyển sang thuốc tiếp theo (hoặc "đã uống đủ") ngay khi bấm — quá nhanh, người
+    // lớn tuổi dễ không kịp nhận ra đã bấm trúng. Thêm toast xác nhận rõ ràng làm kênh phản hồi thứ 2
+    // (theo góp ý Gemini UI/UX), cùng với rung nhẹ đã có sẵn.
+    toast.success(`Đã ghi nhận: uống ${log.medication_name} ✓`)
     try { await healthService.updateMedicationLog(log.id, 'taken') } catch { /* giữ trạng thái lạc quan, không rollback để tránh giật giao diện */ }
     setTimeout(() => setJustTakenId(null), 300)
   }
