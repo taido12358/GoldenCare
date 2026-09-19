@@ -83,19 +83,20 @@ export default function LoginPage() {
         {method === 'phone' ? 'Nhập số điện thoại để kết nối cùng gia đình' : 'Nhập email để nhận mã đăng nhập'}
       </p>
 
-      {/* Toggle SĐT / Email */}
+      {/* Toggle SĐT / Email — py-3.5 để vùng chạm đạt tối thiểu ~48px, dễ bấm hơn cho người lớn tuổi
+          (đề xuất từ Gemini UI/UX review, xem logs/ai-agent). */}
       <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl mb-6 border border-border/60">
         <button
           type="button"
           onClick={() => switchMethod('phone')}
-          className={`flex-1 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
         >
           📱 Số điện thoại
         </button>
         <button
           type="button"
           onClick={() => switchMethod('email')}
-          className={`flex-1 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
         >
           ✉️ Email
         </button>
@@ -112,6 +113,7 @@ export default function LoginPage() {
             error={error}
             leftIcon={<span className="text-base font-semibold mr-1">🇻🇳</span>}
             autoFocus
+            uiSize="lg"
           />
           <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
             Gửi mã xác thực OTP
@@ -128,6 +130,7 @@ export default function LoginPage() {
             error={error}
             leftIcon={<span className="text-base mr-1">✉️</span>}
             autoFocus
+            uiSize="lg"
           />
           <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
             Gửi mã qua email
@@ -155,7 +158,8 @@ export default function LoginPage() {
         </>
       )}
 
-      <p className="text-xs text-center text-ink-faint font-medium mt-6 leading-relaxed">
+      {/* text-sm thay vì text-xs — chữ 12px quá nhỏ để đọc rõ với người lớn tuổi (Gemini UI/UX review). */}
+      <p className="text-sm text-center text-ink-faint font-medium mt-6 leading-relaxed">
         Bằng cách tiếp tục, bạn đồng ý với{' '}
         <a href="/privacy" className="text-primary hover:text-primary-dark font-semibold underline underline-offset-2">
           Chính sách bảo mật
