@@ -54,7 +54,14 @@ export default function TimelinePage() {
       if (seq !== requestSeqRef.current) return
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
-    }).catch(() => {}).finally(() => {
+    // Bug thật: trước đây lỗi bị nuốt mà không xoá memories/total cũ — đổi trang/tháng/sắp xếp rồi
+    // request đó lỗi mạng sẽ để nguyên danh sách của lựa chọn TRƯỚC hiển thị, trông như đang khớp
+    // với lựa chọn mới vừa chọn.
+    }).catch(() => {
+      if (seq !== requestSeqRef.current) return
+      setMemories([])
+      setTotal(0)
+    }).finally(() => {
       if (seq === requestSeqRef.current) setLoading(false)
     })
   }, [currentFamily, page, sort, month])
