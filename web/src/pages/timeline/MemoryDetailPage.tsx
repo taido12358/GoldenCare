@@ -269,7 +269,11 @@ export default function MemoryDetailPage() {
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-ink">{c.user.name}</p>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-ink-faint">{new Date(c.created_at).toLocaleString('vi-VN')}</span>
+                      {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây, rối mắt và không
+                          cần thiết (cùng fix đã áp dụng ở NotificationsPage.tsx). */}
+                      <span className="text-xs text-ink-faint">
+                        {new Date(c.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
                       {c.user.id === user?.id && (
                         <button onClick={() => handleDeleteComment(c.id)} className="text-xs font-bold text-danger opacity-0 group-hover:opacity-100 transition-opacity">Xoá</button>
                       )}

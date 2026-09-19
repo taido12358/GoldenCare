@@ -144,7 +144,11 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
         <Avatar src={g.sender.avatar_url} name={g.sender.name} size="md" ring className="ring-2 ring-primary/10" />
         <div className="flex-1 min-w-0">
           <p className="font-extrabold text-ink leading-tight">{g.sender.name}</p>
-          <p className="text-xs font-bold text-muted mt-1">{new Date(g.created_at).toLocaleString('vi-VN')}</p>
+          {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây, rối mắt và không cần thiết
+              (cùng fix đã áp dụng ở NotificationsPage.tsx theo góp ý Gemini UI/UX). */}
+          <p className="text-xs font-bold text-muted mt-1">
+            {new Date(g.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          </p>
         </div>
         {!g.read_at && (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary text-white text-[10px] font-extrabold uppercase tracking-wider">
@@ -202,7 +206,9 @@ function SentGroupCard({ group }: { group: SentGroup }) {
             🎉 Dịp: {group.occasion}
           </span>
         ) : <span />}
-        <span className="text-xs font-bold text-muted">{new Date(group.created_at).toLocaleString('vi-VN')}</span>
+        <span className="text-xs font-bold text-muted">
+          {new Date(group.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+        </span>
       </div>
 
       {group.photo_url && (
