@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
 import { Input } from '../../components/Input'
 import { PageLoader } from '../../components/Spinner'
+import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import {
@@ -46,6 +47,14 @@ export default function EventDetailPage() {
   const [newTodo, setNewTodo] = useState('')
   const [newInvitee, setNewInvitee] = useState('')
 
+  // Bug thật: trước đây lỗi ở Promise.all (404 sự kiện đã xoá, link hỏng, hoặc — kể từ khi sửa luật
+  // riêng tư ở calendar.ts — 1 sự kiện riêng tư của người khác) bị `.catch(() => {})` nuốt hoàn toàn.
+  // `event` giữ nguyên null nhưng UI bên dưới vẫn render nguyên khối "Việc cần làm (0)"/"Người cần
+  // mời (0)" kèm nút thêm/xoá còn sống — bấm vào chỉ tự rước thêm lỗi 404 khác, không có thông báo
+  // rõ ràng nào cho biết sự kiện không tồn tại/không xem được. Thêm cờ notFound để hiện đúng trạng
+  // thái thay vì màn hình trống khó hiểu.
+  const [notFound, setNotFound] = useState(false)
+
   useEffect(() => {
     if (!currentFamily || isHoliday) { setLoading(false); return }
     const fid = currentFamily.id
@@ -57,10 +66,29 @@ export default function EventDetailPage() {
       setEvent(ev.data.data.event)
       setTodos(td.data.data.todos)
       setInvitees(inv.data.data.invitees)
-    }).catch(() => {}).finally(() => setLoading(false))
+    }).catch(() => setNotFound(true)).finally(() => setLoading(false))
   }, [currentFamily, id, isHoliday])
 
   if (loading) return <PageLoader />
+
+  if (notFound) {
+    return (
+      <div className="page-container max-w-3xl animate-fade-in space-y-6">
+        <button
+          onClick={() => navigate('/calendar')}
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink transition-colors group"
+        >
+          <span className="transition-transform group-hover:-translate-x-0.5">←</span> Quay lại Lịch
+        </button>
+        <EmptyState
+          icon="🔍"
+          title="Không tìm thấy sự kiện"
+          message="Sự kiện này có thể đã bị xoá hoặc bạn không có quyền xem."
+          action={<Button onClick={() => navigate('/calendar')}>Về trang Lịch</Button>}
+        />
+      </div>
+    )
+  }
 
   const fid = currentFamily?.id ?? ''
   const doneCount = todos.filter(isDone).length
