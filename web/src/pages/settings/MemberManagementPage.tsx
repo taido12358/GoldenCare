@@ -11,6 +11,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { EngagementInsightCard } from '../../components/EngagementInsightCard'
 import { Icon } from '../../components/Icon'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
@@ -28,6 +29,9 @@ export default function MemberManagementPage() {
   const [error, setError] = useState(false)
   const [regenerating, setRegenerating] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
+  const [removing, setRemoving] = useState(false)
+  const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false)
 
   const fetchMembers = () => {
     if (!currentFamily) { setLoading(false); return }
@@ -40,13 +44,17 @@ export default function MemberManagementPage() {
 
   useEffect(fetchMembers, [currentFamily, setMembers])
 
-  const handleRemove = async (mid: string) => {
-    if (!currentFamily || !confirm('Xoá thành viên này khỏi nhóm?')) return
+  const doRemove = async () => {
+    if (!currentFamily || !pendingRemoveId) return
+    setRemoving(true)
     try {
-      await familyService.removeMember(currentFamily.id, mid)
-      setLocalMembers(prev => prev.filter(m => m.id !== mid))
+      await familyService.removeMember(currentFamily.id, pendingRemoveId)
+      setLocalMembers(prev => prev.filter(m => m.id !== pendingRemoveId))
+      setPendingRemoveId(null)
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err, 'Không thể xoá thành viên, vui lòng thử lại.'))
+    } finally {
+      setRemoving(false)
     }
   }
 
@@ -60,13 +68,13 @@ export default function MemberManagementPage() {
     }
   }
 
-  const handleRegenerateCode = async () => {
+  const doRegenerateCode = async () => {
     if (!currentFamily || regenerating) return
-    if (!confirm('Tạo mã mời mới? Mã cũ sẽ ngừng hoạt động ngay lập tức.')) return
     setRegenerating(true)
     try {
       const res = await familyService.regenerateInviteCode(currentFamily.id)
       setCurrentFamily({ ...currentFamily, invite_code: res.data.data.invite_code })
+      setShowRegenerateConfirm(false)
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err, 'Không thể tạo mã mời mới, vui lòng thử lại.'))
     } finally {
@@ -118,7 +126,7 @@ export default function MemberManagementPage() {
               <Button onClick={copyCode} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                 <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Đã sao chép' : 'Sao chép mã'}
               </Button>
-              <Button onClick={handleRegenerateCode} disabled={regenerating} loading={regenerating} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
+              <Button onClick={() => setShowRegenerateConfirm(true)} disabled={regenerating} loading={regenerating} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                 Tạo mã mới
               </Button>
             </div>
@@ -147,12 +155,32 @@ export default function MemberManagementPage() {
                   <option value="member">Thành viên</option>
                   <option value="elder">Ông bà</option>
                 </select>
-                <button onClick={() => handleRemove(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors font-bold flex-shrink-0">✕</button>
+                <button onClick={() => setPendingRemoveId(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors font-bold flex-shrink-0">✕</button>
               </div>
             )}
           </div>
         ))}
       </div>
+
+      <ConfirmModal
+        open={pendingRemoveId !== null}
+        title="Xoá thành viên"
+        message="Xoá thành viên này khỏi nhóm? Bạn có thể mời lại bằng mã mời bất kỳ lúc nào."
+        confirmLabel="Xoá thành viên"
+        danger
+        loading={removing}
+        onConfirm={doRemove}
+        onCancel={() => setPendingRemoveId(null)}
+      />
+      <ConfirmModal
+        open={showRegenerateConfirm}
+        title="Tạo mã mời mới"
+        message="Mã mời cũ sẽ ngừng hoạt động ngay lập tức. Bạn cần gửi mã mới cho người thân chưa tham gia."
+        confirmLabel="Tạo mã mới"
+        loading={regenerating}
+        onConfirm={doRegenerateCode}
+        onCancel={() => setShowRegenerateConfirm(false)}
+      />
     </div>
   )
 }
