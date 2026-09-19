@@ -14,6 +14,10 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {formatFull} from '../../utils/dateFormatter';
 import {useAuthStore} from '../../store/useAuthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {toast} from '../../store/useToastStore';
+import {memoryService} from '../../services/memoryService';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import ZoomableImage from '../../components/ZoomableImage';
 import Icon from '../../components/Icon';
 import type {RootStackParamList} from '../../navigation/AppNavigator';
@@ -34,7 +38,9 @@ export default function PhotoViewerScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const photos = route.params.photos;
   const initialIndex = route.params.initialIndex ?? 0;
+  const memoryId = route.params.memoryId;
   const user = useAuthStore(state => state.user);
+  const familyId = useFamilyStore(state => state.familyId);
   const isElderMode = user?.role === 'elder';
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -43,7 +49,13 @@ export default function PhotoViewerScreen() {
   const [hearts, setHearts] = useState<{id: number; x: number; y: number}[]>(
     [],
   );
-  const [likedPhotos, setLikedPhotos] = useState<Set<string>>(new Set());
+  // Bug thật: trước đây nút tim chỉ đổi state cục bộ (likedPhotos theo từng ảnh) — không hề gọi
+  // API, nên cảm xúc "biến mất" khi rời màn hình và không đồng bộ với các thành viên khác. Backend
+  // chỉ lưu 1 cảm xúc CHO CẢ kỷ niệm (memory_reactions, xem memory.ts), không phải theo từng ảnh —
+  // dùng đúng model đó (giống MemoryDetailScreen.tsx) thay vì Set theo photo id.
+  const [reacted, setReacted] = useState(route.params.initialReaction === 'heart');
+  const [reactionCount, setReactionCount] = useState(route.params.initialReactionCount);
+  const [reacting, setReacting] = useState(false);
 
   const flatListRef = useRef<FlashListRef<PhotoItem>>(null);
   const headerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,25 +90,49 @@ export default function PhotoViewerScreen() {
 
   const viewabilityConfig = useRef({itemVisiblePercentThreshold: 50}).current;
 
-  // Dùng chung cho double-tap (react-native-gesture-handler, xem ZoomableImage) và nút tim.
-  const spawnHeart = useCallback((photo: PhotoItem, x: number, y: number) => {
+  // Hiệu ứng bay lên thuần hình ảnh — không đổi state cảm xúc.
+  const spawnHeartAnimation = useCallback((x: number, y: number) => {
     const heartId = heartIdCounter.current++;
     setHearts(prev => [...prev, {id: heartId, x, y}]);
     setTimeout(() => {
       setHearts(prev => prev.filter(h => h.id !== heartId));
     }, 1000);
-    setLikedPhotos(prev => {
-      const next = new Set(prev);
-      next.add(photo.id);
-      return next;
-    });
   }, []);
 
+  const persistReaction = useCallback(
+    async (nextReacted: boolean) => {
+      if (!familyId || reacting) {return;}
+      setReacting(true);
+      const prevReacted = reacted;
+      const prevCount = reactionCount;
+      setReacted(nextReacted);
+      setReactionCount(c => c + (nextReacted ? 1 : -1));
+      try {
+        const res = await memoryService.toggleReaction(familyId, memoryId, 'heart');
+        const data = res.data?.data;
+        setReacted((data?.user_reaction ?? null) === 'heart');
+        setReactionCount(data?.reaction_count ?? prevCount);
+      } catch (err: unknown) {
+        toast.error(getFriendlyErrorMessage(err, 'Không thể thả cảm xúc. Vui lòng thử lại.'));
+        setReacted(prevReacted);
+        setReactionCount(prevCount);
+      } finally {
+        setReacting(false);
+      }
+    },
+    [familyId, memoryId, reacted, reactionCount, reacting],
+  );
+
   const handleHeartPress = () => {
-    const photo = photos[currentIndex];
-    if (!photo) {return;}
     // Thả tim gần nút tim (góc trên phải) — khác vị trí double-tap (giữa nơi vừa bấm).
-    spawnHeart(photo, SCREEN_WIDTH - 60, 60);
+    spawnHeartAnimation(SCREEN_WIDTH - 60, 60);
+    void persistReaction(!reacted);
+  };
+
+  const handleDoubleTapPhoto = () => {
+    spawnHeartAnimation(SCREEN_WIDTH / 2 - 20, SCREEN_HEIGHT / 2 - 20);
+    // Double-tap kiểu Instagram: chỉ THÊM cảm xúc nếu chưa có, không bỏ khi đã thả rồi.
+    if (!reacted) {void persistReaction(true);}
   };
 
   const handleClose = () => {
@@ -114,7 +150,7 @@ export default function PhotoViewerScreen() {
         width={SCREEN_WIDTH}
         height={SCREEN_HEIGHT * 0.75}
         onSingleTap={handleScreenPress}
-        onDoubleTap={() => spawnHeart(item, SCREEN_WIDTH / 2 - 20, SCREEN_HEIGHT / 2 - 20)}
+        onDoubleTap={handleDoubleTapPhoto}
         onDismiss={handleClose}
         onZoomChange={setIsZoomed}
       />
@@ -122,7 +158,6 @@ export default function PhotoViewerScreen() {
   );
 
   const currentPhoto = photos[currentIndex];
-  const isCurrentLiked = currentPhoto ? likedPhotos.has(currentPhoto.id) : false;
 
   return (
     <View style={styles.container}>
@@ -189,11 +224,14 @@ export default function PhotoViewerScreen() {
             accessibilityLabel="Thả tim"
             accessibilityRole="button">
             <Icon
-              name={isCurrentLiked ? 'heart' : 'heart-outline'}
+              name={reacted ? 'heart' : 'heart-outline'}
               size={isElderMode ? 36 : 28}
-              color={isCurrentLiked ? Colors.danger : Colors.white}
+              color={reacted ? Colors.danger : Colors.white}
               style={styles.heartIcon}
             />
+            {reactionCount > 0 && (
+              <Text style={styles.heartCountText}>{reactionCount}</Text>
+            )}
           </TouchableOpacity>
         </View>
       )}
@@ -323,6 +361,12 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   heartIcon: {},
+  heartCountText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.white,
+    marginTop: 2,
+  },
   // Counter
   counterContainer: {
     position: 'absolute',

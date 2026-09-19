@@ -89,6 +89,9 @@ export type RootStackParamList = {
   PhotoViewer: {
     photos: Array<{id: string; uri: string; uploadedByName?: string; takenAt?: string; eventDate?: string}>;
     initialIndex?: number;
+    memoryId: string;
+    initialReaction: 'heart' | 'smile' | 'wow' | null;
+    initialReactionCount: number;
   };
   PermissionScreen: {permission: 'camera' | 'notification' | 'health'; fromSetup?: boolean};
 };

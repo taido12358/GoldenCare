@@ -178,6 +178,7 @@ export default function MemoryDetailScreen() {
   }, [familyId, memoryId, commentText, posting]);
 
   const handlePhotoTap = (index: number) => {
+    if (!memory) {return;}
     navigation.navigate('PhotoViewer', {
       photos: photos.map(p => ({
         id: p.id,
@@ -186,6 +187,9 @@ export default function MemoryDetailScreen() {
         takenAt: p.taken_at ?? undefined,
       })),
       initialIndex: index,
+      memoryId,
+      initialReaction: memory.user_reaction,
+      initialReactionCount: memory.reaction_count,
     });
   };
 
