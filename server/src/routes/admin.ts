@@ -145,11 +145,19 @@ router.patch('/users/:id', requireAdmin, async (req: Request, res: Response): Pr
 })
 
 // GET /v1/admin/families — danh sách gia đình + gói + dung lượng
+// Trả thêm expires_at: subscriptions.plan KHÔNG đủ để biết gia đình có đang TRẢ TIỀN hay không —
+// plan mặc định là 'free' (ENUM DEFAULT), nhưng gói "free" nội bộ lại hiển thị/tính giá là "BASIC"
+// 129.000đ/tháng (xem PLAN_META ở subscription.ts) — nghĩa là 1 gia đình vừa thanh toán thật cho
+// gói Basic và 1 gia đình chưa từng trả đồng nào đều có plan='free' giống hệt nhau, KHÔNG phân
+// biệt được qua cột plan. Tín hiệu đúng để biết "đang trả phí" là expires_at (checkout POST
+// /subscriptions/checkout luôn set expires_at = +30 ngày; gia đình chưa từng checkout thì
+// expires_at NULL). Trước đây admin dashboard chỉ nhìn plan==='free' để quyết định hiện 👑/màu —
+// coi MỌI gia đình gói Basic (kể cả vừa trả 129k) giống hệt gia đình chưa từng trả tiền.
 router.get('/families', requireReportAccess, async (_req: Request, res: Response): Promise<void> => {
   const families = await query(
     `SELECT f.id, f.name, DATE_FORMAT(f.created_at,'%Y-%m-%d') AS created_at,
             (SELECT COUNT(*) FROM family_members fm WHERE fm.family_id=f.id) AS member_count,
-            s.plan, s.storage_used_bytes, s.storage_limit_bytes
+            s.plan, s.storage_used_bytes, s.storage_limit_bytes, s.expires_at
      FROM families f LEFT JOIN subscriptions s ON s.family_id=f.id
      ORDER BY f.created_at DESC LIMIT 200`)
   res.json({ success: true, data: { families } })

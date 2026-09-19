@@ -7,6 +7,16 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
+import { PLANS } from '../../config/constants'
+
+// Bug thật (cùng lớp lỗi với PlansPage.tsx): plan ID nội bộ 'free' ánh xạ ra tên hiển thị "BASIC"
+// (gói TRẢ PHÍ 129.000đ/tháng — xem PLANS.free.label), không phải gói miễn phí thật. Hiện thẳng
+// plan.toUpperCase() từng ra "Gói FREE" ngay cạnh số tiền đã charge thật trong lịch sử giao dịch —
+// gây hiểu lầm nghiêm trọng hơn cả banner (đây là chứng từ thanh toán thật, không chỉ trạng thái
+// hiện tại).
+function planLabel(planId: string): string {
+  return Object.values(PLANS).find(p => p.id === planId)?.label ?? planId.toUpperCase()
+}
 
 const STATUS_CONFIG: Record<string, { label: string; color: 'green' | 'yellow' | 'red' | 'gray' }> = {
   success: { label: 'Thành công', color: 'green' },
@@ -55,7 +65,7 @@ export default function TransactionHistoryPage() {
               <div key={t.id} className="bg-wood-soft rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
                 <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="wallet" size={20} /></div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-extrabold text-ink">Gói {t.plan.toUpperCase()}</p>
+                  <p className="font-extrabold text-ink">Gói {planLabel(t.plan)}</p>
                   <p className="text-xs font-semibold text-muted mt-0.5">{t.payment_method} · {new Date(t.created_at).toLocaleDateString('vi-VN')}</p>
                 </div>
                 <div className="text-right flex-shrink-0 space-y-1">

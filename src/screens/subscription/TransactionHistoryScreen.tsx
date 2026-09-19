@@ -105,7 +105,7 @@ export default function TransactionHistoryScreen() {
                     <View style={styles.txPlanRow}>
                       <Icon name="diamond-outline" size={14} color={Colors.primary} />
                       <Text style={styles.txPlan}>
-                        {tx.plan} — {tx.amount_vnd.toLocaleString('vi-VN')}đ
+                        {getPlanLabel(tx.plan)} — {tx.amount_vnd.toLocaleString('vi-VN')}đ
                       </Text>
                     </View>
                     <View style={[styles.statusBadge, statusBadgeStyles[tx.status]]}>
@@ -189,6 +189,20 @@ export function getMethodName(method: string): string {
     bank_card: 'Thẻ ngân hàng',
   };
   return map[method] ?? method;
+}
+
+// Bug thật: trước đây hiện thẳng tx.plan (ID nội bộ, vd "free") trong danh sách VÀ màn chi tiết
+// giao dịch — plan ID 'free' thật ra ánh xạ tên hiển thị "BASIC" (gói TRẢ PHÍ 129.000đ/tháng, xem
+// PLAN_FALLBACK ở PaymentMethodScreen.tsx), không phải gói miễn phí. Hiện "free" ngay cạnh số tiền
+// đã charge thật trong 1 chứng từ thanh toán là hiểu lầm nghiêm trọng — đồng bộ đúng tên hiển thị.
+export function getPlanLabel(planId: string): string {
+  const map: Record<string, string> = {
+    free: 'BASIC',
+    basic: 'BASIC',
+    premium: 'PREMIUM',
+    family_plus: 'FAMILY+',
+  };
+  return map[planId.toLowerCase()] ?? planId.toUpperCase();
 }
 
 export function formatDate(dateStr: string): string {

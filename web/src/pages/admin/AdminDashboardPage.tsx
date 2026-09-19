@@ -14,8 +14,15 @@ import {
 } from '../../services/adminService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { PLANS } from '../../config/constants'
 
-const PLAN_LABELS: Record<string, string> = { free: 'Miễn phí', premium: 'Premium', family_plus: 'Family+' }
+// Bug thật: PLAN_LABELS cũ tự định nghĩa riêng { free: 'Miễn phí', ... }, lệch hẳn với PLANS dùng
+// ở mọi nơi khác trong app (PLANS.free.label = 'BASIC' — gói Basic TRẢ PHÍ 129.000đ/tháng, xem
+// PLAN_META ở server/subscription.ts). Không có "gói miễn phí" thật nào trong app này — plan='free'
+// chỉ là ID nội bộ lịch sử. Dùng chung PLANS để tên gói hiển thị nhất quán toàn app.
+function planLabel(planId: string | null): string {
+  return Object.values(PLANS).find(p => p.id === planId)?.label ?? (planId ?? '—')
+}
 
 function fmt(n: number) { return n.toLocaleString('vi-VN') }
 
@@ -285,13 +292,19 @@ export default function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {families.map(f => (
+              {families.map(f => {
+                // Đang trả phí = có expires_at trong tương lai (checkout thật luôn set +30 ngày) —
+                // KHÔNG dùng plan!=='free' (xem ghi chú planLabel phía trên): 1 gia đình vừa trả
+                // 129.000đ cho gói Basic vẫn có plan='free', trước đây hiện sai thành "Miễn phí"
+                // màu xám giống hệt gia đình chưa từng trả đồng nào.
+                const isPaying = !!f.expires_at && new Date(f.expires_at) > new Date()
+                return (
                 <tr key={f.id} className="border-b border-border/50">
                   <td className="py-3 pr-3 font-bold text-ink">{f.name}</td>
                   <td className="py-3 pr-3 font-semibold text-ink-soft">{f.member_count}</td>
                   <td className="py-3 pr-3">
-                    <Badge color={f.plan === 'free' || !f.plan ? 'gray' : 'yellow'}>
-                      {f.plan && f.plan !== 'free' ? '👑 ' : ''}{PLAN_LABELS[f.plan ?? 'free'] ?? f.plan}
+                    <Badge color={isPaying ? 'yellow' : 'gray'}>
+                      {isPaying ? '👑 ' : ''}{planLabel(f.plan)}
                     </Badge>
                   </td>
                   <td className="py-3 pr-3 text-xs font-semibold text-ink-soft">
@@ -299,7 +312,8 @@ export default function AdminDashboardPage() {
                   </td>
                   <td className="py-3 text-xs font-medium text-muted">{f.created_at}</td>
                 </tr>
-              ))}
+                )
+              })}
               {families.length === 0 && (
                 <tr><td colSpan={5} className="py-8 text-center text-muted font-medium">Chưa có gia đình nào.</td></tr>
               )}
