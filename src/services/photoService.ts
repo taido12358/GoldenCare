@@ -172,6 +172,9 @@ const UPLOAD_CONCURRENCY = 3;
 export interface BatchUploadResult {
   succeeded: number;
   failed: number;
+  // Ảnh lỗi thật (không phải chỉ đếm số) — để caller đưa đúng những ảnh này vào hàng đợi
+  // thử lại (uploadQueueService.enqueueAddPhotos) thay vì thử lại toàn bộ hoặc bỏ qua.
+  failedPhotos: PickedPhoto[];
 }
 
 /**
@@ -186,7 +189,7 @@ export async function uploadPhotosToMemory(
   onPhotoDone?: (completedCount: number, total: number) => void,
 ): Promise<BatchUploadResult> {
   let succeeded = 0;
-  let failed = 0;
+  const failedPhotos: PickedPhoto[] = [];
   let completed = 0;
   let nextIndex = 0;
 
@@ -198,7 +201,7 @@ export async function uploadPhotosToMemory(
         await uploadPhotoToMemory(familyId, memoryId, photos[i]);
         succeeded += 1;
       } catch (err) {
-        failed += 1;
+        failedPhotos.push(photos[i]);
         logger.warn('photoService: upload 1 ảnh trong batch thất bại', err);
       } finally {
         completed += 1;
@@ -211,7 +214,7 @@ export async function uploadPhotosToMemory(
     Array.from({length: Math.min(UPLOAD_CONCURRENCY, photos.length)}, worker),
   );
 
-  return {succeeded, failed};
+  return {succeeded, failed: failedPhotos.length, failedPhotos};
 }
 
 // Avatar nhỏ gọn — chỉ cần 1 kích thước vuông vừa phải.

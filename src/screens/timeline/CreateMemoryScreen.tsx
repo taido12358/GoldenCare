@@ -27,7 +27,8 @@ import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import {toYMD} from '../../utils/dateFormatter';
 import {checkIsOnline} from '../../hooks/useNetworkStatus';
-import {enqueueCreateMemory} from '../../services/uploadQueueService';
+import {enqueueCreateMemory, enqueueAddPhotos, flushQueue} from '../../services/uploadQueueService';
+import {logger} from '../../utils/logger';
 
 const MAX_PHOTOS = 20;
 
@@ -94,7 +95,9 @@ export default function CreateMemoryScreen() {
         return;
       }
 
-      // Bước 1: tạo bản ghi kỷ niệm
+      // Bước 1: tạo bản ghi kỷ niệm. Từ đây `memoryId` là nguồn sự thật — kỷ niệm ĐÃ tồn
+      // tại thật trên server, nên mọi lỗi từ bước 2 (upload ảnh) tuyệt đối không được xử
+      // lý như "không tạo được kỷ niệm" (sẽ khiến người dùng thử lại và tạo trùng lặp).
       const createRes = await memoryService.createMemory(familyId, {
         title: title.trim(),
         event_date: toYMD(eventDate),
@@ -109,21 +112,41 @@ export default function CreateMemoryScreen() {
       // Bước 2: nén + upload ảnh (thumbnail 200px + full 1080px), song song có giới
       // hạn (3 ảnh/lượt) thay vì tuần tự từng ảnh — nhanh hơn đáng kể khi chọn nhiều ảnh.
       const totalPhotos = selectedPhotos.length;
-      const {failed} = await uploadPhotosToMemory(
-        familyId,
-        memoryId,
-        selectedPhotos,
-        completedCount => setUploadProgress(Math.round((completedCount / totalPhotos) * 100)),
-      );
-
-      if (failed === totalPhotos) {
-        throw new Error('Không tải được ảnh nào lên. Vui lòng thử lại.');
+      let failed = 0;
+      let failedPhotos: typeof selectedPhotos = [];
+      try {
+        const result = await uploadPhotosToMemory(
+          familyId,
+          memoryId,
+          selectedPhotos,
+          completedCount => setUploadProgress(Math.round((completedCount / totalPhotos) * 100)),
+        );
+        failed = result.failed;
+        failedPhotos = result.failedPhotos;
+      } catch (uploadErr) {
+        // uploadPhotosToMemory tự bắt lỗi từng ảnh, không throw — nhánh này chỉ phòng hờ
+        // lỗi bất ngờ khác. Coi như toàn bộ ảnh chưa lên được, memory vẫn giữ nguyên. Không
+        // toast lỗi ở đây — nhánh failed > 0 bên dưới đã báo đúng trạng thái + tự đưa vào
+        // hàng đợi thử lại, toast 2 lần liên tiếp (lỗi rồi thành công) chỉ gây rối người dùng.
+        logger.warn('CreateMemoryScreen: uploadPhotosToMemory ném lỗi bất ngờ', uploadErr);
+        failed = totalPhotos;
+        failedPhotos = selectedPhotos;
       }
 
-      const msg = failed > 0
-        ? `Đã tạo kỷ niệm! (${failed}/${totalPhotos} ảnh tải lỗi)`
-        : 'Đã tạo kỷ niệm!';
-      toast.success(msg);
+      if (failed > 0) {
+        // Đưa đúng những ảnh lỗi vào hàng đợi (memoryId đã có sẵn — retry chỉ upload ảnh,
+        // không bao giờ gọi lại createMemory) rồi thử gửi ngay, không đợi tới lúc mất mạng
+        // hẳn mới thử — cùng cơ chế offline queue đã có ở uploadQueueService.
+        await enqueueAddPhotos({familyId, memoryId, photos: failedPhotos});
+        flushQueue();
+        toast.success(
+          failed === totalPhotos
+            ? 'Đã tạo kỷ niệm! Ảnh sẽ tự động tải lại.'
+            : `Đã tạo kỷ niệm! (${failed}/${totalPhotos} ảnh sẽ tự động tải lại)`,
+        );
+      } else {
+        toast.success('Đã tạo kỷ niệm!');
+      }
       navigation.goBack();
     } catch (err: unknown) {
       toast.error(getFriendlyErrorMessage(err, 'Không thể tạo kỷ niệm. Vui lòng thử lại.'));
