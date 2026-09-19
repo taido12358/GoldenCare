@@ -24,6 +24,7 @@ import EmptyState from '../../components/EmptyState';
 import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface LogGroup {
   date: string;
@@ -70,11 +71,10 @@ export default function MedicationLogScreen() {
       const group = groupLogsByDate(logs, dateStr);
       setLogGroups(group);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải lịch sử uống thuốc';
-      setError(message);
+      // Bug thật: err instanceof Error luôn đúng với lỗi Axios nên err.message luôn được dùng — đó
+      // là chuỗi kỹ thuật tiếng Anh của Axios, không phải thông điệp server thật trả về. Dùng
+      // getFriendlyErrorMessage thay vì err.message trực tiếp.
+      setError(getFriendlyErrorMessage(err, 'Không thể tải lịch sử uống thuốc'));
     }
   }, [selectedElderId, currentDate]);
 

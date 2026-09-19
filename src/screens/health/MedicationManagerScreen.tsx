@@ -174,11 +174,10 @@ export default function MedicationManagerScreen() {
       setMedications(medRes.data?.data?.medications ?? []);
       setTodayLogs(todayRes?.data?.data?.logs ?? []);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải danh sách thuốc';
-      setError(message);
+      // Bug thật: err instanceof Error luôn đúng với lỗi Axios nên err.message luôn được dùng — đó
+      // là chuỗi kỹ thuật tiếng Anh của Axios, không phải thông điệp server thật trả về. Dùng
+      // getFriendlyErrorMessage (đã import sẵn, dùng đúng ở chỗ khác trong chính file này).
+      setError(getFriendlyErrorMessage(err, 'Không thể tải danh sách thuốc'));
     } finally {
       isFetchingRef.current = false;
     }
