@@ -300,8 +300,10 @@ export default function ElderGreetingsScreen() {
           ) : (
             <View />
           )}
+          {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây, rối mắt và không cần thiết
+              (cùng fix đã áp dụng ở NotificationsScreen.tsx theo góp ý Gemini UI/UX). */}
           <Text style={styles.sentTime}>
-            {new Date(item.created_at).toLocaleString('vi-VN')}
+            {new Date(item.created_at).toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})}
           </Text>
         </View>
 
