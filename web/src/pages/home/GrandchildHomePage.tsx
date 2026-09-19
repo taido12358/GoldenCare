@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
+import { Button } from '../../components/Button'
 import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
@@ -35,6 +36,37 @@ export default function GrandchildHomePage() {
   const [loading, setLoading] = useState(true)
   const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour())
   const [elderHealth, setElderHealth] = useState<HealthRecord | null>(null)
+  // Bug thật: trước đây Promise.all([...]).catch(() => {}) nuốt im lặng lỗi của CẢ 4 API — nếu 1 API lỗi
+  // (mạng chập chờn/500), trang vẫn render bình thường với dữ liệu rỗng/mặc định (vd "Gia đình (0)" dù
+  // gia đình có thật nhiều thành viên), không có bất kỳ dấu hiệu nào cho người dùng biết là lỗi chứ không
+  // phải rỗng thật. Track lỗi RIÊNG từng widget (Promise.allSettled) để mỗi phần tự hiện lỗi + nút thử lại,
+  // 3 phần còn lại vẫn render bình thường — không kéo cả trang Home thành 1 màn lỗi vì 1 API phụ.
+  const [errors, setErrors] = useState({events: false, sub: false, members: false, memory: false})
+
+  const loadEvents = useCallback((familyId: string) => {
+    setErrors(e => ({...e, events: false}))
+    return calendarService.getUpcomingEvents(familyId, 14)
+      .then(r => setEvents(r.data.data.events))
+      .catch(() => setErrors(e => ({...e, events: true})))
+  }, [])
+  const loadSub = useCallback((familyId: string) => {
+    setErrors(e => ({...e, sub: false}))
+    return subscriptionService.getCurrentSubscription(familyId)
+      .then(r => setSub(r.data.data))
+      .catch(() => setErrors(e => ({...e, sub: true})))
+  }, [])
+  const loadMembers = useCallback((familyId: string) => {
+    setErrors(e => ({...e, members: false}))
+    return familyService.getMembers(familyId)
+      .then(r => setMembers(r.data.data.members))
+      .catch(() => setErrors(e => ({...e, members: true})))
+  }, [setMembers])
+  const loadLatestMemory = useCallback((familyId: string) => {
+    setErrors(e => ({...e, memory: false}))
+    return memoryService.getMemories(familyId, 1, 1)
+      .then(r => setLatestMemory(r.data.data.memories[0] ?? null))
+      .catch(() => setErrors(e => ({...e, memory: true})))
+  }, [])
 
   // Tự vệ thêm ở tầng component (không chỉ dựa vào route guard `RequireNotElder` ở App.tsx) — Ông bà
   // không bao giờ được gọi API/thấy dữ liệu thanh toán & dung lượng, kể cả nếu route guard sau này
@@ -43,13 +75,13 @@ export default function GrandchildHomePage() {
 
   useEffect(() => {
     if (!currentFamily || isElder) { setLoading(false); return }
-    Promise.all([
-      calendarService.getUpcomingEvents(currentFamily.id, 14).then(r => setEvents(r.data.data.events)),
-      subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)),
-      familyService.getMembers(currentFamily.id).then(r => setMembers(r.data.data.members)),
-      memoryService.getMemories(currentFamily.id, 1, 1).then(r => setLatestMemory(r.data.data.memories[0] ?? null)),
-    ]).catch(() => {}).finally(() => setLoading(false))
-  }, [currentFamily, isElder, setMembers])
+    Promise.allSettled([
+      loadEvents(currentFamily.id),
+      loadSub(currentFamily.id),
+      loadMembers(currentFamily.id),
+      loadLatestMemory(currentFamily.id),
+    ]).finally(() => setLoading(false))
+  }, [currentFamily, isElder, loadEvents, loadSub, loadMembers, loadLatestMemory])
 
   // Người thân nổi bật ở panel bên phải — chỉ số sức khỏe hôm nay của 1 thành
   // viên vai trò "elder" trong gia đình (nếu có), dùng dữ liệu thật từ
@@ -173,7 +205,9 @@ export default function GrandchildHomePage() {
             </button>
           </div>
           
-          {events.length === 0 ? (
+          {errors.events ? (
+            <WidgetError message="Không tải được sự kiện sắp tới." onRetry={() => currentFamily && loadEvents(currentFamily.id)} />
+          ) : events.length === 0 ? (
             <Card padding="lg" variant="glass" className="text-center">
               <p className="text-sm font-medium text-muted py-6">Không có sự kiện sắp tới nào</p>
             </Card>
@@ -244,28 +278,35 @@ export default function GrandchildHomePage() {
           {/* Members */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="section-title mb-0">Gia đình ({members.length})</h2>
+              <h2 className="section-title mb-0">Gia đình {errors.members ? '(—)' : `(${members.length})`}</h2>
               <button onClick={() => navigate('/settings/members')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
                 Quản lý
               </button>
             </div>
-            <Card padding="md" className="bg-wood-soft">
-              <div className="flex flex-wrap gap-3.5">
-                {members.map(m => (
-                  <div key={m.id} className="flex flex-col items-center gap-1.5 group cursor-pointer">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary/10 to-primary-mid/10 text-primary group-hover:scale-105 transition-transform duration-200 border border-primary/10 flex items-center justify-center font-bold text-sm">
-                      {(m.name || '?').charAt(0).toUpperCase()}
+            {errors.members ? (
+              <WidgetError message="Không tải được danh sách thành viên." onRetry={() => currentFamily && loadMembers(currentFamily.id)} />
+            ) : (
+              <Card padding="md" className="bg-wood-soft">
+                <div className="flex flex-wrap gap-3.5">
+                  {members.map(m => (
+                    <div key={m.id} className="flex flex-col items-center gap-1.5 group cursor-pointer">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary/10 to-primary-mid/10 text-primary group-hover:scale-105 transition-transform duration-200 border border-primary/10 flex items-center justify-center font-bold text-sm">
+                        {(m.name || '?').charAt(0).toUpperCase()}
+                      </div>
+                      <p className="text-xs font-bold text-ink-soft truncate max-w-[56px] text-center">{m.name || 'Thành viên'}</p>
                     </div>
-                    <p className="text-xs font-bold text-ink-soft truncate max-w-[56px] text-center">{m.name || 'Thành viên'}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
+                  ))}
+                </div>
+              </Card>
+            )}
           </div>
 
           {/* Storage usage */}
           <div className="space-y-4">
             <h2 className="section-title mb-0">Dung lượng lưu trữ</h2>
+            {errors.sub ? (
+              <WidgetError message="Không tải được thông tin gói/dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
+            ) : (
             <Card padding="md" className="bg-wood-soft space-y-4">
               <div className="flex items-start justify-between">
                 <div>
@@ -274,8 +315,8 @@ export default function GrandchildHomePage() {
                     {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
                   </p>
                 </div>
-                <button 
-                  onClick={() => navigate('/subscription')} 
+                <button
+                  onClick={() => navigate('/subscription')}
                   className="text-xs font-extrabold text-primary hover:text-primary-dark transition-colors px-2.5 py-1 bg-primary-light rounded-lg"
                 >
                   Nâng cấp
@@ -293,11 +334,23 @@ export default function GrandchildHomePage() {
                 <p className="text-xs font-semibold text-muted mt-2 text-right">{storagePercent}% đã sử dụng</p>
               </div>
             </Card>
+            )}
           </div>
         </div>
       </div>
     </div>
     </>
+  )
+}
+
+// Lỗi riêng 1 widget trên dashboard — KHÔNG thay cả trang Home bằng error state vì 1 API phụ lỗi
+// (3 widget còn lại vẫn dùng được bình thường), chỉ báo đúng chỗ bị lỗi + cho thử lại đúng API đó.
+function WidgetError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <Card padding="lg" variant="glass" className="text-center space-y-3">
+      <p className="text-sm font-medium text-muted">⚠️ {message}</p>
+      <Button variant="outline" size="sm" onClick={onRetry}>Thử lại</Button>
+    </Card>
   )
 }
 
