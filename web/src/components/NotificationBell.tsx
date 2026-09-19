@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { notificationService } from '../services/notificationService'
+import { useNotificationStore } from '../store/useNotificationStore'
 
 const POLL_MS = 60_000
 
@@ -13,10 +14,16 @@ interface Props {
  * mục 5). Chỉ dùng ở giao diện Con cháu (gắn trong `Layout.tsx`, tự ẩn cho Ông bà) —
  * xem docs/project/ui-ux-upgrade-plan.md mục 3.3. Không có push thật (FCM/APNs chưa
  * nối — xem tasks/backlog/README.md) nên poll nhẹ mỗi 60s thay vì chờ đẩy.
+ *
+ * Bug thật: trước đây `unread` là state cục bộ riêng của component này — đọc/đánh dấu tất cả đã
+ * đọc ở NotificationsPage (trang danh sách) không hề báo cho chuông biết, badge vẫn hiện số cũ tới
+ * tận lượt poll 60s kế tiếp. Đọc từ useNotificationStore (dùng chung với NotificationsPage) thay vì
+ * state cục bộ — cả 2 nơi tự khớp nhau ngay lập tức.
  */
 export function NotificationBell({ className = '' }: Props) {
   const navigate = useNavigate()
-  const [unread, setUnread] = useState(0)
+  const unread = useNotificationStore(s => s.unread)
+  const setUnread = useNotificationStore(s => s.setUnread)
 
   useEffect(() => {
     let alive = true
@@ -28,7 +35,7 @@ export function NotificationBell({ className = '' }: Props) {
     load()
     const timer = setInterval(load, POLL_MS)
     return () => { alive = false; clearInterval(timer) }
-  }, [])
+  }, [setUnread])
 
   return (
     <button
