@@ -7,6 +7,7 @@ import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Icon } from '../../components/Icon'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 export default function JoinFamilyPage() {
   const navigate = useNavigate()
@@ -24,8 +25,13 @@ export default function JoinFamilyPage() {
       const res = await familyService.join(code.trim().toUpperCase())
       setCurrentFamily({ ...res.data.data.family, my_role: res.data.data.member_role as 'admin' | 'member' | 'elder' })
       navigate(user?.role === 'elder' ? '/elder-home' : '/home')
-    } catch {
-      setError('Mã mời không hợp lệ hoặc đã hết hạn')
+    } catch (err) {
+      // Bug thật: trước đây luôn hiện "Mã mời không hợp lệ hoặc đã hết hạn" bất kể lý do thật —
+      // server thật ra phân biệt rõ nhiều trường hợp (đã là thành viên rồi, gia đình đã đạt tối đa
+      // thành viên theo gói, thử mã quá nhiều lần bị chặn tạm thời) nhưng đều bị ghi đè thành cùng
+      // 1 thông điệp sai lệch, có trường hợp còn gây hiểu lầm ngược (vd bị chặn do thử quá nhiều
+      // lần lại tưởng mã sai nên thử lại ngay, càng bị chặn lâu hơn).
+      setError(getFriendlyErrorMessage(err, 'Mã mời không hợp lệ hoặc đã hết hạn'))
     } finally {
       setLoading(false)
     }
