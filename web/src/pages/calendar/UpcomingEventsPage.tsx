@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { Badge } from '../../components/Badge'
@@ -18,11 +18,21 @@ export default function UpcomingEventsPage() {
   const [loading, setLoading] = useState(true)
   const [days, setDays] = useState(String(LIMITS.calendarUpcomingDays))
   const [exporting, setExporting] = useState(false)
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — đổi bộ lọc "số ngày" liên tục
+  // trước đây có thể khiến kết quả của lựa chọn CŨ hiện đè lên kết quả của lựa chọn MỚI.
+  const requestSeqRef = useRef(0)
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
+    const seq = ++requestSeqRef.current
     setLoading(true)
-    calendarService.getUpcomingEvents(currentFamily.id, parseInt(days)).then(r => setEvents(r.data.data.events)).catch(() => {}).finally(() => setLoading(false))
+    calendarService.getUpcomingEvents(currentFamily.id, parseInt(days))
+      .then(r => { if (seq === requestSeqRef.current) setEvents(r.data.data.events) })
+      // Bug thật: trước đây lỗi bị nuốt mà không xoá `events` cũ — đổi bộ lọc "số ngày" rồi
+      // request đó lỗi mạng sẽ để nguyên danh sách của lựa chọn TRƯỚC hiển thị, trông như đang
+      // khớp với lựa chọn mới vừa chọn.
+      .catch(() => { if (seq === requestSeqRef.current) setEvents([]) })
+      .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
   }, [currentFamily, days])
 
   const handleExportAll = async () => {
