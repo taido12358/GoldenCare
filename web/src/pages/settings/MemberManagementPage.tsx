@@ -12,6 +12,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { EngagementInsightCard } from '../../components/EngagementInsightCard'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   admin: { label: 'Quản trị', color: 'blue' },
@@ -44,8 +45,8 @@ export default function MemberManagementPage() {
     try {
       await familyService.removeMember(currentFamily.id, mid)
       setLocalMembers(prev => prev.filter(m => m.id !== mid))
-    } catch {
-      toast.error('Không thể xoá thành viên, vui lòng thử lại.')
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể xoá thành viên, vui lòng thử lại.'))
     }
   }
 
@@ -54,8 +55,8 @@ export default function MemberManagementPage() {
     try {
       await familyService.updateMemberRole(currentFamily.id, mid, role)
       setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
-    } catch {
-      toast.error('Không thể cập nhật vai trò, vui lòng thử lại.')
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể cập nhật vai trò, vui lòng thử lại.'))
     }
   }
 
@@ -66,8 +67,8 @@ export default function MemberManagementPage() {
     try {
       const res = await familyService.regenerateInviteCode(currentFamily.id)
       setCurrentFamily({ ...currentFamily, invite_code: res.data.data.invite_code })
-    } catch {
-      toast.error('Không thể tạo mã mời mới, vui lòng thử lại.')
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo mã mời mới, vui lòng thử lại.'))
     } finally {
       setRegenerating(false)
     }
