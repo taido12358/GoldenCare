@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { yearInReviewService, YearInReview } from '../../services/yearInReviewService'
@@ -31,14 +31,21 @@ export default function YearInReviewPage() {
   const [year, setYear] = useState(CURRENT_YEAR)
   const [review, setReview] = useState<YearInReview | null>(null)
   const [loading, setLoading] = useState(true)
+  // Bug thật (cùng lớp lỗi đã sửa nhiều lần trong session này): nút ‹/› đổi năm nằm trong
+  // PageHeader.actions, render KHÔNG PHỤ THUỘC `loading` nên vẫn bấm được khi request trước chưa
+  // xong. Bấm liên tục (vd 2024→2025→2026) bắn nhiều request chồng nhau; nếu phản hồi của năm
+  // TRƯỚC (2025) về sau phản hồi của năm hiện tại (2026) — hoàn toàn có thể xảy ra do mạng —
+  // trang hiện tiêu đề "Năm nhìn lại 2026" nhưng số liệu/highlight lại là của năm 2025.
+  const requestSeqRef = useRef(0)
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
+    const seq = ++requestSeqRef.current
     setLoading(true)
     yearInReviewService.get(currentFamily.id, year)
-      .then(r => setReview(r.data.data))
-      .catch(() => setReview(null))
-      .finally(() => setLoading(false))
+      .then(r => { if (seq === requestSeqRef.current) setReview(r.data.data) })
+      .catch(() => { if (seq === requestSeqRef.current) setReview(null) })
+      .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
   }, [currentFamily, year])
 
   const isEmpty = review && review.total_memories === 0
