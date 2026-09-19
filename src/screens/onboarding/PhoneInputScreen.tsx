@@ -87,14 +87,16 @@ export default function PhoneInputScreen() {
         setError('Không thể gửi mã xác nhận. Vui lòng thử lại.');
       }
     } catch (err: unknown) {
-      const axiosErr = err as {response?: {status?: number; data?: {message?: string}}};
+      // Bug thật: nhánh else trước đây đọc sai tên field (data.message thay vì data.error — server
+      // dùng {success, error}, xem convention chung ở utils/errorMessage.ts) nên các thông điệp cụ
+      // thể của server (vd "Số điện thoại không hợp lệ") bị mất, chỉ còn "Có lỗi xảy ra..." chung
+      // chung. Dùng getFriendlyErrorMessage đã import sẵn trong file này (đang dùng đúng cho nhánh
+      // Google login bên dưới) thay vì tự đọc field sai.
+      const axiosErr = err as {response?: {status?: number}};
       if (axiosErr?.response?.status === 429) {
         setError('Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau.');
       } else {
-        setError(
-          axiosErr?.response?.data?.message ||
-            'Có lỗi xảy ra. Vui lòng thử lại.',
-        );
+        setError(getFriendlyErrorMessage(err, 'Có lỗi xảy ra. Vui lòng thử lại.'));
       }
     } finally {
       setIsSubmitting(false);
