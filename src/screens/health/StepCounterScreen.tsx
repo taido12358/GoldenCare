@@ -23,6 +23,8 @@ import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 
 interface DayEntry {
   date: string;
@@ -41,6 +43,21 @@ export default function StepCounterScreen() {
   const user = useAuthStore(s => s.user);
   const {todaySteps, stepGoal, setTodaySteps, setStepGoal} = useHealthStore();
   const isElder = user?.role === 'elder';
+  // Bug thật: các style elderXxx bên dưới trước đây hardcode fontSize cố định (thiết kế theo mức
+  // x-large), bỏ qua hẳn 3 mức "Cỡ chữ" thật của người dùng (user.font_size) — cùng lỗi đã tìm và
+  // sửa ở WaterTrackerScreen.tsx. Co giãn theo đúng tỉ lệ.
+  const fontSizeScale = useFontSizeScale();
+  const elderFontSizes = {
+    sectionTitle: scaledElderFontSize(22, fontSizeScale, 'title'),
+    stepValue: scaledElderFontSize(64, fontSizeScale, 'headline'),
+    stepUnit: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    stepGoal: scaledElderFontSize(22, fontSizeScale, 'title'),
+    message: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    statPillValue: scaledElderFontSize(24, fontSizeScale, 'title'),
+    statPillLabel: scaledElderFontSize(15, fontSizeScale, 'caption'),
+    dayLabel: scaledElderFontSize(18, fontSizeScale, 'body1'),
+    daySteps: scaledElderFontSize(18, fontSizeScale, 'body1'),
+  };
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -184,7 +201,7 @@ export default function StepCounterScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
         <FadeInView>
-        <Text style={[styles.sectionTitle, isElder && styles.elderSectionTitle]}>
+        <Text style={[styles.sectionTitle, isElder && {fontSize: elderFontSizes.sectionTitle, marginBottom: Spacing.lg}]}>
           HÔM NAY
         </Text>
 
@@ -208,14 +225,14 @@ export default function StepCounterScreen() {
               ]}
             />
             <View style={styles.circleContent}>
-              <Text style={[styles.stepValue, isElder && styles.elderStepValue]}>
+              <Text style={[styles.stepValue, isElder && {fontSize: elderFontSizes.stepValue}]}>
                 {todaySteps.toLocaleString('vi-VN')}
               </Text>
-              <Text style={[styles.stepUnit, isElder && styles.elderStepUnit]}>
+              <Text style={[styles.stepUnit, isElder && {fontSize: elderFontSizes.stepUnit}]}>
                 bước chân
               </Text>
               {stepGoal > 0 && (
-                <Text style={[styles.stepGoal, isElder && styles.elderStepGoal]}>
+                <Text style={[styles.stepGoal, isElder && {fontSize: elderFontSizes.stepGoal}]}>
                   / {stepGoal.toLocaleString('vi-VN')}
                 </Text>
               )}
@@ -223,23 +240,23 @@ export default function StepCounterScreen() {
           </View>
         </View>
 
-        <Text style={[styles.message, isElder && styles.elderMessage]}>
+        <Text style={[styles.message, isElder && {fontSize: elderFontSizes.message, marginBottom: Spacing.xl}]}>
           {message}
         </Text>
 
         {/* Ước tính từ số bước — app chưa đo trực tiếp calo/quãng đường/thời gian vận động. */}
         <View style={styles.statRow}>
           <View style={styles.statPill}>
-            <Text style={[styles.statPillValue, isElder && styles.elderStatPillValue]}>{estimatedKcal}</Text>
-            <Text style={[styles.statPillLabel, isElder && styles.elderStatPillLabel]}>kcal</Text>
+            <Text style={[styles.statPillValue, isElder && {fontSize: elderFontSizes.statPillValue}]}>{estimatedKcal}</Text>
+            <Text style={[styles.statPillLabel, isElder && {fontSize: elderFontSizes.statPillLabel}]}>kcal</Text>
           </View>
           <View style={styles.statPill}>
-            <Text style={[styles.statPillValue, isElder && styles.elderStatPillValue]}>{estimatedKm}</Text>
-            <Text style={[styles.statPillLabel, isElder && styles.elderStatPillLabel]}>km</Text>
+            <Text style={[styles.statPillValue, isElder && {fontSize: elderFontSizes.statPillValue}]}>{estimatedKm}</Text>
+            <Text style={[styles.statPillLabel, isElder && {fontSize: elderFontSizes.statPillLabel}]}>km</Text>
           </View>
           <View style={styles.statPill}>
-            <Text style={[styles.statPillValue, isElder && styles.elderStatPillValue]}>{estimatedMinutes}</Text>
-            <Text style={[styles.statPillLabel, isElder && styles.elderStatPillLabel]}>phút</Text>
+            <Text style={[styles.statPillValue, isElder && {fontSize: elderFontSizes.statPillValue}]}>{estimatedMinutes}</Text>
+            <Text style={[styles.statPillLabel, isElder && {fontSize: elderFontSizes.statPillLabel}]}>phút</Text>
           </View>
         </View>
 
@@ -269,7 +286,7 @@ export default function StepCounterScreen() {
             const achieved = dayPct >= 1;
             return (
               <View key={day.date} style={styles.dayRow}>
-                <Text style={[styles.dayLabel, isElder && styles.elderDayLabel]}>
+                <Text style={[styles.dayLabel, isElder && styles.elderDayLabel, isElder && {fontSize: elderFontSizes.dayLabel}]}>
                   {day.dayLabel}
                 </Text>
                 <View style={styles.dayBarContainer}>
@@ -285,7 +302,7 @@ export default function StepCounterScreen() {
                     ]}
                   />
                 </View>
-                <Text style={[styles.daySteps, isElder && styles.elderDaySteps]}>
+                <Text style={[styles.daySteps, isElder && styles.elderDaySteps, isElder && {fontSize: elderFontSizes.daySteps}]}>
                   {day.steps.toLocaleString('vi-VN')}
                 </Text>
                 {achieved && (
@@ -399,10 +416,6 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: Spacing.md,
   },
-  elderSectionTitle: {
-    fontSize: 22,
-    marginBottom: Spacing.lg,
-  },
   circleContainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -443,24 +456,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
-  elderStepValue: {
-    fontSize: 64,
-  },
   stepUnit: {
     fontSize: 14,
     color: Colors.textSecondary,
     marginTop: Spacing.xs,
   },
-  elderStepUnit: {
-    fontSize: 20,
-  },
   stepGoal: {
     fontSize: 16,
     color: Colors.textSecondary,
     marginTop: Spacing.xs,
-  },
-  elderStepGoal: {
-    fontSize: 22,
   },
   message: {
     fontSize: 16,
@@ -468,10 +472,6 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     textAlign: 'center',
     marginBottom: Spacing.lg,
-  },
-  elderMessage: {
-    fontSize: 20,
-    marginBottom: Spacing.xl,
   },
   statRow: {
     flexDirection: 'row',
@@ -481,9 +481,7 @@ const styles = StyleSheet.create({
   },
   statPill: {alignItems: 'center'},
   statPillValue: {fontSize: 18, fontWeight: '700', color: Colors.textPrimary},
-  elderStatPillValue: {fontSize: 24},
   statPillLabel: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
-  elderStatPillLabel: {fontSize: 15},
   historyCard: {
     width: '100%',
     marginBottom: Spacing.lg,
@@ -532,7 +530,6 @@ const styles = StyleSheet.create({
     width: 36,
   },
   elderDayLabel: {
-    fontSize: 18,
     width: 48,
   },
   dayBarContainer: {
@@ -554,7 +551,6 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   elderDaySteps: {
-    fontSize: 18,
     width: 72,
   },
   goalButton: {
