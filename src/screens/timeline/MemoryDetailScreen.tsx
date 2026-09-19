@@ -37,6 +37,7 @@ import type {
   RootStackParamList,
 } from '../../navigation/AppNavigator';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useRefetchOnFocus} from '../../hooks/useRefetchOnFocus';
 
 // PhotoViewer nằm ở RootStack nên cần navigation prop dạng composite.
 type MemoryDetailNavProp = CompositeNavigationProp<
@@ -121,6 +122,18 @@ export default function MemoryDetailScreen() {
     fetchMemoryDetail().finally(() => setIsLoading(false));
     fetchComments();
   }, [fetchMemoryDetail, fetchComments]);
+
+  // Bug thật: trước đây màn này chỉ tải 1 lần lúc mount — quay lại từ UploadPhotosScreen
+  // sau khi thêm ảnh (navigation.goBack() về ĐÚNG instance màn này, không mount lại) vẫn
+  // hiện danh sách ảnh CŨ, ảnh vừa thêm "biến mất" cho tới khi rời hẳn màn hình rồi vào lại.
+  // Tải ngầm lại (không bật isLoading) mỗi lần focus lại, trừ lần đầu — cùng pattern đã
+  // dùng ở TimelineScreen.tsx.
+  useRefetchOnFocus(
+    useCallback(() => {
+      fetchMemoryDetail();
+      fetchComments();
+    }, [fetchMemoryDetail, fetchComments]),
+  );
 
   const handleToggleHeart = useCallback(async () => {
     if (!familyId || !memory || reacting) {return;}
