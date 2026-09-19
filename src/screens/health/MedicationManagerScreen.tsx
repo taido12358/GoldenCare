@@ -643,7 +643,9 @@ function MedicationForm({
       }
       onSaved();
     } catch (err: unknown) {
-      toast.error('Không thể lưu lịch thuốc');
+      // Trước đây bỏ qua lý do thật từ server (vd start_date/end_date sai định dạng) — chỉ hiện
+      // toast chung, người dùng không biết sửa gì. Cùng lỗi đã sửa ở web/MedicationPage.tsx.
+      toast.error(getFriendlyErrorMessage(err, 'Không thể lưu lịch thuốc. Vui lòng thử lại.'));
     } finally {
       setSaving(false);
     }
