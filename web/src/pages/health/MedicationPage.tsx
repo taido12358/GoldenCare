@@ -15,9 +15,27 @@ import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 // Ngày LOCAL "YYYY-MM-DD" — không dùng toISOString() (ngày UTC, lệch 1 ngày lúc 0h–7h sáng VN)
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+
+// Dọn ô nhập giờ tự do trước khi gửi lên server — server đòi đúng "HH:MM" 2 chữ số (regex chặt để
+// dữ liệu lưu nhất quán), nhưng người dùng gõ tay rất dễ thiếu số 0 đầu ("8:00") hoặc để dư dấu
+// phẩy cuối ("8:00, 20:00,") sinh ra phần tử rỗng — cả 2 trước đây bị server từ chối 400 dù ý định
+// người dùng rõ ràng hợp lệ. Bỏ qua phần tử rỗng, tự thêm số 0 đầu cho giờ/phút 1 chữ số; chuỗi
+// thật sự sai định dạng (vd chữ) vẫn giữ nguyên để server báo lỗi cụ thể như bình thường.
+function normalizeReminderTimes(raw: string): string[] {
+  return raw
+    .split(',')
+    .map(t => t.trim())
+    .filter(Boolean)
+    .map(t => {
+      const m = t.match(/^(\d{1,2}):(\d{1,2})$/)
+      if (!m) return t
+      return `${m[1].padStart(2, '0')}:${m[2].padStart(2, '0')}`
+    })
+}
 
 export default function MedicationPage() {
   const { user } = useAuthStore()
@@ -88,7 +106,7 @@ export default function MedicationPage() {
       const res = await healthService.createMedication({
         user_id: selectedUserId, medication_name: form.medication_name.trim(),
         dosage: form.dosage || undefined,
-        reminder_times: form.reminder_times.split(',').map(t => t.trim()),
+        reminder_times: normalizeReminderTimes(form.reminder_times),
         start_date: form.start_date,
         notes: form.notes || undefined,
         quantity_total: form.quantity.trim() ? Math.max(1, parseInt(form.quantity.trim(), 10) || 1) : null,
@@ -99,7 +117,12 @@ export default function MedicationPage() {
       setForm({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '', quantity: '' })
       setPhotoFile(null)
       loadToday()
-    } catch { toast.error('Không thể thêm thuốc') }
+    } catch (err) {
+      // Trước đây bắt lỗi rồi luôn hiện toast chung "Không thể thêm thuốc" — server thật ra đã trả
+      // về lý do cụ thể (vd giờ uống sai định dạng "8:00" thay vì "08:00"), bị bỏ qua hoàn toàn nên
+      // người dùng không biết sửa gì mà thử lại. Phát hiện khi test nhập giờ lệch định dạng qua UI.
+      toast.error(getFriendlyErrorMessage(err, 'Không thể thêm thuốc. Vui lòng thử lại.'))
+    }
     finally { setSaving(false) }
   }
 
@@ -112,9 +135,9 @@ export default function MedicationPage() {
     setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: !m.is_active } : m))
     try {
       await healthService.updateMedication(med.id, { is_active: !med.is_active })
-    } catch {
+    } catch (err) {
       setMeds(prev => prev.map(m => m.id === med.id ? { ...m, is_active: med.is_active } : m))
-      toast.error('Không thể cập nhật thuốc. Vui lòng thử lại.')
+      toast.error(getFriendlyErrorMessage(err, 'Không thể cập nhật thuốc. Vui lòng thử lại.'))
     } finally {
       setBusy(null)
     }
@@ -128,9 +151,9 @@ export default function MedicationPage() {
     setMeds(prev => prev.filter(m => m.id !== id))
     try {
       await healthService.deleteMedication(id)
-    } catch {
+    } catch (err) {
       setMeds(prevMeds)
-      toast.error('Không thể xoá thuốc. Vui lòng thử lại.')
+      toast.error(getFriendlyErrorMessage(err, 'Không thể xoá thuốc. Vui lòng thử lại.'))
     } finally {
       setBusy(null)
     }
