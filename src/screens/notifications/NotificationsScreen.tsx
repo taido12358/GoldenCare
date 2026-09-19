@@ -9,6 +9,7 @@ import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 import {Colors} from '../../theme/colors';
 import {Spacing, Radius} from '../../theme/spacing';
 import {notificationService, AppNotification, NotificationType} from '../../services/notificationService';
+import {useNotificationStore} from '../../store/useNotificationStore';
 import {logger} from '../../utils/logger';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
@@ -36,16 +37,24 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [unread, setUnread] = useState(0);
+  // Bug thật: trước đây unread ở đây và ở NotificationBell.tsx (chuông, hiện ở
+  // GrandchildHomeScreen) là 2 state cục bộ độc lập — đọc/đánh dấu đã đọc ở màn này không hề báo
+  // cho chuông, badge vẫn hiện số cũ tới tận lượt poll 60s kế tiếp. Đồng bộ qua
+  // useNotificationStore dùng chung.
+  const setSharedUnread = useNotificationStore(s => s.setUnread);
+  const decrementSharedUnread = useNotificationStore(s => s.decrementUnread);
 
   const load = useCallback(async () => {
     try {
       const res = await notificationService.list(1, 50);
       setItems(res.data?.data?.notifications ?? []);
-      setUnread(res.data?.data?.unread_count ?? 0);
+      const count = res.data?.data?.unread_count ?? 0;
+      setUnread(count);
+      setSharedUnread(count);
     } catch (err: unknown) {
       logger.warn('NotificationsScreen: tải thông báo thất bại', err);
     }
-  }, []);
+  }, [setSharedUnread]);
 
   useEffect(() => {
     setLoading(true);
@@ -62,6 +71,7 @@ export default function NotificationsScreen() {
     if (!n.is_read) {
       setItems(prev => prev.map(i => (i.id === n.id ? {...i, is_read: true} : i)));
       setUnread(u => Math.max(0, u - 1));
+      decrementSharedUnread();
       notificationService.markRead(n.id).catch(err => logger.warn('NotificationsScreen: đánh dấu đã đọc thất bại', err));
     }
     // memory_id có mặt ở cả type 'memory', 'comment' và 'heart' (khi thả cảm xúc cho kỷ
@@ -76,13 +86,14 @@ export default function NotificationsScreen() {
     } else if (n.type === 'subscription_expired') {
       navigation.navigate('SettingsTab', {screen: 'Plans'});
     }
-  }, [navigation]);
+  }, [navigation, decrementSharedUnread]);
 
   const markAllRead = useCallback(() => {
     setItems(prev => prev.map(i => ({...i, is_read: true})));
     setUnread(0);
+    setSharedUnread(0);
     notificationService.markAllRead().catch(err => logger.warn('NotificationsScreen: đánh dấu tất cả thất bại', err));
-  }, []);
+  }, [setSharedUnread]);
 
   if (loading) {
     return <LoadingScreen message="Đang tải thông báo..." />;

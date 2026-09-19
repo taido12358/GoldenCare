@@ -1,7 +1,8 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
 import {Colors} from '../theme/colors';
 import {notificationService} from '../services/notificationService';
+import {useNotificationStore} from '../store/useNotificationStore';
 import {logger} from '../utils/logger';
 import Icon from './Icon';
 
@@ -16,9 +17,15 @@ interface Props {
  * mục 5). Chỉ dùng ở màn hình Con cháu (gắn trong `GrandchildHomeScreen`) — không
  * gắn vào Ông bà, xem docs/project/ui-ux-upgrade-plan.md mục 3.3. Không có push
  * thật (FCM/APNs chưa nối) nên poll nhẹ mỗi 60s thay vì chờ đẩy.
+ *
+ * Bug thật: trước đây `unread` là state cục bộ riêng của component này — đọc/đánh dấu tất cả đã
+ * đọc ở NotificationsScreen (màn danh sách) không hề báo cho chuông biết, badge vẫn hiện số cũ tới
+ * tận lượt poll 60s kế tiếp. Đọc từ useNotificationStore (dùng chung với NotificationsScreen) thay
+ * vì state cục bộ — cả 2 nơi tự khớp nhau ngay lập tức.
  */
 export default function NotificationBell({onPress}: Props) {
-  const [unread, setUnread] = useState(0);
+  const unread = useNotificationStore(s => s.unread);
+  const setUnread = useNotificationStore(s => s.setUnread);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -31,7 +38,7 @@ export default function NotificationBell({onPress}: Props) {
     load();
     const timer = setInterval(load, POLL_MS);
     return () => { mountedRef.current = false; clearInterval(timer); };
-  }, []);
+  }, [setUnread]);
 
   return (
     <TouchableOpacity style={styles.btn} activeOpacity={0.7} onPress={onPress} accessibilityLabel="Thông báo">
