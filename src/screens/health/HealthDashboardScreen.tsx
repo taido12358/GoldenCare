@@ -66,6 +66,11 @@ export default function HealthDashboardScreen() {
   const [error, setError] = useState<string | null>(null);
   const [medications, setMedications] = useState<MedicationSummary[]>([]);
   const [activeTab, setActiveTab] = useState<'overview' | 'medication'>('overview');
+  // Bug thật: `bmi` trong useHealthStore chỉ được set khi người dùng bấm "Tính" ở BMITDEEScreen —
+  // store này không persist, nên mỗi lần mở lại app, bmi reset về null và thẻ BMI ở Tổng quan luôn
+  // hiện "--" dù server đã có sẵn weight_kg/height_cm (record vừa fetch bên dưới đã có 2 trường
+  // này, chỉ là trước đây bị bỏ qua). Tính tạm BMI từ record làm fallback khi chưa tính trong phiên.
+  const [recordBmi, setRecordBmi] = useState<number | null>(null);
 
   // Danh sách thành viên (elders) có thể nạp SAU khi màn hình này đã mount (gọi song song lúc
   // đăng nhập) — nếu chỉ khởi tạo 1 lần trong useState, selectedElderId sẽ kẹt ở null mãi mãi
@@ -90,6 +95,11 @@ export default function HealthDashboardScreen() {
       if (record) {
         setTodaySteps(record.steps ?? 0);
         setWaterData(record.water_intake_ml ?? 0, record.water_goal_ml ?? 0);
+        setRecordBmi(
+          record.weight_kg && record.height_cm
+            ? record.weight_kg / (record.height_cm / 100) ** 2
+            : null,
+        );
       }
 
       // Chỉ Ông/Bà cần thẻ nhắc thuốc ngay trên Tổng quan — Con cháu quản lý thuốc ở tab "Thuốc" riêng.
@@ -187,6 +197,7 @@ export default function HealthDashboardScreen() {
 
   const stepMessage = getStepMessage(todaySteps, stepGoal);
   const waterPercent = waterGoal > 0 ? waterMl / waterGoal : 0;
+  const displayBmi = bmi ?? recordBmi;
 
   return (
     <View style={styles.container}>
@@ -289,15 +300,15 @@ export default function HealthDashboardScreen() {
                 <Icon name="body-outline" size={28} style={styles.statIcon} />
                 <Text style={styles.statLabel}>BMI</Text>
                 <Text style={styles.statValue}>
-                  {bmi !== null ? bmi.toFixed(1) : '--'}
+                  {displayBmi !== null ? displayBmi.toFixed(1) : '--'}
                 </Text>
-                {bmi !== null && (
+                {displayBmi !== null && (
                   <Text
                     style={[
                       styles.bmiCategory,
-                      {color: getBMIColor(bmi)},
+                      {color: getBMIColor(displayBmi)},
                     ]}>
-                    {getBMICategory(bmi)}
+                    {getBMICategory(displayBmi)}
                   </Text>
                 )}
               </Card>
