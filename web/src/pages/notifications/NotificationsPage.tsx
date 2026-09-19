@@ -7,6 +7,7 @@ import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { notificationService, AppNotification, NotificationType } from '../../services/notificationService'
+import { useNotificationStore } from '../../store/useNotificationStore'
 
 const TYPE_ICON: Record<NotificationType, string> = {
   greeting: '💌',
@@ -21,13 +22,19 @@ export default function NotificationsPage() {
   const [items, setItems] = useState<AppNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [unread, setUnread] = useState(0)
+  // Bug thật: trước đây unread ở đây và ở NotificationBell.tsx (chuông, hiện ở Layout trên MỌI
+  // trang) là 2 state cục bộ độc lập — đọc/đánh dấu đã đọc ở trang này không hề báo cho chuông,
+  // badge vẫn hiện số cũ tới tận lượt poll 60s kế tiếp. Đồng bộ qua useNotificationStore dùng chung.
+  const setSharedUnread = useNotificationStore(s => s.setUnread)
+  const decrementSharedUnread = useNotificationStore(s => s.decrementUnread)
 
   const load = useCallback(() => {
     notificationService.list(1, 50).then(r => {
       setItems(r.data.data.notifications)
       setUnread(r.data.data.unread_count)
+      setSharedUnread(r.data.data.unread_count)
     }).catch(() => {}).finally(() => setLoading(false))
-  }, [])
+  }, [setSharedUnread])
 
   useEffect(() => { load() }, [load])
 
@@ -35,6 +42,7 @@ export default function NotificationsPage() {
     if (!n.is_read) {
       setItems(prev => prev.map(i => i.id === n.id ? { ...i, is_read: true } : i))
       setUnread(u => Math.max(0, u - 1))
+      decrementSharedUnread()
       notificationService.markRead(n.id).catch(() => {})
     }
     // memory_id có mặt ở cả type 'memory', 'comment' và 'heart' (khi thả cảm xúc cho kỷ
@@ -52,6 +60,7 @@ export default function NotificationsPage() {
   const markAllRead = () => {
     setItems(prev => prev.map(i => ({ ...i, is_read: true })))
     setUnread(0)
+    setSharedUnread(0)
     notificationService.markAllRead().catch(() => {})
   }
 
