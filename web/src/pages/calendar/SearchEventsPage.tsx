@@ -36,7 +36,10 @@ export default function SearchEventsPage() {
     setLoading(true)
     calendarService.searchEvents(currentFamily.id, text)
       .then(r => { if (seq === requestSeqRef.current) { setResults(r.data.data.events); setSearched(true) } })
-      .catch(() => {})
+      // Bug thật (cùng lớp lỗi đã sửa ở mobile SearchEventsScreen.tsx): trước đây lỗi bị nuốt hoàn
+      // toàn, không xoá `results` cũ — kết quả của lần tìm TRƯỚC vẫn hiển thị nguyên, trông như
+      // đang khớp với từ khoá MỚI vừa gõ, không có dấu hiệu nào báo lần tìm này đã thất bại.
+      .catch(() => { if (seq === requestSeqRef.current) { setResults([]); setSearched(true) } })
       .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
   }, [debouncedQ, currentFamily])
 
