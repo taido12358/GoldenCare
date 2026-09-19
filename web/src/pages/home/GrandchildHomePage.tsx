@@ -167,13 +167,9 @@ export default function GrandchildHomePage() {
         </div>
       </div>
 
-      {/* Nhắc bằng giọng nói hôm nay */}
-      {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
-
-      {/* Ngày này năm xưa */}
-      {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
-
-      {/* Quick actions */}
+      {/* Quick actions — đặt ngay dưới banner (trước audio/"Ngày này năm xưa"): theo góp ý Gemini
+          UI/UX, con cháu vào app thường có mục đích rõ ràng (thêm ảnh, nhắc thuốc, tạo sự kiện),
+          nên đây phải là điểm chạm đầu tiên thay vì nằm sau các thẻ nội dung thụ động. */}
       <div>
         <h2 className="section-title">Thao tác nhanh</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -194,6 +190,12 @@ export default function GrandchildHomePage() {
           ))}
         </div>
       </div>
+
+      {/* Nhắc bằng giọng nói hôm nay */}
+      {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
+
+      {/* Ngày này năm xưa */}
+      {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
 
       {/* Kỷ niệm mới nhất */}
       {latestMemory && (
