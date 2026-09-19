@@ -21,6 +21,8 @@ import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 
 interface WaterLog {
   time: string;
@@ -51,6 +53,18 @@ export default function WaterTrackerScreen() {
   const user = useAuthStore(s => s.user);
   const {waterMl, waterGoal, addWater} = useHealthStore();
   const isElder = user?.role === 'elder';
+  // Bug thật: các style elderXxx bên dưới trước đây hardcode fontSize cố định (thiết kế theo mức
+  // x-large), bỏ qua hẳn 3 mức "Cỡ chữ" thật của người dùng (user.font_size) — cùng lỗi đã tìm và
+  // sửa ở các màn Ông/Bà khác (ElderGreetingsScreen, ElderHomeScreen...). Co giãn theo đúng tỉ lệ.
+  const fontSizeScale = useFontSizeScale();
+  const elderFontSizes = {
+    title: scaledElderFontSize(30, fontSizeScale, 'headline'),
+    waterValue: scaledElderFontSize(36, fontSizeScale, 'headline'),
+    waterGoal: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    encourageMessage: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    addTitle: scaledElderFontSize(22, fontSizeScale, 'title'),
+    quickAddText: scaledElderFontSize(18, fontSizeScale, 'body1'),
+  };
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -190,7 +204,7 @@ export default function WaterTrackerScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
         <FadeInView>
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
+        <Text style={[styles.title, isElder && {fontSize: elderFontSizes.title, marginBottom: Spacing.lg}]}>
           Uống nước
         </Text>
 
@@ -205,10 +219,10 @@ export default function WaterTrackerScreen() {
             />
             <View style={styles.glassContent}>
               <Icon name="water-outline" size={32} color={Colors.primary} style={styles.waterEmoji} />
-              <Text style={[styles.waterValue, isElder && styles.elderWaterValue]}>
+              <Text style={[styles.waterValue, isElder && {fontSize: elderFontSizes.waterValue}]}>
                 {waterMl.toLocaleString('vi-VN')} ml
               </Text>
-              <Text style={[styles.waterGoal, isElder && styles.elderWaterGoal]}>
+              <Text style={[styles.waterGoal, isElder && {fontSize: elderFontSizes.waterGoal}]}>
                 / {waterGoal.toLocaleString('vi-VN')} ml
               </Text>
               <ProgressBar
@@ -220,11 +234,11 @@ export default function WaterTrackerScreen() {
           </View>
         </Card>
 
-        <Text style={[styles.encourageMessage, isElder && styles.elderEncourageMessage]}>
+        <Text style={[styles.encourageMessage, isElder && {fontSize: elderFontSizes.encourageMessage, marginVertical: Spacing.lg}]}>
           {getWaterMessage(waterPercent)}
         </Text>
 
-        <Text style={[styles.addTitle, isElder && styles.elderAddTitle]}>
+        <Text style={[styles.addTitle, isElder && {fontSize: elderFontSizes.addTitle}]}>
           Thêm nước:
         </Text>
         <View style={styles.quickAddRow}>
@@ -240,7 +254,7 @@ export default function WaterTrackerScreen() {
               <Text
                 style={[
                   styles.quickAddText,
-                  isElder && styles.elderQuickAddText,
+                  isElder && {fontSize: elderFontSizes.quickAddText},
                 ]}>
                 {label}
               </Text>
@@ -376,10 +390,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     alignSelf: 'flex-start',
   },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.lg,
-  },
   glassCard: {
     width: '100%',
     alignItems: 'center',
@@ -433,16 +443,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
-  elderWaterValue: {
-    fontSize: 36,
-  },
   waterGoal: {
     fontSize: 14,
     color: Colors.textSecondary,
     marginBottom: Spacing.sm,
-  },
-  elderWaterGoal: {
-    fontSize: 20,
   },
   waterProgress: {
     width: '80%',
@@ -454,19 +458,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginVertical: Spacing.md,
   },
-  elderEncourageMessage: {
-    fontSize: 20,
-    marginVertical: Spacing.lg,
-  },
   addTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
     alignSelf: 'flex-start',
-  },
-  elderAddTitle: {
-    fontSize: 22,
   },
   quickAddRow: {
     flexDirection: 'row',
@@ -492,9 +489,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.white,
     textAlign: 'center',
-  },
-  elderQuickAddText: {
-    fontSize: 18,
   },
   undoButton: {
     width: '100%',
