@@ -15,6 +15,7 @@ import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {formatShort} from '../../utils/dateFormatter';
+import {logger} from '../../utils/logger';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
@@ -51,6 +52,15 @@ export default function SearchEventsScreen() {
         if (res.data.success) {
           setResults(res.data.data.events);
         }
+        setSearched(true);
+      } catch (err: unknown) {
+        // Bug thật: trước đây không có catch — lỗi mạng làm kết quả tìm kiếm CŨ (của lần tìm
+        // trước đó thành công) vẫn hiển thị nguyên, trông như đang khớp với từ khoá MỚI vừa gõ,
+        // không có dấu hiệu nào cho biết lần tìm này đã thất bại. Xoá kết quả cũ khi lỗi, cùng
+        // pattern đã dùng ở GlobalSearchScreen.tsx.
+        if (seq !== requestSeqRef.current) {return;}
+        logger.warn('SearchEventsScreen: tìm kiếm thất bại', err);
+        setResults([]);
         setSearched(true);
       } finally {
         if (seq === requestSeqRef.current) {setLoading(false);}
