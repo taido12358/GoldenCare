@@ -225,7 +225,7 @@ export default function ElderGreetingsScreen() {
           `Đã gửi lời cảm ơn đến ${senderName}! ${REACTIONS.find(r => r.key === reaction)?.icon || '❤️'}`,
         );
       } catch (err: unknown) {
-        toast.error('Không thể gửi phản hồi, thử lại nhé!');
+        toast.error(getFriendlyErrorMessage(err, 'Không thể gửi phản hồi, thử lại nhé!'));
       } finally {
         setReactingId(null);
       }
