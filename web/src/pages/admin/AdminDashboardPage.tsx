@@ -73,10 +73,17 @@ export default function AdminDashboardPage() {
   // thể khiến kết quả của từ khoá CŨ hiện đè lên kết quả của từ khoá MỚI.
   const requestSeqRef = useRef(0)
 
+  // Bug thật: trước đây lỗi mạng ở đây bị nuốt ở nơi gọi (.catch(() => {})) mà không xoá `users` cũ
+  // — gõ từ khoá mới rồi request đó lỗi sẽ để nguyên danh sách của từ khoá TRƯỚC hiển thị, trông
+  // như đang khớp với từ khoá mới vừa gõ.
   const loadUsers = useCallback(async (q: string) => {
     const seq = ++requestSeqRef.current
-    const { data } = await adminService.getUsers(q)
-    if (seq === requestSeqRef.current) setUsers(data.data.users)
+    try {
+      const { data } = await adminService.getUsers(q)
+      if (seq === requestSeqRef.current) setUsers(data.data.users)
+    } catch {
+      if (seq === requestSeqRef.current) setUsers([])
+    }
   }, [])
 
   useEffect(() => {
@@ -94,7 +101,7 @@ export default function AdminDashboardPage() {
   // Tìm kiếm người dùng (debounce 400ms)
   const debouncedSearch = useDebouncedValue(search, 400)
   useEffect(() => {
-    loadUsers(debouncedSearch).catch(() => {})
+    loadUsers(debouncedSearch)
   }, [debouncedSearch, loadUsers])
 
   const toggleUser = async (u: AdminUser, patch: { is_locked?: boolean; is_admin?: boolean; can_view_reports?: boolean }) => {
