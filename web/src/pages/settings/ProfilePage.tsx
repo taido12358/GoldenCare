@@ -31,7 +31,12 @@ export default function ProfilePage() {
   const age = birthDate ? calcAge(birthDate) : null
 
   const handleSave = async () => {
-    if (!name.trim() || !user?.role) return
+    // Trước đây return im lặng khi tên rỗng — không có toast/thông báo nào, người dùng bấm "Lưu
+    // thay đổi" không thấy phản hồi gì và không biết vì sao. `error` đã có sẵn UI hiển thị (dùng
+    // cho lỗi server thật ở catch bên dưới), chỉ là nhánh này chưa set nó.
+    if (!name.trim()) { setError('Vui lòng nhập họ và tên'); return }
+    if (!user?.role) return
+    setError('')
     setLoading(true)
     try {
       const res = await authService.updateProfile({ name: name.trim(), role: user.role, font_size: fontSize, birth_date: birthDate || null })
