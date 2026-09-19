@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { healthService, Medication, TodayMedLog, AdherenceResult } from '../../services/healthService'
 import { memoryService } from '../../services/memoryService'
@@ -40,13 +41,21 @@ function normalizeReminderTimes(raw: string): string[] {
 export default function MedicationPage() {
   const { user } = useAuthStore()
   const { members, currentFamily } = useFamilyStore()
+  const [searchParams] = useSearchParams()
   const [meds, setMeds] = useState<Medication[]>([])
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ medication_name: '', dosage: '', reminder_times: '08:00', start_date: ymd(new Date()), notes: '', quantity: '' })
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
-  const [selectedUserId, setSelectedUserId] = useState(user?.id ?? '')
+  // Cho phép mở thẳng vào lịch thuốc của 1 thành viên khác qua ?user_id=... (vd từ "Nhiệm vụ hôm
+  // nay" ở Trang chủ) — chỉ chấp nhận nếu ID đó thật sự là thành viên trong gia đình đang xem,
+  // tránh tin thẳng giá trị tuỳ ý từ URL.
+  const requestedUserId = searchParams.get('user_id')
+  const initialUserId = (requestedUserId && members.some(m => m.user_id === requestedUserId))
+    ? requestedUserId
+    : (user?.id ?? '')
+  const [selectedUserId, setSelectedUserId] = useState(initialUserId)
   const [todayLogs, setTodayLogs] = useState<TodayMedLog[]>([])
   const [adherence, setAdherence] = useState<AdherenceResult | null>(null)
   const [adherenceDays, setAdherenceDays] = useState<7 | 30>(7)
