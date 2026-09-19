@@ -35,9 +35,13 @@ export default function SendGreetingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentFamily])
 
+  // Bug thật: trước đây gọi getTemplates() KHÔNG tham số, chỉ 1 lần lúc mount — nút mẫu nhanh sau
+  // đó lọc theo `style` trên TOÀN BỘ danh sách (mọi dịp lễ trộn lẫn), nên chọn "Trung Thu" rồi bấm
+  // "Ấm áp" vẫn ra mẫu Sinh nhật (mẫu đầu tiên có style='warm' trong danh sách chưa lọc). Server đã
+  // hỗ trợ sẵn query param `occasion` — chỉ cần gọi lại đúng tham số mỗi khi đổi dịp lễ.
   useEffect(() => {
-    greetingService.getTemplates().then(r => setTemplates(r.data.data.templates)).catch(() => {})
-  }, [])
+    greetingService.getTemplates(occasion || undefined).then(r => setTemplates(r.data.data.templates)).catch(() => {})
+  }, [occasion])
 
   // Người nhận khả dụng = mọi thành viên trừ chính mình
   const recipients = members.filter(m => m.user_id !== me?.id)
