@@ -361,10 +361,22 @@ router.put('/profile', requireAuth, async (req: Request, res: Response): Promise
     nextRole = role
   }
 
-  await query(
-    'UPDATE users SET name=COALESCE(?,name), role=COALESCE(?,role), font_size=COALESCE(?,font_size), avatar_url=COALESCE(?,avatar_url), birth_date=COALESCE(?,birth_date) WHERE id=?',
-    [name ?? null, nextRole, font_size ?? null, avatar_url ?? null, birth_date || null, req.user!.id]
-  )
+  // Bug thật: birth_date=COALESCE(?,birth_date) không phân biệt được "field không gửi" (giữ
+  // nguyên) với "gửi birth_date: null tường minh" (người dùng bấm xoá ngày sinh) — cả web
+  // (ProfilePage.tsx) lẫn mobile (ProfileScreen.tsx) đều gửi birth_date: null khi xoá, nhưng
+  // COALESCE coi NULL là "không đổi" nên hành động xoá không bao giờ có tác dụng thật, không báo
+  // lỗi gì. Tách birth_date khỏi câu UPDATE chung, chỉ đưa vào SET khi field thực sự có mặt trong
+  // body (kiểm tra bằng hasOwnProperty, không phải kiểm tra giá trị).
+  const fields = [
+    'name=COALESCE(?,name)', 'role=COALESCE(?,role)',
+    'font_size=COALESCE(?,font_size)', 'avatar_url=COALESCE(?,avatar_url)',
+  ]
+  const params: unknown[] = [name ?? null, nextRole, font_size ?? null, avatar_url ?? null]
+  if (Object.prototype.hasOwnProperty.call(req.body, 'birth_date')) {
+    fields.push('birth_date=?')
+    params.push(birth_date ?? null)
+  }
+  await query(`UPDATE users SET ${fields.join(', ')} WHERE id=?`, [...params, req.user!.id])
   const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [req.user!.id])
   res.json({ success: true, data: { user: safeUser(user!) } })
 })
