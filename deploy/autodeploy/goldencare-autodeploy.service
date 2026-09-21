@@ -9,7 +9,8 @@ Type=oneshot
 User=@RUN_USER@
 Environment=REPO_DIR=@REPO_DIR@
 Environment=BRANCH=@BRANCH@
-ExecStart=@REPO_DIR@/deploy/autodeploy/autodeploy.sh
+# Gọi qua /bin/bash: không phụ thuộc bit thực thi của file (git reset --hard từng làm mất bit này → status=203/EXEC)
+ExecStart=/bin/bash @REPO_DIR@/deploy/autodeploy/autodeploy.sh
 # Build lần đầu ~8 phút; chừa dư cho build + healthcheck + rollback.
 TimeoutStartSec=2400
 Nice=10
