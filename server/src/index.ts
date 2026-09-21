@@ -33,7 +33,9 @@ import searchRouter             from './routes/search'
 import yearInReviewRouter       from './routes/yearInReview'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
-import { ensureLogsForAllUsers, markOverdueAsMissed } from './services/medicationLogs'
+import { ensureLogsForAllUsers, markOverdueAsMissedWithDetails } from './services/medicationLogs'
+import { notifyMissedDoses, runInactivityAlerts } from './services/careAlerts'
+import pushRouter from './routes/push'
 import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO, addDaysISO } from './utils/dateUtils'
 import { expandOccurrences, RecurringEvent } from './utils/recurrence'
@@ -129,6 +131,7 @@ app.use('/v1/upload',        uploadRouter)            // PUT  /v1/upload/:filena
 app.use('/v1/admin',         adminRouter)             // quản trị hệ thống (is_admin)
 app.use('/v1/track',         trackRouter)             // ghi lượt truy cập (public)
 app.use('/v1/notifications', notificationRouter)      // trung tâm thông báo trong app
+app.use('/v1/push',          pushRouter)              // Web Push: public-key, subscribe (ADR-0010)
 app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
 app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
 
@@ -237,12 +240,29 @@ cron.schedule('0 8 * * *', guarded('voice', async () => {
 cron.schedule('*/30 * * * *', guarded('medication', async () => {
   try {
     await ensureLogsForAllUsers(todayISO())
-    const missed = await markOverdueAsMissed(2)
-    if (missed > 0) {
-      logger.info('[CRON] Đã đánh dấu', missed, 'liều thuốc bỏ lỡ')
+    const missed = await markOverdueAsMissedWithDetails(2)
+    if (missed.length > 0) {
+      logger.info('[CRON] Đã đánh dấu', missed.length, 'liều thuốc bỏ lỡ')
+      // Báo con cháu đúng lúc liều chuyển sang 'missed' (ADR-0010) — chỉ tới người chăm sóc, chỉ khi ông bà còn chia sẻ
+      const today = todayISO()
+      const sent = await notifyMissedDoses(missed, today, addDaysISO(today, -1))
+      if (sent > 0) logger.info('[CRON] Đã báo con cháu về', sent, 'người bỏ lỡ liều')
     }
   } catch (e) {
     logger.error('[CRON MEDICATION ERROR]', e)
+  }
+}), { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron mỗi giờ (phút 20) — nhắc con cháu khi ông bà lâu chưa mở ứng dụng (ADR-0010) ──────────
+// Ngưỡng INACTIVITY_ALERT_HOURS (mặc định 36; 0 = tắt). Không báo ban đêm (giờ VN 22:00–07:00) — vô ích và gây giật mình.
+cron.schedule('20 * * * *', guarded('inactivity', async () => {
+  try {
+    const hourVN = new Date(Date.now() + 7 * 3600_000).getUTCHours()
+    if (hourVN < 7 || hourVN >= 22) return
+    const n = await runInactivityAlerts(Number(process.env.INACTIVITY_ALERT_HOURS ?? 36))
+    if (n > 0) logger.info('[CRON] Đã nhắc con cháu về', n, 'ông bà lâu chưa mở ứng dụng')
+  } catch (e) {
+    logger.error('[CRON INACTIVITY ERROR]', e)
   }
 }), { timezone: 'Asia/Ho_Chi_Minh' })
 

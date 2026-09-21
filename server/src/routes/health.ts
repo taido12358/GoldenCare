@@ -6,6 +6,7 @@ import { query, queryOne, pool } from '../config/db'
 import { requireAuth } from '../middleware/auth'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { ensureLogsForUser } from '../services/medicationLogs'
+import { notifyMedicationTaken } from '../services/careAlerts'
 import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
 
 const router = Router()
@@ -383,6 +384,8 @@ router.put('/medications/logs/:logId', requireAuth, async (req: Request, res: Re
       )
     }
     await conn.commit()
+    // Báo con cháu đúng 1 lần lúc CHUYỂN sang 'taken' (bấm lặp không báo lại). Không chờ, không làm hỏng thao tác chính.
+    if (status === 'taken' && log.status !== 'taken') void notifyMedicationTaken(req.user!.id)
     res.json({ success: true, data: { message: 'Đã cập nhật nhật ký thuốc' } })
   } catch (err) {
     await conn.rollback()
