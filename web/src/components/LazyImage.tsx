@@ -12,7 +12,7 @@ interface LazyImageProps {
   onClick?: () => void
   /**
    * Nội dung phủ lên trên ảnh (badge, nhãn...). Đặt `wrapperClassName` mang
-   * chính khung kích thước (aspect-ratio/wood-frame) thay vì bọc thêm 1 div
+   * chính khung kích thước (aspect-ratio/khung bo góc) thay vì bọc thêm 1 div
    * ngoài — gộp làm 1 cấp để tránh lỗi layout khi khung nằm trong CSS Grid
    * `auto-rows-fr` kèm `border-image` (ảnh tỉ lệ quá khổ có thể phá vỡ khung).
    */

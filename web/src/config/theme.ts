@@ -1,99 +1,97 @@
 /**
- * Bảng màu "Ấm Gia Đình" — NGUỒN DUY NHẤT cho mọi giá trị hex của web.
+ * Bảng màu web theo thiết kế Figma "GoldenMemories-Web" — NGUỒN DUY NHẤT cho mọi giá trị hex của web.
+ *
+ * Giá trị trích trực tiếp từ file Figma (fileKey KkoGGoXYq7HKpiYCTr0fMh): cam thương hiệu #E25C31,
+ * nền hồng đào #F9DED6 (= cam 20% trên nền trắng), viền/đường kẻ #EBD8CB & #F4C4B5, nền trang
+ * #F3F3F3, chữ đen, badge vàng #FEF3C7/#B45309 và đỏ #FFDAD6/#BA1A1A. Xem
+ * docs/project/figma-web-spec.md và ADR-0007.
  *
  * `tailwind.config.ts` import trực tiếp object này để sinh class Tailwind
  * (bg-primary, text-danger...). Những chỗ KHÔNG dùng được class Tailwind —
  * thuộc tính SVG (`stroke`, `fill`), `<input type="color">`, style inline —
  * cũng phải import từ đây thay vì gõ lại mã hex.
  *
- * Đổi màu thương hiệu: sửa DUY NHẤT ở file này — mọi nơi (class Tailwind lẫn
- * giá trị hex thô trong TS/TSX) tự động cập nhật theo, không phải rà từng file.
+ * Đổi màu thương hiệu: sửa DUY NHẤT ở file này (và bộ biến CSS tương ứng trong
+ * src/styles/index.css cho các token thích ứng dark mode).
  */
 export const palette = {
-  // "Ấm Gia Đình" — cam đào (CTA/thương hiệu chính), vàng đồng (lễ/celebratory),
-  // xanh lá sage (sức khoẻ/tin cậy). Nguồn: Rule/02-mau-sac-web.md.
+  // Cam thương hiệu của Figma — CTA, link, nav, banner. `light` = hồng đào panel/tile icon.
   primary: {
-    DEFAULT: '#C2410C', // Cam đào đậm — nút chính, link, nav active
-    dark: '#9A3412',
-    light: '#FFE4D2', // Cam đào pastel — nền/badge
-    mid: '#EA580C', // Điểm sáng gradient
+    DEFAULT: '#E25C31',
+    dark: '#C14A24', // hover/pressed (Figma không định nghĩa — sắc đậm hơn ~15%)
+    light: '#F9DED6', // Hồng đào — nền tile icon, panel phải, track tiến độ
+    mid: '#F4C4B5', // Hồng đào đậm — viền tile, điểm sáng gradient
   },
+  // Vàng — badge "sắp tới" (Figma: nền #FEF3C7, chữ #B45309)
   secondary: {
-    DEFAULT: '#A66A00', // Vàng đồng — lễ tết, lời chúc, Premium
-    light: '#FFEFC2',
-    dark: '#7A4E00',
+    DEFAULT: '#B45309',
+    light: '#FEF3C7',
+    dark: '#92400E',
   },
-  // Xanh lá sage — sức khoẻ, tin cậy, "kỷ niệm" trong Lịch Âm Dương
+  // Xanh lá — trạng thái thành công/sức khoẻ (Figma không có; giữ sắc trung tính dễ đọc)
   sage: {
     DEFAULT: '#2F6B44',
     light: '#DCEEDF',
     dark: '#1F4E30',
   },
   success: {
-    DEFAULT: '#10b981',
-    light: '#ecfdf5',
+    DEFAULT: '#027A48',
+    light: '#D1FADF',
   },
   danger: {
-    DEFAULT: '#f43f5e',
-    light: '#fff1f2',
+    DEFAULT: '#BA1A1A', // Figma: chữ badge "gấp"
+    light: '#FFDAD6', // Figma: nền badge "gấp"
   },
   warning: {
-    DEFAULT: '#f59e0b',
-    light: '#fffbeb',
+    DEFAULT: '#B45309',
+    light: '#FEF3C7',
   },
   info: {
     DEFAULT: '#0ea5e9',
     light: '#f0f9ff',
-    mid: '#22d3ee', // Điểm sáng gradient (nhạt hơn DEFAULT) — vd. thanh tiến trình uống nước
-    dark: '#0284c7', // Đậm hơn DEFAULT — vd. gradient nút "Lịch sự kiện" ở trang chủ Ông bà
+    mid: '#22d3ee',
+    dark: '#0284c7',
   },
-  surface: '#FFFCF8', // Trắng ấm rất nhẹ — vẫn AAA, nhưng hoà cùng tông gỗ/kem thay vì trắng lạnh
-  bg: '#FFF8F2', // Kem đào ấm — nền trang
-  border: '#F0E2D3', // Viền ấm
-  // #8A7A68 (giá trị cũ) chỉ đạt ~3.9–4.1:1 trên nền bg/surface — dưới ngưỡng
-  // WCAG AA 4.5:1. #7F7060 đạt ~4.5–4.7:1, giữ nguyên sắc ấm.
-  muted: '#7F7060', // Chữ phụ ấm
+  surface: '#FFFFFF', // Thẻ/card trắng (Figma)
+  bg: '#F3F3F3', // Nền trang (Figma: vùng nội dung giữa)
+  border: '#EBD8CB', // Viền/đường kẻ (Figma)
+  muted: '#4C4C4C', // Chữ phụ
   ink: {
-    DEFAULT: '#2B2118', // Đen ấm — đạt AAA trên nền kem/trắng
-    soft: '#5B4A3A',
-    faint: '#7F7060', // Khớp `muted` — cùng lý do tương phản ở trên
+    DEFAULT: '#000000', // Chữ chính — Figma dùng đen thuần
+    soft: '#343434',
+    faint: '#4C4C4C',
   },
-  // Thang trung tính ấm — thay slate/gray trong toàn bộ web
+  // Thang trung tính "hồng đào" — thay slate/gray. 100 = hồng đào Figma, 200 = viền Figma.
   warm: {
-    50: '#FFF8F2',
-    100: '#FBEDE0',
-    200: '#F0E2D3',
-    300: '#DFC9AE',
-    400: '#C2A688',
-    500: '#A88B6C',
-    900: '#3A2F22',
-    950: '#2B2118',
+    50: '#FCEFEA',
+    100: '#F9DED6',
+    200: '#EBD8CB',
+    300: '#F4C4B5',
+    400: '#D9A08E',
+    500: '#A9705C',
+    900: '#343434',
+    950: '#000000',
   },
   tint: {
     blue: '#eff6ff',
     green: '#f0fdf4',
-    yellow: '#fffbeb',
-    red: '#fff1f2',
+    yellow: '#FEF3C7',
+    red: '#FFDAD6',
     purple: '#faf5ff',
     cyan: '#ecfeff',
   },
-  // Dark mode ấm (chuẩn bị token — CHƯA bật UI, xem docs/project/ui-ux-upgrade-plan.md
-  // mục "Giai đoạn A, mục 3" và mục 3.2 "Web — Dark mode ấm"). Nền nâu than thay vì
-  // xám lạnh, giữ đúng tinh thần "Ấm Gia Đình". Chỉ dùng cho giao diện Con cháu khi
-  // dark mode thật sự được bật ở Giai đoạn C — trang Ông bà giữ nguyên cố định sáng
-  // theo Rule 05. `primary`/`secondary`/`sage` được làm sáng hơn bản gốc để đủ tương
-  // phản khi dùng làm màu chữ/link trên nền tối — giá trị ước lượng, tinh chỉnh bằng
-  // ảnh/thiết kế thật khi thực sự nối vào UI.
+  // Dark mode (token chuẩn bị, giữ tinh thần cam đào — nền nâu than thay vì xám lạnh). Trang Ông bà
+  // luôn ép sáng (Rule 05). Giá trị ước lượng — Figma chưa có bản tối.
   dark: {
-    bg: '#1E160F',
-    surface: '#2B2118', // = ink.DEFAULT hiện tại — tái dùng có chủ đích
-    surfaceAlt: '#342819',
-    border: '#4A3B29',
-    ink: '#FDF6EC',
-    inkSoft: '#E4D3BC',
-    inkFaint: '#B39B7E',
-    primary: '#FB8A5C',
-    secondary: '#E8B84B',
+    bg: '#1B1210',
+    surface: '#2A1D18',
+    surfaceAlt: '#3A2A23',
+    border: '#4E3B32',
+    ink: '#FBF3EE',
+    inkSoft: '#E6D3C8',
+    inkFaint: '#B79A8B',
+    primary: '#F27E58',
+    secondary: '#E0A03B',
     sage: '#5FAE79',
   },
 } as const

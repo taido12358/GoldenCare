@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Card } from './Card'
+import { Icon } from './Icon'
 import { calendarService, VoiceReminder } from '../services/calendarService'
 
 interface Props {
@@ -8,8 +9,9 @@ interface Props {
 }
 
 /**
- * Thẻ "Nhắc bằng giọng nói" (Commad.md #8).
- * Hiển thị câu nhắc hôm nay; nếu backend đã dựng audio (Supertonic) thì phát bằng <audio>.
+ * Thẻ "Nhắc bằng giọng nói hôm nay" (Commad.md #8) theo Figma: ô icon hồng đào bo 10px + tiêu đề
+ * + nội dung nhắc + nút phát tròn màu cam bên phải. Nếu backend đã dựng audio (Supertonic) thì
+ * phát bằng <audio>.
  */
 export function VoiceReminderCard({ familyId, elder = false }: Props) {
   const [reminder, setReminder] = useState<VoiceReminder | null>(null)
@@ -36,19 +38,22 @@ export function VoiceReminderCard({ familyId, elder = false }: Props) {
   if (loading || !reminder) return null
 
   return (
-    <Card padding="md" className="bg-primary-light border border-primary/15">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-xl">🔊</span>
-        <h3 className={`font-extrabold text-primary-dark ${elder ? 'text-xl' : 'text-base'}`}>Lời nhắc hôm nay</h3>
+    <Card padding="none" className="px-6 md:px-9 py-6 md:py-[30px] flex items-center gap-5">
+      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+        <Icon name="speaker-high" size={26} />
       </div>
-      <p className={`text-ink leading-relaxed ${elder ? 'text-xl' : 'text-sm'}`}>{reminder.text}</p>
+      <div className="flex-1 min-w-0">
+        <h3 className={`font-semibold text-ink ${elder ? 'text-2xl' : 'text-lg md:text-xl'} leading-tight`}>Nhắc bằng giọng nói hôm nay</h3>
+        <p className={`text-ink-soft mt-1.5 leading-snug ${elder ? 'text-xl' : 'text-sm'}`}>{reminder.text}</p>
+      </div>
       {reminder.audio_url && (
         <button
           onClick={play}
           disabled={playing}
-          className={`mt-3 inline-flex items-center gap-2 rounded-full bg-primary text-white font-bold hover:bg-primary-dark transition-colors disabled:opacity-60 ${playing ? 'animate-pulse-subtle' : ''} ${elder ? 'text-lg px-5 py-2.5' : 'text-sm px-4 py-2'}`}
+          aria-label={playing ? 'Đang đọc' : 'Nghe đọc'}
+          className={`flex-shrink-0 text-primary hover:text-primary-dark transition-colors disabled:opacity-60 ${playing ? 'animate-pulse-subtle' : ''}`}
         >
-          {playing ? '🔊 Đang đọc...' : '▶ Nghe đọc'}
+          <Icon name="play-circle" size={elder ? 48 : 40} />
         </button>
       )}
     </Card>
