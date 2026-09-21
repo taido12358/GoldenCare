@@ -43,6 +43,7 @@ const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
 const MemberManagementPage = lazy(() => import('./pages/settings/MemberManagementPage'))
 const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
 const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
+const StoryPage = lazy(() => import('./pages/timeline/StoryPage'))
 const PairPage = lazy(() => import('./pages/auth/PairPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/settings/PrivacyPolicyPage'))
 const TermsPage = lazy(() => import('./pages/settings/TermsPage'))
@@ -166,6 +167,7 @@ export default function App() {
                 <Route path="/memories" element={<TimelinePage />} />
                 <Route path="/memories/year-review" element={<YearInReviewPage />} />
                 <Route path="/memories/create" element={<CreateMemoryPage />} />
+                <Route path="/story" element={<StoryPage />} />
                 <Route path="/memories/:id" element={<MemoryDetailPage />} />
 
                 {/* Calendar */}
