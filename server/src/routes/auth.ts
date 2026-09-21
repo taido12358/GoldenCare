@@ -13,6 +13,7 @@ import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
 import { logger } from '../utils/logger'
 import { checkOtpCode } from '../services/otpService'
 import { PAYMENTS_ENABLED } from '../config/features'
+import { PAIRED_SESSION_DAYS } from '../services/pairing'
 
 const router = Router()
 
@@ -49,9 +50,10 @@ interface UserRow {
   avatar_url: string | null; font_size: string; birth_date: string | null
   google_id: string | null; email: string | null
   is_locked?: number
+  is_managed?: number
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed"
 
 // (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
 // /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
@@ -73,8 +75,13 @@ function signAccess(u: UserRow) {
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
-function signRefresh(userId: string) {
-  return jwt.sign({ sub: userId, jti: uuid() }, REFRESH_SECRET, { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
+function signRefresh(userId: string, days: number = REFRESH_DAYS) {
+  return jwt.sign({ sub: userId, jti: uuid() }, REFRESH_SECRET, { expiresIn: `${days}d` as jwt.SignOptions['expiresIn'] })
+}
+// Tài khoản ông bà do con cháu tạo (ghép bằng link/QR) dùng máy riêng, không có email/SĐT để đăng nhập lại
+// → phiên sống lâu hơn (PAIRED_SESSION_DAYS) và GIỮ nguyên hạn khi refresh xoay vòng.
+function sessionDays(u: { is_managed?: number }): number {
+  return u.is_managed ? PAIRED_SESSION_DAYS : REFRESH_DAYS
 }
 function safeUser(u: UserRow) {
   return {
@@ -96,8 +103,9 @@ async function checkLoginAllowed(user: UserRow, res: Response): Promise<boolean>
 // cho mọi phương thức đăng nhập (SĐT, Google, email) để tránh lặp và lệch logic.
 async function issueSession(user: UserRow, isNewUser: boolean) {
   const accessToken  = signAccess(user)
-  const refreshToken = signRefresh(user.id)
-  const rfExpires    = new Date(Date.now() + REFRESH_DAYS * 86400000)
+  const days         = sessionDays(user)
+  const refreshToken = signRefresh(user.id, days)
+  const rfExpires    = new Date(Date.now() + days * 86400000)
   await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, hashToken(refreshToken), rfExpires])
   return { user: safeUser(user), access_token: accessToken, refresh_token: refreshToken, is_new_user: isNewUser }
 }
@@ -332,8 +340,9 @@ router.post('/token/refresh', refreshLimiter, async (req: Request, res: Response
     if (user.is_locked) { res.status(403).json({ success: false, error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.' }); return }
 
     const newAccess   = signAccess(user)
-    const newRefresh  = signRefresh(user.id)
-    const rfExpires   = new Date(Date.now() + REFRESH_DAYS * 86400000)
+    const days        = sessionDays(user)
+    const newRefresh  = signRefresh(user.id, days)
+    const rfExpires   = new Date(Date.now() + days * 86400000)
 
     await query('DELETE FROM refresh_tokens WHERE token=?', [hashToken(refresh_token)])
     await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, hashToken(newRefresh), rfExpires])
@@ -490,5 +499,13 @@ router.delete('/me', requireAuth, async (req: Request, res: Response): Promise<v
   logger.info(`[ACCOUNT DELETE] user=${userId} solo_families=${soloFamilies.length}`)
   res.json({ success: true, data: { message: 'Đã xoá tài khoản' } })
 })
+
+/** Cấp phiên cho tài khoản đã xác thực bằng cách KHÁC (vd link ghép ông bà, routes/pairing.ts). */
+export async function issueSessionForUserId(userId: string): Promise<{ session: Awaited<ReturnType<typeof issueSession>> } | { error: 'not_found' | 'locked' }> {
+  const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [userId])
+  if (!user) return { error: 'not_found' }
+  if (user.is_locked) return { error: 'locked' }
+  return { session: await issueSession(user, false) }
+}
 
 export default router

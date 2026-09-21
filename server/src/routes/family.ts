@@ -67,7 +67,7 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 // (quảng cáo tối đa 3) vẫn nhận được số thành viên vô hạn qua mã mời, vô hiệu hoá hoàn toàn giá trị
 // cốt lõi của việc phân biệt gói theo quy mô gia đình. Phát hiện khi test join 5 user liên tiếp vào
 // 1 gia đình gói Basic qua API thật — cả 5 đều thành công (tổng 6 thành viên, vượt xa mức 3 quảng cáo).
-async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boolean> {
+export async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boolean> {
   const sub = await queryOne<{ plan: string }>('SELECT plan FROM subscriptions WHERE family_id=?', [familyId])
   const maxMembers = PLAN_META[sub?.plan ?? 'free']?.maxMembers ?? PLAN_META.free.maxMembers
   const countRow = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [familyId])
@@ -145,7 +145,7 @@ router.get('/:id/members', requireAuth, async (req: Request, res: Response): Pro
   const member = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
   if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   const members = await query(
-    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url
+    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url, u.is_managed
      FROM family_members fm
      INNER JOIN users u ON fm.user_id = u.id
      WHERE fm.family_id = ?`, [req.params.id]
@@ -202,7 +202,15 @@ router.delete('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFam
   if (await isLastAdmin(req.params.fid, req.params.mid)) {
     res.status(400).json({ success: false, error: 'Đây là quản trị viên duy nhất — hãy chỉ định người khác làm quản trị trước khi xoá' }); return
   }
+  // Ông bà do con cháu tạo hộ (ghép link/QR): thu hồi link chưa dùng + đăng xuất khỏi mọi máy khi bị xoá khỏi gia đình.
+  const gone = await queryOne<{ user_id: string; is_managed: number }>(
+    'SELECT fm.user_id, u.is_managed FROM family_members fm INNER JOIN users u ON u.id = fm.user_id WHERE fm.id=? AND fm.family_id=?',
+    [req.params.mid, req.params.fid])
   await query('DELETE FROM family_members WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  if (gone) {
+    await query('DELETE FROM pairing_tokens WHERE family_id=? AND elder_user_id=?', [req.params.fid, gone.user_id])
+    if (gone.is_managed) await query('DELETE FROM refresh_tokens WHERE user_id=?', [gone.user_id])
+  }
   res.json({ success: true, data: { message: 'Đã xoá thành viên' } })
 })
 

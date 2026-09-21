@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { familyService, FamilyMember } from '../../services/familyService'
+import { useNavigate } from 'react-router-dom'
+import { familyService, FamilyMember, type PairingLink } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Avatar } from '../../components/Avatar'
@@ -12,6 +13,8 @@ import { EmptyState } from '../../components/EmptyState'
 import { EngagementInsightCard } from '../../components/EngagementInsightCard'
 import { Icon } from '../../components/Icon'
 import { ConfirmModal } from '../../components/ConfirmModal'
+import { Modal } from '../../components/Modal'
+import { PairingShare } from '../../components/PairingShare'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
@@ -22,6 +25,7 @@ const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'ye
 }
 
 export default function MemberManagementPage() {
+  const navigate = useNavigate()
   const { currentFamily, setCurrentFamily, setMembers } = useFamilyStore()
   const { user } = useAuthStore()
   const [members, setLocalMembers] = useState<FamilyMember[]>([])
@@ -33,6 +37,8 @@ export default function MemberManagementPage() {
   const [removing, setRemoving] = useState(false)
   const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Cấp lại mã đăng nhập cho ông bà do con cháu tạo hộ (mất máy / mã hết hạn)
+  const [reissue, setReissue] = useState<{ member: FamilyMember; pairing: PairingLink | null; revoke: boolean; loading: boolean } | null>(null)
 
   // Bug thật: setTimeout(() => setCopied(false), 1500) không hề dọn dẹp khi unmount — bấm "Sao
   // chép mã" rồi rời trang (quay lại Cài đặt) trong vòng 1.5s khiến setCopied gọi trên component
@@ -73,6 +79,18 @@ export default function MemberManagementPage() {
       setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err, 'Không thể cập nhật vai trò, vui lòng thử lại.'))
+    }
+  }
+
+  const doReissue = async () => {
+    if (!currentFamily || !reissue || reissue.loading) return
+    setReissue({ ...reissue, loading: true })
+    try {
+      const res = await familyService.reissueElderPairing(currentFamily.id, reissue.member.user_id, reissue.revoke)
+      setReissue({ ...reissue, pairing: res.data.data.pairing, loading: false })
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo mã đăng nhập mới, vui lòng thử lại.'))
+      setReissue({ ...reissue, loading: false })
     }
   }
 
@@ -138,6 +156,9 @@ export default function MemberManagementPage() {
               <Button onClick={() => setShowRegenerateConfirm(true)} disabled={regenerating} loading={regenerating} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                 Tạo mã mới
               </Button>
+              <Button onClick={() => navigate('/settings/members/add-elder')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                <Icon name="user-plus" size={16} /> Thêm ông bà
+              </Button>
             </div>
           </div>
         </Card>
@@ -158,6 +179,12 @@ export default function MemberManagementPage() {
             </div>
             {isAdmin && m.user_id !== user?.id && (
               <div className="flex items-center gap-2 flex-shrink-0">
+                {!!m.is_managed && (
+                  <button onClick={() => setReissue({ member: m, pairing: null, revoke: false, loading: false })}
+                    className="text-xs font-bold text-primary border border-primary/30 rounded-xl px-2.5 py-2 hover:bg-primary-light transition-colors">
+                    Mã đăng nhập
+                  </button>
+                )}
                 <select value={m.role} onChange={e => handleRoleChange(m.id, e.target.value)}
                   className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-[border-color,box-shadow] focus:ring-4 focus:ring-primary/10 focus:border-primary">
                   <option value="admin">Quản trị</option>
@@ -171,6 +198,20 @@ export default function MemberManagementPage() {
         ))}
       </div>
 
+      <Modal open={reissue !== null} onClose={() => setReissue(null)} title={reissue ? `Mã đăng nhập của ${reissue.member.name}` : ''} size="md">
+        {reissue && (reissue.pairing ? (
+          <PairingShare url={reissue.pairing.url} expiresAt={reissue.pairing.expires_at} elderName={reissue.member.name} />
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm font-medium text-ink-soft">Tạo mã QR mới để {reissue.member.name} đăng nhập trên điện thoại mới hoặc khi mã cũ hết hạn. Mã cũ chưa dùng sẽ ngừng hoạt động.</p>
+            <label className="flex items-start gap-2.5 text-sm font-semibold text-ink cursor-pointer">
+              <input type="checkbox" checked={reissue.revoke} onChange={e => setReissue({ ...reissue, revoke: e.target.checked })} className="mt-0.5 w-4 h-4" />
+              <span>Đăng xuất khỏi điện thoại đang dùng (nếu bị mất hoặc cho người khác mượn)</span>
+            </label>
+            <Button onClick={doReissue} loading={reissue.loading} size="lg" className="w-full">Tạo mã mới</Button>
+          </div>
+        ))}
+      </Modal>
       <ConfirmModal
         open={pendingRemoveId !== null}
         title="Xoá thành viên"

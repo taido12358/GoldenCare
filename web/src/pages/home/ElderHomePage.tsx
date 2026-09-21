@@ -1,257 +1,231 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
-import { greetingService, Greeting } from '../../services/greetingService'
-import { calendarService, CalendarEvent } from '../../services/calendarService'
-import { memoryService } from '../../services/memoryService'
-import { healthService, TodayMedLog } from '../../services/healthService'
+import { healthService, type TodayData, type TodayEvent } from '../../services/healthService'
 import { PageLoader } from '../../components/Spinner'
-import { Avatar } from '../../components/Avatar'
-import { LazyImage } from '../../components/LazyImage'
+import { Button } from '../../components/Button'
+import { Icon, type IconName } from '../../components/Icon'
+import { InstallCard } from '../../components/InstallCard'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
-import { REACTIONS } from '../../config/constants'
 import { toast } from '../../store/useToastStore'
 
-// Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
-const today = () => {
+const GLASS_ML = 250
+
+/** Giờ máy dạng HH:MM — so với giờ hẹn của thuốc (cùng dạng chuỗi). */
+const hhmmNow = (): string => {
   const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-/** Câu đọc-to cho sự kiện gần nhất — ngôn ngữ ấm áp, không ghi ngày tháng khô khan. */
-function eventSentence(ev: CalendarEvent): string {
+/** Câu đọc-to cho sự kiện — ngôn ngữ ấm áp, không ghi ngày tháng khô khan. */
+function eventSentence(ev: TodayEvent): string {
   const title = ev.title.charAt(0).toLowerCase() + ev.title.slice(1)
-  if (ev.days_until === 0) return `Hôm nay là ${title} đấy!`
-  if (ev.days_until === 1) return `Ngày mai là ${title} đấy!`
+  if (ev.days_until === 0) return `Hôm nay là ${title} ạ.`
+  if (ev.days_until === 1) return `Ngày mai là ${title} ạ.`
   return `Còn ${ev.days_until} ngày nữa là ${title}.`
 }
 
+/** Thẻ lớn dùng chung: tile icon + tiêu đề, nội dung bên dưới. Phẳng, không gradient/animation (Rule/05). */
+function TodayCard({ icon, title, tone = 'primary', children }: { icon: IconName; title: string; tone?: 'primary' | 'success'; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="bg-surface rounded-3xl border border-border p-6 space-y-4">
+      <div className="flex items-center gap-3">
+        <span className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${tone === 'success' ? 'bg-success-light text-success' : 'bg-primary-light text-primary'}`}>
+          <Icon name={icon} size={26} />
+        </span>
+        <h2 className="text-2xl font-bold text-ink leading-tight">{title}</h2>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * "Hôm nay" của ông bà (Rule/05): mỗi việc một thẻ lớn, một chạm; chữ ≥ 20px, nút ≥ 56px; ngôn ngữ ấm áp;
+ * không hero/gradient/animation; không thanh toán/dung lượng. Một request duy nhất (GET …/today).
+ */
 export default function ElderHomePage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const { currentFamily } = useFamilyStore()
-  const [greetings, setGreetings] = useState<Greeting[]>([])
-  const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [heroPhoto, setHeroPhoto] = useState<string | null>(null)
-  const [medLogs, setMedLogs] = useState<TodayMedLog[]>([])
+  const [data, setData] = useState<TodayData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [justTakenId, setJustTakenId] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [savingMed, setSavingMed] = useState(false)
+  const [savingWater, setSavingWater] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!currentFamily || !user) { setLoading(false); return }
-    Promise.all([
-      greetingService.getReceivedGreetings(1, 5).then(r => setGreetings(r.data.data.greetings)),
-      calendarService.getUpcomingEvents(currentFamily.id, 7).then(r => setEvents(r.data.data.events)),
-      memoryService.getMemories(currentFamily.id, 1, 1).then(r => setHeroPhoto(r.data.data.memories[0]?.cover_photo_url ?? null)),
-      healthService.getMedicationsToday(user.id, today()).then(r => setMedLogs(r.data.data.logs)),
-    ]).catch(() => {}).finally(() => setLoading(false))
+    try {
+      const res = await healthService.getToday(currentFamily.id, user.id)
+      setData(res.data.data)
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
   }, [currentFamily, user])
 
-  const handleReact = async (gid: string, reaction: 'heart' | 'smile' | 'thanks') => {
+  useEffect(() => { void load() }, [load])
+
+  // Quay lại ứng dụng (mở lại từ màn hình chính) → làm mới để không hiện dữ liệu cũ.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
+
+  const takeMed = async () => {
+    const next = data?.medications.next
+    if (!data || !next || savingMed) return
+    setSavingMed(true)
+    const before = data
+    // Cập nhật ngay để ông bà thấy kết quả (liều kế tiếp / "đủ thuốc"); lỗi thì hoàn lại + báo rõ — dữ liệu thuốc không được "giả thành công".
+    const logs = data.medications.logs.map(l => l.id === next.id ? { ...l, status: 'taken' as const } : l)
+    const pending = logs.find(l => l.status === 'pending')
+    setData({
+      ...data,
+      medications: {
+        ...data.medications, logs, taken: data.medications.taken + 1,
+        next: pending ? { ...pending, is_overdue: pending.scheduled_time < hhmmNow() } : null,
+      },
+    })
+    if (navigator.vibrate) navigator.vibrate(15)
     try {
-      await greetingService.react(gid, reaction)
-      setGreetings(prev => prev.map(g => g.id === gid ? { ...g, reaction } : g))
-    } catch { /* ignore */ }
+      await healthService.updateMedicationLog(next.id, 'taken')
+      toast.success(`Đã ghi nhận: đã uống ${next.medication_name}`)
+    } catch {
+      setData(before)
+      toast.error('Chưa ghi nhận được. Ông bà bấm lại giúp con nhé.')
+    } finally {
+      setSavingMed(false)
+    }
   }
 
-  const handleTaken = async (log: TodayMedLog) => {
-    setJustTakenId(log.id)
-    setMedLogs(prev => prev.map(l => l.id === log.id ? { ...l, status: 'taken' } : l))
-    if (navigator.vibrate) navigator.vibrate(15)
-    // Thẻ thuốc tự chuyển sang thuốc tiếp theo (hoặc "đã uống đủ") ngay khi bấm — quá nhanh, người
-    // lớn tuổi dễ không kịp nhận ra đã bấm trúng. Thêm toast xác nhận rõ ràng làm kênh phản hồi thứ 2
-    // (theo góp ý Gemini UI/UX), cùng với rung nhẹ đã có sẵn.
-    toast.success(`Đã ghi nhận: uống ${log.medication_name} ✓`)
-    try { await healthService.updateMedicationLog(log.id, 'taken') } catch { /* giữ trạng thái lạc quan, không rollback để tránh giật giao diện */ }
-    setTimeout(() => setJustTakenId(null), 300)
+  const drinkWater = async () => {
+    if (!data || savingWater) return
+    setSavingWater(true)
+    const before = data
+    const ml = data.water.ml + GLASS_ML
+    setData({ ...data, water: { ...data.water, ml } })
+    try {
+      await healthService.upsertRecord(data.date, { water_intake_ml: ml })
+    } catch {
+      setData(before)
+      toast.error('Chưa ghi nhận được. Ông bà bấm lại giúp con nhé.')
+    } finally {
+      setSavingWater(false)
+    }
   }
 
   if (loading) return <PageLoader />
 
-  const latestGreeting = greetings[0] ?? null
-  const nearestEvent = events[0] ?? null
-  const nextMed = medLogs.find(l => l.status === 'pending') ?? null
-  const allMedsTaken = medLogs.length > 0 && !nextMed
+  const meds = data?.medications
+  const next = meds?.next ?? null
+  const allTaken = !!meds && meds.total > 0 && !next
+  const waterPct = data ? Math.min(100, Math.round((data.water.ml / data.water.goal_ml) * 100)) : 0
+  const nearest = data?.events[0] ?? null
+  const unread = data?.unread_greetings ?? 0
+
+  const tiles: { label: string; icon: IconName; to: string; badge?: number }[] = [
+    { label: 'Ảnh kỷ niệm', icon: 'image', to: '/memories' },
+    { label: 'Lời chúc', icon: 'mail-heart', to: '/greetings', badge: unread },
+    { label: 'Lịch sự kiện', icon: 'calendar', to: '/calendar' },
+    { label: 'Sức khỏe', icon: 'heart-pulse', to: '/health' },
+  ]
 
   return (
-    <div className="max-w-3xl mx-auto px-5 py-8 space-y-8 animate-fade-in">
-      {/* Lời chào */}
-      <div className="text-center space-y-1.5">
-        <h1 className="font-display text-3xl md:text-4xl font-bold text-ink tracking-tight">
-          Xin kính chào, <span className="text-gradient-primary">{user?.name ?? 'Ông bà'}</span> 👋
-        </h1>
-        <p className="text-lg font-bold text-muted">
+    <div className="max-w-2xl mx-auto px-5 py-8 space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-3xl md:text-4xl font-bold text-ink leading-tight">Xin chào, {user?.name ?? 'ông bà'}</h1>
+        <p className="text-xl font-semibold text-ink-soft">
           {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
-      </div>
+      </header>
+
+      <InstallCard />
+
+      {failed && !data && (
+        <section role="alert" className="bg-surface rounded-3xl border border-border p-6 space-y-4 text-center">
+          <p className="text-xl text-ink-soft leading-relaxed">Chưa tải được thông tin hôm nay ạ. Ông bà kiểm tra mạng rồi thử lại nhé.</p>
+          <Button onClick={() => { setLoading(true); void load() }} size="lg" className="w-full min-h-[56px] text-xl">Thử lại</Button>
+        </section>
+      )}
 
       {currentFamily && <VoiceReminderCard familyId={currentFamily.id} elder />}
 
-      {/* ── Nửa trên: ảnh gia đình hôm nay + lời chúc mới nhất ── */}
-      <LazyImage
-        src={heroPhoto}
-        eager
-        onClick={() => navigate(latestGreeting ? '/greetings' : '/memories')}
-        wrapperClassName="rounded-3xl overflow-hidden shadow-card w-full aspect-[4/3] md:aspect-[16/9] cursor-pointer"
-        imgClassName="object-cover"
-        fallback={
-          <div className="absolute inset-0 bg-gradient-to-br from-primary-dark via-primary to-primary-mid flex items-center justify-center text-7xl">
-            🏡
-          </div>
-        }
-      >
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/30 to-transparent p-5 md:p-6 pt-14">
-          {latestGreeting ? (
-            <p className="text-white text-lg md:text-xl font-bold leading-snug">
-              💌 Lời chúc mới từ {latestGreeting.sender.name}
-            </p>
-          ) : (
-            <p className="text-white text-lg md:text-xl font-bold leading-snug">
-              📸 Khoảnh khắc gia đình
-            </p>
-          )}
-        </div>
-      </LazyImage>
+      {meds && meds.total > 0 && (
+        <TodayCard icon="pill" title="Uống thuốc" tone={allTaken ? 'success' : 'primary'}>
+          {allTaken ? (
+            <p className="text-xl text-ink font-semibold leading-relaxed">Hôm nay ông bà đã uống đủ thuốc rồi ạ. Giỏi quá!</p>
+          ) : next ? (
+            <>
+              <div>
+                <p className="text-2xl font-bold text-ink leading-snug">{next.medication_name}</p>
+                <p className="text-xl text-ink-soft mt-1">
+                  Lúc {next.scheduled_time}{next.dosage ? ` · ${next.dosage}` : ''}
+                </p>
+                {next.is_overdue && <p className="text-xl font-semibold text-warning mt-2">Đã qua giờ một chút rồi, ông bà uống ngay nhé.</p>}
+              </div>
+              {/* Xanh (tương phản chữ trắng ≥ 4.5:1) thay vì cam thương hiệu (3.6:1) cho hành động quan trọng nhất */}
+              <Button onClick={takeMed} loading={savingMed} size="lg" className="w-full min-h-[64px] text-2xl !bg-success hover:!brightness-110">
+                <Icon name="check" size={28} weight="bold" /> Đã uống
+              </Button>
+            </>
+          ) : null}
+        </TodayCard>
+      )}
 
-      {/* Nút bấm to — 1 chạm */}
-      <div className="grid grid-cols-2 gap-6">
-        {[
-          { label: 'Xem ảnh kỷ niệm', icon: '📸', to: '/memories', color: 'from-primary-dark to-primary shadow-premium/20' },
-          { label: 'Lời chúc yêu thương', icon: '💌', to: '/greetings', color: 'from-secondary-dark to-secondary shadow-gold/20' },
-          { label: 'Lịch sự kiện', icon: '📅', to: '/calendar', color: 'from-info-dark to-info shadow-info/20' },
-          { label: 'Theo dõi sức khỏe', icon: '💊', to: '/health', color: 'from-sage-dark to-sage shadow-sage/20' },
-        ].map(b => (
+      {data && (
+        <TodayCard icon="droplet" title="Uống nước">
+          <div>
+            <p className="text-xl text-ink font-semibold">{data.water.ml} / {data.water.goal_ml} ml</p>
+            <div className="mt-3 h-4 rounded-full bg-primary-light overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={waterPct} aria-label="Lượng nước đã uống hôm nay">
+              <div className="h-full bg-primary rounded-full" style={{ width: `${waterPct}%` }} />
+            </div>
+          </div>
+          <Button onClick={drinkWater} loading={savingWater} variant="outline" size="lg" className="w-full min-h-[64px] text-2xl">
+            <Icon name="plus" size={26} weight="bold" /> Thêm 1 ly ({GLASS_ML} ml)
+          </Button>
+        </TodayCard>
+      )}
+
+      {data?.steps && (
+        <TodayCard icon="footprints" title="Đi bộ">
+          <p className="text-xl text-ink font-semibold">{data.steps.steps.toLocaleString('vi-VN')} / {data.steps.goal.toLocaleString('vi-VN')} bước</p>
+        </TodayCard>
+      )}
+
+      {nearest && (
+        <TodayCard icon="calendar-heart" title="Sắp tới">
+          <p className="text-xl text-ink font-semibold leading-relaxed">{eventSentence(nearest)}</p>
+          {data && data.events.length > 1 && (
+            <ul className="space-y-2 text-lg text-ink-soft">
+              {data.events.slice(1, 3).map(ev => (
+                <li key={`${ev.id}-${ev.solar_date}`}>{ev.title} — {ev.days_until === 0 ? 'hôm nay' : `còn ${ev.days_until} ngày`}</li>
+              ))}
+            </ul>
+          )}
+        </TodayCard>
+      )}
+
+      <nav aria-label="Các mục chính" className="grid grid-cols-2 gap-4">
+        {tiles.map(t => (
           <button
-            key={b.to}
-            onClick={() => navigate(b.to)}
-            className={`bg-gradient-to-tr ${b.color} text-white rounded-3xl p-6 md:p-8 flex flex-col items-center justify-center gap-4 shadow-lg hover:scale-[1.02] active:scale-95 transition-transform duration-200 cursor-pointer min-h-[140px] md:min-h-[180px] border border-white/10`}
+            key={t.to}
+            onClick={() => navigate(t.to)}
+            className="relative bg-surface border border-border rounded-3xl p-5 min-h-[128px] flex flex-col items-center justify-center gap-3 text-ink hover:bg-primary-light active:bg-primary-light transition-colors"
           >
-            <span className="text-5xl md:text-6xl filter drop-shadow-md">{b.icon}</span>
-            <span className="text-lg md:text-xl font-bold tracking-tight text-center">{b.label}</span>
+            <span className="text-primary"><Icon name={t.icon} size={40} /></span>
+            <span className="text-xl font-bold text-center leading-tight">{t.label}</span>
+            {!!t.badge && (
+              <span className="absolute top-3 right-3 min-w-[32px] h-8 px-2 rounded-full bg-primary text-white text-lg font-bold flex items-center justify-center" aria-label={`${t.badge} lời chúc mới`}>{t.badge}</span>
+            )}
           </button>
         ))}
-      </div>
-
-      {/* ── Nửa dưới: nhắc thuốc + sự kiện gần nhất, ngôn ngữ đọc-to ── */}
-      <div className="grid gap-5">
-        {medLogs.length > 0 && (
-          <div className="bg-surface rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
-            <div className={`w-16 h-16 rounded-3xl flex items-center justify-center text-4xl flex-shrink-0 ${allMedsTaken ? 'bg-success-light' : 'bg-secondary-light'}`}>
-              💊
-            </div>
-            <div className="flex-1 min-w-0">
-              {allMedsTaken ? (
-                <p className="text-xl font-bold text-ink leading-snug">Hôm nay đã uống đủ thuốc rồi 🎉</p>
-              ) : nextMed ? (
-                <>
-                  <p className="text-xl font-bold text-ink leading-snug">{nextMed.medication_name}</p>
-                  <p className="text-lg font-semibold text-muted mt-1">Nhắc uống lúc {nextMed.scheduled_time}{nextMed.dosage ? ` · ${nextMed.dosage}` : ''}</p>
-                </>
-              ) : null}
-            </div>
-            {nextMed && (
-              <button
-                onClick={() => handleTaken(nextMed)}
-                className={`flex-shrink-0 w-16 h-16 rounded-full bg-success text-white flex items-center justify-center shadow-lg shadow-success/30 active:scale-95 transition-transform duration-150 ${justTakenId === nextMed.id ? 'scale-110' : ''}`}
-                aria-label="Đã uống thuốc"
-              >
-                <span className="text-3xl">✓</span>
-              </button>
-            )}
-          </div>
-        )}
-
-        {nearestEvent && (
-          <div className="bg-surface rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
-            <div className="w-16 h-16 rounded-3xl bg-secondary-light flex items-center justify-center text-4xl flex-shrink-0">
-              🗓️
-            </div>
-            <p className="text-xl font-bold text-ink leading-snug flex-1">{eventSentence(nearestEvent)}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Sự kiện sắp tới (danh sách) */}
-      {events.length > 1 && (
-        <div className="space-y-4">
-          <h2 className="font-display text-2xl font-bold text-ink flex items-center gap-2">
-            <span>🗓️</span> Sự kiện sắp tới
-          </h2>
-          <div className="grid gap-4">
-            {events.slice(1).map(ev => (
-              <div
-                key={ev.id}
-                className="bg-surface rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-colors"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-secondary-light flex items-center justify-center text-3xl flex-shrink-0">
-                  🗓️
-                </div>
-                <div>
-                  <p className="text-lg md:text-xl font-bold text-ink leading-snug">{ev.title}</p>
-                  <p className="text-base font-semibold text-muted mt-1">
-                    {ev.days_until === 0 ? '🎉 Hôm nay' : `Còn ${ev.days_until} ngày nữa`}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Lời chúc */}
-      {greetings.length > 0 && (
-        <div className="space-y-4">
-          <h2 className="font-display text-2xl font-bold text-ink flex items-center gap-2">
-            <span>✉️</span> Lời chúc từ con cháu
-          </h2>
-          <div className="grid gap-6">
-            {greetings.map(g => (
-              <div
-                key={g.id}
-                className="bg-surface rounded-4xl border border-border/80 p-6 md:p-8 shadow-card space-y-5"
-              >
-                <div className="flex items-center gap-4">
-                  <Avatar src={g.sender.avatar_url} name={g.sender.name} size="md" className="ring-2 ring-primary/10" />
-                  <div>
-                    <p className="text-lg font-bold text-ink leading-none">{g.sender.name}</p>
-                    <p className="text-sm font-semibold text-muted mt-1.5">{new Date(g.created_at).toLocaleDateString('vi-VN')}</p>
-                  </div>
-                </div>
-
-                {g.photo_url && (
-                  <LazyImage
-                    src={g.photo_url}
-                    wrapperClassName="rounded-2xl border border-border/40 h-64 md:h-80"
-                    imgClassName="object-cover"
-                  />
-                )}
-
-                <p className="text-lg md:text-xl font-medium text-ink-soft leading-relaxed bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border">
-                  "{g.content}"
-                </p>
-
-                <div className="flex flex-wrap gap-3 pt-2">
-                  {(Object.entries(REACTIONS) as [keyof typeof REACTIONS, typeof REACTIONS[keyof typeof REACTIONS]][]).map(([key, r]) => (
-                    <button
-                      key={key}
-                      onClick={() => handleReact(g.id, key)}
-                      className={`flex items-center gap-2 px-5 py-3 rounded-full text-lg font-bold border-2 transition-[transform,border-color,background-color,color] active:scale-95 cursor-pointer min-h-[56px] ${
-                        g.reaction === key
-                          ? 'bg-primary-light border-primary text-primary'
-                          : 'border-border bg-surface hover:bg-warm-50 text-ink-soft'
-                      }`}
-                    >
-                      <span className="text-2xl">{r.icon}</span>
-                      <span>{r.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      </nav>
     </div>
   )
 }

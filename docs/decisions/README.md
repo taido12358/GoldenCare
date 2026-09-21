@@ -17,3 +17,5 @@ Template: [template.md](template.md)
 | [0007](ADR-0007-web-figma-redesign.md) | Web đổi nhận diện theo thiết kế Figma | Accepted |
 | [0008](ADR-0008-admin-tach-domain-rieng.md) | Tách admin sang tên miền riêng, 1 tài khoản cố định | Accepted |
 | [0009](ADR-0009-autodeploy-branch.md) | Tự động deploy khi có commit mới ở nhánh `autodeploy` | Accepted |
+
+| [0010](ADR-0010-elder-first-pairing-today.md) | Hướng elder-first: ghép ông bà bằng link/QR, PWA, màn "Hôm nay" | Accepted |

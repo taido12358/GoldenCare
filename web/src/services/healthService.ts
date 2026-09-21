@@ -5,10 +5,29 @@ export interface Medication { id: string; user_id: string; created_by: string; m
 export interface MedicationLog { id: string; reminder_id: string; user_id: string; scheduled_time: string; taken_at: string | null; status: 'taken' | 'skipped' | 'pending' }
 export interface BMIResult { bmi: number; bmi_category: string; tdee_kcal: number; friendly_message: string }
 export interface TodayMedLog { id: string; medication_id: string; scheduled_time: string; status: 'taken' | 'skipped' | 'pending' | 'missed'; taken_at: string | null; medication_name: string; dosage: string | null }
+/** Dữ liệu gộp cho màn "Hôm nay" (GET /families/:fid/members/:uid/today). */
+export interface TodayEvent { id: string; title: string; event_type: string; solar_date: string; days_until: number; lunar_day: number | null; lunar_month: number | null; is_holiday: boolean; category_icon: string | null }
+export interface TodayData {
+  date: string
+  person: { id: string; name: string | null; role: string }
+  medications: {
+    total: number; taken: number; missed: number
+    next: (TodayMedLog & { is_overdue: boolean }) | null
+    logs: TodayMedLog[]
+  }
+  water: { ml: number; goal_ml: number }
+  steps: { steps: number; goal: number } | null
+  events: TodayEvent[]
+  unread_greetings: number | null
+}
 export interface AdherenceDay { date: string; total: number; taken: number; missed: number; percent: number | null }
 export interface AdherenceResult { from: string; to: string; days: number; overall_percent: number | null; daily: AdherenceDay[] }
 
 export const healthService = {
+  /** Một request gom thuốc + nước + bước chân + sự kiện + lời chúc chưa đọc cho "Hôm nay". */
+  getToday: (familyId: string, userId: string, date?: string) =>
+    api.get<{ success: boolean; data: TodayData }>(`/families/${familyId}/members/${userId}/today`, { params: date ? { date } : undefined }),
+
   getRecord: (date: string, userId?: string) =>
     api.get<{ success: boolean; data: HealthRecord }>(`/health/records/${date}`, { params: userId ? { user_id: userId } : undefined }),
 

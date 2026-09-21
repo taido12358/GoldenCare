@@ -49,6 +49,12 @@ export const authService = {
       '/auth/email/verify-link', { token },
     ),
 
+  /** Ông bà mở link/QR do con cháu tạo: đổi token 1 lần lấy phiên đăng nhập (không cần email/mật khẩu). */
+  redeemPairing: (token: string) =>
+    api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
+      '/auth/pair/redeem', { token },
+    ),
+
   updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
 
