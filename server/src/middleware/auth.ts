@@ -55,10 +55,16 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return
   }
   const token = header.slice(7)
-  let payload: { id: string; phone: string; role: string }
+  let payload: { id: string; phone: string; role: string; aud?: string | string[] }
   try {
-    payload = jwt.verify(token, JWT_SECRET) as { id: string; phone: string; role: string }
+    payload = jwt.verify(token, JWT_SECRET) as { id: string; phone: string; role: string; aud?: string | string[] }
   } catch {
+    res.status(401).json({ success: false, error: 'Token không hợp lệ hoặc đã hết hạn' })
+    return
+  }
+  // Phòng thủ nhiều lớp: token admin (aud="admin") ký bằng secret khác nên vốn không qua được verify ở
+  // trên, nhưng vẫn từ chối tường minh để không bao giờ dùng token admin cho route người dùng.
+  if (payload.aud === 'admin' || !payload.id) {
     res.status(401).json({ success: false, error: 'Token không hợp lệ hoặc đã hết hạn' })
     return
   }
@@ -68,31 +74,6 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   }
   req.user = payload
   touchActivity(req, payload.id)
-  next()
-}
-
-// Quản trị TOÀN HỆ THỐNG (users.is_admin) — khác admin của 1 gia đình (family_members.role).
-// Kiểm tra DB mỗi request (route admin ít traffic) để thu hồi quyền có hiệu lực ngay.
-export async function requireAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const row = await queryOne<{ is_admin: number }>('SELECT is_admin FROM users WHERE id=?', [req.user!.id])
-  if (!row?.is_admin) {
-    res.status(403).json({ success: false, error: 'Chỉ quản trị viên hệ thống mới truy cập được' })
-    return
-  }
-  next()
-}
-
-// Quyền "chỉ xem báo cáo" — tách khỏi requireAdmin để cấp cho người CHỈ cần xem thống kê/danh sách
-// người dùng, KHÔNG được khoá/mở khoá tài khoản hay cấp/thu quyền admin (những thao tác đó vẫn bắt
-// buộc requireAdmin riêng). is_admin=1 tự động qua được luôn (full quyền bao gồm cả xem báo cáo).
-export async function requireReportAccess(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const row = await queryOne<{ is_admin: number; can_view_reports: number }>(
-    'SELECT is_admin, can_view_reports FROM users WHERE id=?', [req.user!.id]
-  )
-  if (!row?.is_admin && !row?.can_view_reports) {
-    res.status(403).json({ success: false, error: 'Bạn không có quyền xem báo cáo hệ thống' })
-    return
-  }
   next()
 }
 

@@ -24,6 +24,22 @@ export function validateProductionEnv(): void {
   if (!process.env.DB_PASSWORD) {
     problems.push('DB_PASSWORD trống.')
   }
+  // Admin tách riêng: 1 tài khoản cố định, secret JWT riêng (xem config/adminAuth.ts).
+  if (!process.env.ADMIN_LOGIN_EMAIL) {
+    problems.push('ADMIN_LOGIN_EMAIL chưa đặt — không có tài khoản admin.')
+  }
+  if (!/^scrypt:\d+:\d+:\d+:[0-9a-f]+:[0-9a-f]+$/.test(process.env.ADMIN_PASSWORD_HASH || '')) {
+    problems.push('ADMIN_PASSWORD_HASH chưa đặt hoặc sai định dạng — tạo bằng "npm run admin:hash:prod" (chuỗi scrypt:N:r:p:salt:hash).')
+  }
+  const adminSecret = process.env.ADMIN_JWT_SECRET || ''
+  if (adminSecret.length < 32) {
+    problems.push('ADMIN_JWT_SECRET phải dài ít nhất 32 ký tự.')
+  } else if (adminSecret === process.env.JWT_SECRET || adminSecret === process.env.REFRESH_TOKEN_SECRET) {
+    problems.push('ADMIN_JWT_SECRET phải KHÁC JWT_SECRET/REFRESH_TOKEN_SECRET — token admin và token người dùng phải ký bằng secret riêng.')
+  }
+  if (!/^https:\/\/[^\s/]+$/.test(process.env.ADMIN_ORIGIN || '')) {
+    problems.push('ADMIN_ORIGIN chưa đặt hoặc sai — cần dạng https://adminexe.goldenmemories.vn (không có dấu / ở cuối).')
+  }
   const emailReady = process.env.EMAIL_PROVIDER === 'smtp' && !!process.env.SMTP_HOST && !!process.env.SMTP_USER
   if (!emailReady && !process.env.GOOGLE_CLIENT_ID) {
     problems.push('Không có phương thức đăng nhập khả dụng: cần EMAIL_PROVIDER=smtp (+SMTP_HOST/SMTP_USER/SMTP_PASS) hoặc GOOGLE_CLIENT_ID.')
