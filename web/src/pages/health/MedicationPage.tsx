@@ -215,7 +215,7 @@ export default function MedicationPage() {
 
       {/* ── Biểu đồ tuân thủ 7/30 ngày ── */}
       {adherence && adherence.daily.some(d => d.total > 0) && (
-        <Card padding="lg" className="bg-wood-soft border border-border/60">
+        <Card padding="lg" className="bg-surface border border-border/60">
           <div className="flex items-center justify-between mb-3">
             <p className="font-extrabold text-ink">Tuân thủ uống thuốc</p>
             <div className="flex gap-1.5">
@@ -268,7 +268,7 @@ export default function MedicationPage() {
         const taken = todayLogs.filter(l => l.status === 'taken').length
         const pct = Math.round((taken / todayLogs.length) * 100)
         return (
-          <Card padding="lg" className="bg-wood-soft border border-border/60">
+          <Card padding="lg" className="bg-surface border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="font-extrabold text-ink flex items-center gap-1.5">📅 Hôm nay</p>
@@ -285,7 +285,7 @@ export default function MedicationPage() {
             </div>
             <div className="grid gap-2.5">
               {todayLogs.map(l => (
-                <div key={l.id} className={`flex items-center gap-3 rounded-2xl border ${isElderSelf ? 'p-4' : 'p-3'} ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : l.status === 'missed' ? 'bg-danger-light/40 border-danger/30' : 'bg-wood-soft border-border/60'}`}>
+                <div key={l.id} className={`flex items-center gap-3 rounded-2xl border ${isElderSelf ? 'p-4' : 'p-3'} ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : l.status === 'missed' ? 'bg-danger-light/40 border-danger/30' : 'bg-surface border-border/60'}`}>
                   <span className={`w-12 text-center font-black text-ink-soft flex-shrink-0 ${isElderSelf ? 'text-lg' : 'text-sm'}`}>{l.scheduled_time}</span>
                   <div className="flex-1 min-w-0">
                     <p className={`font-bold text-ink truncate ${isElderSelf ? 'text-lg' : 'text-sm'}`}>{l.medication_name}</p>
@@ -336,7 +336,7 @@ export default function MedicationPage() {
           {meds.map(m => (
             <div 
               key={m.id} 
-              className={`bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card transition-[transform,box-shadow,border-color,opacity,background-color] duration-300 flex items-start gap-4 hover-lift ${
+              className={`bg-surface rounded-3xl border border-border/70 p-5 shadow-card transition-[transform,box-shadow,border-color,opacity,background-color] duration-300 flex items-start gap-4 hover-lift ${
                 !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
               }`}
             >

@@ -10,6 +10,8 @@ import { OnThisDayCard } from '../../components/OnThisDayCard'
 import { OnboardingTour, hasSeenOnboardingTour } from '../../components/OnboardingTour'
 import { Icon, IconName } from '../../components/Icon'
 import { Avatar } from '../../components/Avatar'
+import { TopBar } from '../../components/TopBar'
+import { RightPanel } from '../../components/RightPanel'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
@@ -26,6 +28,11 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`
 }
 
+/**
+ * Trang chủ Con cháu — bố cục theo frame Figma "Trang chủ" (1440×1200): banner gradient, thẻ nhắc
+ * giọng nói, 4 thao tác nhanh, kỷ niệm mới nhất, sự kiện sắp tới + thành viên; panel phải hiển thị
+ * hồ sơ người thân nổi bật (Ông/Bà), thành tích hôm nay và nhiệm vụ.
+ */
 export default function GrandchildHomePage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
@@ -128,271 +135,256 @@ export default function GrandchildHomePage() {
   const plan = PLANS[planId] ?? PLANS.free
   const storagePercent = sub ? Math.round((sub.storage_used_bytes / sub.storage_limit_bytes) * 100) : 0
 
+  // Icon 4 thao tác nhanh theo Figma: calendar-heart, chat, calendar (số 12), băng dán/thuốc.
   const QUICK_ACTIONS: { label: string; icon: IconName; to: string }[] = [
-    { label: 'Thêm kỷ niệm', icon: 'camera', to: '/memories/create' },
+    { label: 'Thêm kỷ niệm', icon: 'calendar-heart', to: '/memories/create' },
     { label: 'Gửi lời chúc', icon: 'mail-heart', to: '/greetings/send' },
     { label: 'Thêm sự kiện', icon: 'calendar', to: '/calendar/add' },
-    { label: 'Quản lý thuốc', icon: 'pill', to: '/health/medications' },
+    { label: 'Quản lý thuốc', icon: 'bandaids', to: '/health/medications' },
   ]
+
+  const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+  const firstName = user?.name ?? 'bạn'
+  const panelPerson = elderMember ?? null
 
   return (
     <>
       <OnboardingTour open={showTour} onDone={() => setShowTour(false)} />
-      <div className="page-container space-y-8">
-      {/* Greeting Banner */}
-      <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-dark via-primary to-primary-mid opacity-80" />
-        {/* Glow effects inside banner */}
-        <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
-        <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-secondary/20 rounded-full blur-xl" />
+      <div className="max-w-[944px] mx-auto px-5 md:px-[44px] py-6 md:py-[35px] space-y-[26px] animate-slide-up">
+        <TopBar title="Trang chủ" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-primary-light/90 mb-1">Chào ngày mới</p>
-            <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight">Xin chào, {user?.name ?? 'bạn'} 👋</h1>
-            <p className="text-sm font-medium text-primary-light mt-1.5 opacity-90">
-              {currentFamily?.name} • {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <span className="px-3.5 py-1.5 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold border border-white/15">
-              🌟 Thành viên
-            </span>
-            {planId !== 'free' && (
-              <span className="px-3.5 py-1.5 bg-secondary text-white text-xs font-extrabold rounded-full shadow-sm">
-                👑 Premium
-              </span>
-            )}
-          </div>
+        {/* Banner chào — gradient cam → cam 20%, cao 183px, bo 23px, bóng nhỏ (Figma) */}
+        <div className="bg-figma-gradient rounded-3xl shadow-md text-white pl-6 md:pl-[37px] pr-6 pt-6 md:pt-[31px] pb-6 md:pb-[32px] flex flex-col justify-between md:h-[183px] animate-fade-in">
+          <p className="text-sm md:text-base font-medium uppercase tracking-[0.18em] leading-[22px] text-white/95">Chào ngày mới</p>
+          <h1 className="mt-4 md:mt-[22px] text-[28px] md:text-[38px] leading-tight md:leading-[45px] font-semibold tracking-[-0.06em] break-words">Xin chào, {firstName}!</h1>
+          <p className="mt-2 md:mt-[10px] text-sm font-medium leading-[19px] text-white/90">
+            {currentFamily?.name}
+            <span className="mx-3 opacity-70">|</span>
+            <span className="capitalize">{today}</span>
+          </p>
         </div>
-      </div>
 
-      {/* Quick actions — đặt ngay dưới banner (trước audio/"Ngày này năm xưa"): theo góp ý Gemini
-          UI/UX, con cháu vào app thường có mục đích rõ ràng (thêm ảnh, nhắc thuốc, tạo sự kiện),
-          nên đây phải là điểm chạm đầu tiên thay vì nằm sau các thẻ nội dung thụ động. */}
-      <div>
-        <h2 className="section-title">Thao tác nhanh</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {QUICK_ACTIONS.map((a) => (
-            <button
-              key={a.to}
-              onClick={() => navigate(a.to)}
-              className="group bg-wood-soft hover:bg-warm-50 rounded-4xl p-5 flex flex-col items-center gap-3.5 hover-lift border border-border/80 cursor-pointer text-center relative overflow-hidden"
-            >
-              {/* Subtle background decoration */}
-              <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-warm-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
+        {/* Nhắc bằng giọng nói hôm nay */}
+        {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
 
-              <div className="w-14 h-14 rounded-2xl bg-primary-light text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-[background-color,color,transform] duration-300 group-hover:scale-110 group-hover:-rotate-3 shadow-sm">
-                <Icon name={a.icon} size={24} />
-              </div>
-              <span className="text-sm font-bold text-ink-soft group-hover:text-ink transition-colors">{a.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Nhắc bằng giọng nói hôm nay */}
-      {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
-
-      {/* Ngày này năm xưa */}
-      {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
-
-      {/* Kỷ niệm mới nhất */}
-      {latestMemory && (
-        <button
-          onClick={() => navigate(`/memories/${latestMemory.id}`)}
-          className="group w-full flex items-center gap-5 bg-wood-soft rounded-4xl border border-border/70 p-4 shadow-card hover-lift text-left"
-        >
-          <LazyImage
-            src={latestMemory.cover_photo_url}
-            wrapperClassName="w-24 h-24 rounded-3xl flex-shrink-0"
-            imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
-            fallback={<div className="w-24 h-24 rounded-3xl bg-primary-light flex items-center justify-center text-3xl">📸</div>}
-          />
-          <div className="flex-1 min-w-0">
-            <p className="eyebrow mb-1">Kỷ niệm mới nhất</p>
-            <p className="font-extrabold text-ink text-base md:text-lg truncate group-hover:text-primary transition-colors">{latestMemory.title}</p>
-            <p className="text-xs font-semibold text-muted mt-1">{new Date(latestMemory.event_date).toLocaleDateString('vi-VN')} · {latestMemory.photo_count} ảnh</p>
+        {/* Thao tác nhanh — 4 ô 203×146, bo 23px, ô icon 56×56 hồng đào bo 10px */}
+        <section className="space-y-[26px]">
+          <h2 className="text-lg font-semibold text-ink leading-tight">Thao tác nhanh</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-[15px]">
+            {QUICK_ACTIONS.map(a => (
+              <button
+                key={a.to}
+                onClick={() => navigate(a.to)}
+                className="group bg-surface rounded-3xl shadow-card min-h-[146px] flex flex-col items-center justify-center gap-[18px] hover-lift cursor-pointer text-center px-2"
+              >
+                <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center transition-colors group-hover:bg-primary group-hover:text-white">
+                  <Icon name={a.icon} size={32} />
+                </span>
+                <span className="text-base font-semibold text-ink leading-tight">{a.label}</span>
+              </button>
+            ))}
           </div>
-          <span className="text-primary font-bold text-sm flex-shrink-0 pr-2">Xem →</span>
-        </button>
-      )}
+        </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Upcoming events (Col 1-2) */}
-        <div className="md:col-span-2 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="section-title mb-0">Sự kiện sắp tới</h2>
-            <button onClick={() => navigate('/calendar/upcoming')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
-              Xem tất cả →
-            </button>
-          </div>
-          
-          {errors.events ? (
-            <WidgetError message="Không tải được sự kiện sắp tới." onRetry={() => currentFamily && loadEvents(currentFamily.id)} />
-          ) : events.length === 0 ? (
-            <Card padding="lg" variant="glass" className="text-center">
-              <p className="text-sm font-medium text-muted py-6">Không có sự kiện sắp tới nào</p>
-            </Card>
-          ) : (
-            <div className="grid gap-3.5">
-              {events.slice(0, 4).map(ev => {
-                const et = EVENT_TYPES[ev.event_type]
-                return (
-                  <Card 
-                    key={ev.id} 
-                    padding="sm" 
-                    hoverLift 
-                    className="flex items-center gap-4 bg-wood-soft hover:border-primary/20 border border-border/70"
-                  >
-                    <div className="w-12 h-12 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-2xl flex-shrink-0">
-                      {et.icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-ink truncate leading-snug">{ev.title}</p>
-                      <p className="text-xs font-semibold text-muted mt-0.5">{et.label}</p>
-                    </div>
-                    <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
-                      {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
-                    </Badge>
-                  </Card>
-                )
-              })}
+        {/* Kỷ niệm mới nhất */}
+        {latestMemory && (
+          <button
+            onClick={() => navigate(`/memories/${latestMemory.id}`)}
+            className="group w-full -mt-3 flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+          >
+            <LazyImage
+              src={latestMemory.cover_photo_url}
+              wrapperClassName="w-[63px] h-[60px] rounded-[8.5px] flex-shrink-0 border border-primary"
+              imgClassName="object-cover"
+              fallback={<div className="w-[63px] h-[60px] rounded-[8.5px] bg-primary-light text-primary flex items-center justify-center"><Icon name="images" size={26} /></div>}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Kỷ niệm mới nhất</p>
+              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">{latestMemory.title}</p>
+              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">
+                {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
+                <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
+              </p>
             </div>
-          )}
-        </div>
+            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+          </button>
+        )}
 
-        {/* Right column sidebar */}
-        <div className="space-y-6">
-          {/* Người thân nổi bật — chỉ số sức khỏe hôm nay của 1 thành viên elder (nếu có) */}
-          {elderMember && elderHealth && (
-            <Card padding="md" className="bg-wood-soft space-y-5 animate-fade-in">
-              <div className="flex items-center gap-3.5">
-                <Avatar src={elderMember.avatar_url} name={elderMember.name} size="lg" ring />
-                <div className="min-w-0">
-                  <p className="font-extrabold text-ink text-base truncate">{elderMember.name}</p>
-                  <p className="text-xs font-bold text-primary mt-0.5">Ông bà</p>
-                </div>
+        {/* Ngày này năm xưa */}
+        {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
+
+        {/* Sự kiện sắp tới + Thành viên */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_248px] gap-[26px] items-start">
+          <section className="space-y-[26px]">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-ink leading-tight">Sự kiện sắp tới</h2>
+              <button onClick={() => navigate('/calendar/upcoming')} className="text-sm font-semibold text-primary hover:text-primary-dark transition-colors">
+                Xem tất cả →
+              </button>
+            </div>
+
+            {errors.events ? (
+              <WidgetError message="Không tải được sự kiện sắp tới." onRetry={() => currentFamily && loadEvents(currentFamily.id)} />
+            ) : events.length === 0 ? (
+              <Card padding="lg" className="text-center">
+                <p className="text-sm font-medium text-muted py-6">Không có sự kiện sắp tới nào</p>
+              </Card>
+            ) : (
+              <div className="grid gap-[15px]">
+                {events.slice(0, 4).map(ev => {
+                  const et = EVENT_TYPES[ev.event_type]
+                  return (
+                    <Card
+                      key={ev.id}
+                      padding="none"
+                      hoverLift
+                      className="flex items-center gap-4 px-5 md:px-[29px] py-4 md:py-[22px]"
+                    >
+                      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+                        <Icon name={et.iconName} size={26} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-base font-semibold text-ink truncate leading-snug">{ev.title}</p>
+                        <p className="text-xs font-medium text-ink-soft mt-0.5">{et.label}</p>
+                      </div>
+                      <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
+                        {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
+                      </Badge>
+                    </Card>
+                  )
+                })}
               </div>
-              {(elderHealth.height_cm || elderHealth.weight_kg) && (
-                <div className="flex divide-x divide-border/70 rounded-2xl bg-warm-50 py-2.5">
-                  {elderHealth.height_cm != null && (
-                    <div className="flex-1 text-center px-1">
-                      <p className="text-sm font-extrabold text-ink">{elderHealth.height_cm}cm</p>
-                      <p className="text-[11px] font-semibold text-muted">Chiều cao</p>
+            )}
+          </section>
+
+          {/* Thành viên (Figma: thẻ 248px, avatar viền cam, nút "Thêm thành viên" viền cam nét đứt) */}
+          <section className="space-y-[26px]">
+            <h2 className="text-lg font-semibold text-ink leading-tight">
+              Thành viên {errors.members ? '(—)' : `(${members.length})`}
+            </h2>
+            {errors.members ? (
+              <WidgetError message="Không tải được danh sách thành viên." onRetry={() => currentFamily && loadMembers(currentFamily.id)} />
+            ) : (
+              <Card padding="none" className="p-5 space-y-4">
+                {members.slice(0, 3).map(m => (
+                  <div key={m.id} className="flex items-center gap-3">
+                    <Avatar src={m.avatar_url} name={m.name} size="lg" ring />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink truncate">{m.name || 'Thành viên'}</p>
+                      <p className="text-xs font-medium text-ink-soft">{m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</p>
                     </div>
-                  )}
-                  {elderHealth.weight_kg != null && (
-                    <div className="flex-1 text-center px-1">
-                      <p className="text-sm font-extrabold text-ink">{elderHealth.weight_kg}kg</p>
-                      <p className="text-[11px] font-semibold text-muted">Cân nặng</p>
-                    </div>
-                  )}
+                  </div>
+                ))}
+                <button
+                  onClick={() => navigate('/settings/members')}
+                  className="w-full rounded-full border border-dashed border-primary text-primary text-xs font-semibold py-2.5 hover:bg-primary-light transition-colors"
+                >
+                  {members.length > 3 ? `Xem tất cả ${members.length} thành viên` : 'Thêm thành viên'}
+                </button>
+              </Card>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Panel phải: người thân nổi bật (Ông/Bà), thành tích hôm nay, nhiệm vụ, dung lượng */}
+      <RightPanel>
+        <div className="pt-[37px]">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-[130px] h-[130px] rounded-[15px] bg-primary text-primary-light flex items-center justify-center overflow-hidden">
+              {(panelPerson?.avatar_url ?? user?.avatar_url)
+                ? <img src={(panelPerson?.avatar_url ?? user?.avatar_url) as string} alt="" className="w-full h-full object-cover" />
+                : <Icon name="user" size={56} weight="fill" />}
+            </div>
+            <p className="mt-[26px] text-xl font-semibold text-ink leading-[26px]">{panelPerson?.name ?? user?.name ?? 'Người dùng'}</p>
+            <p className="mt-[14px] text-sm font-medium text-primary leading-[19px]">{panelPerson ? 'Ông bà' : 'Con cháu'}</p>
+          </div>
+
+          {panelPerson && elderHealth && (elderHealth.height_cm != null || elderHealth.weight_kg != null) && (
+            <div className="mt-[44px] flex items-stretch justify-center divide-x divide-primary-mid">
+              {elderHealth.height_cm != null && (
+                <div className="flex-1 text-center px-2">
+                  <p className="text-[13px] font-medium text-ink leading-4">{elderHealth.height_cm} cm</p>
+                  <p className="text-xs font-medium text-primary mt-[17px] leading-4">Chiều cao</p>
                 </div>
               )}
-              <div className="space-y-3.5">
-                <p className="eyebrow">Hôm nay</p>
-                <HomeStatBar icon="footprints" label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
-                <HomeStatBar icon="droplet" label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
+              {elderHealth.weight_kg != null && (
+                <div className="flex-1 text-center px-2">
+                  <p className="text-[13px] font-medium text-ink leading-4">{elderHealth.weight_kg} kg</p>
+                  <p className="text-xs font-medium text-primary mt-[17px] leading-4">Cân nặng</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {panelPerson && elderHealth && (
+            <div className="mt-[54px]">
+              <h3 className="text-xl font-semibold text-ink leading-6">Thành tích hôm nay</h3>
+              <div className="mt-9 space-y-[56px]">
+                <PanelBar label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
+                <PanelBar label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
               </div>
-            </Card>
+            </div>
           )}
 
           {/* Nhiệm vụ hôm nay — CHỈ để Con cháu biết mà nhắc bằng lời/điện thoại, không có nút tích
               hoàn thành hộ (xem ghi chú ở khai báo pendingTasks phía trên). Bấm vào để đi thẳng
               tới màn Quản lý thuốc — nơi ĐÚNG người (Ông/Bà) mới tự đánh dấu đã uống được. */}
           {pendingTasks.length > 0 && (
-            <div className="space-y-4">
-              <h2 className="section-title mb-0">Nhiệm vụ hôm nay</h2>
-              <Card padding="md" className="bg-wood-soft space-y-2.5">
+            <div className="mt-[62px]">
+              <h3 className="text-xl font-semibold text-ink leading-6">Nhiệm vụ</h3>
+              <div className="mt-6 space-y-4">
                 {pendingTasks.map(task => (
                   <button
                     type="button"
                     key={task.id}
                     onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
-                    className="w-full flex items-center gap-3 bg-warm-50 hover:bg-primary-light/40 rounded-2xl p-3 text-left transition-colors"
+                    className="w-full flex items-center gap-3 text-left group"
                   >
-                    <span
-                      className={`w-2 h-2 flex-shrink-0 rounded-full ${task.status === 'missed' ? 'bg-danger' : 'bg-warning'}`}
-                      aria-hidden="true"
-                    />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-ink truncate">{task.medication_name}</p>
-                      <p className="text-xs font-semibold text-muted">
-                        {task.scheduled_time}{task.dosage ? ` · ${task.dosage}` : ''}
-                        {task.status === 'missed' && ' · Đã trễ giờ — nhắc Ông/Bà giúp nhé'}
+                      <p className="text-base font-semibold text-ink truncate leading-[22px] group-hover:text-primary transition-colors">{task.medication_name}</p>
+                      <p className="text-xs font-medium text-primary mt-[7px] leading-4">
+                        {task.scheduled_time}{task.dosage ? ` | ${task.dosage}` : ''}
+                        {task.status === 'missed' && ' | Đã trễ giờ'}
                       </p>
                     </div>
+                    <span
+                      className={`w-[21px] h-[21px] rounded-[4px] flex-shrink-0 border-2 ${task.status === 'missed' ? 'border-danger' : 'border-primary'}`}
+                      aria-hidden="true"
+                    />
                   </button>
                 ))}
-              </Card>
+              </div>
             </div>
           )}
 
-          {/* Members */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="section-title mb-0">Gia đình {errors.members ? '(—)' : `(${members.length})`}</h2>
-              <button onClick={() => navigate('/settings/members')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
-                Quản lý
-              </button>
-            </div>
-            {errors.members ? (
-              <WidgetError message="Không tải được danh sách thành viên." onRetry={() => currentFamily && loadMembers(currentFamily.id)} />
-            ) : (
-              <Card padding="md" className="bg-wood-soft">
-                <div className="flex flex-wrap gap-3.5">
-                  {members.map(m => (
-                    <div key={m.id} className="flex flex-col items-center gap-1.5 group cursor-pointer">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-primary/10 to-primary-mid/10 text-primary group-hover:scale-105 transition-transform duration-200 border border-primary/10 flex items-center justify-center font-bold text-sm">
-                        {(m.name || '?').charAt(0).toUpperCase()}
-                      </div>
-                      <p className="text-xs font-bold text-ink-soft truncate max-w-[56px] text-center">{m.name || 'Thành viên'}</p>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            )}
-          </div>
-
-          {/* Storage usage */}
-          <div className="space-y-4">
-            <h2 className="section-title mb-0">Dung lượng lưu trữ</h2>
+          {/* Dung lượng lưu trữ */}
+          <div className="mt-[56px]">
+            <h3 className="text-xl font-semibold text-ink leading-6 mb-5">Dung lượng</h3>
             {errors.sub ? (
               <WidgetError message="Không tải được thông tin gói/dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
             ) : (
-            <Card padding="md" className="bg-wood-soft space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="font-extrabold text-ink text-sm">{plan.label}</p>
-                  <p className="text-xs font-semibold text-muted mt-0.5">
+              <div className="space-y-2.5">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="font-medium text-ink">{plan.label}</span>
+                  <span className="text-xs font-medium text-primary">
                     {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
-                  </p>
+                  </span>
                 </div>
-                <button
-                  onClick={() => navigate('/subscription')}
-                  className="text-xs font-extrabold text-primary hover:text-primary-dark transition-colors px-2.5 py-1 bg-primary-light rounded-lg"
-                >
-                  Nâng cấp
-                </button>
-              </div>
-              <div>
-                <div className="w-full bg-warm-100 rounded-full h-2.5 overflow-hidden">
+                <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
                   <div
-                    className={`h-2.5 w-full origin-left rounded-full transition-transform duration-500 ${
-                      storagePercent > 80 ? 'bg-danger' : storagePercent > 50 ? 'bg-warning' : 'bg-primary'
-                    }`}
+                    className={`h-2 w-full origin-left rounded-full transition-transform duration-500 ${storagePercent > 80 ? 'bg-danger' : 'bg-primary'}`}
                     style={{ transform: `scaleX(${Math.min(storagePercent, 100) / 100})` }}
                   />
                 </div>
-                <p className="text-xs font-semibold text-muted mt-2 text-right">{storagePercent}% đã sử dụng</p>
+                <button onClick={() => navigate('/subscription')} className="text-xs font-semibold text-primary hover:text-primary-dark transition-colors">
+                  Nâng cấp gói →
+                </button>
               </div>
-            </Card>
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </RightPanel>
     </>
   )
 }
@@ -401,28 +393,26 @@ export default function GrandchildHomePage() {
 // (3 widget còn lại vẫn dùng được bình thường), chỉ báo đúng chỗ bị lỗi + cho thử lại đúng API đó.
 function WidgetError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <Card padding="lg" variant="glass" className="text-center space-y-3">
-      <p className="text-sm font-medium text-muted">⚠️ {message}</p>
+    <Card padding="lg" className="text-center space-y-3">
+      <p className="text-sm font-medium text-muted flex items-center justify-center gap-2">
+        <Icon name="warning" size={18} className="text-warning" /> {message}
+      </p>
       <Button variant="outline" size="sm" onClick={onRetry}>Thử lại</Button>
     </Card>
   )
 }
 
-function HomeStatBar({ icon, label, value, goal, unit }: { icon: IconName; label: string; value: number; goal: number; unit: string }) {
+// Thanh tiến độ trong panel phải (Figma): nhãn trái, số liệu cam phải, thanh 8px bo 4px — track cam 20%.
+function PanelBar({ label, value, goal, unit }: { label: string; value: number; goal: number; unit: string }) {
   const percent = goal > 0 ? Math.min(Math.round((value / goal) * 100), 100) : 0
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-9 h-9 rounded-xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-        <Icon name={icon} size={17} />
+    <div>
+      <div className="flex items-baseline justify-between mb-[17px]">
+        <p className="text-base font-semibold text-ink leading-[22px]">{label}</p>
+        <p className="text-xs font-medium text-primary leading-4">{value}{unit} / {goal}{unit}</p>
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between mb-1">
-          <p className="text-xs font-bold text-ink-soft">{label}</p>
-          <p className="text-xs font-semibold text-muted">{value}{unit}/{goal}{unit}</p>
-        </div>
-        <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden">
-          <div className="h-2 w-full origin-left rounded-full bg-primary transition-transform duration-500" style={{ transform: `scaleX(${percent / 100})` }} />
-        </div>
+      <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
+        <div className="h-2 w-full origin-left rounded-full bg-primary transition-transform duration-500" style={{ transform: `scaleX(${percent / 100})` }} />
       </div>
     </div>
   )

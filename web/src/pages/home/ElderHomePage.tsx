@@ -93,7 +93,7 @@ export default function ElderHomePage() {
         src={heroPhoto}
         eager
         onClick={() => navigate(latestGreeting ? '/greetings' : '/memories')}
-        wrapperClassName="wood-frame wood-frame-thick w-full aspect-[4/3] md:aspect-[16/9] cursor-pointer"
+        wrapperClassName="rounded-3xl overflow-hidden shadow-card w-full aspect-[4/3] md:aspect-[16/9] cursor-pointer"
         imgClassName="object-cover"
         fallback={
           <div className="absolute inset-0 bg-gradient-to-br from-primary-dark via-primary to-primary-mid flex items-center justify-center text-7xl">
@@ -136,7 +136,7 @@ export default function ElderHomePage() {
       {/* ── Nửa dưới: nhắc thuốc + sự kiện gần nhất, ngôn ngữ đọc-to ── */}
       <div className="grid gap-5">
         {medLogs.length > 0 && (
-          <div className="bg-wood-soft rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
+          <div className="bg-surface rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
             <div className={`w-16 h-16 rounded-3xl flex items-center justify-center text-4xl flex-shrink-0 ${allMedsTaken ? 'bg-success-light' : 'bg-secondary-light'}`}>
               💊
             </div>
@@ -163,7 +163,7 @@ export default function ElderHomePage() {
         )}
 
         {nearestEvent && (
-          <div className="bg-wood-soft rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
+          <div className="bg-surface rounded-4xl border border-border/80 p-6 md:p-7 shadow-card flex items-center gap-5">
             <div className="w-16 h-16 rounded-3xl bg-secondary-light flex items-center justify-center text-4xl flex-shrink-0">
               🗓️
             </div>
@@ -182,7 +182,7 @@ export default function ElderHomePage() {
             {events.slice(1).map(ev => (
               <div
                 key={ev.id}
-                className="bg-wood-soft rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-colors"
+                className="bg-surface rounded-3xl border border-border/80 p-5 md:p-6 flex items-center gap-5 shadow-card hover:border-primary/20 transition-colors"
               >
                 <div className="w-14 h-14 rounded-2xl bg-secondary-light flex items-center justify-center text-3xl flex-shrink-0">
                   🗓️
@@ -209,7 +209,7 @@ export default function ElderHomePage() {
             {greetings.map(g => (
               <div
                 key={g.id}
-                className="bg-wood-soft rounded-4xl border border-border/80 p-6 md:p-8 shadow-card space-y-5"
+                className="bg-surface rounded-4xl border border-border/80 p-6 md:p-8 shadow-card space-y-5"
               >
                 <div className="flex items-center gap-4">
                   <Avatar src={g.sender.avatar_url} name={g.sender.name} size="md" className="ring-2 ring-primary/10" />

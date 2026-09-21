@@ -58,24 +58,27 @@ export default {
   theme: {
     extend: {
       colors: {...palette, ...adaptiveColors},
+      // Font của thiết kế Figma: Montserrat Alternates cho toàn bộ giao diện.
       fontFamily: {
-        sans: ['"Be Vietnam Pro"', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['"Baloo 2"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        sans: ['"Montserrat Alternates"', 'system-ui', 'sans-serif'],
+        display: ['"Montserrat Alternates"', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         '2xl': '1.125rem',
-        '3xl': '1.75rem',
-        '4xl': '2.25rem',
+        '3xl': '1.4375rem', // 23px — bo góc thẻ/card trong Figma
+        '4xl': '1.4375rem', // giữ tên cũ, cùng 23px cho nhất quán với Figma
+        card: '1.4375rem',
       },
       boxShadow: {
-        // Đổ bóng nâu đậm (tông `ink` #2B2118) — làm các box nội dung nổi bật hẳn khỏi nền gỗ phía sau.
-        card: '0 2px 6px rgba(43, 33, 24, 0.16), 0 16px 36px -10px rgba(43, 33, 24, 0.30)',
-        soft: '0 2px 6px rgba(43, 33, 24, 0.16), 0 22px 44px -12px rgba(43, 33, 24, 0.34), 0 32px 64px -18px rgba(194, 65, 12, 0.18)',
-        md: '0 8px 28px -6px rgba(43, 33, 24, 0.22), 0 4px 14px -2px rgba(43, 33, 24, 0.12)',
-        lg: '0 24px 48px -12px rgba(43, 33, 24, 0.28), 0 10px 20px -4px rgba(43, 33, 24, 0.14)',
-        premium: '0 10px 40px -10px rgba(194, 65, 12, 0.22)',
-        gold: '0 10px 40px -10px rgba(166, 106, 0, 0.24)',
-        sage: '0 10px 40px -10px rgba(47, 107, 68, 0.22)',
+        // Đổ bóng của Figma: offset y 12, blur 2×18.35px, spread −18 (feMorphology erode 18), đen 25%.
+        card: '0 12px 36.7px -18px rgba(0, 0, 0, 0.25)',
+        soft: '0 12px 36.7px -18px rgba(0, 0, 0, 0.25)',
+        // Banner (Figma: blur 2×10.1px, spread −6)
+        md: '0 12px 20.2px -6px rgba(0, 0, 0, 0.25)',
+        lg: '0 16px 40px -14px rgba(0, 0, 0, 0.3)',
+        premium: '0 12px 20.2px -6px rgba(226, 92, 49, 0.35)',
+        gold: '0 12px 36.7px -18px rgba(180, 83, 9, 0.35)',
+        sage: '0 12px 36.7px -18px rgba(47, 107, 68, 0.3)',
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out forwards',

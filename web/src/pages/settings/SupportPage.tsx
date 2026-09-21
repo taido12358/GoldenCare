@@ -13,7 +13,7 @@ export default function SupportPage() {
         backTo="/settings"
       />
 
-      <Card padding="lg" className="bg-wood-soft space-y-4">
+      <Card padding="lg" className="bg-surface space-y-4">
         <p className="text-sm text-ink-soft leading-relaxed">
           Nếu bạn gặp lỗi, cần khôi phục dữ liệu hoặc muốn yêu cầu xoá tài khoản, hãy gửi email cho chúng tôi
           kèm mô tả vấn đề (và ảnh chụp màn hình nếu có). Chúng tôi phản hồi trong 1–2 ngày làm việc.

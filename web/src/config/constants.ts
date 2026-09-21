@@ -2,6 +2,8 @@
 // Thay đổi bất kỳ giá trị nào tại đây → toàn bộ ứng dụng cập nhật.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import type { IconName } from '../components/iconData'
+
 export const APP_NAME = 'Golden Memories'
 // Email hỗ trợ/quyền riêng tư hiển thị trên trang Chính sách, Điều khoản, Hỗ trợ. Đặt qua biến build
 // VITE_SUPPORT_EMAIL (docker-compose → web build arg) — KHÔNG hardcode địa chỉ chưa chắc tồn tại.
@@ -87,13 +89,15 @@ export const ROLES = {
 } as const
 
 // Loại sự kiện Âm lịch
+// `icon` (emoji) giữ lại cho NỘI DUNG người dùng chọn/hiển thị trong form; `iconName` là icon giao diện
+// (Phosphor, cùng bộ với Figma) dùng ở danh sách/thẻ — xem components/Icon.tsx.
 export const EVENT_TYPES = {
-  death_anniversary: { label: 'Ngày giỗ', icon: '🕯️', color: 'text-ink-soft' },
-  birthday: { label: 'Sinh nhật', icon: '🎂', color: 'text-secondary' },
-  anniversary: { label: 'Kỷ niệm', icon: '💍', color: 'text-danger' },
-  holiday: { label: 'Lễ truyền thống', icon: '🎉', color: 'text-success' },
-  other: { label: 'Sự kiện khác', icon: '📅', color: 'text-primary' },
-} as const
+  death_anniversary: { label: 'Ngày giỗ', icon: '🕯️', iconName: 'flame', color: 'text-ink-soft' },
+  birthday: { label: 'Sinh nhật', icon: '🎂', iconName: 'gift', color: 'text-secondary' },
+  anniversary: { label: 'Kỷ niệm', icon: '💍', iconName: 'heart', color: 'text-danger' },
+  holiday: { label: 'Lễ truyền thống', icon: '🎉', iconName: 'confetti', color: 'text-success' },
+  other: { label: 'Sự kiện khác', icon: '📅', iconName: 'calendar', color: 'text-primary' },
+} as const satisfies Record<string, { label: string; icon: string; iconName: IconName; color: string }>
 
 // Kích thước font cho chế độ Ông bà
 export const FONT_SIZES = {

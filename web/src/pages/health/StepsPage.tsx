@@ -85,7 +85,7 @@ export default function StepsPage() {
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader icon={<Icon name="footprints" size={22} />} title="Bước chân hôm nay" subtitle="Đếm bước chân để rèn luyện tim mạch và tăng cường sức dẻo dai" backTo="/health" backLabel="Quay lại Sức khỏe" />
 
-      <Card padding="lg" className="bg-wood-soft space-y-6">
+      <Card padding="lg" className="bg-surface space-y-6">
         <div className="flex flex-col items-center">
           <Ring value={curSteps} max={record?.step_goal ?? HEALTH_DEFAULTS.stepGoal} color={palette.primary.DEFAULT} size={200}>
             <div className="text-center">
@@ -123,7 +123,7 @@ export default function StepsPage() {
       </Card>
 
       {/* Lịch sử 14 ngày */}
-      <Card padding="lg" className="bg-wood-soft">
+      <Card padding="lg" className="bg-surface">
         <div className="flex items-center justify-between mb-4">
           <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-primary" /> 14 ngày gần đây</p>
           <div className="flex gap-2">

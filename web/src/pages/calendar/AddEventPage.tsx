@@ -148,7 +148,7 @@ export default function AddEventPage() {
         backLabel="Quay lại Lịch"
       />
 
-      <Card padding="lg" className="bg-wood-soft">
+      <Card padding="lg" className="bg-surface">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <Input
             label="Tên sự kiện *"
@@ -247,7 +247,7 @@ export default function AddEventPage() {
           />
 
           {/* Riêng tư (Commad.md #6) */}
-          <label className="flex items-start gap-3 cursor-pointer p-4 rounded-2xl border border-border/70 bg-wood-soft">
+          <label className="flex items-start gap-3 cursor-pointer p-4 rounded-2xl border border-border/70 bg-surface">
             <input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} className="mt-1 rounded border-border w-4 h-4 text-primary focus:ring-primary/20" />
             <span>
               <span className="text-sm font-bold text-ink-soft block">Chỉ riêng tôi thấy</span>
