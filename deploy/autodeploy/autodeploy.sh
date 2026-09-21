@@ -121,6 +121,7 @@ fi
 # ── Deploy ──────────────────────────────────────────────────────────────────
 previous_head="$(git rev-parse HEAD)"
 git reset --hard --quiet "$remote"
+chmod +x "$REPO_DIR/deploy/autodeploy/"*.sh 2>/dev/null || true   # phòng thủ: đảm bảo lần chạy sau vẫn thực thi được
 log "Đã checkout $(short "$remote"), đang build…"
 
 if build_and_start && wait_healthy; then
