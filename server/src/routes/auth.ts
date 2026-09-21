@@ -48,15 +48,13 @@ interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
   avatar_url: string | null; font_size: string; birth_date: string | null
   google_id: string | null; email: string | null
-  is_admin?: number; is_locked?: number; can_view_reports?: number
+  is_locked?: number
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_admin, is_locked, can_view_reports"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked"
 
-// Danh sách email/SĐT được tự cấp quyền admin hệ thống khi đăng nhập (cấu hình trong .env,
-// phân tách bằng dấu phẩy). Cách bootstrap admin đầu tiên mà không cần sửa DB bằng tay.
-const ADMIN_LIST = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+// (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
+// /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
 
 function signAccess(u: UserRow) {
   return jwt.sign({ id: u.id, phone: u.phone, role: u.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES })
@@ -82,24 +80,14 @@ function safeUser(u: UserRow) {
   return {
     id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url,
     font_size: u.font_size, birth_date: u.birth_date, email: u.email,
-    is_admin: !!u.is_admin,
-    can_view_reports: !!u.can_view_reports,
   }
 }
 
-// Chặn tài khoản bị khóa + tự cấp admin theo ADMIN_EMAILS — gọi trước issueSession
-// ở MỌI đường đăng nhập. Trả false nếu đã trả lỗi cho client.
+// Chặn tài khoản bị khóa — gọi trước issueSession ở MỌI đường đăng nhập. Trả false nếu đã trả lỗi cho client.
 async function checkLoginAllowed(user: UserRow, res: Response): Promise<boolean> {
   if (user.is_locked) {
     res.status(403).json({ success: false, error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.' })
     return false
-  }
-  if (!user.is_admin && ADMIN_LIST.length > 0) {
-    const email = user.email?.toLowerCase()
-    if ((email && ADMIN_LIST.includes(email)) || (user.phone && ADMIN_LIST.includes(user.phone))) {
-      await query('UPDATE users SET is_admin=1 WHERE id=?', [user.id])
-      user.is_admin = 1
-    }
   }
   return true
 }

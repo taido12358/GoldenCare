@@ -60,9 +60,20 @@ if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true })
 // (chỉ Bearer token qua header), nên credentials không cần thiết. CORS_ALLOWED_ORIGINS (.env, phân
 // tách bằng dấu phẩy) cho phép giới hạn về đúng domain web thật ở production; để trống = cho phép
 // mọi origin (mặc định dev, và mobile app native không gửi Origin nên không bị ảnh hưởng).
+//
+// Admin tách domain riêng (ADMIN_ORIGIN, vd https://adminexe.goldenmemories.vn): CORS được chọn THEO
+// NHÁNH ROUTE — /v1/admin/* CHỈ cho origin admin; các route còn lại CHỈ cho origin người dùng
+// (origin admin bị loại khỏi danh sách dù lỡ ghi trong CORS_ALLOWED_ORIGINS). Ở dev (chưa đặt
+// ADMIN_ORIGIN) admin cho phép http://localhost:5176; ở production thiếu ADMIN_ORIGIN thì từ chối
+// mọi origin trình duyệt cho /v1/admin.
+const ADMIN_ORIGIN = (process.env.ADMIN_ORIGIN || '').trim()
 const allowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)
-app.use(cors({
-  origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+const userOrigins = allowedOrigins.filter(o => o !== ADMIN_ORIGIN)
+const adminOrigins = ADMIN_ORIGIN ? [ADMIN_ORIGIN] : (process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5176'])
+app.use(cors((req, cb) => {
+  const isAdminRoute = (req.originalUrl || '').startsWith('/v1/admin')
+  if (isAdminRoute) { cb(null, { origin: adminOrigins.length > 0 ? adminOrigins : false }); return }
+  cb(null, { origin: allowedOrigins.length > 0 ? userOrigins : true })
 }))
 
 // Security header cơ bản (không cài thêm dependency helmet — vài dòng thủ công là đủ cho API JSON

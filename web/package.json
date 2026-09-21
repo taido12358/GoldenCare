@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "dev:admin": "vite --mode admin",
+    "build:admin": "tsc && vite build --mode admin",
     "preview": "vite preview",
     "lint": "eslint src --ext ts,tsx"
   },
