@@ -36,6 +36,7 @@ import { pool, query, queryOne } from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissedWithDetails } from './services/medicationLogs'
 import { notifyMissedDoses, runInactivityAlerts } from './services/careAlerts'
 import pushRouter from './routes/push'
+import assistantRouter from './routes/assistant'
 import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO, addDaysISO } from './utils/dateUtils'
 import { expandOccurrences, RecurringEvent } from './utils/recurrence'
@@ -132,6 +133,7 @@ app.use('/v1/admin',         adminRouter)             // quản trị hệ thố
 app.use('/v1/track',         trackRouter)             // ghi lượt truy cập (public)
 app.use('/v1/notifications', notificationRouter)      // trung tâm thông báo trong app
 app.use('/v1/push',          pushRouter)              // Web Push: public-key, subscribe (ADR-0010)
+app.use('/v1/assistant',     assistantRouter)         // trợ lý hỏi–đáp cho ông bà (ADR-0010 GĐ3B, không LLM)
 app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
 app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
 
@@ -265,6 +267,15 @@ cron.schedule('20 * * * *', guarded('inactivity', async () => {
     logger.error('[CRON INACTIVITY ERROR]', e)
   }
 }), { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron 03:45 hằng ngày — xoá nhật ký câu hỏi trợ lý quá 90 ngày (riêng tư: không giữ lâu hơn cần thiết) ──
+cron.schedule('45 3 * * *', async () => {
+  try {
+    await query('DELETE FROM assistant_queries WHERE created_at < DATE_SUB(NOW(), INTERVAL 90 DAY)')
+  } catch (e) {
+    logger.error('[CRON ASSISTANT CLEANUP ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
 
 // ── Cron mỗi giờ — downgrade gói hết hạn về Free ────────────────────────────
 // expires_at được ghi khi checkout nhưng trước đây không có nơi nào đọc lại để hạ gói khi hết

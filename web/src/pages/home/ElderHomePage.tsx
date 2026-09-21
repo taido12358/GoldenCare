@@ -225,6 +225,18 @@ export default function ElderHomePage() {
         </span>
       </button>
 
+      {/* Hỏi trợ lý: hỏi bằng giọng nói, trả lời to + đọc thành tiếng (ADR-0010 GĐ3B) */}
+      <button
+        onClick={() => navigate('/assistant')}
+        className="w-full bg-surface border border-border rounded-3xl p-6 min-h-[112px] flex items-center gap-5 text-left hover:bg-primary-light active:bg-primary-light transition-colors"
+      >
+        <span className="w-16 h-16 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="sparkle" size={34} weight="fill" /></span>
+        <span className="space-y-1">
+          <span className="block text-2xl font-bold text-ink leading-tight">Hỏi trợ lý</span>
+          <span className="block text-xl text-ink-soft leading-snug">Hỏi lịch, giờ uống thuốc, ngày Âm — hoặc nhờ nhắn con cháu</span>
+        </span>
+      </button>
+
       <nav aria-label="Các mục chính" className="grid grid-cols-2 gap-4">
         {tiles.map(t => (
           <button
