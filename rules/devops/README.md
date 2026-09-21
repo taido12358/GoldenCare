@@ -15,4 +15,4 @@ Xem [`../../docs/workflow/release.md`](../../docs/workflow/release.md).
 
 ## Rollback
 
-Trạng thái: PLANNED — deploy mini PC dùng PM2/Docker, rollback hiện làm thủ công (`git checkout` version trước + rebuild). Chưa có quy trình rollback tự động được ghi nhận.
+Trạng thái: PLANNED — deploy VPS dùng Docker (hoặc PM2), rollback hiện làm thủ công (`git checkout` version trước + rebuild). Chưa có quy trình rollback tự động được ghi nhận.

@@ -6,3 +6,8 @@ if (!process.env.JWT_SECRET) {
 }
 
 export const JWT_SECRET = process.env.JWT_SECRET
+
+// Secret RIÊNG cho refresh token — trước đây dùng JWT_SECRET + '_refresh' nên lộ JWT_SECRET là lộ luôn
+// cả hai. Đặt REFRESH_TOKEN_SECRET riêng trong .env; nếu chưa đặt thì rơi về giá trị dẫn xuất cũ (để
+// không làm mất phiên hiện có), config/env.ts cảnh báo ở production.
+export const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || JWT_SECRET + '_refresh'

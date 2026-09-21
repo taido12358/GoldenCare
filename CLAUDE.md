@@ -162,7 +162,12 @@ Schema + seed (Docker, dùng cho dev nhanh):
 
 ## Infrastructure & Deploy
 
-Hướng dẫn deploy (mini PC + Cloudflare Tunnel — đã chọn, và VPS + Caddy — dự phòng):
+Hạ tầng đã chọn: **VPS Nhân Hòa + `goldenmemories.vn`** (mini PC đã bỏ) — quyết định & topology:
+→ [docs/decisions/ADR-0006-deploy-vps-nhanhoa.md](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md), [docs/architecture/infrastructure.md](docs/architecture/infrastructure.md)
+
+Thông tin server thật (IP, tài khoản, log thao tác) **không nằm trong repo** — thư mục cục bộ `server/` ngoài repo (`F:\EXE\__Project__\server`, bắt đầu từ `CLAUDE.md` rồi `STATUS.md` ở đó). Không ghi IP/mật khẩu vào repo.
+
+Hướng dẫn deploy cũ (mini PC + Cloudflare Tunnel, **lỗi thời một phần**, chỉ tham khảo phần Docker/PM2/`.env`):
 → [taido/deploy/](taido/deploy/)
 
 Docker rules & pointer tới các file compose/Dockerfile thật:

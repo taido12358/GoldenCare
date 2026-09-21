@@ -2,7 +2,7 @@
 
 Trạng thái: PLANNED — chưa có quy trình incident chính thức (dự án quy mô cá nhân/gia đình, chưa có on-call).
 
-Khi xảy ra sự cố production thật (mini PC/API down, mất dữ liệu...):
+Khi xảy ra sự cố production thật (VPS/API down, mất dữ liệu...):
 
 1. Ghi lại vào `logs/incidents/` (tạo file mới theo ngày, mô tả triệu chứng → nguyên nhân → cách khắc phục).
 2. Nếu nguyên nhân là quyết định kiến trúc sai, cân nhắc ghi ADR mới ở `docs/decisions/` mô tả hướng sửa.

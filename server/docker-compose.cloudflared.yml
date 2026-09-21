@@ -4,17 +4,26 @@
 #   docker compose -f docker-compose.cloudflared.yml --profile tts --env-file .env up -d --build    # + tts (nhắc giọng nói)
 name: goldencare
 
+# Xoay vòng log container — mặc định Docker giữ log json-file KHÔNG giới hạn, sau vài tháng
+# (mỗi request API in 1 dòng) sẽ ăn hết ổ đĩa VPS.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # ── MySQL ──────────────────────────────────────────────────────────────────
   mysql:
     image: mysql:8.0
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME:-golden_memories}
       MYSQL_USER: ${DB_USER:-goldencare}
       MYSQL_PASSWORD: ${DB_PASSWORD}
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL:-512M}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -30,6 +39,7 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       NODE_ENV: production
@@ -56,6 +66,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
+    logging: *default-logging
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN}
@@ -67,17 +78,20 @@ services:
     # `docker compose logs cloudflared` (dòng "Registered tunnel connection") là đủ.
 
   # ── Web app (chạy mặc định cùng stack) ─────────────────────────────────────
-  # Public Hostname Cloudflare: app.taido.fun → http://web:80
+  # Public Hostname Cloudflare: goldenmemories.vn → http://web:80
   web:
     build:
       context: ../web
       dockerfile: Dockerfile
       args:
-        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.taido.fun/v1}
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.goldenmemories.vn/v1}
         # Tuỳ chọn — để trống thì nút đăng nhập Google tự ẩn trên web, không lỗi. Dùng chung giá
         # trị với GOOGLE_CLIENT_ID (backend) — 2 bên phải cùng 1 OAuth Client ID.
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        # Email hiển thị ở trang Hỗ trợ/Chính sách/Điều khoản (tuỳ chọn, để trống thì trang tự ẩn).
+        VITE_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       api:
         condition: service_healthy
@@ -103,6 +117,7 @@ services:
     working_dir: /opt/app
     command: ["node", "server.mjs"]
     restart: unless-stopped
+    logging: *default-logging
     environment:
       TTS_HOST: "0.0.0.0"
       TTS_PORT: "7788"
@@ -120,7 +135,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 45s
-    # Giới hạn tài nguyên — tổng hợp giọng nói (ONNX) có thể ăn nhiều RAM/CPU; mini PC chạy chung
+    # Giới hạn tài nguyên — tổng hợp giọng nói (ONNX) có thể ăn nhiều RAM/CPU; VPS chạy chung
     # với mysql/api nên cần chặn trần để 1 lượt tổng hợp nặng không kéo sập toàn bộ stack. Chỉnh
     # theo cấu hình máy thật (đây là mức khởi điểm hợp lý, không phải con số đo đạc chính xác).
     mem_limit: 2g

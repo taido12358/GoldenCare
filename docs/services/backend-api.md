@@ -10,7 +10,7 @@
 
 **Dependencies:** MySQL, storage (local/R2), SMS/Email provider, MoMo, `supertonic/` (TTS, gọi nội bộ).
 
-**Scaling:** chạy đơn tiến trình (PM2/Docker) trên mini PC — chưa có load balancer/horizontal scaling.
+**Scaling:** chạy đơn tiến trình (PM2/Docker) trên VPS — chưa có load balancer/horizontal scaling.
 
 **Failure Modes:** trạng thái error handling convention: PLANNED, xem [`../../rules/backend/error-handling.md`](../../rules/backend/error-handling.md).
 

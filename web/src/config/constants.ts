@@ -3,6 +3,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const APP_NAME = 'Golden Memories'
+// Email hỗ trợ/quyền riêng tư hiển thị trên trang Chính sách, Điều khoản, Hỗ trợ. Đặt qua biến build
+// VITE_SUPPORT_EMAIL (docker-compose → web build arg) — KHÔNG hardcode địa chỉ chưa chắc tồn tại.
+export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || ''
 export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
 
 // Gói đăng ký

@@ -9,9 +9,9 @@ Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có
 1. Widget màn hình chính — native module iOS/Android (backend đã có endpoint).
 2. Push notification thật — FCM/APNs + `@notifee/react-native` (backend đã lưu push token).
 3. Thanh toán thật — nối ZaloPay/VNPay bên cạnh MoMo (đang `mock`).
-4. Storage R2 production — chỉ đổi `.env` (`STORAGE_PROVIDER=r2`), không cần sửa code.
-5. SMS/Email provider thật cho production (ESMS/Twilio, SMTP) — chỉ đổi `.env`.
+4. Storage R2 production — **cần viết code** (`services/storage.ts`, presigned PUT thật); hiện `STORAGE_PROVIDER` không được dùng trong `server/src`, ảnh lưu ổ đĩa local.
+5. SMS OTP thật (eSMS/Twilio) — **cần viết client SMS** (chưa có); Email OTP qua SMTP đã có code, chỉ cần cấu hình `.env`. Bản đầu dùng Email OTP + Google nên SMS là mục sau.
 6. Mở rộng test coverage — hiện chỉ có `lunarCalendar.test.ts`.
-7. Xác minh + hoàn tất deploy thật lên mini PC (nếu chưa chạy) — xem [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md).
+7. Deploy thật lên VPS Nhân Hòa (`goldenmemories.vn`; mini PC đã bỏ) — xem [ADR-0006](../../docs/decisions/ADR-0006-deploy-vps-nhanhoa.md) và [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md).
 
 ~~8. Viết OpenAPI spec chính thức cho backend~~ — **Xong 2026-09-05**, xem [`../../docs/api/openapi/openapi.yaml`](../../docs/api/openapi/openapi.yaml).

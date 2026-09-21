@@ -10,6 +10,7 @@ Template: [template.md](template.md)
 |---|---|---|
 | [0001](ADR-0001-two-frontend-brand-separation.md) | Hai frontend, hai nhận diện màu tách biệt | Superseded by 0005 |
 | [0002](ADR-0002-lunar-calendar-dual-storage.md) | Lưu Âm lịch song song solar + lunar + is_leap_month | Accepted |
-| [0003](ADR-0003-deploy-minipc-cloudflare-tunnel.md) | Deploy: mini PC tại nhà + Cloudflare Tunnel | Accepted |
+| [0003](ADR-0003-deploy-minipc-cloudflare-tunnel.md) | Deploy: mini PC tại nhà + Cloudflare Tunnel | Superseded by 0006 |
 | [0004](ADR-0004-zustand-over-redux-context.md) | State management: Zustand, không Redux/Context API | Accepted |
 | [0005](ADR-0005-unified-warm-brand-identity.md) | Hợp nhất nhận diện màu "Ấm Gia Đình" cho cả 2 frontend | Accepted |
+| [0006](ADR-0006-deploy-vps-nhanhoa.md) | Deploy: VPS Nhân Hòa (thay mini PC) | Accepted |

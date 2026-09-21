@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 
 /**
- * Rate-limit đơn giản, lưu trong RAM (đủ dùng — server chạy 1 instance duy nhất trên mini PC,
+ * Rate-limit đơn giản, lưu trong RAM (đủ dùng — server chạy 1 instance duy nhất trên VPS,
  * không cần Redis/store phân tán, xem `docs/architecture/overview.md`). Trước đây KHÔNG có bất kỳ
  * giới hạn tốc độ nào trên toàn bộ endpoint xác thực (OTP/email/Google/refresh) — cho phép SMS-bomb
  * số điện thoại bất kỳ, và brute-force mã OTP 6 số (1 triệu khả năng) không giới hạn số lần thử.

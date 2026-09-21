@@ -1,21 +1,30 @@
 # Infrastructure Architecture
 
-**Hướng deploy đã chọn:** mini PC tại nhà (Ubuntu Server) + Cloudflare Tunnel — không mở cổng router, chạy được cả khi CGNAT, HTTPS qua Cloudflare. Lý do & phương án dự phòng (VPS + Caddy): [ADR-0003](../decisions/ADR-0003-deploy-minipc-cloudflare-tunnel.md).
+**Hướng deploy đã chọn:** VPS Nhân Hòa (Linux) + **Cloudflare Tunnel** + tên miền `goldenmemories.vn` (đăng ký tại ZoneDNS, DNS chuyển sang Cloudflare). Mini PC tại nhà **đã bỏ**. Lý do & lịch sử: [ADR-0006](../decisions/ADR-0006-deploy-vps-nhanhoa.md) (thay [ADR-0003](../decisions/ADR-0003-deploy-minipc-cloudflare-tunnel.md)).
 
 ```
-Internet ──► Cloudflare Tunnel ──► mini PC (Docker/PM2)
-                                     ├── gc-api  (server/, port 3000)
-                                     ├── gc-web  (web/, static/nginx)
-                                     ├── gc-tts  (supertonic/)
-                                     └── MySQL
+Internet ──► Cloudflare (DNS + HTTPS) ──► Tunnel ──► VPS Nhân Hòa (Docker Compose)
+                                                       ├── cloudflared (kết nối ra Cloudflare)
+                                                       ├── api   (server/, port 3000 nội bộ)
+                                                       ├── web   (web/, nginx)
+                                                       ├── tts   (supertonic/, tuỳ chọn)
+                                                       └── mysql (nội bộ)
 ```
 
-Domain đã dùng thực tế trong tài liệu vận hành: `goldenmemory.taido.fun` (kiểm tra thực tế trước khi coi đây là domain hiện hành — có thể đã đổi).
+Compose: `server/docker-compose.cloudflared.yml`. Public Hostname trong Cloudflare: `goldenmemories.vn` → `http://web:80`, `api.goldenmemories.vn` → `http://api:3000`. VPS chỉ cần mở SSH (không mở 80/443). Chi tiết & lựa chọn đã loại: [ADR-0006](../decisions/ADR-0006-deploy-vps-nhanhoa.md).
 
-Hướng dẫn vận hành chi tiết (nguồn thật, không chép lại ở đây):
+Domain production dự kiến: `goldenmemories.vn` (web), `api.goldenmemories.vn` (API). Domain cũ `goldenmemory.taido.fun` / `taido.fun` thuộc thời mini PC, không còn là chuẩn.
+
+## Thông tin server nằm ngoài repo
+
+IP, tài khoản, mật khẩu, nhật ký thao tác và hiện trạng VPS **không** lưu trong repo. Chúng nằm ở thư mục cục bộ `server/` (ngoài repo, cạnh `GoldenCare/`) — đọc `server/CLAUDE.md` → `server/STATUS.md` để biết server đang ở trạng thái nào. Không suy đoán trạng thái deploy từ tài liệu trong repo; không chép IP/mật khẩu vào repo.
+
+## Tài liệu vận hành (viết cho mini PC — áp dụng được với VPS sau khi đổi domain)
+
+Các file dưới đây viết cho mini PC/LAN + domain `taido.fun`. Phần Docker/PM2/`.env` và các bước Cloudflare Tunnel vẫn dùng được cho VPS; phải thay domain `taido.fun` → `goldenmemories.vn` và bỏ các bước về LAN/IP nội bộ:
 - [`../../taido/deploy/huongdandeploy.md`](../../taido/deploy/huongdandeploy.md) — bản Docker
 - [`../../taido/deploy/huongdandeploy-khong-docker.md`](../../taido/deploy/huongdandeploy-khong-docker.md) — bản PM2
-- [`../../taido/deploy/tunnel.md`](../../taido/deploy/tunnel.md) — cấu hình Cloudflare Tunnel
+- [`../../taido/deploy/tunnel.md`](../../taido/deploy/tunnel.md) — cấu hình Cloudflare Tunnel cũ
 - [`../../taido/deploy/pm2_reboot.md`](../../taido/deploy/pm2_reboot.md) — khôi phục PM2 sau reboot
 
-Trạng thái deploy thật (đã từng chạy hay chưa) — xác minh trực tiếp trên mini PC, đừng suy đoán từ tài liệu; xem thêm [current-state.md](../../tasks/state/current-state.md).
+Xem thêm [current-state.md](../../tasks/state/current-state.md).

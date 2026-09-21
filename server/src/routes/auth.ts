@@ -1,14 +1,18 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
-import { randomBytes, randomInt } from 'crypto'
+import { createHash, randomBytes, randomInt } from 'crypto'
 import jwt from 'jsonwebtoken'
 import { OAuth2Client } from 'google-auth-library'
-import { query, queryOne } from '../config/db'
-import { JWT_SECRET } from '../config/jwt'
+import fs from 'fs'
+import path from 'path'
+import { pool, query, queryOne } from '../config/db'
+import { JWT_SECRET, REFRESH_SECRET } from '../config/jwt'
 import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
 import { logger } from '../utils/logger'
+import { checkOtpCode } from '../services/otpService'
+import { PAYMENTS_ENABLED } from '../config/features'
 
 const router = Router()
 
@@ -29,6 +33,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // SĐT Việt Nam: 10 số, bắt đầu bằng 0 (đầu số di động 03/05/07/08/09) — chấp nhận rộng đầu số
 // để không chặn nhầm nhà mạng mới, chỉ chặn chuỗi rác rõ ràng không phải số điện thoại.
 const PHONE_RE = /^0\d{9}$/
+
+// OTP dev '111111' chỉ bật khi CHỦ ĐỘNG đặt ALLOW_DEV_OTP=1 VÀ không phải production. Trước đây chỉ
+// dựa vào NODE_ENV!=='production' — quên đặt NODE_ENV trên server thật khiến '111111' thành mã đăng
+// nhập vạn năng cho mọi số điện thoại.
+const DEV_OTP_ENABLED = process.env.ALLOW_DEV_OTP === '1' && process.env.NODE_ENV !== 'production'
+
+// Đăng nhập bằng SĐT (SMS OTP): CHƯA có client SMS nào được cài đặt (không có code gọi eSMS/Twilio),
+// nên mã sinh ra không ai nhận được — chỉ bật ở dev (đọc mã từ log / dùng 111111). Khi nối SMS thật
+// thì thêm điều kiện ở đây. Web dùng cờ này (GET /auth/config) để ẩn form đăng nhập SĐT.
+const SMS_LOGIN_ENABLED = DEV_OTP_ENABLED
 
 interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
@@ -55,8 +69,14 @@ function signAccess(u: UserRow) {
 // luồng cấp phiên (OTP SĐT, OTP email, Google, refresh token). Phát hiện khi test đăng nhập đồng thời
 // qua API thật (10 request cùng lúc cho 1 SĐT mới — chỉ 1 thành công, 9 báo lỗi "đã tồn tại"), xác
 // nhận nguyên nhân gốc bằng cách ký cùng payload 2 lần liên tiếp trong Node — cho ra 2 chuỗi y hệt.
+// Refresh token trong DB lưu dạng SHA-256 (hex) — lộ bảng refresh_tokens (backup, SQL injection...) không
+// làm lộ token dùng được. Token đã cấp trước khi có băm (lưu plaintext) sẽ không còn khớp: người dùng
+// chỉ cần đăng nhập lại 1 lần.
+function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
 function signRefresh(userId: string) {
-  return jwt.sign({ sub: userId, jti: uuid() }, JWT_SECRET + '_refresh', { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
+  return jwt.sign({ sub: userId, jti: uuid() }, REFRESH_SECRET, { expiresIn: `${REFRESH_DAYS}d` as jwt.SignOptions['expiresIn'] })
 }
 function safeUser(u: UserRow) {
   return {
@@ -90,7 +110,7 @@ async function issueSession(user: UserRow, isNewUser: boolean) {
   const accessToken  = signAccess(user)
   const refreshToken = signRefresh(user.id)
   const rfExpires    = new Date(Date.now() + REFRESH_DAYS * 86400000)
-  await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, refreshToken, rfExpires])
+  await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, hashToken(refreshToken), rfExpires])
   return { user: safeUser(user), access_token: accessToken, refresh_token: refreshToken, is_new_user: isNewUser }
 }
 
@@ -112,11 +132,27 @@ async function findOrCreateUserByEmail(email: string): Promise<{ user: UserRow; 
   }
 }
 
+// GET /v1/auth/config — cờ tính năng công khai cho client (web ẩn/hiện form đăng nhập tương ứng).
+router.get('/config', (_req: Request, res: Response): void => {
+  res.json({
+    success: true,
+    data: {
+      sms_login_enabled: SMS_LOGIN_ENABLED,
+      email_login_enabled: isEmailEnabled(),
+      google_login_enabled: !!process.env.GOOGLE_CLIENT_ID,
+      payments_enabled: PAYMENTS_ENABLED,
+    },
+  })
+})
+
 // POST /v1/auth/otp/request
 router.post('/otp/request', otpRequestLimiter, async (req: Request, res: Response): Promise<void> => {
   const { phone } = req.body as { phone?: string }
   if (!phone) { res.status(400).json({ success: false, error: 'phone là bắt buộc' }); return }
   if (!PHONE_RE.test(phone)) { res.status(400).json({ success: false, error: 'Số điện thoại không hợp lệ' }); return }
+  if (!SMS_LOGIN_ENABLED) {
+    res.status(501).json({ success: false, error: 'Đăng nhập bằng số điện thoại chưa khả dụng. Vui lòng dùng email hoặc Google.' }); return
+  }
 
   // Vô hiệu hoá mọi OTP cũ chưa dùng của số này trước khi phát mã mới — trước đây nhiều mã hợp lệ
   // có thể cùng tồn tại song song cho 1 số điện thoại, làm brute-force dễ hơn (nhiều mã đúng cùng
@@ -144,14 +180,11 @@ router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response)
   // (randomInt) nên '111111' không bao giờ khớp DB — toàn bộ tính năng "OTP giả 111111" mô tả trong
   // .env/seeds/002_sample_users.sql chưa từng hoạt động, buộc phải đọc log server lấy mã thật mỗi
   // lần đăng nhập thử. Phát hiện khi test đăng nhập thật qua Claude in Chrome.
-  const isDevBypass = otp_code === '111111' && process.env.NODE_ENV !== 'production'
+  const isDevBypass = otp_code === '111111' && DEV_OTP_ENABLED
   if (!isDevBypass) {
-    const otp = await queryOne<{ id: number }>(
-      'SELECT id FROM otp_codes WHERE phone=? AND code=? AND used=0 AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
-      [phone, otp_code]
-    )
-    if (!otp) { res.status(400).json({ success: false, error: 'OTP không đúng hoặc đã hết hạn' }); return }
-    await query('UPDATE otp_codes SET used=1 WHERE id=?', [otp.id])
+    const otpId = await checkOtpCode('otp_codes', 'phone', phone, otp_code)
+    if (otpId === null) { res.status(400).json({ success: false, error: 'OTP không đúng hoặc đã hết hạn' }); return }
+    await query('UPDATE otp_codes SET used=1 WHERE id=?', [otpId])
   }
 
   let user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE phone=?`, [phone])
@@ -204,13 +237,10 @@ router.post('/email/verify', emailVerifyLimiter, async (req: Request, res: Respo
   const email = b.email?.trim().toLowerCase()
   if (!email || !b.otp_code) { res.status(400).json({ success: false, error: 'email và otp_code là bắt buộc' }); return }
 
-  const row = await queryOne<{ id: number }>(
-    'SELECT id FROM email_otp_codes WHERE email=? AND code=? AND used=0 AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1',
-    [email, b.otp_code]
-  )
-  if (!row) { res.status(400).json({ success: false, error: 'Mã không đúng hoặc đã hết hạn' }); return }
+  const otpId = await checkOtpCode('email_otp_codes', 'email', email, b.otp_code)
+  if (otpId === null) { res.status(400).json({ success: false, error: 'Mã không đúng hoặc đã hết hạn' }); return }
 
-  await query('UPDATE email_otp_codes SET used=1 WHERE id=?', [row.id])
+  await query('UPDATE email_otp_codes SET used=1 WHERE id=?', [otpId])
   const { user, isNewUser } = await findOrCreateUserByEmail(email)
   if (!(await checkLoginAllowed(user, res))) return
   res.json({ success: true, data: await issueSession(user, isNewUser) })
@@ -303,9 +333,9 @@ router.post('/token/refresh', refreshLimiter, async (req: Request, res: Response
   if (!refresh_token) { res.status(400).json({ success: false, error: 'refresh_token là bắt buộc' }); return }
 
   try {
-    const payload = jwt.verify(refresh_token, JWT_SECRET + '_refresh') as { sub: string }
+    const payload = jwt.verify(refresh_token, REFRESH_SECRET) as { sub: string }
     const stored  = await queryOne<{ user_id: string }>(
-      'SELECT user_id FROM refresh_tokens WHERE token=? AND expires_at > NOW()', [refresh_token]
+      'SELECT user_id FROM refresh_tokens WHERE token=? AND expires_at > NOW()', [hashToken(refresh_token)]
     )
     if (!stored) { res.status(401).json({ success: false, error: 'Refresh token không hợp lệ' }); return }
 
@@ -317,8 +347,8 @@ router.post('/token/refresh', refreshLimiter, async (req: Request, res: Response
     const newRefresh  = signRefresh(user.id)
     const rfExpires   = new Date(Date.now() + REFRESH_DAYS * 86400000)
 
-    await query('DELETE FROM refresh_tokens WHERE token=?', [refresh_token])
-    await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, newRefresh, rfExpires])
+    await query('DELETE FROM refresh_tokens WHERE token=?', [hashToken(refresh_token)])
+    await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, hashToken(newRefresh), rfExpires])
 
     res.json({ success: true, data: { access_token: newAccess, refresh_token: newRefresh } })
   } catch {
@@ -385,6 +415,92 @@ router.put('/profile', requireAuth, async (req: Request, res: Response): Promise
 router.post('/logout', requireAuth, async (req: Request, res: Response): Promise<void> => {
   await query('DELETE FROM refresh_tokens WHERE user_id=?', [req.user!.id])
   res.json({ success: true, data: { message: 'Đã đăng xuất' } })
+})
+
+// DELETE /v1/auth/me — người dùng tự xoá tài khoản (PDPD / yêu cầu của cửa hàng ứng dụng).
+// Body: { confirm: 'DELETE' } (chống gọi nhầm).
+//
+// Thiết kế: KHÔNG xoá cứng dòng `users` — nhiều bảng nội dung chung của gia đình (memories, photos,
+// calendar_events, greetings...) có khoá ngoại tới users(id) KHÔNG cascade; xoá cứng sẽ hỏng dữ liệu
+// của người khác hoặc bị chặn. Thay vào đó:
+//   - Ẩn danh dòng user: xoá email/SĐT/google_id/tên/ảnh đại diện/ngày sinh/push token, khoá đăng nhập
+//     → nội dung do họ tạo trong gia đình vẫn còn, hiển thị là "Người dùng đã xoá".
+//   - Xoá dữ liệu riêng tư của họ: sức khoẻ, thuốc, đơn thuốc, thông báo, bình luận, phiên đăng nhập.
+//   - Rời mọi gia đình. Nếu là thành viên DUY NHẤT của gia đình → xoá cả gia đình (cascade) và file ảnh.
+//   - Là quản trị DUY NHẤT của gia đình còn người khác → CHẶN (409), phải chuyển quyền trước để không
+//     bỏ lại gia đình không ai quản lý.
+router.delete('/me', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const body = req.body as { confirm?: string } | undefined
+  if (body?.confirm !== 'DELETE') {
+    res.status(400).json({ success: false, error: 'Thiếu xác nhận xoá tài khoản' }); return
+  }
+  const userId = req.user!.id
+
+  const memberships = await query<{ family_id: string; role: string; members: number; admins: number }>(
+    `SELECT fm.family_id, fm.role,
+            (SELECT COUNT(*) FROM family_members x WHERE x.family_id = fm.family_id) AS members,
+            (SELECT COUNT(*) FROM family_members x WHERE x.family_id = fm.family_id AND x.role='admin') AS admins
+     FROM family_members fm WHERE fm.user_id=?`,
+    [userId]
+  )
+  const blocking = memberships.find(m => m.role === 'admin' && m.admins === 1 && m.members > 1)
+  if (blocking) {
+    res.status(409).json({
+      success: false,
+      error: 'Bạn là quản trị viên duy nhất của một gia đình còn thành viên khác. Hãy chuyển quyền quản trị cho người khác trước khi xoá tài khoản.',
+    }); return
+  }
+  const soloFamilies = memberships.filter(m => m.members === 1).map(m => m.family_id)
+
+  const user = await queryOne<{ avatar_url: string | null }>('SELECT avatar_url FROM users WHERE id=?', [userId])
+  // Gom URL file cần xoá khỏi đĩa TRƯỚC khi xoá dòng DB.
+  const fileUrls: string[] = []
+  if (user?.avatar_url) fileUrls.push(user.avatar_url)
+  for (const fid of soloFamilies) {
+    const photos = await query<{ original_url: string; thumbnail_url: string | null }>(
+      'SELECT original_url, thumbnail_url FROM photos WHERE family_id=?', [fid]
+    )
+    for (const p of photos) { fileUrls.push(p.original_url); if (p.thumbnail_url) fileUrls.push(p.thumbnail_url) }
+  }
+
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    for (const fid of soloFamilies) await conn.execute('DELETE FROM families WHERE id=?', [fid])
+    await conn.execute('DELETE FROM medication_logs WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM medications WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM health_records WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM prescription_scans WHERE user_id=? OR scanned_by=?', [userId, userId])
+    await conn.execute('DELETE FROM notifications WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM memory_reactions WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM memory_comments WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM visit_logs WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM upload_tokens WHERE created_by=?', [userId])
+    await conn.execute('DELETE FROM refresh_tokens WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM family_members WHERE user_id=?', [userId])
+    await conn.execute(
+      `UPDATE users SET name='Người dùng đã xoá', phone=NULL, email=NULL, google_id=NULL, avatar_url=NULL,
+              birth_date=NULL, push_token=NULL, is_locked=1, is_admin=0, can_view_reports=0
+       WHERE id=?`,
+      [userId]
+    )
+    await conn.commit()
+  } catch (e) {
+    await conn.rollback()
+    throw e
+  } finally {
+    conn.release()
+  }
+
+  // Xoá file trên đĩa sau khi DB đã commit (best-effort — lỗi xoá file không làm hỏng việc xoá tài khoản).
+  const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
+  for (const url of fileUrls) {
+    const m = /\/static\/([^/?#]+)$/.exec(url)
+    if (!m) continue
+    fs.promises.unlink(path.join(uploadsDir, path.basename(m[1]))).catch(() => { /* đã mất/không tồn tại */ })
+  }
+  logger.info(`[ACCOUNT DELETE] user=${userId} solo_families=${soloFamilies.length}`)
+  res.json({ success: true, data: { message: 'Đã xoá tài khoản' } })
 })
 
 export default router

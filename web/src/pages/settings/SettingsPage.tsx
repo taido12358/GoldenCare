@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
@@ -9,6 +10,8 @@ import { PageHeader } from '../../components/PageHeader'
 import { Icon, IconName } from '../../components/Icon'
 import { useThemeStore } from '../../store/useThemeStore'
 import { PLANS } from '../../config/constants'
+import { ConfirmModal } from '../../components/ConfirmModal'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 interface SettingItem { label: string; icon: IconName; to?: string; action?: () => void; danger?: boolean; badge?: string }
 
@@ -28,6 +31,24 @@ export default function SettingsPage() {
     logout(); clearFamily(); navigate('/login')
   }
 
+  // Xoá tài khoản (PDPD / cửa hàng ứng dụng bắt buộc). Có bước xác nhận riêng vì không hoàn tác được.
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const handleDeleteAccount = async () => {
+    setDeleting(true); setDeleteError('')
+    try {
+      await authService.deleteAccount()
+      logout(); clearFamily(); navigate('/login')
+    } catch (err) {
+      // 409: là quản trị viên duy nhất của gia đình còn người khác — server trả thông điệp cụ thể.
+      setDeleteError(getFriendlyErrorMessage(err, 'Không thể xoá tài khoản. Vui lòng thử lại.'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+  const deleteItem: SettingItem = { label: 'Xoá tài khoản', icon: 'x', action: () => { setDeleteError(''); setConfirmDelete(true) }, danger: true }
+
   // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán/dung lượng
   // (gói đăng ký, lịch sử giao dịch) hay quản lý thành viên — chỉ hồ sơ cá nhân.
   const isElder = user?.role === 'elder'
@@ -44,6 +65,7 @@ export default function SettingsPage() {
           title: 'Ứng dụng',
           items: [
             { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
+            deleteItem,
           ],
         },
       ]
@@ -70,7 +92,10 @@ export default function SettingsPage() {
           items: [
             { label: 'Giao diện tối', icon: 'moon', action: toggleTheme, badge: preference === 'dark' ? 'Bật' : 'Tắt' },
             { label: 'Chính sách bảo mật', icon: 'shield', to: '/privacy' },
+            { label: 'Điều khoản sử dụng', icon: 'shield', to: '/terms' },
+            { label: 'Hỗ trợ', icon: 'user', to: '/support' },
             { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
+            deleteItem,
           ],
         },
       ]
@@ -135,6 +160,21 @@ export default function SettingsPage() {
           </div>
         ))}
       </div>
+
+      <ConfirmModal
+        open={confirmDelete}
+        title="Xoá tài khoản?"
+        message={
+          'Thông tin cá nhân, dữ liệu sức khoẻ và phiên đăng nhập của bạn sẽ bị xoá vĩnh viễn, không thể khôi phục. ' +
+          'Nếu bạn là thành viên duy nhất của một gia đình, gia đình đó và toàn bộ ảnh kỷ niệm cũng bị xoá.' +
+          (deleteError ? ` ⚠️ ${deleteError}` : '')
+        }
+        confirmLabel="Xoá vĩnh viễn"
+        danger
+        loading={deleting}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => setConfirmDelete(false)}
+      />
 
       <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-4">Golden Memories v1.0.0</p>
     </div>

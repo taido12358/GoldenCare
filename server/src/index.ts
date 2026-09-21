@@ -1,6 +1,6 @@
 import 'dotenv/config'
 // Node ≥17 mặc định ưu tiên IPv6 khi phân giải DNS — trên máy chủ không có route IPv6
-// (mini PC), kết nối ra smtp.gmail.com sẽ ENETUNREACH dù mạng IPv4 bình thường.
+// (vd. mạng chỉ IPv4), kết nối ra smtp.gmail.com sẽ ENETUNREACH dù mạng IPv4 bình thường.
 import dns from 'dns'
 dns.setDefaultResultOrder('ipv4first')
 import express from 'express'
@@ -36,6 +36,11 @@ import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO, addDaysISO } from './utils/dateUtils'
 import { expandOccurrences, RecurringEvent } from './utils/recurrence'
 import { logger }            from './utils/logger'
+import { cleanupOldVoiceFiles } from './services/ttsService'
+import { validateProductionEnv } from './config/env'
+
+// Dừng ngay nếu cấu hình production nguy hiểm (thay vì chỉ cảnh báo sau khi listen).
+validateProductionEnv()
 
 const app  = express()
 const PORT = parseInt(process.env.PORT || '3000')
@@ -80,7 +85,14 @@ app.use((req, res, next) => {
 })
 
 app.use(express.json({ limit: '10mb' }))
-app.use('/static', express.static(uploadsDir))   // phục vụ ảnh đã upload
+// Ảnh: cache 1 ngày (giảm tải cho tiến trình Node duy nhất). File giọng nhắc `voice-*` bị ghi đè
+// theo (gia đình, ngày) nên chỉ cache ngắn để không phát bản cũ.
+app.use('/static', express.static(uploadsDir, {
+  setHeaders: (res, filePath) => {
+    const isVoice = path.basename(filePath).startsWith('voice-')
+    res.setHeader('Cache-Control', isVoice ? 'public, max-age=300' : 'public, max-age=86400')
+  },
+}))   // phục vụ ảnh đã upload
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 app.use('/v1/auth',          authRouter)
@@ -110,6 +122,20 @@ app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptim
 // ── Error handler ────────────────────────────────────────────────────────────
 app.use(errorHandler)
 
+// Chống chạy chồng: nếu lượt cron trước (vd cron 08:00 soạn giọng nói tuần tự, có thể kéo dài hàng
+// chục phút khi số gia đình tăng) chưa xong thì bỏ qua lượt mới thay vì chạy song song hai vòng.
+const runningJobs = new Set<string>()
+function guarded(name: string, job: () => Promise<void>): () => Promise<void> {
+  return async () => {
+    if (runningJobs.has(name)) {
+      logger.warn('[CRON] Bỏ qua lượt', name, '— lượt trước vẫn đang chạy')
+      return
+    }
+    runningJobs.add(name)
+    try { await job() } finally { runningJobs.delete(name) }
+  }
+}
+
 // ── Cron 23:00 — cập nhật widget_state ──────────────────────────────────────
 // Bug thật (ADR-0002): trước đây lọc thẳng cột solar_date (mốc neo gốc, không đổi sau khi tạo)
 // bằng BETWEEN CURDATE()..+7 ngày. Với sự kiện lặp hàng năm (yearly/lunar_yearly), solar_date chỉ
@@ -118,21 +144,28 @@ app.use(errorHandler)
 // thật trong 7 ngày tới cho từng sự kiện, giống mọi endpoint đọc lịch khác. Nhân tiện lọc is_private
 // (trước đây không lọc — sự kiện riêng tư của 1 thành viên lộ ra widget chung cả gia đình).
 interface WidgetEventRow extends RecurringEvent { title: string; event_type: string }
-cron.schedule('0 23 * * *', async () => {
+cron.schedule('0 23 * * *', guarded('widget', async () => {
   logger.info('[CRON] Đang cập nhật widget state...')
   try {
+    // 1 truy vấn cho TOÀN BỘ sự kiện công khai (thay vì 1 truy vấn cho mỗi gia đình) rồi gom theo
+    // gia đình trong bộ nhớ; ghi widget_state bằng upsert gộp theo lô.
     const families = await query<{ id: string }>('SELECT id FROM families')
     const today = todayISO()
     const rangeEnd = addDaysISO(today, 7)
-    for (const f of families) {
-      const rows = await query<WidgetEventRow>(
-        `SELECT title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, lunar_month, lunar_day,
-                is_leap_month, recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month,
-                DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date
-         FROM calendar_events WHERE family_id=? AND is_private=0`,
-        [f.id]
-      )
-      const events = rows
+    const allRows = await query<WidgetEventRow & { family_id: string }>(
+      `SELECT family_id, title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, lunar_month, lunar_day,
+              is_leap_month, recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month,
+              DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date
+       FROM calendar_events WHERE is_private=0`
+    )
+    const byFamily = new Map<string, (WidgetEventRow & { family_id: string })[]>()
+    for (const r of allRows) {
+      const list = byFamily.get(r.family_id)
+      if (list) list.push(r); else byFamily.set(r.family_id, [r])
+    }
+    const nowIso = new Date().toISOString()
+    const upserts: string[][] = families.map(f => {
+      const events = (byFamily.get(f.id) ?? [])
         .map(r => {
           const occ = expandOccurrences(r, today, rangeEnd)[0]
           return occ ? { title: r.title, event_type: r.event_type, solar_date: occ } : null
@@ -140,23 +173,37 @@ cron.schedule('0 23 * * *', async () => {
         .filter((e): e is { title: string; event_type: string; solar_date: string } => e !== null)
         .sort((a, b) => (a.solar_date < b.solar_date ? -1 : a.solar_date > b.solar_date ? 1 : 0))
         .slice(0, 3)
-      const data = JSON.stringify({ upcoming_events: events, updated_at: new Date().toISOString() })
+      return [f.id, JSON.stringify({ upcoming_events: events, updated_at: nowIso })]
+    })
+    for (let i = 0; i < upserts.length; i += 500) {
+      const batch = upserts.slice(i, i + 500)
       await query(
-        'INSERT INTO widget_state (id, family_id, data) VALUES (UUID(), ?, ?) ON DUPLICATE KEY UPDATE data=?, updated_at=NOW()',
-        [f.id, data, data]
+        `INSERT INTO widget_state (id, family_id, data) VALUES ${batch.map(() => '(UUID(),?,?)').join(',')}
+         ON DUPLICATE KEY UPDATE data=VALUES(data), updated_at=NOW()`,
+        batch.flat()
       )
     }
     logger.info('[CRON] Xong — đã cập nhật', families.length, 'gia đình')
   } catch (e) {
     logger.error('[CRON ERROR]', e)
   }
-}, { timezone: 'Asia/Ho_Chi_Minh' })
+}), { timezone: 'Asia/Ho_Chi_Minh' })
 
 // ── Cron 08:00 — soạn câu nhắc giọng nói cho hôm nay (Commad.md #8) ──────────
-cron.schedule('0 8 * * *', async () => {
+cron.schedule('0 8 * * *', guarded('voice', async () => {
   logger.info('[CRON] Đang soạn nhắc giọng nói buổi sáng...')
   try {
-    const families = await query<{ id: string }>('SELECT id FROM families')
+    // Chỉ gia đình có thành viên hoạt động trong VOICE_CRON_ACTIVE_DAYS ngày gần đây — TTS chạy
+    // tuần tự trên 1 tiến trình nên tổng hợp cho MỌI gia đình (kể cả bỏ app từ lâu) làm hàng đợi
+    // dồn hàng giờ khi số gia đình tăng. Gia đình không thuộc nhóm này vẫn được soạn theo yêu cầu
+    // (GET .../voice-reminder/today) ngay khi họ mở lại app.
+    const activeDays = parseInt(process.env.VOICE_CRON_ACTIVE_DAYS || '14')
+    const families = await query<{ id: string }>(
+      `SELECT DISTINCT fm.family_id AS id
+       FROM family_members fm JOIN users u ON u.id = fm.user_id
+       WHERE u.last_active_at >= NOW() - INTERVAL ? DAY`,
+      [activeDays]
+    )
     const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10)
     for (const f of families) {
       // userId='' → chỉ tính sự kiện dùng chung (không gồm sự kiện riêng tư).
@@ -166,12 +213,12 @@ cron.schedule('0 8 * * *', async () => {
   } catch (e) {
     logger.error('[CRON VOICE ERROR]', e)
   }
-}, { timezone: 'Asia/Ho_Chi_Minh' })
+}), { timezone: 'Asia/Ho_Chi_Minh' })
 
 // ── Cron mỗi 30 phút — sinh log uống thuốc hôm nay + đánh dấu liều bỏ lỡ ────
 // Sinh chủ động (không chờ ai mở app) để việc theo dõi "bỏ lỡ liều" chính xác
 // kể cả khi ông bà không mở app cả ngày; log 'pending' quá giờ hẹn 2 tiếng → 'missed'.
-cron.schedule('*/30 * * * *', async () => {
+cron.schedule('*/30 * * * *', guarded('medication', async () => {
   try {
     await ensureLogsForAllUsers(todayISO())
     const missed = await markOverdueAsMissed(2)
@@ -181,7 +228,7 @@ cron.schedule('*/30 * * * *', async () => {
   } catch (e) {
     logger.error('[CRON MEDICATION ERROR]', e)
   }
-}, { timezone: 'Asia/Ho_Chi_Minh' })
+}), { timezone: 'Asia/Ho_Chi_Minh' })
 
 // ── Cron mỗi giờ — downgrade gói hết hạn về Free ────────────────────────────
 // expires_at được ghi khi checkout nhưng trước đây không có nơi nào đọc lại để hạ gói khi hết
@@ -215,8 +262,20 @@ cron.schedule('0 3 * * *', async () => {
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 
+// ── Cron mỗi ngày lúc 03:30 — dọn file giọng nhắc theo ngày đã cũ ───────────
+// File `voice-<gia đình>-<ngày>.wav` (~1MB/gia đình/ngày) không bao giờ được đọc lại sau ngày đó
+// nhưng trước đây không bị xoá → đầy ổ đĩa. Giữ VOICE_KEEP_DAYS ngày (mặc định 2).
+cron.schedule('30 3 * * *', async () => {
+  try {
+    const n = await cleanupOldVoiceFiles(uploadsDir, parseInt(process.env.VOICE_KEEP_DAYS || '2'))
+    if (n > 0) logger.info('[CRON] Đã xoá', n, 'file giọng nhắc cũ')
+  } catch (e) {
+    logger.error('[CRON VOICE CLEANUP ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
 // ── Khởi động ────────────────────────────────────────────────────────────────
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   try {
     const conn = await pool.getConnection()
     conn.release()
@@ -236,7 +295,7 @@ app.listen(PORT, async () => {
   const looksDeployed = !/localhost|127\.0\.0\.1/.test(publicBase)
   if (process.env.NODE_ENV === 'production' && !looksDeployed) {
     logger.warn(`⚠️  PUBLIC_BASE_URL=${publicBase} — upload ảnh & hiển thị ảnh sẽ HỎNG trên thiết bị khác máy chủ.`)
-    logger.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.taido.fun) trong .env rồi khởi động lại.')
+    logger.warn('    → Đặt PUBLIC_BASE_URL = domain API công khai (vd https://api.goldenmemories.vn) trong .env rồi khởi động lại.')
   }
   // Cảnh báo chiều ngược lại của check trên: PUBLIC_BASE_URL trông như domain thật (không phải
   // localhost) nhưng NODE_ENV lại KHÔNG phải 'production' — dấu hiệu deploy thật nhưng quên đặt
@@ -255,10 +314,6 @@ app.listen(PORT, async () => {
   // sang provider thật); PAYMENT_PROVIDER=mock bị CHẶN CỨNG ở route checkout khi production
   // (subscription.ts) nên chỉ cảnh báo ở đây để dễ nhận ra nguyên nhân "sao không thanh toán được".
   if (process.env.NODE_ENV === 'production') {
-    if (process.env.SMS_PROVIDER !== 'esms') {
-      logger.warn(`🚨 SMS_PROVIDER=${process.env.SMS_PROVIDER || 'console'} trên production — OTP KHÔNG được gửi SMS thật.`)
-      logger.warn('    → Đăng nhập bằng số điện thoại sẽ không dùng được cho người dùng thật cho tới khi đổi SMS_PROVIDER sang nhà cung cấp thật (vd esms) trong .env.')
-    }
     if (process.env.PAYMENT_PROVIDER === 'mock') {
       logger.warn('🚨 PAYMENT_PROVIDER=mock trên production — thanh toán thật KHÔNG hoạt động (route /subscriptions/checkout đã tự chặn), cần nối cổng thanh toán thật trước khi tính phí người dùng.')
     }
@@ -270,3 +325,17 @@ app.listen(PORT, async () => {
     }
   }
 })
+
+// ── Tắt êm khi nhận SIGTERM/SIGINT (docker stop, pm2 restart) ────────────────
+// Ngừng nhận request mới, chờ request đang xử lý xong rồi đóng pool MySQL — tránh cắt ngang
+// upload/ghi DB giữa chừng mỗi lần deploy. Quá 10s thì thoát cứng.
+function shutdown(signal: string): void {
+  logger.info(`[SHUTDOWN] Nhận ${signal} — đang tắt êm...`)
+  const force = setTimeout(() => process.exit(1), 10_000)
+  force.unref()
+  server.close(() => {
+    pool.end().catch(() => {}).finally(() => process.exit(0))
+  })
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+process.on('SIGINT', () => shutdown('SIGINT'))

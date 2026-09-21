@@ -3,7 +3,7 @@
  * Tổng hợp câu nhắc cho hôm nay (vd "Hôm nay là ngày giỗ ông.") + audio qua Supertonic.
  * Mount dưới /v1/families.
  */
-import { Router, Request, Response } from 'express'
+import { Router, Request, Response, NextFunction } from 'express'
 import path from 'path'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
@@ -11,6 +11,7 @@ import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { getOccurrences } from './calendar'
 import { todayISO, addDaysISO, parseISO } from '../utils/dateUtils'
 import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
+import { rateLimit } from '../middleware/rateLimit'
 
 const router = Router()
 
@@ -90,7 +91,10 @@ export async function ensureVoiceReminder(
   const text = buildVoiceText(todayEvents, soonEvents)
 
   let audioUrl: string | null = cached?.audio_url ?? null
-  if (isTTSEnabled() && (regenerate || !audioUrl)) {
+  // Nội dung không đổi và đã có audio → không tổng hợp lại (TTS tuần tự, chậm và tốn CPU; cron 08:00
+  // và `?refresh=1` trước đây luôn tổng hợp lại dù câu nhắc y hệt).
+  const unchanged = !!cached && cached.text === text && !!cached.audio_url
+  if (isTTSEnabled() && !unchanged && (regenerate || !audioUrl)) {
     const fileName = await synthesizeToFile(text, uploadsDir, `voice-${familyId}-${date}`)
     audioUrl = fileName ? publicUrl(fileName) : null
   }
@@ -104,8 +108,17 @@ export async function ensureVoiceReminder(
   return { text, audio_url: audioUrl, date }
 }
 
+// `?refresh=1` ép soạn lại (có thể kích hoạt 1 lượt tổng hợp TTS nặng CPU) — trước đây không
+// giới hạn nên 1 người dùng có thể spam làm nghẽn hàng đợi TTS dùng chung. Chỉ áp giới hạn cho
+// request có refresh; lượt đọc cache bình thường không bị ảnh hưởng.
+const refreshLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 5 })
+function limitRefresh(req: Request, res: Response, next: NextFunction): void {
+  if (req.query.refresh === '1') { refreshLimiter(req, res, next); return }
+  next()
+}
+
 // GET /v1/families/:fid/voice-reminder/today
-router.get('/:fid/voice-reminder/today', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+router.get('/:fid/voice-reminder/today', requireAuth, requireFamilyMember, limitRefresh, async (req: Request, res: Response): Promise<void> => {
   const regenerate = req.query.refresh === '1'
   const result = await ensureVoiceReminder(req.params.fid, req.user!.id, todayISO(), regenerate)
   res.json({ success: true, data: { reminder: result, tts_enabled: isTTSEnabled() } })

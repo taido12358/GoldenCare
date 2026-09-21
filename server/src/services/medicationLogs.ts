@@ -34,16 +34,35 @@ export async function ensureLogsForUser(userId: string, date: string): Promise<v
 }
 
 /** Sinh log 'pending' còn thiếu cho TẤT CẢ người có thuốc đang áp dụng trong ngày (cron). */
+// Số dòng tối đa mỗi câu INSERT gộp (6 tham số/dòng → 3000 tham số, dưới giới hạn 65535 của MySQL).
+const LOG_INSERT_BATCH = 500
+
+/**
+ * Trước đây: 1 truy vấn thuốc cho MỖI người + 1 INSERT cho MỖI (thuốc × giờ) → N+1 round-trip tăng
+ * tuyến tính theo số người dùng, chạy mỗi 30 phút trong tiến trình Node duy nhất. Nay: 1 truy vấn lấy
+ * toàn bộ thuốc còn hiệu lực + INSERT IGNORE gộp theo lô. Kết quả (dòng log được tạo) không đổi.
+ */
 export async function ensureLogsForAllUsers(date: string): Promise<number> {
-  const users = await query<{ user_id: string }>(
-    `SELECT DISTINCT user_id FROM medications
+  const meds = await query<{ id: string; user_id: string; reminder_times: unknown }>(
+    `SELECT id, user_id, reminder_times FROM medications
      WHERE is_active=1 AND start_date<=? AND (end_date IS NULL OR end_date>=?)`,
     [date, date]
   )
-  for (const u of users) {
-    await ensureLogsForUser(u.user_id, date)
+  const rows: unknown[][] = []
+  for (const m of meds) {
+    const times: string[] = typeof m.reminder_times === 'string'
+      ? JSON.parse(m.reminder_times)
+      : ((m.reminder_times as string[]) ?? [])
+    for (const t of times) rows.push([uuid(), m.id, m.user_id, t, date, 'pending'])
   }
-  return users.length
+  for (let i = 0; i < rows.length; i += LOG_INSERT_BATCH) {
+    const batch = rows.slice(i, i + LOG_INSERT_BATCH)
+    await query(
+      `INSERT IGNORE INTO medication_logs (id, medication_id, user_id, scheduled_time, log_date, status) VALUES ${batch.map(() => '(?,?,?,?,?,?)').join(',')}`,
+      batch.flat()
+    )
+  }
+  return new Set(meds.map(m => m.user_id)).size
 }
 
 /**

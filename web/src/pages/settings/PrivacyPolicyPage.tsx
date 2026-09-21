@@ -1,16 +1,16 @@
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
-import { APP_NAME } from '../../config/constants'
+import { APP_NAME, SUPPORT_EMAIL } from '../../config/constants'
 
 export default function PrivacyPolicyPage() {
   const sections = [
-    { title: '1. Thông tin thu thập', content: `${APP_NAME} thu thập số điện thoại, tên, ảnh do bạn tải lên, và dữ liệu sức khỏe tự nhập (bước chân, thuốc, cân nặng). Chúng tôi không thu thập dữ liệu vị trí.` },
+    { title: '1. Thông tin thu thập', content: `${APP_NAME} thu thập email hoặc tài khoản Google dùng để đăng nhập, tên, ảnh do bạn tải lên, và dữ liệu sức khỏe tự nhập (bước chân, thuốc, cân nặng). Chúng tôi không thu thập dữ liệu vị trí.` },
     { title: '2. Mục đích sử dụng', content: 'Dữ liệu được dùng để cung cấp tính năng ứng dụng (lưu kỷ niệm, gửi lời chúc, nhắc thuốc) và cải thiện trải nghiệm người dùng. Chúng tôi không bán dữ liệu cho bên thứ ba.' },
-    { title: '3. Lưu trữ & bảo mật', content: 'Ảnh được lưu trên Cloudflare R2 với mã hoá AES-256. Token xác thực có thời hạn và mã hoá JWT. Kết nối sử dụng HTTPS/TLS 1.3.' },
-    { title: '4. Quyền của bạn', content: 'Bạn có quyền xem, sửa, tải xuống hoặc xoá dữ liệu cá nhân bất kỳ lúc nào. Xoá tài khoản sẽ xoá toàn bộ dữ liệu liên quan trong vòng 30 ngày.' },
+    { title: '3. Lưu trữ & bảo mật', content: 'Dữ liệu và ảnh được lưu trên máy chủ do chúng tôi quản lý và được sao lưu định kỳ. Kết nối sử dụng HTTPS. Phiên đăng nhập dùng token có thời hạn.' },
+    { title: '4. Quyền của bạn', content: 'Bạn có quyền xem, sửa, tải xuống hoặc yêu cầu xoá dữ liệu cá nhân bất kỳ lúc nào, bằng cách xoá tài khoản trong Cài đặt hoặc liên hệ trang Hỗ trợ.' },
     { title: '5. Chia sẻ trong gia đình', content: 'Kỷ niệm và lời chúc được chia sẻ với tất cả thành viên cùng nhóm gia đình. Dữ liệu sức khỏe của Ông bà có thể được xem bởi Con cháu cùng nhóm.' },
-    { title: '6. Liên hệ', content: `Mọi câu hỏi về bảo mật, liên hệ: privacy@${APP_NAME.toLowerCase().replace(' ', '')}.vn` },
+    { title: '6. Liên hệ', content: SUPPORT_EMAIL ? `Mọi câu hỏi về bảo mật, liên hệ: ${SUPPORT_EMAIL}` : 'Mọi câu hỏi về bảo mật, vui lòng dùng trang Hỗ trợ trong ứng dụng.' },
   ]
 
   return (

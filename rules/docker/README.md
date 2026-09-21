@@ -5,12 +5,12 @@ Không có `infrastructure/docker/` skeleton riêng trong repo này — file Doc
 | File thật | Dùng cho |
 |---|---|
 | `server/Dockerfile` + `server/docker-entrypoint.sh` | Build & migrate tự động backend API |
-| `server/docker-compose.cloudflared.yml` | Deploy mini PC (mysql + api + cloudflared + web, tuỳ chọn tts) — phương án **đã chọn** |
+| `server/docker-compose.cloudflared.yml` | Deploy lên VPS Nhân Hòa qua Cloudflare Tunnel (mysql + api + cloudflared + web, tuỳ chọn tts) — phương án **đã chọn** (ADR-0006) |
 | `server/.env.production.example` | Template `.env` cho deploy production (copy thành `server/.env` rồi điền secret thật) |
 | `web/Dockerfile` + `web/nginx.conf` | Build & serve web app |
 | `db/docker-compose.yml` | MySQL dev nhanh (schema + seed tự chạy) |
 
-Hướng dẫn vận hành đầy đủ: [`../../taido/deploy/`](../../taido/deploy/). Quyết định chọn mini PC + Cloudflare Tunnel thay vì VPS: [ADR-0003](../../docs/decisions/ADR-0003-deploy-minipc-cloudflare-tunnel.md).
+Hướng dẫn vận hành cũ (viết cho mini PC, lỗi thời một phần): [`../../taido/deploy/`](../../taido/deploy/). Hạ tầng hiện tại là VPS Nhân Hòa: [ADR-0006](../../docs/decisions/ADR-0006-deploy-vps-nhanhoa.md) (thay [ADR-0003](../../docs/decisions/ADR-0003-deploy-minipc-cloudflare-tunnel.md)).
 
 **Không tạo file compose/Dockerfile mới song song** nếu module đã có sẵn — sửa file thật, không nhân bản.
 
