@@ -1,7 +1,10 @@
 import api from './api'
 
 export interface Family { id: string; name: string; invite_code: string; created_by: string; storage_used_bytes: number; storage_limit_bytes?: number; subscription_plan?: string }
-export interface FamilyMember { id: string; user_id: string; name: string; avatar_url: string | null; role: 'admin' | 'member' | 'elder'; joined_at: string }
+export interface FamilyMember { id: string; user_id: string; name: string; avatar_url: string | null; role: 'admin' | 'member' | 'elder'; joined_at: string; is_managed?: number }
+
+/** Link ghép ông bà (token nằm ở #fragment, chỉ hiện đúng 1 lần lúc tạo). */
+export interface PairingLink { url: string; expires_at: string }
 export interface MyFamily extends Family { my_role: 'admin' | 'member' | 'elder' }
 
 export const familyService = {
@@ -13,6 +16,13 @@ export const familyService = {
   updateMemberRole: (fid: string, mid: string, role: string) => api.put<{ success: boolean }>(`/families/${fid}/members/${mid}`, { role }),
   removeMember: (fid: string, mid: string) => api.delete<{ success: boolean }>(`/families/${fid}/members/${mid}`),
   regenerateInviteCode: (fid: string) => api.post<{ success: boolean; data: { invite_code: string } }>(`/families/${fid}/invite-code/regenerate`),
+
+  /** Admin tạo hộ tài khoản ông bà (không cần email/SĐT) + link/QR ghép lần đầu. */
+  createElder: (fid: string, body: { name: string; contact_phone?: string }) =>
+    api.post<{ success: boolean; data: { elder: { id: string; member_id: string; name: string; contact_phone: string | null }; pairing: PairingLink } }>(`/families/${fid}/elders`, body),
+  /** Cấp lại link (thu hồi link cũ); revoke_sessions=true đăng xuất ông bà khỏi máy cũ. */
+  reissueElderPairing: (fid: string, uid: string, revoke_sessions: boolean) =>
+    api.post<{ success: boolean; data: { pairing: PairingLink } }>(`/families/${fid}/elders/${uid}/pairing`, { revoke_sessions }),
 
   /** Chỉ admin gọi được — nhắc "cháu nào lâu chưa gửi lời chúc/ghé thăm". */
   getEngagementInsight: (fid: string) =>

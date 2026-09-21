@@ -41,6 +41,8 @@ const BMIPage = lazy(() => import('./pages/health/BMIPage'))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
 const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
 const MemberManagementPage = lazy(() => import('./pages/settings/MemberManagementPage'))
+const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
+const PairPage = lazy(() => import('./pages/auth/PairPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/settings/PrivacyPolicyPage'))
 const TermsPage = lazy(() => import('./pages/settings/TermsPage'))
 const SupportPage = lazy(() => import('./pages/settings/SupportPage'))
@@ -138,6 +140,7 @@ export default function App() {
           <Route path="/otp" element={<OTPPage />} />
           <Route path="/email-otp" element={<EmailOTPPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/pair" element={<PairPage />} />
           <Route path="/profile-setup" element={<ProfileSetupPage />} />
           <Route path="/create-family" element={<CreateFamilyPage />} />
           <Route path="/join-family" element={<JoinFamilyPage />} />
@@ -185,6 +188,7 @@ export default function App() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/profile" element={<ProfilePage />} />
                 <Route path="/settings/members" element={<MemberManagementPage />} />
+                <Route path="/settings/members/add-elder" element={<AddElderPage />} />
 
                 {/* Subscription — chỉ Con cháu (RequireNotElder) */}
                 <Route element={<RequireNotElder />}>

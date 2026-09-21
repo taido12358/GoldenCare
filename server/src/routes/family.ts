@@ -145,7 +145,7 @@ router.get('/:id/members', requireAuth, async (req: Request, res: Response): Pro
   const member = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
   if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   const members = await query(
-    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url
+    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url, u.is_managed
      FROM family_members fm
      INNER JOIN users u ON fm.user_id = u.id
      WHERE fm.family_id = ?`, [req.params.id]
