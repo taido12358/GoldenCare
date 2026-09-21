@@ -189,7 +189,7 @@ export default function EventDetailPage() {
         <span className="transition-transform group-hover:-translate-x-0.5">←</span> Quay lại Lịch
       </button>
 
-      <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
+      <div className="bg-figma-gradient relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
         <div className="absolute inset-0 bg-gradient-to-r from-primary-dark via-primary to-primary-mid opacity-80" />
         <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -214,7 +214,7 @@ export default function EventDetailPage() {
       </div>
 
       {event && (event.recurrence !== 'none' || event.is_private || event.notes) && (
-        <Card padding="md" className="bg-wood-soft flex flex-wrap items-center gap-2">
+        <Card padding="md" className="bg-surface flex flex-wrap items-center gap-2">
           <Badge color="blue">🔁 {RECURRENCE_LABELS[event.recurrence || 'none']}</Badge>
           {event.is_private && <Badge color="yellow">🔒 Riêng tư</Badge>}
           {event.notes && <p className="w-full text-sm text-ink-soft bg-warm-50 p-3 rounded-xl mt-2">{event.notes}</p>}
@@ -222,14 +222,14 @@ export default function EventDetailPage() {
       )}
 
       {isHoliday ? (
-        <Card padding="lg" className="bg-wood-soft">
+        <Card padding="lg" className="bg-surface">
           <p className="text-sm text-muted italic">Đây là ngày lễ truyền thống được thêm tự động — không thể chỉnh sửa.</p>
         </Card>
       ) : (
         <>
           <div className="grid md:grid-cols-2 gap-6 items-start">
             {/* Việc cần làm */}
-            <Card padding="lg" className="bg-wood-soft space-y-4">
+            <Card padding="lg" className="bg-surface space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-ink flex items-center gap-2 !mb-0">
                   <Icon name="check" size={16} className="text-success" /> Việc cần làm {todos.length > 0 && <span className="text-muted font-bold">({doneCount}/{todos.length})</span>}
@@ -258,7 +258,7 @@ export default function EventDetailPage() {
             </Card>
 
             {/* Người cần mời */}
-            <Card padding="lg" className="bg-wood-soft space-y-4">
+            <Card padding="lg" className="bg-surface space-y-4">
               <h3 className="text-base font-bold text-ink flex items-center gap-2 !mb-0">
                 <Icon name="users" size={16} className="text-primary" /> Người cần mời ({invitees.length})
               </h3>

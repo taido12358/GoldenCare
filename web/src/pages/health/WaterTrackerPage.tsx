@@ -89,7 +89,7 @@ export default function WaterTrackerPage() {
         backLabel="Quay lại Sức khỏe"
       />
 
-      <Card padding="lg" className="bg-wood-soft space-y-6">
+      <Card padding="lg" className="bg-surface space-y-6">
         <div className="flex flex-col items-center">
           <Ring value={intake} max={goal} color={palette.info.DEFAULT} size={200}>
             <div className="text-center">
@@ -147,7 +147,7 @@ export default function WaterTrackerPage() {
       </Card>
 
       {/* Lịch sử 14 ngày */}
-      <Card padding="lg" className="bg-wood-soft">
+      <Card padding="lg" className="bg-surface">
         <div className="flex items-center justify-between mb-4">
           <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-info" /> 14 ngày gần đây</p>
           <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg} ml/ngày</span>

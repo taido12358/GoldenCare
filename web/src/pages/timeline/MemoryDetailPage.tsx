@@ -181,7 +181,7 @@ export default function MemoryDetailPage() {
       />
 
       {memory.description && (
-        <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-wood-soft rounded-r-2xl border-y border-r border-border/50 shadow-card">
+        <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-surface rounded-r-2xl border-y border-r border-border/50 shadow-card">
           {memory.description}
         </p>
       )}
@@ -194,13 +194,13 @@ export default function MemoryDetailPage() {
           className={`flex items-center gap-2 px-4 py-2 rounded-2xl border font-bold text-sm transition-[transform,border-color,background-color,color,opacity] active:scale-95 disabled:opacity-60 ${
             memory.user_reaction === 'heart'
               ? 'bg-danger-light border-danger/30 text-danger'
-              : 'bg-wood-soft border-border/60 text-ink-soft hover:border-danger/30 hover:text-danger'
+              : 'bg-surface border-border/60 text-ink-soft hover:border-danger/30 hover:text-danger'
           }`}
         >
           <span className="text-lg">{memory.user_reaction === 'heart' ? '❤️' : '🤍'}</span>
           {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
         </button>
-        <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-wood-soft text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
+        <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
           <span className="text-lg">💬</span>
           {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
         </a>
@@ -262,7 +262,7 @@ export default function MemoryDetailPage() {
               onChange={e => setCommentText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') handlePostComment() }}
               placeholder="Viết bình luận cho kỷ niệm này..."
-              className="flex-1 rounded-2xl border border-border/70 bg-wood-soft px-4 py-2.5 text-sm text-ink outline-none focus:border-primary/40 transition-colors"
+              className="flex-1 rounded-2xl border border-border/70 bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-primary/40 transition-colors"
             />
             <Button size="sm" onClick={handlePostComment} loading={posting} disabled={!commentText.trim()}>Gửi</Button>
           </div>
@@ -275,7 +275,7 @@ export default function MemoryDetailPage() {
             {comments.map(c => (
               <div key={c.id} className="flex items-start gap-3 group">
                 <Avatar src={c.user.avatar_url} name={c.user.name} size="sm" />
-                <div className="flex-1 bg-wood-soft border border-border/50 rounded-2xl px-4 py-2.5">
+                <div className="flex-1 bg-surface border border-border/50 rounded-2xl px-4 py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-ink">{c.user.name}</p>
                     <div className="flex items-center gap-2">

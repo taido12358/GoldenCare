@@ -7,36 +7,36 @@
      bg-primary...) qua `rgb(var(--color-x) / <alpha-value>)`. Giá trị dark lấy từ
      `palette.dark` (src/config/theme.ts) — đã chuẩn bị sẵn từ trước, giờ mới thật sự bật UI. */
   :root {
-    --color-bg: 255 248 242;
-    --color-surface: 255 252 248;
-    --color-border: 240 226 211;
-    --color-muted: 127 112 96;
-    --color-ink: 43 33 24;
-    --color-ink-soft: 91 74 58;
-    --color-ink-faint: 127 112 96;
-    --color-primary: 194 65 12;
-    --color-secondary: 166 106 0;
+    --color-bg: 243 243 243;
+    --color-surface: 255 255 255;
+    --color-border: 235 216 203;
+    --color-muted: 76 76 76;
+    --color-ink: 0 0 0;
+    --color-ink-soft: 52 52 52;
+    --color-ink-faint: 76 76 76;
+    --color-primary: 226 92 49;
+    --color-secondary: 180 83 9;
     --color-sage: 47 107 68;
-    --color-warm-50: 255 248 242;
-    --color-warm-100: 251 237 224;
+    --color-warm-50: 252 239 234;
+    --color-warm-100: 249 222 214;
   }
 
   .dark {
-    --color-bg: 30 22 15;
-    --color-surface: 43 33 24;
-    --color-border: 74 59 41;
-    --color-muted: 179 155 126;
-    --color-ink: 253 246 236;
-    --color-ink-soft: 228 211 188;
-    --color-ink-faint: 179 155 126;
-    --color-primary: 251 138 92;
-    --color-secondary: 232 184 75;
+    --color-bg: 27 18 16;
+    --color-surface: 42 29 24;
+    --color-border: 78 59 50;
+    --color-muted: 183 154 139;
+    --color-ink: 251 243 238;
+    --color-ink-soft: 230 211 200;
+    --color-ink-faint: 183 154 139;
+    --color-primary: 242 126 88;
+    --color-secondary: 224 160 59;
     --color-sage: 95 174 121;
     /* warm-50/100 (chip/track nền) — chưa có giá trị "surfaceAlt" thứ 2 chuẩn bị sẵn ngoài
        palette.dark.surfaceAlt, dùng lại cho cả 2 mức (khác biệt 50 vs 100 ở light mode rất nhỏ
        — 2 màu kem gần nhau — không đáng tạo thêm 1 token dark riêng cho khác biệt không thấy rõ). */
-    --color-warm-50: 30 22 15;
-    --color-warm-100: 52 40 25;
+    --color-warm-50: 27 18 16;
+    --color-warm-100: 58 42 35;
   }
 
   /* Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx (normal/large/x-large) đã có UI chọn, đã lưu được
@@ -57,9 +57,6 @@
   body {
     @apply font-sans bg-bg text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
-    background-image:
-      radial-gradient(circle at 10% 20%, rgba(194, 65, 12, 0.05) 0%, transparent 40%),
-      radial-gradient(circle at 90% 80%, rgba(47, 107, 68, 0.05) 0%, transparent 45%);
   }
 
   input, textarea, select {
@@ -157,33 +154,15 @@
   .shimmer {
     position: relative;
     overflow: hidden;
-    background: #F0E2D3;
+    background: rgb(var(--color-warm-100));
   }
   .shimmer::after {
     content: '';
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, #FBEDE0, transparent);
+    background: linear-gradient(90deg, transparent, rgb(var(--color-surface) / 0.7), transparent);
     animation: loading-shimmer 1.5s infinite;
-  }
-
-  /* Sidebar nav item — vertical sage→gold light sweep on hover/active. Vạch luôn có sẵn kích
-     thước đầy đủ (1.5rem) và chỉ đổi `transform: scaleY()` (0 → 1) thay vì đổi `height` —
-     animate `height` buộc trình duyệt tính lại layout mỗi frame (reflow cả nav item), còn
-     `transform` chỉ compositor phải làm nên không giật kể cả khi rê chuột qua nhiều mục nav
-     liên tiếp (nav item hover là tương tác lặp lại rất nhiều lần trong 1 phiên dùng app). */
-  .nav-sweep {
-    @apply relative overflow-hidden;
-  }
-  .nav-sweep::before {
-    content: '';
-    @apply absolute left-0 top-1/2 w-1 h-6 rounded-full bg-gradient-to-b from-sage to-secondary transition-transform duration-300 ease-out;
-    transform: translateY(-50%) scaleY(0);
-  }
-  .nav-sweep:hover::before,
-  .nav-sweep.is-active::before {
-    transform: translateY(-50%) scaleY(1);
   }
 
   /* Danh sách xuất hiện lần lượt (nhẹ) ngay khi tải xong — chỉ 8 mục đầu có độ trễ tăng dần
@@ -201,61 +180,16 @@
   .stagger-list > *:nth-child(7) { animation-delay: 240ms; }
   .stagger-list > *:nth-child(n+8) { animation-delay: 280ms; }
 
-  /* Khung ảnh gỗ — dùng cho ảnh "kỷ niệm" nổi bật (hero, cover), không dùng cho
-     nút bấm/ô nhập liệu. Bo góc bị bỏ qua có chủ đích: viền border-image vuông
-     góc giống khung tranh thật treo tường. */
-  .wood-frame {
-    border-style: solid;
-    border-image-source: url('/wood/frame-oak.webp');
-    border-image-slice: 82;
-    border-image-width: 1;
-    border-image-repeat: stretch;
-    box-shadow: 0 10px 24px -6px rgba(43, 33, 24, 0.35), 0 3px 8px rgba(43, 33, 24, 0.22);
+  /* Gradient banner của Figma: cam đặc ở bên trái → cam 20% ở bên phải (linearGradient x1→x2, stop
+     #E25C31 alpha 1 → alpha 0.2). Dùng cho banner chào, PageHeader hero, thẻ gradient màn xác thực. */
+  .bg-figma-gradient {
+    background-image: linear-gradient(90deg, rgb(var(--color-primary)) 0%, rgb(var(--color-primary) / 0.2) 100%);
   }
-  .wood-frame-thick { border-width: 16px; }
-  .wood-frame-thin { border-width: 9px; }
-
-  /* Nền vân gỗ — dùng khắp trang (khung app, sidebar, header, màn xác thực) thay
-     cho `bg-bg`/`bg-surface` phẳng. Card/nút/input vẫn giữ nền trắng đặc riêng
-     (không đổi) để chữ luôn đọc rõ — chỉ "khung" quanh nội dung là gỗ.
-     Dark mode: ảnh gỗ chỉ có bản sáng (chưa có ảnh riêng cho nền tối) — lớp phủ
-     gradient sáng cố định (rgba trắng ấm) phía dưới sẽ làm mọi thứ "nhạt màu" bất
-     kể `.dark` đã bật đúng ở tầng CSS variable. Tắt hẳn ảnh gỗ ở dark mode, dùng
-     màu phẳng `bg`/`surface` (đã thích ứng theo `.dark`) thay thế — giữ đúng tông
-     ấm (nâu than, không xám lạnh) mà không cần ảnh riêng. */
-  .bg-wood {
-    background-color: rgb(var(--color-bg));
+  /* Thẻ gradient dọc của màn Đăng ký (Figma): trắng-ấm ở trên → cam đặc ở dưới. */
+  .bg-figma-auth {
     background-image:
-      linear-gradient(rgba(255, 248, 242, 0.32), rgba(255, 248, 242, 0.32)),
-      url('/wood/bg-oak.webp');
-    background-repeat: repeat;
-    background-size: 380px 380px;
-  }
-  .dark .bg-wood {
-    background-image: none;
-  }
-
-  /* Biến thể cho card/box nội dung (chữ nằm trực tiếp trên nền, không có lớp
-     trắng che bên dưới) — đủ phủ kem để chữ đọc rõ nhưng vẫn thấy rõ vân gỗ. */
-  .bg-wood-soft {
-    background-color: rgb(var(--color-surface));
-    background-image:
-      linear-gradient(rgba(255, 253, 249, 0.50), rgba(255, 253, 249, 0.50)),
-      url('/wood/bg-oak.webp');
-    background-repeat: repeat;
-    background-size: 380px 380px;
-  }
-  .dark .bg-wood-soft {
-    background-image: none;
-  }
-
-  /* Ảnh nền gỗ ván sậm màu cho box header nội dung (PageHeader hero) — phủ
-     thêm lớp gradient theo `tone` (xem PageHeader.tsx) để vẫn giữ mã màu
-     từng trang, chữ trắng đọc rõ trên nền gỗ tối. */
-  .header-wood {
-    background-image: url('/wood/header-wood.webp');
-    background-size: cover;
-    background-position: center;
+      radial-gradient(120% 70% at 50% 0%, rgb(255 244 236) 0%, transparent 70%),
+      linear-gradient(180deg, rgb(var(--color-primary) / 0.55) 0%, rgb(var(--color-primary)) 100%);
   }
 }
 

@@ -10,7 +10,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon = '📭', title, message, action, className = '' }: EmptyStateProps) {
   return (
-    <div className={`text-center py-16 px-6 bg-wood-soft border border-border/60 rounded-3xl shadow-card animate-fade-in ${className}`}>
+    <div className={`text-center py-16 px-6 bg-surface border border-border/60 rounded-3xl shadow-card animate-fade-in ${className}`}>
       <div className="w-20 h-20 mx-auto mb-5 rounded-3xl bg-primary-light/60 flex items-center justify-center text-5xl animate-float-slow">
         {icon}
       </div>

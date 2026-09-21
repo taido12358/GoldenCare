@@ -44,7 +44,7 @@ export function PageHeader({
     return (
       <div className="space-y-4">
         {back}
-        <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
+        <div className="bg-figma-gradient relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
           <div className={`absolute inset-0 bg-gradient-to-r ${tones[tone]} ${TONE_OVERLAY_OPACITY}`} />
           <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           <div className="absolute left-1/3 bottom-0 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none" />

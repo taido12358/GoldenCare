@@ -140,7 +140,7 @@ export default function GrandchildHomePage() {
       <OnboardingTour open={showTour} onDone={() => setShowTour(false)} />
       <div className="page-container space-y-8">
       {/* Greeting Banner */}
-      <div className="header-wood relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
+      <div className="bg-figma-gradient relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
         <div className="absolute inset-0 bg-gradient-to-r from-primary-dark via-primary to-primary-mid opacity-80" />
         {/* Glow effects inside banner */}
         <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
@@ -177,7 +177,7 @@ export default function GrandchildHomePage() {
             <button
               key={a.to}
               onClick={() => navigate(a.to)}
-              className="group bg-wood-soft hover:bg-warm-50 rounded-4xl p-5 flex flex-col items-center gap-3.5 hover-lift border border-border/80 cursor-pointer text-center relative overflow-hidden"
+              className="group bg-surface hover:bg-warm-50 rounded-4xl p-5 flex flex-col items-center gap-3.5 hover-lift border border-border/80 cursor-pointer text-center relative overflow-hidden"
             >
               {/* Subtle background decoration */}
               <div className="absolute -right-3 -bottom-3 w-12 h-12 bg-warm-50 group-hover:bg-primary-light/35 rounded-full transition-colors duration-300" />
@@ -201,7 +201,7 @@ export default function GrandchildHomePage() {
       {latestMemory && (
         <button
           onClick={() => navigate(`/memories/${latestMemory.id}`)}
-          className="group w-full flex items-center gap-5 bg-wood-soft rounded-4xl border border-border/70 p-4 shadow-card hover-lift text-left"
+          className="group w-full flex items-center gap-5 bg-surface rounded-4xl border border-border/70 p-4 shadow-card hover-lift text-left"
         >
           <LazyImage
             src={latestMemory.cover_photo_url}
@@ -243,7 +243,7 @@ export default function GrandchildHomePage() {
                     key={ev.id} 
                     padding="sm" 
                     hoverLift 
-                    className="flex items-center gap-4 bg-wood-soft hover:border-primary/20 border border-border/70"
+                    className="flex items-center gap-4 bg-surface hover:border-primary/20 border border-border/70"
                   >
                     <div className="w-12 h-12 rounded-2xl bg-secondary-light/60 flex items-center justify-center text-2xl flex-shrink-0">
                       {et.icon}
@@ -266,7 +266,7 @@ export default function GrandchildHomePage() {
         <div className="space-y-6">
           {/* Người thân nổi bật — chỉ số sức khỏe hôm nay của 1 thành viên elder (nếu có) */}
           {elderMember && elderHealth && (
-            <Card padding="md" className="bg-wood-soft space-y-5 animate-fade-in">
+            <Card padding="md" className="bg-surface space-y-5 animate-fade-in">
               <div className="flex items-center gap-3.5">
                 <Avatar src={elderMember.avatar_url} name={elderMember.name} size="lg" ring />
                 <div className="min-w-0">
@@ -304,7 +304,7 @@ export default function GrandchildHomePage() {
           {pendingTasks.length > 0 && (
             <div className="space-y-4">
               <h2 className="section-title mb-0">Nhiệm vụ hôm nay</h2>
-              <Card padding="md" className="bg-wood-soft space-y-2.5">
+              <Card padding="md" className="bg-surface space-y-2.5">
                 {pendingTasks.map(task => (
                   <button
                     type="button"
@@ -340,7 +340,7 @@ export default function GrandchildHomePage() {
             {errors.members ? (
               <WidgetError message="Không tải được danh sách thành viên." onRetry={() => currentFamily && loadMembers(currentFamily.id)} />
             ) : (
-              <Card padding="md" className="bg-wood-soft">
+              <Card padding="md" className="bg-surface">
                 <div className="flex flex-wrap gap-3.5">
                   {members.map(m => (
                     <div key={m.id} className="flex flex-col items-center gap-1.5 group cursor-pointer">
@@ -361,7 +361,7 @@ export default function GrandchildHomePage() {
             {errors.sub ? (
               <WidgetError message="Không tải được thông tin gói/dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
             ) : (
-            <Card padding="md" className="bg-wood-soft space-y-4">
+            <Card padding="md" className="bg-surface space-y-4">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="font-extrabold text-ink text-sm">{plan.label}</p>

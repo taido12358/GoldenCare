@@ -91,7 +91,7 @@ export default function UpcomingEventsPage() {
             return (
               <div 
                 key={ev.id} 
-                className="bg-wood-soft rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-center gap-4 hover-lift"
+                className="bg-surface rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-center gap-4 hover-lift"
               >
                 <div className="text-center min-w-[4rem] px-2 py-1 bg-warm-50 rounded-2xl border border-warm-200">
                   <p className={`text-2xl font-black ${ev.days_until === 0 ? 'text-danger animate-pulse' : 'text-primary'}`}>

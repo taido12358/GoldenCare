@@ -57,7 +57,7 @@ export default function CreateMemoryPage() {
         backLabel="Quay lại Dòng thời gian"
       />
 
-      <Card padding="lg" className="bg-wood-soft">
+      <Card padding="lg" className="bg-surface">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <Input 
             label="Tên kỷ niệm *" 
