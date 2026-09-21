@@ -23,9 +23,12 @@ async function familiesOf(userId: string): Promise<string[]> {
   return rows.map(r => r.family_id)
 }
 
-async function notifyCaregivers(elderUserId: string, type: 'medication_taken' | 'medication_missed' | 'inactive_elder', title: (name: string) => string, body: string): Promise<boolean> {
+type CareType = 'medication_taken' | 'medication_missed' | 'inactive_elder' | 'assistant_alert' | 'assistant_question'
+
+/** ignoreSharing=true chỉ cho hành động CHỦ ĐỘNG của chính ông bà (vd bấm "Nhắn con cháu") — không cho thông tin theo dõi tự động. */
+async function notifyCaregivers(elderUserId: string, type: CareType, title: (name: string) => string, body: string, opts: { ignoreSharing?: boolean } = {}): Promise<boolean> {
   const person = await loadPerson(elderUserId)
-  if (!person || !person.share_health) return false
+  if (!person || (!person.share_health && !opts.ignoreSharing)) return false
   const name = person.name?.trim() || 'Ông bà'
   for (const familyId of await familiesOf(elderUserId)) {
     await notifyOtherFamilyMembers({
@@ -34,6 +37,30 @@ async function notifyCaregivers(elderUserId: string, type: 'medication_taken' | 
     })
   }
   return true
+}
+
+/**
+ * Ông bà hỏi trợ lý về dấu hiệu nguy hiểm → báo con cháu (chỉ khi còn chia sẻ sức khỏe). Không chép nội dung câu hỏi vào thông báo.
+ * Trả true nếu đã báo.
+ */
+export async function notifyAssistantAlert(userId: string, kind: 'emergency' | 'overdose' | 'self_harm'): Promise<boolean> {
+  try {
+    const body = kind === 'self_harm' ? 'Ông bà vừa nói những điều đáng lo. Bạn nên gọi hỏi thăm ngay.' : 'Ông bà vừa hỏi về dấu hiệu có thể nguy hiểm. Bạn nên gọi hỏi thăm ngay.'
+    return await notifyCaregivers(userId, 'assistant_alert', n => `${n} cần được hỏi thăm ngay`, body)
+  } catch (err) {
+    logger.warn('[CARE] báo con cháu về câu hỏi nguy hiểm thất bại (bỏ qua):', err instanceof Error ? err.message : String(err))
+    return false
+  }
+}
+
+/** Ông bà CHỦ ĐỘNG bấm "Nhắn con cháu" với một câu hỏi — gửi nguyên văn (đã cắt ngắn), không phụ thuộc cờ chia sẻ. */
+export async function forwardQuestionToFamily(userId: string, text: string): Promise<boolean> {
+  try {
+    return await notifyCaregivers(userId, 'assistant_question', n => `${n} nhắn bạn`, text.trim().slice(0, 300), { ignoreSharing: true })
+  } catch (err) {
+    logger.warn('[CARE] chuyển câu hỏi cho con cháu thất bại (bỏ qua):', err instanceof Error ? err.message : String(err))
+    return false
+  }
 }
 
 /** Giờ VN dạng HH:MM (không phụ thuộc múi giờ máy chủ). */
