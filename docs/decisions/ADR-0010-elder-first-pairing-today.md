@@ -30,3 +30,16 @@ vợ–chồng theo thời gian thực, trợ lý AI có cảnh báo, làm theo 
 - (−) Gói Basic giới hạn 3 thành viên: tài khoản ông bà tạo hộ cũng tính vào hạn mức.
 - Giai đoạn 2 (đồng ý chia sẻ, thông báo uống/quên thuốc, Web Push, cảnh báo lâu không hoạt động) và giai đoạn 3
   (ghi âm "Kể chuyện", trợ lý FAQ có kiểm duyệt, không LLM) sẽ bổ sung vào ADR này khi triển khai.
+
+## Giai đoạn 2 — vòng chăm sóc & Web Push (đã code, 2026-09-22)
+- **Đồng ý chia sẻ:** `users.share_health` (mặc định 1 = giữ hành vi cũ) + `health_consent_at` (NULL = chưa được hỏi). Ông bà trả lời một lần trên
+  "Hôm nay" (`HealthConsentCard`), đổi ý ở Cài đặt (`PUT /v1/auth/me/health-sharing`, chỉ cho chính mình). Khi tắt: `sameFamily` (health) và
+  `GET …/today` trả 403 (`HEALTH_SHARING_OFF`), danh sách thành viên che `last_active_at`, không có thông báo/cảnh báo nào về người đó.
+- **Thông báo cho con cháu (không bao giờ cho ông bà):** `medication_taken` (đúng 1 lần lúc chuyển sang taken), `medication_missed` (cron 30 phút, gộp mỗi người
+  1 thông báo/lượt, bỏ liều > 1 ngày), `inactive_elder` (cron hằng giờ 07–22h VN, ngưỡng `INACTIVITY_ALERT_HOURS` mặc định 36, tối đa 1 lần/24h). Nội dung
+  **không ghi tên thuốc** (hiện trên màn hình khoá). "Lần hoạt động cuối" = lần gọi API cuối, không phải tín hiệu sức khỏe.
+- **Web Push** (`web-push`, VAPID, tuỳ chọn — thiếu khoá = tắt, chuông trong ứng dụng vẫn chạy): endpoint do client gửi chỉ được là https tới dịch vụ push của
+  trình duyệt (allowlist — chống SSRF); cùng trình duyệt đổi tài khoản thì subscription chuyển sang tài khoản mới; 404/410 hoặc 5 lần lỗi → xoá.
+- **Trang con cháu** `/elder-care` ("Ông bà hôm nay thế nào"): thuốc, liều kế tiếp/quá giờ, nước, bước chân, lần mở cuối, gọi nhanh (`contact_phone`).
+- Bổ sung hệ quả: (−) ông bà tắt chia sẻ thì con cháu cũng không thêm/sửa thuốc hộ được (cùng cổng `sameFamily`); (−) mặc định chia sẻ = bật trước khi ông bà trả lời
+  (giữ hành vi cũ) — nội dung đồng ý cần được rà soát pháp lý (dữ liệu sức khỏe nhạy cảm, NĐ 13/2023).
