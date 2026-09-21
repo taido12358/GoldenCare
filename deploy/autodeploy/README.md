@@ -3,6 +3,9 @@
 Đẩy commit vào nhánh **`autodeploy`** → trong ≤ 2 phút VPS tự `git pull` + `docker compose up -d --build`.
 Nhánh khác (`master`, `feat/*`) **không** tự deploy.
 
+> **Quy trình nhánh:** `master` là nhánh chính, mọi thay đổi merge vào `master` trước. **Chỉ khi chắc chắn không có lỗi** mới `git checkout autodeploy && git merge --ff-only master && git push origin autodeploy`.
+> Không commit thẳng vào `autodeploy`. Điều kiện "chắc chắn không lỗi": [`rules/devops/README.md`](../../rules/devops/README.md).
+
 ```
 GitHub (origin/autodeploy) ◄── fetch mỗi 2 phút ── systemd timer (user deploy, trên host VPS)
                                                         └─ autodeploy.sh → docker compose up -d --build → chờ healthcheck
