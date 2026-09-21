@@ -17,8 +17,16 @@ import './styles/index.css'
 import App from './App'
 import { ErrorFallback } from './components/ErrorFallback'
 import { installGlobalErrorHandlers, reportError } from './utils/errorReporting'
+import { captureInstallPrompt } from './utils/pwaInstall'
 
 installGlobalErrorHandlers()
+captureInstallPrompt()
+
+// Service worker (public/sw.js): cài được như ứng dụng + trang "chưa có mạng". Chỉ ở production — dev server
+// (HMR) không cần và service worker làm khó gỡ lỗi. Web ADMIN có entry riêng (admin/main.tsx) nên KHÔNG đăng ký.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* không hỗ trợ/bị chặn: bỏ qua */ }) })
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
