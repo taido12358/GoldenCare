@@ -844,6 +844,33 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /assistant/ask:
+    post:
+      tags: [Assistant]
+      summary: Hỏi trợ lý (không LLM) — an toàn → dữ liệu của chính người hỏi → FAQ đã duyệt → chuyển con cháu
+      description: |
+        Dấu hiệu nguy hiểm/quá liều/tự làm hại → `kind=emergency` (hướng dẫn gọi 115, actions có nút gọi 115 và con cháu; báo con cháu nếu người hỏi còn chia sẻ sức khỏe, `notified`). Xin tư vấn liều/uống chung/ngừng thuốc → `kind=deferred` (từ chối). FAQ sức khỏe chỉ trả lời khi máy chủ bật ASSISTANT_HEALTH_FAQ=1 (mặc định tắt → deferred). Không hiểu → `kind=unknown`. `audio_url` chỉ có khi máy chủ bật TTS.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 300 }, family_id: { type: string, format: uuid } } } } }
+      responses:
+        '200': { description: "data: { intent, kind, text, disclaimer, actions[{type: call|forward|open, label, phone?, path?}], notified, audio_url }" }
+        '400': { description: "Câu hỏi rỗng/quá dài/sai kiểu" }
+        '403': { description: "Chưa thuộc gia đình nào / family_id không phải của mình" }
+        '429': { description: "Hỏi quá nhanh (40 lần/10 phút)" }
+
+  /assistant/forward:
+    post:
+      tags: [Assistant]
+      summary: Ông bà CHỦ ĐỘNG nhắn một câu tới con cháu trong gia đình
+      description: Gửi thông báo assistant_question tới con cháu (không phụ thuộc cờ chia sẻ sức khỏe vì là hành động chủ động của người dùng).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 300 } } } } }
+      responses:
+        '200': { description: "data: { sent, message }" }
+        '400': { description: "Câu cần nhắn không hợp lệ" }
+
   /families/{id}:
     get:
       tags: [Families]

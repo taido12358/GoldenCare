@@ -18,6 +18,8 @@ const TYPE_ICON: Record<NotificationType, string> = {
   medication_taken: '💊',
   medication_missed: '⏰',
   inactive_elder: '👵',
+  assistant_alert: '🚨',
+  assistant_question: '💬',
 }
 
 export default function NotificationsPage() {
@@ -57,7 +59,7 @@ export default function NotificationsPage() {
       navigate('/greetings')
     } else if (n.type === 'subscription_expired') {
       navigate('/subscription')
-    } else if (n.type === 'medication_taken' || n.type === 'medication_missed' || n.type === 'inactive_elder') {
+    } else if (n.type === 'medication_taken' || n.type === 'medication_missed' || n.type === 'inactive_elder' || n.type === 'assistant_alert') {
       navigate('/elder-care') // vòng chăm sóc ông bà (ADR-0010)
     }
   }
