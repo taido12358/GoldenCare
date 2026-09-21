@@ -43,6 +43,7 @@
 - ✅ Quản lý thành viên: đổi vai trò (`admin`/`member`/`elder`), xoá thành viên.
 - ✅ **Thêm ông bà bằng link/QR** (web, ADR-0010): con cháu (admin) tạo hộ tài khoản ông bà không cần email/SĐT; ông bà quét QR/mở link `/pair` một lần (link dùng 1 lần, hết hạn 24 giờ, cấp lại/thu hồi được). Phiên 365 ngày.
 - ✅ **PWA** (web): cài ra màn hình chính, mở nhanh, báo "chưa có mạng" thân thiện (không cache dữ liệu người dùng).
+- ✅ **Vòng chăm sóc** (web, ADR-0010 GĐ2): ông bà đồng ý/tắt chia sẻ sức khỏe; con cháu nhận thông báo khi ông bà uống thuốc, bỏ lỡ liều, lâu chưa mở ứng dụng (trong ứng dụng + Web Push nếu bật VAPID); trang `/elder-care` xem nhanh + gọi.
 - ✅ **"Hôm nay" cho ông bà** (web `/elder-home`, API `GET /families/:fid/members/:uid/today`): thuốc (nút Đã uống), nước (+1 ly), bước chân, sự kiện sắp tới, lời chúc chưa đọc trong một trang.
 
 ## 3. Trang chủ & Widget

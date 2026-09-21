@@ -72,13 +72,34 @@ export async function ensureLogsForAllUsers(date: string): Promise<number> {
  * vì lúc 0h–2h sáng mốc cắt còn thuộc ngày hôm trước.
  */
 export async function markOverdueAsMissed(graceHours = 2): Promise<number> {
+  return (await markOverdueAsMissedWithDetails(graceHours)).length
+}
+
+export interface MissedDose { id: string; user_id: string; scheduled_time: string; log_date: string }
+
+/**
+ * Như markOverdueAsMissed nhưng trả CHÍNH các liều vừa chuyển sang 'missed' (để báo con cháu đúng 1 lần lúc chuyển trạng thái).
+ * Chọn trước → cập nhật theo id với điều kiện vẫn 'pending' → đọc lại những dòng thật sự thành 'missed', nên nếu ông bà kịp bấm
+ * "đã uống" giữa chừng thì liều đó không bị báo nhầm là bỏ lỡ.
+ */
+export async function markOverdueAsMissedWithDetails(graceHours = 2): Promise<MissedDose[]> {
   const vn = new Date(Date.now() + (7 - graceHours) * 3600 * 1000)
   const cutoffDate = vn.toISOString().slice(0, 10)   // YYYY-MM-DD của mốc cắt
   const cutoffTime = vn.toISOString().slice(11, 16)  // HH:MM của mốc cắt
-  const result = await query(
-    `UPDATE medication_logs SET status='missed'
+  const due = await query<MissedDose>(
+    `SELECT id, user_id, scheduled_time, DATE_FORMAT(log_date,'%Y-%m-%d') AS log_date FROM medication_logs
      WHERE status='pending' AND (log_date < ? OR (log_date = ? AND scheduled_time <= ?))`,
     [cutoffDate, cutoffDate, cutoffTime]
-  ) as unknown as { affectedRows: number }
-  return result.affectedRows ?? 0
+  )
+  if (due.length === 0) return []
+  const marked: MissedDose[] = []
+  for (let i = 0; i < due.length; i += LOG_INSERT_BATCH) {
+    const ids = due.slice(i, i + LOG_INSERT_BATCH).map(d => d.id)
+    const marks = ids.map(() => '?').join(',')
+    await query(`UPDATE medication_logs SET status='missed' WHERE status='pending' AND id IN (${marks})`, ids)
+    const done = await query<{ id: string }>(`SELECT id FROM medication_logs WHERE status='missed' AND id IN (${marks})`, ids)
+    const ok = new Set(done.map(d => d.id))
+    marked.push(...due.slice(i, i + LOG_INSERT_BATCH).filter(d => ok.has(d.id)))
+  }
+  return marked
 }

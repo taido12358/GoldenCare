@@ -6,6 +6,7 @@ import { query, queryOne, pool } from '../config/db'
 import { requireAuth } from '../middleware/auth'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { ensureLogsForUser } from '../services/medicationLogs'
+import { notifyMedicationTaken } from '../services/careAlerts'
 import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
 
 const router = Router()
@@ -16,11 +17,14 @@ const router = Router()
 // user hợp lệ nào cũng đọc/ghi được hồ sơ sức khoẻ/thuốc của BẤT KỲ ai trong hệ thống nếu biết
 // user_id. `sameFamily` khôi phục đúng ranh giới: chỉ cho phép thao tác nếu 2 người cùng ít nhất
 // 1 gia đình (hoặc là chính mình).
+// Người khác chỉ được xem/sửa khi userB CÒN chia sẻ sức khỏe với gia đình (users.share_health=1, ADR-0010) —
+// ông bà tắt chia sẻ thì chỉ chính họ truy cập được.
 async function sameFamily(userA: string, userB: string): Promise<boolean> {
   if (userA === userB) return true
   const row = await queryOne(
     `SELECT 1 FROM family_members a INNER JOIN family_members b ON a.family_id = b.family_id
-     WHERE a.user_id=? AND b.user_id=? LIMIT 1`,
+     INNER JOIN users u ON u.id = b.user_id
+     WHERE a.user_id=? AND b.user_id=? AND u.share_health=1 LIMIT 1`,
     [userA, userB],
   )
   return !!row
@@ -29,7 +33,7 @@ async function sameFamily(userA: string, userB: string): Promise<boolean> {
 /** Trả 403 nếu req.user không cùng gia đình với targetUserId. Trả true nếu được phép tiếp tục. */
 async function assertAccessToUser(req: Request, res: Response, targetUserId: string): Promise<boolean> {
   if (!(await sameFamily(req.user!.id, targetUserId))) {
-    res.status(403).json({ success: false, error: 'Bạn không có quyền xem/sửa dữ liệu của người này' })
+    res.status(403).json({ success: false, error: 'Bạn không có quyền xem/sửa dữ liệu của người này (họ có thể đã tắt chia sẻ thông tin sức khỏe)' })
     return false
   }
   return true
@@ -380,6 +384,8 @@ router.put('/medications/logs/:logId', requireAuth, async (req: Request, res: Re
       )
     }
     await conn.commit()
+    // Báo con cháu đúng 1 lần lúc CHUYỂN sang 'taken' (bấm lặp không báo lại). Không chờ, không làm hỏng thao tác chính.
+    if (status === 'taken' && log.status !== 'taken') void notifyMedicationTaken(req.user!.id)
     res.json({ success: true, data: { message: 'Đã cập nhật nhật ký thuốc' } })
   } catch (err) {
     await conn.rollback()

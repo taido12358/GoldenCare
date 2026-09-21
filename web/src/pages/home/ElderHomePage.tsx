@@ -7,6 +7,7 @@ import { PageLoader } from '../../components/Spinner'
 import { Button } from '../../components/Button'
 import { Icon, type IconName } from '../../components/Icon'
 import { InstallCard } from '../../components/InstallCard'
+import { HealthConsentCard } from '../../components/HealthConsentCard'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { toast } from '../../store/useToastStore'
 
@@ -145,6 +146,7 @@ export default function ElderHomePage() {
         </p>
       </header>
 
+      <HealthConsentCard />
       <InstallCard />
 
       {failed && !data && (

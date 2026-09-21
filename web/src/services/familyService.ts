@@ -1,7 +1,7 @@
 import api from './api'
 
 export interface Family { id: string; name: string; invite_code: string; created_by: string; storage_used_bytes: number; storage_limit_bytes?: number; subscription_plan?: string }
-export interface FamilyMember { id: string; user_id: string; name: string; avatar_url: string | null; role: 'admin' | 'member' | 'elder'; joined_at: string; is_managed?: number }
+export interface FamilyMember { id: string; user_id: string; name: string; avatar_url: string | null; role: 'admin' | 'member' | 'elder'; joined_at: string; is_managed?: number; contact_phone?: string | null; phone?: string | null; last_active_at?: string | null; share_health?: boolean }
 
 /** Link ghép ông bà (token nằm ở #fragment, chỉ hiện đúng 1 lần lúc tạo). */
 export interface PairingLink { url: string; expires_at: string }

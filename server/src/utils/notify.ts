@@ -1,7 +1,11 @@
 import { v4 as uuid } from 'uuid'
 import { query } from '../config/db'
+import { pushToUsers } from '../services/webPush'
 
-export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired'
+export type NotificationType =
+  | 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired'
+  // Vòng chăm sóc (ADR-0010): chỉ gửi cho CON CHÁU, ông bà không bao giờ nhận (Rule/05)
+  | 'medication_taken' | 'medication_missed' | 'inactive_elder'
 
 interface CreateNotificationParams {
   userId: string
@@ -32,6 +36,7 @@ export async function createNotification(params: CreateNotificationParams): Prom
         params.data ? JSON.stringify(params.data) : null,
       ],
     )
+    void pushToUsers([params.userId], { title: params.title, body: params.body })
   } catch {
     // Cố ý nuốt lỗi — xem docstring.
   }
@@ -46,13 +51,18 @@ export async function createNotification(params: CreateNotificationParams): Prom
 export async function notifyOtherFamilyMembers(params: {
   familyId: string
   excludeUserId: string
+  /** true = chỉ con cháu (family role admin/member VÀ users.role<>'elder'): thông báo chăm sóc không được tới ông bà. */
+  caregiversOnly?: boolean
   type: NotificationType
   title: string
   body?: string | null
   data?: Record<string, unknown>
 }): Promise<void> {
   const members = await query<{ user_id: string }>(
-    'SELECT user_id FROM family_members WHERE family_id=? AND user_id<>?',
+    params.caregiversOnly
+      ? `SELECT fm.user_id FROM family_members fm INNER JOIN users u ON u.id = fm.user_id
+         WHERE fm.family_id=? AND fm.user_id<>? AND fm.role IN ('admin','member') AND u.role<>'elder'`
+      : 'SELECT user_id FROM family_members WHERE family_id=? AND user_id<>?',
     [params.familyId, params.excludeUserId],
   )
   if (members.length === 0) return
@@ -75,6 +85,7 @@ export async function notifyOtherFamilyMembers(params: {
       `INSERT INTO notifications (id, user_id, family_id, type, title, body, data) VALUES ${placeholders}`,
       values,
     )
+    void pushToUsers(members.map(m => m.user_id), { title: params.title, body: params.body })
   } catch {
     // Cố ý nuốt lỗi — xem docstring createNotification ở trên: ghi thông báo là phụ,
     // không được làm hỏng thao tác chính (gửi lời chúc/tạo kỷ niệm).

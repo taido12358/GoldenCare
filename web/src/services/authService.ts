@@ -6,6 +6,11 @@ export interface User {
   birth_date?: string | null
   role: 'grandchild' | 'elder' | null
   font_size: 'normal' | 'large' | 'x-large'
+  /** Tài khoản ông bà do con cháu tạo hộ (ghép QR) — ADR-0010 */
+  is_managed?: boolean
+  /** Cho gia đình xem thông tin sức khỏe (thuốc, nước, lần mở cuối). health_consent_at=null: chưa được hỏi. */
+  share_health?: boolean
+  health_consent_at?: string | null
 }
 
 /** Cờ tính năng đăng nhập công khai từ server (GET /auth/config). */
@@ -54,6 +59,10 @@ export const authService = {
     api.post<{ success: boolean; data: { access_token: string; refresh_token: string; is_new_user: boolean; user: User } }>(
       '/auth/pair/redeem', { token },
     ),
+
+  /** Tự bật/tắt chia sẻ thông tin sức khỏe với gia đình (ghi lại thời điểm đồng ý). */
+  setHealthSharing: (share: boolean) =>
+    api.put<{ success: boolean; data: { share_health: boolean; health_consent_at: string } }>('/auth/me/health-sharing', { share }),
 
   updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),

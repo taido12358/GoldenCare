@@ -6,7 +6,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test": "node -r ts-node/register/transpile-only --test tests/otp.test.ts tests/env.test.ts tests/voiceCleanup.test.ts tests/medicationLogs.test.ts tests/adminAuth.test.ts tests/adminLoginGuard.test.ts tests/adminRoutes.test.ts tests/pairing.test.ts tests/today.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test tests/otp.test.ts tests/env.test.ts tests/voiceCleanup.test.ts tests/medicationLogs.test.ts tests/adminAuth.test.ts tests/adminLoginGuard.test.ts tests/adminRoutes.test.ts tests/pairing.test.ts tests/today.test.ts tests/healthConsent.test.ts tests/careLoop.test.ts",
     "migrate": "ts-node src/scripts/migrate.ts",
     "seed": "ts-node src/scripts/seed.ts",
     "seed:fake-users": "ts-node src/scripts/seedFakeUsers.ts",
@@ -25,7 +25,8 @@
     "mysql2": "^3.10.1",
     "node-cron": "^3.0.3",
     "nodemailer": "^9.0.3",
-    "uuid": "^10.0.0"
+    "uuid": "^10.0.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -35,6 +36,7 @@
     "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^8.0.1",
     "@types/uuid": "^10.0.0",
+    "@types/web-push": "^3.6.4",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.5.3"

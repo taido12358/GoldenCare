@@ -620,6 +620,46 @@ paths:
         '403': { description: "Tài khoản bị khóa" }
         '429': { description: "Thử quá nhiều lần" }
 
+  /auth/me/health-sharing:
+    put:
+      tags: [Auth]
+      summary: Tự bật/tắt chia sẻ thông tin sức khỏe với gia đình (chỉ cho chính mình)
+      description: share=false → người khác trong gia đình bị 403 khi xem sức khỏe/Hôm nay, không nhận thông báo về người này. Ghi lại `health_consent_at`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [share], properties: { share: { type: boolean } } } } }
+      responses:
+        '200': { description: "data: { share_health, health_consent_at }" }
+        '400': { description: "share không phải boolean" }
+
+  /push/public-key:
+    get:
+      tags: [Notifications]
+      summary: Khoá công khai VAPID để đăng ký Web Push (công khai)
+      responses:
+        '200': { description: "data: { enabled, public_key } — enabled=false khi máy chủ chưa cấu hình VAPID" }
+
+  /push/subscribe:
+    post:
+      tags: [Notifications]
+      summary: Đăng ký nhận thông báo đẩy trên thiết bị này
+      description: endpoint phải là https tới dịch vụ push của trình duyệt (fcm.googleapis.com, *.push.services.mozilla.com, *.push.apple.com, *.notify.windows.com). Cùng trình duyệt đổi tài khoản → chuyển sang tài khoản mới.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [endpoint, keys], properties: { endpoint: { type: string }, keys: { type: object, properties: { p256dh: { type: string }, auth: { type: string } } } } } } }
+      responses:
+        '201': { description: Đã đăng ký }
+        '400': { description: "endpoint/khoá không hợp lệ" }
+        '503': { description: "Máy chủ chưa bật thông báo đẩy" }
+    delete:
+      tags: [Notifications]
+      summary: Huỷ thông báo đẩy trên thiết bị này (chỉ subscription của chính mình)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [endpoint], properties: { endpoint: { type: string } } } } }
+      responses:
+        '200': { description: Đã huỷ }
+
   /auth/token/refresh:
     post:
       tags: [Auth]
