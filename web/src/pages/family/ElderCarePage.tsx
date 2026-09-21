@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
+import { Avatar } from '../../components/Avatar'
+import { Badge } from '../../components/Badge'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
+import { PageHeader } from '../../components/PageHeader'
+import { PageLoader } from '../../components/Spinner'
+import { familyService, type FamilyMember } from '../../services/familyService'
+import { healthService, type TodayData } from '../../services/healthService'
+import { useFamilyStore } from '../../store/useFamilyStore'
+
+interface ElderView { member: FamilyMember; today: TodayData | null; sharingOff: boolean; failed: boolean }
+
+/** "3 giờ trước", "hôm qua"… — lần mở ứng dụng cuối của ông bà (không phải tín hiệu sức khỏe). */
+function lastSeen(iso: string | null | undefined): { text: string; stale: boolean } {
+  if (!iso) return { text: 'Chưa mở ứng dụng lần nào', stale: true }
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000))
+  if (mins < 2) return { text: 'Vừa mới đây', stale: false }
+  if (mins < 60) return { text: `${mins} phút trước`, stale: false }
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return { text: `${hours} giờ trước`, stale: hours >= 36 }
+  const days = Math.round(hours / 24)
+  return { text: days === 1 ? 'Hôm qua' : `${days} ngày trước`, stale: true }
+}
+
+function Stat({ icon, label, value, warn }: { icon: 'pill' | 'droplet' | 'footprints' | 'clock'; label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-primary-light/50 px-4 py-3">
+      <span className={warn ? 'text-danger' : 'text-primary'}><Icon name={icon} size={22} /></span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-ink-soft">{label}</p>
+        <p className={`text-sm font-bold leading-snug ${warn ? 'text-danger' : 'text-ink'}`}>{value}</p>
+      </div>
+    </div>
+  )
+}
+
+/** "Hôm nay ông bà thế nào" — dành cho con cháu (ADR-0010): thuốc, nước, bước chân, lần mở ứng dụng cuối, gọi nhanh. */
+export default function ElderCarePage() {
+  const navigate = useNavigate()
+  const { currentFamily } = useFamilyStore()
+  const [elders, setElders] = useState<ElderView[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+
+  const load = useCallback(async () => {
+    if (!currentFamily) { setLoading(false); return }
+    try {
+      const members = (await familyService.getMembers(currentFamily.id)).data.data.members.filter(m => m.role === 'elder')
+      const views = await Promise.all(members.map(async (member): Promise<ElderView> => {
+        try {
+          const today = (await healthService.getToday(currentFamily.id, member.user_id)).data.data
+          return { member, today, sharingOff: false, failed: false }
+        } catch (err) {
+          const off = axios.isAxiosError(err) && err.response?.status === 403 && (err.response.data as { code?: string } | undefined)?.code === 'HEALTH_SHARING_OFF'
+          return { member, today: null, sharingOff: off, failed: !off }
+        }
+      }))
+      setElders(views)
+      setError(false)
+    } catch {
+      setError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [currentFamily])
+
+  useEffect(() => { void load() }, [load])
+
+  if (loading) return <PageLoader />
+  if (error) {
+    return (
+      <div className="page-container animate-fade-in">
+        <EmptyState icon="⚠️" title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void load() }} variant="outline">Thử lại</Button>} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="page-container animate-fade-in space-y-6 max-w-3xl">
+      <PageHeader
+        icon={<Icon name="heart-pulse" size={22} />}
+        title="Ông bà hôm nay thế nào"
+        subtitle="Thông tin do ông bà đồng ý chia sẻ — chỉ con cháu trong gia đình xem được"
+        backTo="/home"
+        actions={<Button variant="ghost" size="sm" onClick={() => navigate('/settings/members/add-elder')}><Icon name="user-plus" size={16} /> Thêm ông bà</Button>}
+      />
+
+      {elders.length === 0 && (
+        <EmptyState
+          icon="👵"
+          title="Gia đình chưa có ông bà"
+          message="Thêm ông bà để cùng theo dõi việc uống thuốc và nhận nhắc khi cần."
+          action={<Button onClick={() => navigate('/settings/members/add-elder')}>Thêm ông bà</Button>}
+        />
+      )}
+
+      {elders.map(({ member, today, sharingOff, failed }) => {
+        const seen = lastSeen(member.last_active_at)
+        const phone = member.contact_phone
+        const meds = today?.medications
+        return (
+          <Card key={member.id} padding="lg" className="bg-surface border border-border/60 space-y-4">
+            <div className="flex items-center gap-4">
+              <Avatar src={member.avatar_url} name={member.name} size="lg" className="ring-2 ring-primary/10" />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xl font-extrabold text-ink truncate">{member.name}</h2>
+                {sharingOff ? <Badge color="gray">Đã tắt chia sẻ</Badge> : (
+                  <p className={`text-sm font-semibold ${seen.stale ? 'text-warning' : 'text-ink-soft'}`}>Mở ứng dụng lần cuối: {seen.text}</p>
+                )}
+              </div>
+            </div>
+
+            {sharingOff && <p className="text-sm font-medium text-ink-soft">{member.name} đã tắt chia sẻ thông tin sức khỏe với gia đình. Bạn vẫn có thể gọi điện hỏi thăm.</p>}
+            {failed && <p role="alert" className="text-sm font-semibold text-danger">Chưa tải được thông tin của {member.name}. Vui lòng thử lại sau.</p>}
+
+            {today && meds && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Stat
+                  icon="pill" label="Thuốc hôm nay"
+                  value={meds.total === 0 ? 'Chưa có lịch thuốc' : `${meds.taken}/${meds.total} liều đã uống${meds.missed > 0 ? ` · bỏ lỡ ${meds.missed}` : ''}`}
+                  warn={meds.missed > 0}
+                />
+                <Stat
+                  icon="clock" label="Liều kế tiếp"
+                  value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.total > 0 ? 'Đã uống đủ' : '—')}
+                  warn={!!meds.next?.is_overdue}
+                />
+                <Stat icon="droplet" label="Uống nước" value={`${today.water.ml}/${today.water.goal_ml} ml`} />
+                {today.steps && <Stat icon="footprints" label="Bước chân" value={`${today.steps.steps.toLocaleString('vi-VN')}/${today.steps.goal.toLocaleString('vi-VN')}`} />}
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              {phone ? (
+                <a href={`tel:${phone}`} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-[16px] bg-primary text-white hover:bg-primary-dark shadow-md flex-1">
+                  <Icon name="phone" size={16} /> Gọi {member.name} ({phone})
+                </a>
+              ) : (
+                <p className="flex-1 text-sm font-medium text-ink-soft self-center">Chưa có số điện thoại của {member.name}.</p>
+              )}
+              <Button variant="outline" className="flex-1" onClick={() => navigate('/greetings')}><Icon name="mail-heart" size={16} /> Gửi lời chúc</Button>
+            </div>
+          </Card>
+        )
+      })}
+    </div>
+  )
+}

@@ -11,6 +11,8 @@ import { Icon, IconName } from '../../components/Icon'
 import { useThemeStore } from '../../store/useThemeStore'
 import { PLANS } from '../../config/constants'
 import { ConfirmModal } from '../../components/ConfirmModal'
+import { PushToggle } from '../../components/PushToggle'
+import { HealthSharingToggle } from '../../components/HealthSharingToggle'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 interface SettingItem { label: string; icon: IconName; to?: string; action?: () => void; danger?: boolean; badge?: string }
@@ -85,6 +87,7 @@ export default function SettingsPage() {
           title: 'Gia đình',
           items: [
             { label: 'Thành viên', icon: 'users', to: '/settings/members' },
+            { label: 'Ông bà hôm nay thế nào', icon: 'heart-pulse', to: '/elder-care' },
           ],
         },
         {
@@ -125,6 +128,10 @@ export default function SettingsPage() {
           </span>
         </div>
       </Card>
+
+      {/* Thông báo đẩy (con cháu) + chia sẻ sức khỏe (mọi người, cho chính mình) — ADR-0010 */}
+      {!isElder && <PushToggle />}
+      <HealthSharingToggle />
 
       {/* Sections List */}
       <div className="space-y-6">

@@ -298,6 +298,11 @@ export default function GrandchildHomePage() {
             </div>
             <p className="mt-[26px] text-xl font-semibold text-ink leading-[26px]">{panelPerson?.name ?? user?.name ?? 'Người dùng'}</p>
             <p className="mt-[14px] text-sm font-medium text-primary leading-[19px]">{panelPerson ? 'Ông bà' : 'Con cháu'}</p>
+            {panelPerson && (
+              <button type="button" onClick={() => navigate('/elder-care')} className="mt-4 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
+                Xem ông bà hôm nay thế nào →
+              </button>
+            )}
           </div>
 
           {panelPerson && elderHealth && (elderHealth.height_cm != null || elderHealth.weight_kg != null) && (
