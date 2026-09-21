@@ -62,6 +62,7 @@ buck-out/
 
 # Web build output — Dockerfile tự chạy `npm run build`, không cần commit dist/
 web/dist/
+web/dist-admin/
 
 # Android build outputs
 android/app/build/

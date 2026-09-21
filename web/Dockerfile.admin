@@ -1,0 +1,18 @@
+# Web QUẢN TRỊ (adminexe.goldenmemories.vn) — build riêng từ cùng mã nguồn web/, chỉ chứa code admin.
+# ─── Build stage ─────────────────────────────────────────────────────────────
+FROM node:20-alpine AS build
+WORKDIR /app
+# Vite nội suy biến VITE_* lúc BUILD → truyền qua build arg (URL API — phải khớp connect-src trong security-headers-admin.conf)
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build:admin                  # tsc + vite build --mode admin → /app/dist-admin
+
+# ─── Serve stage (nginx tĩnh) ────────────────────────────────────────────────
+FROM nginx:alpine
+COPY --from=build /app/dist-admin /usr/share/nginx/html
+COPY nginx-admin.conf /etc/nginx/conf.d/default.conf
+COPY security-headers-admin.conf /etc/nginx/security-headers.conf
+EXPOSE 80

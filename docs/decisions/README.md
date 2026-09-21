@@ -15,3 +15,4 @@ Template: [template.md](template.md)
 | [0005](ADR-0005-unified-warm-brand-identity.md) | Hợp nhất nhận diện màu "Ấm Gia Đình" cho cả 2 frontend | Accepted |
 | [0006](ADR-0006-deploy-vps-nhanhoa.md) | Deploy: VPS Nhân Hòa (thay mini PC) | Accepted |
 | [0007](ADR-0007-web-figma-redesign.md) | Web đổi nhận diện theo thiết kế Figma | Accepted |
+| [0008](ADR-0008-admin-tach-domain-rieng.md) | Tách admin sang tên miền riêng, 1 tài khoản cố định | Accepted |

@@ -9,7 +9,7 @@ import { PageLoader } from './components/Spinner'
 import { ToastHost } from './components/Toast'
 import { OfflineBanner } from './components/OfflineBanner'
 import { GlobalSearchModal } from './components/GlobalSearchModal'
-import { trackWebVisit } from './services/adminService'
+import { trackWebVisit } from './services/trackService'
 import { authService } from './services/authService'
 
 // Lazy-load pages for code splitting
@@ -49,7 +49,6 @@ const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
 const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
 const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
 const TransactionHistoryPage = lazy(() => import('./pages/subscription/TransactionHistoryPage'))
-const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
 
 function RequireAuth() {
@@ -61,16 +60,6 @@ function RequireAuth() {
 function RequireFamily() {
   const { currentFamily } = useFamilyStore()
   if (!currentFamily) return <Navigate to="/create-family" replace />
-  return <Outlet />
-}
-
-// Admin hệ thống ĐẦY ĐỦ quyền (users.is_admin) hoặc chỉ-xem-báo-cáo (users.can_view_reports) đều vào
-// được trang /admin — AdminDashboardPage tự ẩn nút khoá/cấp quyền nếu chỉ có can_view_reports.
-// Backend vẫn tự kiểm tra lại ở mọi API /admin (requireReportAccess cho route đọc, requireAdmin
-// riêng cho route khoá/cấp quyền) — đây chỉ là UX, không phải lớp chặn thật.
-function RequireAdmin() {
-  const { user } = useAuthStore()
-  if (!user?.is_admin && !user?.can_view_reports) return <Navigate to="/" replace />
   return <Outlet />
 }
 
@@ -108,8 +97,8 @@ export default function App() {
   const userRole = useAuthStore(s => s.user?.role)
   const fontScale = useAuthStore(s => s.user?.font_size)
 
-  // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê admin) + làm mới
-  // thông tin user để các cờ mới (vd is_admin) cập nhật vào phiên đã đăng nhập sẵn.
+  // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê cho trang quản trị riêng) + làm mới
+  // thông tin user để các cờ mới cập nhật vào phiên đã đăng nhập sẵn.
   useEffect(() => {
     trackWebVisit(window.location.pathname)
     if (useAuthStore.getState().isAuthenticated) {
@@ -202,11 +191,6 @@ export default function App() {
                   <Route path="/subscription" element={<PlansPage />} />
                   <Route path="/subscription/payment" element={<PaymentPage />} />
                   <Route path="/subscription/history" element={<TransactionHistoryPage />} />
-                </Route>
-
-                {/* Admin hệ thống */}
-                <Route element={<RequireAdmin />}>
-                  <Route path="/admin" element={<AdminDashboardPage />} />
                 </Route>
               </Route>
             </Route>

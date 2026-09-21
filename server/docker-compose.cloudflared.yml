@@ -104,6 +104,31 @@ services:
       retries: 5
       start_period: 10s
 
+  # ── Web QUẢN TRỊ (tách domain riêng, chỉ 1 tài khoản admin cố định) ────────────
+  # Public Hostname Cloudflare: adminexe.goldenmemories.vn → http://web-admin:80
+  # Build từ cùng mã nguồn ../web nhưng Dockerfile.admin (entry admin.html, CSP chặt, noindex). Đăng
+  # nhập bằng ADMIN_LOGIN_EMAIL/ADMIN_PASSWORD_HASH (xem .env) — token aud="admin", không dùng chung
+  # phiên với web người dùng.
+  web-admin:
+    build:
+      context: ../web
+      dockerfile: Dockerfile.admin
+      args:
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.goldenmemories.vn/v1}
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   # ── (Tuỳ chọn) TTS Supertonic — profile "tts" ──────────────────────────────
   # Dùng bind-mount (không bake model 400MB vào image). Trên server Ubuntu phải:
   #   - có repo Supertonic gốc tại SUPERTONIC_ENGINE_DIR (mặc định ../../supertonic)
