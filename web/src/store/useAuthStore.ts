@@ -31,3 +31,12 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 )
+
+// Đồng bộ đăng xuất/đăng nhập giữa các tab: tab khác ghi localStorage → nạp lại state ở tab này
+// (zustand persist không tự lắng nghe sự kiện 'storage'). Trước đây đăng xuất ở tab A, tab B vẫn
+// giữ token cũ đến khi tải lại trang.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', e => {
+    if (e.key === 'gm-auth') void useAuthStore.persist.rehydrate()
+  })
+}

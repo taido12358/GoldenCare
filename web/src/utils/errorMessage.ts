@@ -15,5 +15,14 @@ export function getFriendlyErrorMessage(
   if (typeof serverMessage === 'string' && serverMessage.trim()) {
     return serverMessage
   }
+  // Không có phản hồi từ server: mất mạng hoặc quá thời gian chờ — nguyên nhân khác hẳn "lỗi chức năng".
+  if (axiosErr?.isAxiosError && !axiosErr.response) {
+    return axiosErr.code === 'ECONNABORTED'
+      ? 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.'
+      : 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng rồi thử lại.'
+  }
+  const status = axiosErr?.response?.status
+  if (status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.'
+  if (status && status >= 500) return 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.'
   return fallback
 }

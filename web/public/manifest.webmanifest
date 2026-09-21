@@ -1,0 +1,15 @@
+{
+  "name": "Golden Memories",
+  "short_name": "Golden Memories",
+  "description": "Kết nối yêu thương nhiều thế hệ: kỷ niệm, lịch Âm, lời chúc và sức khỏe ông bà.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFF7ED",
+  "theme_color": "#C2410C",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/logo.png", "sizes": "1169x1169", "type": "image/png", "purpose": "any" }
+  ]
+}

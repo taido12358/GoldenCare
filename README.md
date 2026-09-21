@@ -133,7 +133,7 @@ npm run dev                # API tại http://localhost:3000/v1
 npm run build && npm start # production
 ```
 
-- **DB:** MySQL 8 (dev: local — Windows dùng Laragon được; prod: MySQL trên mini PC).
+- **DB:** MySQL 8 (dev: local — Windows dùng Laragon được; prod: MySQL trên VPS).
 - **Object storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`); dev/prod hiện dùng `local` (`server/uploads`, serve qua `/static`).
 - **SMS/OTP:** ESMS.vn / Twilio; dev dùng `console` → **OTP in ra terminal server**.
 - **Đăng nhập** — 3 phương thức song song: SĐT+OTP · **OTP qua email** (`EMAIL_PROVIDER=smtp` + `SMTP_*` trong `.env`, Gmail dùng App Password; dev để `console` → in mã ra terminal) · **Google** (`GOOGLE_CLIENT_ID`). Email gửi từ **server**, app/web chỉ gọi API.
@@ -143,7 +143,7 @@ npm run build && npm start # production
 
 > ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp migration mới. Hiện có **001→006**: 002 (sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói) · 003 (`birth_date` — tự tính tuổi cho BMI/TDEE) · 004 (`google_id`/`email`, `phone` nullable — đăng nhập Google) · 005 (UNIQUE `greeting_templates`) · 006 (`email_otp_codes` — OTP qua email). Idempotent — chạy lại nhiều lần an toàn.
 
-> 🌐 **Prod đang chạy thật** trên mini PC (Ubuntu) + Cloudflare Tunnel: API `https://api.taido.fun/v1`, web `https://goldenmemory.taido.fun`, PM2 (`gc-api`/`gc-web`/`gc-tts`). Hướng dẫn deploy & cập nhật code tại [`taido/deploy/`](taido/deploy/) (`huongdandeploy-khong-docker.md` — bản PM2 đang dùng; cập nhật: `git pull && npm install && npm run build && npm run migrate:prod && pm2 restart gc-api`). Lưu ý server: Node ≥17 ưu tiên IPv6 khi kết nối SMTP — đã ép `ipv4first` trong `server/src/index.ts` (mini PC không có route IPv6).
+> 🌐 **Hạ tầng production: VPS Nhân Hòa + `goldenmemories.vn`** (mini PC đã bỏ — [ADR-0006](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)). VPS đã được cấp nhưng **chưa deploy app** — trạng thái thật xem `server/STATUS.md` (thư mục cục bộ ngoài repo). Hướng dẫn deploy cũ ở [`taido/deploy/`](taido/deploy/) viết cho mini PC/LAN (`taido.fun`, PM2) — **lỗi thời một phần**, chỉ tham khảo phần Docker/PM2/`.env`. Lưu ý server: Node ≥17 ưu tiên IPv6 khi kết nối SMTP — đã ép `ipv4first` trong `server/src/index.ts` (phòng máy chủ không có route IPv6).
 
 ### Tính năng Lịch & Sự kiện (theo `Commad.md`)
 1. **Sự kiện lặp lại** — ngày / tuần / tháng (kể cả "Chủ nhật đầu tiên mỗi tháng") / năm Dương / **năm Âm lịch**.
@@ -219,7 +219,7 @@ Nguyên tắc cốt lõi: **không hardcode màu** (luôn dùng token); **không
 ## Tài liệu liên quan
 - [`CLAUDE.md`](CLAUDE.md) — hướng dẫn chi tiết, business rules, trạng thái dự án.
 - [`taido/ChucNang.md`](taido/ChucNang.md) — danh sách chức năng đã code (cập nhật thường xuyên).
-- [`taido/deploy/`](taido/deploy/) — hướng dẫn deploy mini PC + Cloudflare Tunnel (PM2 & Docker).
+- [`taido/deploy/`](taido/deploy/) — hướng dẫn deploy cũ cho mini PC + Cloudflare Tunnel (PM2 & Docker) — lỗi thời một phần, hạ tầng hiện tại là VPS ([ADR-0006](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)).
 - [`Commad.md`](Commad.md) — đặc tả 9 tính năng Lịch & Sự kiện.
 - [`Rule/`](Rule/README.md) — quy tắc thiết kế & code.
 - [`supertonic/README.md`](supertonic/README.md) — server TTS nhắc bằng giọng nói.

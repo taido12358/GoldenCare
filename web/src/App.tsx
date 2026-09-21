@@ -7,6 +7,7 @@ import { Layout } from './components/Layout'
 import { PageTransition } from './components/PageTransition'
 import { PageLoader } from './components/Spinner'
 import { ToastHost } from './components/Toast'
+import { OfflineBanner } from './components/OfflineBanner'
 import { GlobalSearchModal } from './components/GlobalSearchModal'
 import { trackWebVisit } from './services/adminService'
 import { authService } from './services/authService'
@@ -41,6 +42,9 @@ const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
 const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
 const MemberManagementPage = lazy(() => import('./pages/settings/MemberManagementPage'))
 const PrivacyPolicyPage = lazy(() => import('./pages/settings/PrivacyPolicyPage'))
+const TermsPage = lazy(() => import('./pages/settings/TermsPage'))
+const SupportPage = lazy(() => import('./pages/settings/SupportPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
 const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
 const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
@@ -135,6 +139,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <OfflineBanner />
       <ToastHost />
       <GlobalSearchModal />
       <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
@@ -149,6 +154,8 @@ export default function App() {
           <Route path="/join-family" element={<JoinFamilyPage />} />
           <Route path="/subscription/result" element={<PaymentResultPage />} />
           <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><PrivacyPolicyPage /></Suspense>} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/support" element={<SupportPage />} />
 
           {/* Protected */}
           <Route element={<RequireAuth />}>
@@ -205,7 +212,7 @@ export default function App() {
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

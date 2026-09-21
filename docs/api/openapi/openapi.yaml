@@ -16,8 +16,8 @@ info:
 servers:
   - url: http://localhost:3000/v1
     description: Dev (Laragon/local MySQL)
-  - url: https://api.taido.fun/v1
-    description: Production (mini PC + Cloudflare Tunnel) — domain ví dụ, xem docs/architecture/infrastructure.md
+  - url: https://api.goldenmemories.vn/v1
+    description: Production (VPS Nhân Hòa) — domain dự kiến, chưa deploy; xem docs/architecture/infrastructure.md
 
 tags:
   - name: Auth

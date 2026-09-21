@@ -16,6 +16,7 @@
  *   TTS_VOICE       Giọng mặc định (M1..M5, F1..F5 — mặc định M1)
  *   TTS_TOTAL_STEP  Số bước khử nhiễu (mặc định 8 — cao hơn = chất lượng hơn, chậm hơn)
  *   TTS_SPEED       Tốc độ đọc (mặc định 1.05)
+ *   TTS_MAX_PENDING Số yêu cầu tối đa đang chờ/xử lý; vượt quá trả 503 (mặc định 30)
  *
  * Endpoint:
  *   GET  /health
@@ -97,15 +98,22 @@ function wavBuffer(audioData, sampleRate) {
 }
 
 // Inference ONNX nặng CPU → xếp hàng tuần tự, tránh chạy đồng thời gây nghẽn/OOM.
-let queue = Promise.resolve()
-function synthesize(text, lang, voice, speed) {
-  queue = queue.then(async () => {
+// Bug cũ: `queue = queue.then(job)` — nếu 1 job lỗi, `queue` rơi vào trạng thái rejected và MỌI job
+// sau đó bị bỏ qua, trả cùng lỗi cho đến khi restart server. Giữ chuỗi `tail` luôn resolved (nuốt
+// lỗi) và trả riêng kết quả từng job cho người gọi.
+const MAX_PENDING = parseInt(process.env.TTS_MAX_PENDING || '30')
+let tail = Promise.resolve()
+let pending = 0
+function synthesize(text, lang, voice, speed, total) {
+  pending++
+  const result = tail.then(async () => {
     const style = getStyle(voice)
-    const { wav, duration } = await tts.call(text, lang, style, TOTAL_STEP, speed)
+    const { wav, duration } = await tts.call(text, lang, style, total, speed)
     const len = Math.min(wav.length, Math.floor(tts.sampleRate * duration[0]))
     return wavBuffer(wav.slice(0, len), tts.sampleRate)
   })
-  return queue
+  tail = result.then(() => {}, () => {})
+  return result.finally(() => { pending-- })
 }
 
 // ── HTTP ─────────────────────────────────────────────────────────────────────
@@ -146,7 +154,13 @@ const server = http.createServer(async (req, res) => {
       const speed = Number(body.speed ?? DEFAULT_SPEED)
       const total = body.total_step ? Number(body.total_step) : TOTAL_STEP
       console.log(`[TTS] voice=${voice} lang=${lang} step=${total} text="${text.slice(0, 50)}${text.length > 50 ? '…' : ''}"`)
-      const wav = await synthesize(text, lang, voice, speed)
+      // Hàng đợi đầy → từ chối sớm (503) thay vì để request treo đến khi API timeout.
+      if (pending >= MAX_PENDING) {
+        res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '30' })
+        res.end(JSON.stringify({ error: 'TTS đang quá tải, thử lại sau' }))
+        return
+      }
+      const wav = await synthesize(text, lang, voice, speed, total)
       res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': wav.length })
       res.end(wav)
     } catch (e) {

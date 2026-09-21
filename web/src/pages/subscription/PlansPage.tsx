@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
+import { authService } from '../../services/authService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
@@ -18,6 +19,8 @@ export default function PlansPage() {
   const { user } = useAuthStore()
   const [sub, setSub] = useState<Subscription | null>(null)
   const [loading, setLoading] = useState(true)
+  // Bản ra mắt miễn phí: nút nâng cấp chỉ hoạt động khi server bật thanh toán (GET /auth/config).
+  const [paymentsEnabled, setPaymentsEnabled] = useState(false)
   const isElder = user?.role === 'elder'
 
   // Không gọi API thanh toán/dung lượng cho Ông bà — trước đây fetch chạy trước, chỉ ẩn UI sau,
@@ -26,6 +29,11 @@ export default function PlansPage() {
     if (!currentFamily || isElder) { setLoading(false); return }
     subscriptionService.getCurrentSubscription(currentFamily.id).then(r => setSub(r.data.data)).catch(() => {}).finally(() => setLoading(false))
   }, [currentFamily, isElder])
+
+  useEffect(() => {
+    if (isElder) return
+    authService.getConfig().then(r => setPaymentsEnabled(r.data.data.payments_enabled)).catch(() => {})
+  }, [isElder])
 
   if (isElder) return (
     <div className="page-container text-center py-12">
@@ -112,7 +120,11 @@ export default function PlansPage() {
               </div>
 
               <div className="pt-6 mt-6 border-t border-warm-100">
-                {!isCurrent && plan.price > 0 ? (
+                {!isCurrent && plan.price > 0 && !paymentsEnabled ? (
+                  <Button disabled className="w-full" variant="outline">
+                    Sắp ra mắt
+                  </Button>
+                ) : !isCurrent && plan.price > 0 ? (
                   <Button 
                     onClick={() => navigate('/subscription/payment', { state: { planId: plan.id } })} 
                     className="w-full" 

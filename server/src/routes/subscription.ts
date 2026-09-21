@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
+import { PAYMENTS_ENABLED } from '../config/features'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 
@@ -61,6 +62,12 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
   if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   if (member.role === 'elder') {
     res.status(403).json({ success: false, error: 'Chỉ con cháu mới có thể nâng cấp gói' }); return
+  }
+
+  // Bản ra mắt miễn phí: thanh toán tắt (PAYMENTS_ENABLED, config/features.ts) — chặn TRƯỚC mọi xử lý.
+  if (!PAYMENTS_ENABLED) {
+    res.status(503).json({ success: false, error: 'Tính năng nâng cấp gói sẽ sớm ra mắt. Hiện tại bạn đang dùng miễn phí.' })
+    return
   }
 
   // Cổng thanh toán dùng theo CẤU HÌNH SERVER (PAYMENT_PROVIDER), không theo `payment_method` client

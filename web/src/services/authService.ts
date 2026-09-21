@@ -12,7 +12,17 @@ export interface User {
   can_view_reports?: boolean
 }
 
+/** Cờ tính năng đăng nhập công khai từ server (GET /auth/config). */
+export interface AuthConfig {
+  sms_login_enabled: boolean
+  email_login_enabled: boolean
+  google_login_enabled: boolean
+  payments_enabled: boolean
+}
+
 export const authService = {
+  getConfig: () => api.get<{ success: boolean; data: AuthConfig }>('/auth/config'),
+
   requestOtp: (phone: string) =>
     api.post<{ success: boolean; data: { expires_in_seconds: number; message: string } }>('/auth/otp/request', { phone }),
 
@@ -45,6 +55,9 @@ export const authService = {
 
   updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
+
+  /** Xoá (ẩn danh) tài khoản của chính mình — server yêu cầu xác nhận 'DELETE'. */
+  deleteAccount: () => api.delete<{ success: boolean }>('/auth/me', { data: { confirm: 'DELETE' } }),
 
   getMe: () => api.get<{ success: boolean; data: { user: User } }>('/auth/me'),
 

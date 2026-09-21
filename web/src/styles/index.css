@@ -206,7 +206,7 @@
      góc giống khung tranh thật treo tường. */
   .wood-frame {
     border-style: solid;
-    border-image-source: url('/wood/frame-oak.png');
+    border-image-source: url('/wood/frame-oak.webp');
     border-image-slice: 82;
     border-image-width: 1;
     border-image-repeat: stretch;
@@ -227,7 +227,7 @@
     background-color: rgb(var(--color-bg));
     background-image:
       linear-gradient(rgba(255, 248, 242, 0.32), rgba(255, 248, 242, 0.32)),
-      url('/wood/bg-oak.jpg');
+      url('/wood/bg-oak.webp');
     background-repeat: repeat;
     background-size: 380px 380px;
   }
@@ -241,7 +241,7 @@
     background-color: rgb(var(--color-surface));
     background-image:
       linear-gradient(rgba(255, 253, 249, 0.50), rgba(255, 253, 249, 0.50)),
-      url('/wood/bg-oak.jpg');
+      url('/wood/bg-oak.webp');
     background-repeat: repeat;
     background-size: 380px 380px;
   }
@@ -253,7 +253,7 @@
      thêm lớp gradient theo `tone` (xem PageHeader.tsx) để vẫn giữ mã màu
      từng trang, chữ trắng đọc rõ trên nền gỗ tối. */
   .header-wood {
-    background-image: url('/wood/header-wood.jpg');
+    background-image: url('/wood/header-wood.webp');
     background-size: cover;
     background-position: center;
   }

@@ -16,7 +16,7 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - Backend đầy đủ route khớp SRS, chạy `:3000/v1`, migration tới `014_memory_comments.sql`.
 - Web redesign "Ấm Gia Đình" hoàn chỉnh (LazyImage, resize ảnh client-side, avatar đổi được, birth_date tự tính tuổi).
 - OCR đơn thuốc trên máy (ML Kit, không cần Google Vision API — đã gỡ dependency đó).
-- Hạ tầng deploy mini PC + Cloudflare Tunnel: cấu hình code xong (Dockerfile, compose, PM2 docs).
+- Hạ tầng deploy: cấu hình code xong (Dockerfile, compose, PM2 docs) — viết ban đầu cho mini PC; từ 2026-09-21 hạ tầng chính là **VPS Nhân Hòa** ([ADR-0006](../../docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)).
 
 ## Review toàn dự án + vá lỗi (2026-09-05)
 
@@ -53,9 +53,9 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - Widget màn hình chính (native module iOS/Android) — backend có endpoint, thiếu native module.
 - Push notification thật (FCM/APNs + `@notifee/react-native`) — backend đã lưu push token.
 - Thanh toán thật (MoMo có sẵn ở `mock`; chưa nối ZaloPay/VNPay).
-- Storage R2, SMS/Email provider thật, đều đang ở chế độ dev (`local`/`console`/`mock`) — chỉ cần đổi `.env`, không cần sửa code.
+- **Storage R2, SMS OTP và cổng thanh toán CHƯA có code** (đã kiểm tra `server/src`: không có client eSMS/Twilio, không có S3/R2, không có cổng thanh toán — chỉ có nhánh `mock`/`local`/`console`). Cần viết code, không chỉ đổi `.env`. Email OTP (SMTP) và Google login đã có code thật. Bản ra mắt đầu dùng Email OTP + Google, thanh toán tắt (`PAYMENTS_ENABLED`); kế hoạch: `C:UsersADMIN.claudeplanssilly-frolicking-willow.md`.
 - Test coverage hẹp — mobile có `lunarCalendar.test.ts` + `age.test.ts` + `dateFormatter.test.ts` (chỉ util thuần logic). Backend và web **chưa có test framework nào** (cần cài Jest/Vitest + Supertest — quyết định công cụ, hỏi người dùng trước khi tự cài).
-- Deploy thật lên mini PC — cấu hình xong, cần xác minh thực tế đang chạy hay chưa (xem [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md)).
+- Deploy thật lên **VPS Nhân Hòa** (`goldenmemories.vn`) — VPS + tên miền đã được cấp 2026-09-21, **app chưa deploy**; hiện trạng thật ở `server/STATUS.md` (thư mục cục bộ ngoài repo). Cách đưa traffic vào: **Cloudflare Tunnel** (đã chốt) — xem [ADR-0006](../../docs/decisions/ADR-0006-deploy-vps-nhanhoa.md).
 - **Màn "Thiết lập cho Ông Bà" (app, `MemberListScreen.tsx` → `ElderSetupScreen.tsx`) là mockup, chưa hoạt động thật** — phát hiện khi rà soát lỗi 2026-09-11: tiến độ thiết lập của từng Ông/Bà ở `MemberListScreen` là số ngẫu nhiên giả (`Math.floor(Math.random() * 6)`), bấm vào thẻ gọi `navigateToSetup` là no-op (không điều hướng đi đâu). `ElderSetupScreen` (nếu vào được bằng cách khác) bỏ qua tham số route (`elderId`/`elderName` — tiêu đề luôn hardcode "Thiết lập cho Ông Năm"), thao tác nhầm lên `useHealthStore` của chính người dùng hiện tại thay vì của Ông/Bà được chọn, và nhiều nút (chọn ảnh, "Quản lý thuốc →", "+ Thêm ngày giỗ...") không có `onPress`. Cần task riêng để làm lại đúng, không phải sửa vá — chưa tạo task tại `tasks/backlog/`.
 
 ## Known Issues

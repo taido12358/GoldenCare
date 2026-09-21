@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
@@ -16,7 +16,17 @@ type Method = 'phone' | 'email'
 export default function LoginPage() {
   const navigate = useNavigate()
   const postLogin = usePostLogin()
-  const [method, setMethod] = useState<Method>('phone')
+  // Mặc định Email: đăng nhập SĐT (SMS OTP) chỉ hiện khi server bật (GET /auth/config) — bản production
+  // chưa nối nhà cung cấp SMS, mã OTP sẽ không đến được người dùng.
+  const [method, setMethod] = useState<Method>('email')
+  const [smsEnabled, setSmsEnabled] = useState(false)
+  useEffect(() => {
+    let alive = true
+    authService.getConfig()
+      .then(res => { if (alive && res.data.data.sms_login_enabled) { setSmsEnabled(true); setMethod('phone') } })
+      .catch(() => { /* lỗi mạng: giữ chế độ Email */ })
+    return () => { alive = false }
+  }, [])
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -85,22 +95,24 @@ export default function LoginPage() {
 
       {/* Toggle SĐT / Email — py-3.5 để vùng chạm đạt tối thiểu ~48px, dễ bấm hơn cho người lớn tuổi
           (đề xuất từ Gemini UI/UX review, xem logs/ai-agent). */}
-      <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl mb-6 border border-border/60">
-        <button
-          type="button"
-          onClick={() => switchMethod('phone')}
-          className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
-        >
-          📱 Số điện thoại
-        </button>
-        <button
-          type="button"
-          onClick={() => switchMethod('email')}
-          className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
-        >
-          ✉️ Email
-        </button>
-      </div>
+      {smsEnabled && (
+        <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl mb-6 border border-border/60">
+          <button
+            type="button"
+            onClick={() => switchMethod('phone')}
+            className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          >
+            📱 Số điện thoại
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMethod('email')}
+            className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+          >
+            ✉️ Email
+          </button>
+        </div>
+      )}
 
       {method === 'phone' ? (
         <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-5">
@@ -163,6 +175,9 @@ export default function LoginPage() {
         Bằng cách tiếp tục, bạn đồng ý với{' '}
         <a href="/privacy" className="text-primary hover:text-primary-dark font-semibold underline underline-offset-2">
           Chính sách bảo mật
+        </a>{' '}và{' '}
+        <a href="/terms" className="text-primary hover:text-primary-dark font-semibold underline underline-offset-2">
+          Điều khoản sử dụng
         </a>
       </p>
     </AuthSplitLayout>

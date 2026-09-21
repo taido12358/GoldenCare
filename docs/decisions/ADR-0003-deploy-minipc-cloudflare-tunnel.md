@@ -1,7 +1,7 @@
 # ADR-0003: Deploy — mini PC tại nhà + Cloudflare Tunnel
 
 Date: giai đoạn GĐ2 hạ tầng deploy
-Status: Accepted
+Status: Superseded by [ADR-0006](ADR-0006-deploy-vps-nhanhoa.md) (2026-09-21 — bỏ mini PC, chuyển sang VPS Nhân Hòa)
 
 ## Context
 
