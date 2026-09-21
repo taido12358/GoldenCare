@@ -41,6 +41,9 @@
 - ✅ Một người có thể thuộc nhiều gia đình; khôi phục gia đình khi cài lại app (`GET /families`).
 - ✅ Danh sách thành viên (tên, SĐT, ảnh, vai trò, ngày tham gia).
 - ✅ Quản lý thành viên: đổi vai trò (`admin`/`member`/`elder`), xoá thành viên.
+- ✅ **Thêm ông bà bằng link/QR** (web, ADR-0010): con cháu (admin) tạo hộ tài khoản ông bà không cần email/SĐT; ông bà quét QR/mở link `/pair` một lần (link dùng 1 lần, hết hạn 24 giờ, cấp lại/thu hồi được). Phiên 365 ngày.
+- ✅ **PWA** (web): cài ra màn hình chính, mở nhanh, báo "chưa có mạng" thân thiện (không cache dữ liệu người dùng).
+- ✅ **"Hôm nay" cho ông bà** (web `/elder-home`, API `GET /families/:fid/members/:uid/today`): thuốc (nút Đã uống), nước (+1 ly), bước chân, sự kiện sắp tới, lời chúc chưa đọc trong một trang.
 
 ## 3. Trang chủ & Widget
 

@@ -606,6 +606,20 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { description: "Token Google không hợp lệ" }
 
+  /auth/pair/redeem:
+    post:
+      tags: [Auth]
+      summary: Ông bà đổi link ghép (dùng 1 lần, hết hạn 24 giờ) lấy phiên đăng nhập
+      description: Công khai, rate limit 10/10 phút/IP. Link sai/đã dùng/hết hạn đều trả 401 cùng một thông điệp. Phiên của tài khoản managed sống 365 ngày.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } }
+      responses:
+        '200': { description: "Như các luồng đăng nhập khác: user, access_token, refresh_token" }
+        '401': { description: "Mã không hợp lệ hoặc đã hết hạn" }
+        '403': { description: "Tài khoản bị khóa" }
+        '429': { description: "Thử quá nhiều lần" }
+
   /auth/token/refresh:
     post:
       tags: [Auth]
@@ -702,6 +716,49 @@ paths:
         '200': { description: Đã tham gia }
         '400': { description: "invite_code thiếu, hoặc đã là thành viên rồi" }
         '404': { description: "Mã mời không hợp lệ" }
+
+  /families/{fid}/elders:
+    post:
+      tags: [Families]
+      summary: Tạo hộ tài khoản ông bà + link/QR ghép (chỉ admin gia đình)
+      description: Tài khoản `is_managed=1`, không email/SĐT. Trả link `…/pair#t=<token>` — token chỉ hiện đúng 1 lần; DB lưu SHA-256.
+      parameters: [{ name: fid, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, maxLength: 100 }, contact_phone: { type: string, example: "0901234567" } } } } }
+      responses:
+        '201': { description: "Đã tạo — data: { elder, pairing: { url, expires_at } }" }
+        '400': { description: "Dữ liệu sai hoặc gia đình đã đủ thành viên theo gói" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/elders/{uid}/pairing:
+    post:
+      tags: [Families]
+      summary: Cấp lại link ghép cho ông bà (thu hồi link cũ chưa dùng)
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { revoke_sessions: { type: boolean, description: "true = đăng xuất ông bà khỏi mọi máy" } } } } }
+      responses:
+        '200': { description: "data: { pairing: { url, expires_at } }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{fid}/members/{uid}/today:
+    get:
+      tags: [Health]
+      summary: Gom "Hôm nay" của một thành viên — thuốc, nước, bước chân, sự kiện 7 ngày, lời chúc chưa đọc
+      description: Người gọi và `uid` phải cùng gia đình. `unread_greetings` chỉ có khi xem chính mình (người khác nhận null). Không trả thanh toán/dung lượng.
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: false, schema: { type: string, example: "2026-09-22" } }
+      responses:
+        '200': { description: OK }
+        '400': { description: "date không đúng YYYY-MM-DD" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /families/{id}:
     get:
