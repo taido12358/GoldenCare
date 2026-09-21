@@ -15,6 +15,7 @@ Deploy VPS đang thủ công (tar → scp → build), dễ quên bước (chuẩ
 - Không dùng container watcher có `docker.sock` (quyền root tương đương trong container có internet).
 - An toàn: khoá chạy đơn (`flock`), điều kiện môi trường (ổ đĩa, biến `ADMIN_*`), backup DB trước migration,
   chờ healthcheck, rollback về commit tốt gần nhất, đánh dấu commit hỏng để không lặp vô hạn.
+- Repo private → VPS đọc qua SSH bằng **deploy key chỉ-đọc** (không dùng token cá nhân).
 - `.gitattributes` ép LF cho `*.sh`, `Dockerfile*`, `*.conf`, compose, unit systemd.
 
 ## Hệ quả

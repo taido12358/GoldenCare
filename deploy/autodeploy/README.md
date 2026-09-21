@@ -25,8 +25,10 @@ Không đụng: `server/.env` (gitignore), volume `mysql_data` / `uploads_data`.
 
 ## Cài đặt (một lần, trên VPS, user `deploy`)
 ```bash
-# Cần: server/.env đã có ADMIN_* (xem .env.production.example) — chưa có thì autodeploy chỉ "tạm hoãn".
-git clone --branch autodeploy --single-branch https://github.com/taido12358/GoldenCare.git /tmp/gc-install
+# Cần: (1) server/.env đã có ADMIN_* — chưa có thì autodeploy chỉ "tạm hoãn";
+#       (2) deploy key CHỈ-ĐỌC: ssh-keygen -t ed25519 -N "" -f ~/.ssh/goldencare_github_deploy, rồi dán .pub vào
+#           GitHub → repo → Settings → Deploy keys (KHÔNG tick "Allow write access"). Repo là PRIVATE.
+GIT_SSH_COMMAND="ssh -i ~/.ssh/goldencare_github_deploy -o IdentitiesOnly=yes" \n  git clone --branch autodeploy --single-branch git@github.com:taido12358/GoldenCare.git /tmp/gc-install
 bash /tmp/gc-install/deploy/autodeploy/install.sh && rm -rf /tmp/gc-install
 ```
 `install.sh` đổi tên `/home/deploy/GoldenCare` thành `GoldenCare.pre-autodeploy-<giờ>` (giữ để đối chiếu/xoá sau),
@@ -45,5 +47,5 @@ rm /home/deploy/autodeploy/failed_sha                 # cho phép thử lại đ
 ## Bảo mật — đọc kỹ
 Ai **push được vào nhánh `autodeploy`** thì chạy được code tuỳ ý trên VPS production (qua Dockerfile/entrypoint).
 - Bật **branch protection** cho `autodeploy` trên GitHub (yêu cầu PR/review, cấm force-push) và giới hạn người có quyền ghi repo.
-- Repo là public nên VPS không cần token; không đặt token/secret vào repo hay `.env` trong repo.
+- Repo **private**; VPS chỉ giữ deploy key chỉ-đọc (`~/.ssh/goldencare_github_deploy`) — lộ khoá thì chỉ đọc được code, không sửa được. Không dùng PAT cá nhân; không đặt secret vào repo.
 - Chỉ merge vào `autodeploy` những commit đã qua `npm test` + `tsc` + `npm run build` (đúng như merge vào `master`).
