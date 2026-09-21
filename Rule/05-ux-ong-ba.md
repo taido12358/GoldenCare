@@ -27,4 +27,5 @@
 - **Ông bà không tự đăng ký/đăng nhập bằng email.** Con cháu (admin gia đình) tạo hộ tài khoản ở *Cài đặt → Thành viên → Thêm ông bà*, ông bà quét QR/mở link **một lần** (`/pair`). Trang `/pair` chỉ có **một nút to**, lời ấm áp; link dùng 1 lần, hết hạn 24 giờ.
 - **Cài ra màn hình chính** (PWA): thẻ `InstallCard` trên "Hôm nay" (Android: nút cài; iPhone: hướng dẫn 2 bước) — có nút "Để sau".
 - **"Hôm nay" là một trang phẳng**: mỗi việc một thẻ lớn (thuốc, nước, đi bộ, sắp tới), không emoji làm icon, không hero/gradient/animation. Hành động chính "Đã uống" dùng màu xanh (tương phản chữ trắng 5.4:1; cam thương hiệu chỉ đạt 3.6:1 nên chỉ dùng cho chữ ≥ 24 px đậm).
+- **"Kể chuyện" (ghi âm):** một trang, ba bước, mỗi bước MỘT nút to (Bấm để kể → Dừng lại → Lưu câu chuyện); không tự lưu khi chưa bấm Lưu; văn bản máy nhận dạng luôn cho sửa; lời báo lỗi ấm áp (xin quyền micro, hết dung lượng…).
 - **Ghi dữ liệu sức khỏe không được "giả thành công"**: cập nhật lạc quan phải hoàn lại + báo lỗi rõ khi API thất bại.

@@ -4,12 +4,13 @@ import fs from 'fs'
 import { queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
 import { logger } from '../utils/logger'
+import { MAX_UPLOAD_BYTES, baseContentType, contentTypeMatchesKind, kindOfExtension } from '../config/uploadTypes'
 
 const router = Router()
 
 // Giới hạn kích thước file — đủ rộng cho ảnh full 1080px + thumbnail (theo business rule nén ảnh
 // trước upload ở client), nhưng chặn được việc gửi file khổng lồ làm đầy ổ đĩa server.
-const MAX_UPLOAD_BYTES = 15 * 1024 * 1024 // 15MB
+// (MAX_UPLOAD_BYTES = 15MB — xem config/uploadTypes.ts; ghi âm 10 phút opus chỉ vài MB)
 
 // PUT /v1/upload/:filename — nhận raw body (kiểu presigned PUT).
 // Trước đây route này KHÔNG có requireAuth, không giới hạn kích thước, không kiểm tra Content-Type,
@@ -35,9 +36,12 @@ router.put('/:filename', requireAuth, async (req: Request, res: Response): Promi
   // "image/" nhưng SVG có thể chứa <script>/onload, browser thực thi khi mở link trực tiếp (stored
   // XSS). Xem chú thích ALLOWED_UPLOAD_EXTENSIONS ở memory.ts POST /presigned (chặn từ gốc bằng đuôi
   // file) — whitelist Content-Type ở đây là lớp phòng thủ thứ 2 cho cùng lỗ hổng.
-  const contentType = req.headers['content-type'] || ''
-  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(contentType)) {
-    res.status(415).json({ success: false, error: 'Chỉ chấp nhận file ảnh JPEG/PNG/WEBP' })
+  // Loại nội dung phải KHỚP đuôi file đã cấp ở bước presigned: ảnh (.jpg/.png/.webp) chỉ nhận image/*, ghi âm
+  // (.webm/.m4a/.ogg — "Kể chuyện", ADR-0010) chỉ nhận audio/* đã liệt kê. Tham số codecs (audio/webm;codecs=opus) được bỏ khi so sánh.
+  const kind = kindOfExtension(path.extname(safe))
+  const contentType = baseContentType(req.headers['content-type'])
+  if (!kind || !contentTypeMatchesKind(contentType, kind)) {
+    res.status(415).json({ success: false, error: kind === 'audio' ? 'Chỉ chấp nhận file ghi âm WEBM/M4A/OGG' : 'Chỉ chấp nhận file ảnh JPEG/PNG/WEBP' })
     return
   }
   const contentLength = parseInt(String(req.headers['content-length'] || '0'), 10)

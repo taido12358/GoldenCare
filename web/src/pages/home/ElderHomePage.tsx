@@ -213,6 +213,18 @@ export default function ElderHomePage() {
         </TodayCard>
       )}
 
+      {/* Kể chuyện: hành động nổi bật — ông bà kể, cả nhà nghe lại (ADR-0010) */}
+      <button
+        onClick={() => navigate('/story')}
+        className="w-full bg-primary-light border border-border rounded-3xl p-6 min-h-[112px] flex items-center gap-5 text-left hover:brightness-95 active:brightness-95 transition"
+      >
+        <span className="w-16 h-16 rounded-2xl bg-surface text-primary flex items-center justify-center flex-shrink-0"><Icon name="microphone" size={34} weight="fill" /></span>
+        <span className="space-y-1">
+          <span className="block text-2xl font-bold text-ink leading-tight">Kể chuyện</span>
+          <span className="block text-xl text-ink-soft leading-snug">Ông bà kể, con cháu nghe lại và giữ làm kỷ niệm</span>
+        </span>
+      </button>
+
       <nav aria-label="Các mục chính" className="grid grid-cols-2 gap-4">
         {tiles.map(t => (
           <button

@@ -800,6 +800,50 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /families/{fid}/memories/{mid}/audio:
+    post:
+      tags: [Memories]
+      summary: Gắn bản ghi âm "Kể chuyện" vào kỷ niệm (mọi thành viên)
+      description: File đã PUT lên presigned (đuôi .webm/.m4a/.ogg, Content-Type audio/* khớp đuôi). audio_url phải nằm trên máy chủ này (/static/…). 1–600 giây, ≤ 15MB, tính vào hạn mức dung lượng (413 khi hết). Chi tiết kỷ niệm trả thêm mảng `audio`.
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [audio_url, duration_sec, file_size_bytes], properties: { audio_url: { type: string }, duration_sec: { type: integer, minimum: 1, maximum: 600 }, file_size_bytes: { type: integer, minimum: 0, maximum: 15728640 }, transcript: { type: string, maxLength: 20000 } } } } }
+      responses:
+        '201': { description: "data: { audio }" }
+        '400': { description: "audio_url/thời lượng/dung lượng/văn bản không hợp lệ" }
+        '413': { description: "Hết dung lượng lưu trữ" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{fid}/memories/{mid}/audio/{aid}:
+    patch:
+      tags: [Memories]
+      summary: Sửa văn bản của lời kể (người ghi âm hoặc con cháu; ông bà khác bị 403)
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: aid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [transcript], properties: { transcript: { type: string, maxLength: 20000 } } } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Memories]
+      summary: Xoá bản ghi âm (người ghi âm hoặc admin) — giải phóng dung lượng, xoá file
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: aid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /families/{id}:
     get:
       tags: [Families]

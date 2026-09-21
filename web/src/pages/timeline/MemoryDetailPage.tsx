@@ -15,6 +15,7 @@ import { toast } from '../../store/useToastStore'
 import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
+import { MemoryAudioSection } from '../../components/MemoryAudioSection'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -205,6 +206,13 @@ export default function MemoryDetailPage() {
           {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
         </a>
       </div>
+
+      {/* Kể chuyện: nghe lại lời kể, văn bản, ghi âm thêm (ADR-0010) */}
+      <MemoryAudioSection
+        memoryId={memory.id}
+        audio={memory.audio ?? []}
+        onChanged={() => { if (currentFamily && id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
+      />
 
       {/* Upload and Title */}
       <div className="flex items-center justify-between pt-2">

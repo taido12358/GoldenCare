@@ -2,9 +2,12 @@ import api from './api'
 
 export interface Memory { id: string; title: string; event_date: string; cover_photo_url: string; photo_count: number; created_by: { id: string; name: string } }
 export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
+/** Bản ghi âm "Kể chuyện" gắn vào kỷ niệm (ADR-0010). transcript do máy nhận dạng, có thể sai — cho sửa tay. */
+export interface MemoryAudio { id: string; audio_url: string; duration_sec: number; file_size_bytes: number; transcript: string | null; created_at: string; created_by: { id: string; name: string | null } }
 export interface MemoryDetail extends Memory {
   description: string | null
   photos: Photo[]
+  audio: MemoryAudio[]
   comment_count: number
   reaction_count: number
   user_reaction: 'heart' | 'smile' | 'wow' | null
@@ -38,6 +41,15 @@ export const memoryService = {
 
   savePhotoMetadata: (fid: string, mid: string, data: { original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at?: string }) =>
     api.post<{ success: boolean; data: { photo: Photo } }>(`/families/${fid}/memories/${mid}/photos`, data),
+
+  addAudio: (fid: string, mid: string, data: { audio_url: string; duration_sec: number; file_size_bytes: number; transcript?: string }) =>
+    api.post<{ success: boolean; data: { audio: Omit<MemoryAudio, 'created_at' | 'created_by'> } }>(`/families/${fid}/memories/${mid}/audio`, data),
+
+  updateAudioTranscript: (fid: string, mid: string, aid: string, transcript: string) =>
+    api.patch<{ success: boolean; data: { transcript: string | null } }>(`/families/${fid}/memories/${mid}/audio/${aid}`, { transcript }),
+
+  deleteAudio: (fid: string, mid: string, aid: string) =>
+    api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}/audio/${aid}`),
 
   deletePhoto: (fid: string, mid: string, pid: string) =>
     api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}/photos/${pid}`),

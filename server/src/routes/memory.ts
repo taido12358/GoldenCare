@@ -7,6 +7,7 @@ import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { todayISO, parseISO } from '../utils/dateUtils'
 import { createNotification, notifyOtherFamilyMembers } from '../utils/notify'
+import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, MAX_AUDIO_SECONDS, MAX_UPLOAD_BYTES } from '../config/uploadTypes'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
@@ -151,6 +152,17 @@ router.get('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: 
     uploaded_by: { id: p.uploader_id, name: p.uploader_name },
   }))
 
+  const rawAudio = await query<Record<string, unknown>>(
+    `SELECT a.id, a.audio_url, a.duration_sec, a.file_size_bytes, a.transcript, a.created_at,
+            u.id AS creator_id, u.name AS creator_name
+     FROM memory_audio a LEFT JOIN users u ON a.created_by = u.id
+     WHERE a.memory_id=? ORDER BY a.created_at ASC`, [req.params.mid]
+  )
+  const audio = rawAudio.map(a => ({
+    id: a.id, audio_url: a.audio_url, duration_sec: a.duration_sec, file_size_bytes: a.file_size_bytes,
+    transcript: a.transcript, created_at: a.created_at, created_by: { id: a.creator_id, name: a.creator_name },
+  }))
+
   const [commentCountRow, reactionCountRow, myReaction] = await Promise.all([
     queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM memory_comments WHERE memory_id=?', [req.params.mid]),
     queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM memory_reactions WHERE memory_id=?', [req.params.mid]),
@@ -163,6 +175,7 @@ router.get('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: 
       memory: {
         ...memory,
         photos,
+        audio,
         comment_count: commentCountRow?.total ?? 0,
         reaction_count: reactionCountRow?.total ?? 0,
         user_reaction: myReaction?.reaction ?? null,
@@ -288,14 +301,19 @@ router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (re
   const sizeRow = await queryOne<{ total: number }>(
     'SELECT COALESCE(SUM(file_size_bytes),0) AS total FROM photos WHERE memory_id=?', [req.params.mid]
   )
+  // Ghi âm "Kể chuyện" cũng tính vào dung lượng và có file vật lý cần dọn (ADR-0010)
+  const audios = await query<{ audio_url: string }>('SELECT audio_url FROM memory_audio WHERE memory_id=?', [req.params.mid])
+  const audioSizeRow = await queryOne<{ total: number }>('SELECT COALESCE(SUM(file_size_bytes),0) AS total FROM memory_audio WHERE memory_id=?', [req.params.mid])
   await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
-  if (sizeRow?.total) {
-    await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [sizeRow.total, req.params.fid])
+  const freed = Number(sizeRow?.total ?? 0) + Number(audioSizeRow?.total ?? 0)
+  if (freed) {
+    await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [freed, req.params.fid])
   }
   for (const p of photos) {
     deleteLocalUploadFile(p.original_url)
     deleteLocalUploadFile(p.thumbnail_url)
   }
+  for (const a of audios) deleteLocalUploadFile(a.audio_url)
   res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
 })
 
@@ -394,6 +412,83 @@ async function _memoryRow(mid: string, fid?: string) {
   )
 }
 
+// ── Kể chuyện: ghi âm gắn vào kỷ niệm (ADR-0010, giai đoạn 3) ─────────────────────────────────────────
+const audioLimiter = rateLimit({ windowMs: 10 * 60_000, max: 30, message: 'Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút.' })
+const MAX_TRANSCRIPT_CHARS = 20_000
+
+// POST /v1/families/:fid/memories/:mid/audio { audio_url, duration_sec, file_size_bytes, transcript? }
+// File đã được PUT lên /v1/upload/:file (presigned, đuôi .webm/.m4a/.ogg). Mọi thành viên (kể cả ông bà) thêm được.
+router.post('/:fid/memories/:mid/audio', requireAuth, requireFamilyMember, audioLimiter, async (req: Request, res: Response): Promise<void> => {
+  const b = req.body as { audio_url?: unknown; duration_sec?: unknown; file_size_bytes?: unknown; transcript?: unknown }
+  const url = typeof b.audio_url === 'string' ? b.audio_url : ''
+  // Chỉ nhận file NẰM TRÊN máy chủ này (/static/…): không cho gắn URL ngoài vào <audio> của cả nhà (theo dõi/quấy rối).
+  if (!url || url.length > 500 || !url.startsWith(`${BASE_URL}/static/`) || !AUDIO_EXTENSIONS.has(path.extname(url).toLowerCase())) {
+    res.status(400).json({ success: false, error: 'audio_url không hợp lệ' }); return
+  }
+  if (!Number.isInteger(b.duration_sec) || (b.duration_sec as number) < 1 || (b.duration_sec as number) > MAX_AUDIO_SECONDS) {
+    res.status(400).json({ success: false, error: `Độ dài ghi âm không hợp lệ (1–${MAX_AUDIO_SECONDS} giây)` }); return
+  }
+  if (!Number.isInteger(b.file_size_bytes) || (b.file_size_bytes as number) < 0 || (b.file_size_bytes as number) > MAX_UPLOAD_BYTES) {
+    res.status(400).json({ success: false, error: 'file_size_bytes không hợp lệ' }); return
+  }
+  if (b.transcript !== undefined && b.transcript !== null && (typeof b.transcript !== 'string' || b.transcript.length > MAX_TRANSCRIPT_CHARS)) {
+    res.status(400).json({ success: false, error: 'Văn bản quá dài hoặc không hợp lệ' }); return
+  }
+  const duration = b.duration_sec as number
+  const size = b.file_size_bytes as number
+  const transcript = typeof b.transcript === 'string' ? b.transcript.trim() || null : null
+
+  const memory = await queryOne<{ id: string }>('SELECT id FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  if (!memory) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+
+  // Cùng cơ chế quota atomic với ảnh: kiểm tra + cộng dồn trong MỘT câu UPDATE (không race)
+  if (size > 0) {
+    const result = await query(
+      'UPDATE subscriptions SET storage_used_bytes=storage_used_bytes+? WHERE family_id=? AND storage_used_bytes+? <= storage_limit_bytes',
+      [size, req.params.fid, size]
+    ) as unknown as { affectedRows: number }
+    if (result.affectedRows === 0) {
+      res.status(413).json({ success: false, error: 'Đã hết dung lượng lưu trữ. Vui lòng nâng cấp gói để lưu thêm.' }); return
+    }
+  }
+
+  const aid = uuid()
+  await query(
+    'INSERT INTO memory_audio (id, memory_id, family_id, audio_url, duration_sec, file_size_bytes, transcript, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [aid, req.params.mid, req.params.fid, url, duration, size, transcript, req.user!.id]
+  )
+  res.status(201).json({ success: true, data: { audio: { id: aid, audio_url: url, duration_sec: duration, file_size_bytes: size, transcript } } })
+})
+
+// PATCH /v1/families/:fid/memories/:mid/audio/:aid { transcript } — sửa văn bản (nhận dạng giọng nói có thể sai, nhất là giọng địa phương).
+// Người ghi âm, hoặc con cháu (không phải ông bà khác) trong gia đình đều sửa được.
+router.patch('/:fid/memories/:mid/audio/:aid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const t = (req.body as { transcript?: unknown })?.transcript
+  if (typeof t !== 'string' || t.length > MAX_TRANSCRIPT_CHARS) { res.status(400).json({ success: false, error: 'Văn bản quá dài hoặc không hợp lệ' }); return }
+  const row = await queryOne<{ created_by: string }>('SELECT created_by FROM memory_audio WHERE id=? AND memory_id=? AND family_id=?', [req.params.aid, req.params.mid, req.params.fid])
+  if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy bản ghi âm' }); return }
+  if (row.created_by !== req.user!.id && req.familyRole === 'elder') {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền sửa văn bản này' }); return
+  }
+  await query('UPDATE memory_audio SET transcript=? WHERE id=?', [t.trim() || null, req.params.aid])
+  res.json({ success: true, data: { transcript: t.trim() || null } })
+})
+
+// DELETE /v1/families/:fid/memories/:mid/audio/:aid — người ghi âm hoặc admin gia đình. Giải phóng dung lượng + xoá file.
+router.delete('/:fid/memories/:mid/audio/:aid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const row = await queryOne<{ created_by: string; audio_url: string; file_size_bytes: number }>(
+    'SELECT created_by, audio_url, file_size_bytes FROM memory_audio WHERE id=? AND memory_id=? AND family_id=?', [req.params.aid, req.params.mid, req.params.fid])
+  if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy bản ghi âm' }); return }
+  if (row.created_by !== req.user!.id && req.familyRole !== 'admin') {
+    res.status(403).json({ success: false, error: 'Chỉ người ghi âm hoặc quản trị gia đình mới xoá được' }); return
+  }
+  await query('DELETE FROM memory_audio WHERE id=?', [req.params.aid])
+  const size = Number(row.file_size_bytes ?? 0)
+  if (size > 0) await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [size, req.params.fid])
+  deleteLocalUploadFile(row.audio_url)
+  res.json({ success: true, data: { message: 'Đã xoá bản ghi âm' } })
+})
+
 // ── Upload presigned ── (mount at /v1/upload/presigned)
 export const uploadPresignedRouter = Router()
 
@@ -403,7 +498,8 @@ export const uploadPresignedRouter = Router()
 // image/svg+xml đúng như khai báo, browser thực thi script khi mở link trực tiếp (stored XSS).
 // Phát hiện khi thử PUT 1 file .svg chứa <script> qua API thật, xác nhận server lưu & trả về y
 // nguyên với Content-Type image/svg+xml.
-const ALLOWED_UPLOAD_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
+// Thêm đuôi ghi âm (.webm/.m4a/.ogg) cho "Kể chuyện" (ADR-0010) — danh sách trong config/uploadTypes.ts.
+const ALLOWED_UPLOAD_EXTENSIONS = new Set([...IMAGE_EXTENSIONS, ...AUDIO_EXTENSIONS])
 
 uploadPresignedRouter.post('/presigned', requireAuth, presignedLimiter, async (req: Request, res: Response): Promise<void> => {
   const { file_name } = req.body as { file_name?: string }

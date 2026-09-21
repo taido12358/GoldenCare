@@ -43,3 +43,10 @@ vợ–chồng theo thời gian thực, trợ lý AI có cảnh báo, làm theo 
 - **Trang con cháu** `/elder-care` ("Ông bà hôm nay thế nào"): thuốc, liều kế tiếp/quá giờ, nước, bước chân, lần mở cuối, gọi nhanh (`contact_phone`).
 - Bổ sung hệ quả: (−) ông bà tắt chia sẻ thì con cháu cũng không thêm/sửa thuốc hộ được (cùng cổng `sameFamily`); (−) mặc định chia sẻ = bật trước khi ông bà trả lời
   (giữ hành vi cũ) — nội dung đồng ý cần được rà soát pháp lý (dữ liệu sức khỏe nhạy cảm, NĐ 13/2023).
+
+## Giai đoạn 3A — "Kể chuyện": ghi âm gắn vào kỷ niệm (đã code, 2026-09-22)
+- **Ghi âm trong trình duyệt** (`MediaRecorder`; webm/opus trên Chrome/Android/Firefox, mp4/aac trên Safari/iPhone, ogg), tối đa **10 phút**, tối đa 15 MB. Luôn **lưu file ghi âm** — đó là thứ quý giá.
+- **Văn bản đi kèm là best-effort:** nhận dạng giọng nói `vi-VN` bằng Web Speech API ngay trên trình duyệt (không thêm nhà cung cấp trả phí, không gửi âm thanh về máy chủ của mình), **luôn cho sửa tay**; ông bà hoặc con cháu đều sửa được (ông bà khác thì không). STT phía máy chủ để sau.
+- **Máy chủ:** bảng `memory_audio`; `POST/PATCH/DELETE /v1/families/:fid/memories/:mid/audio`; presigned nhận đuôi `.webm/.m4a/.ogg` và **Content-Type phải khớp đuôi** (ảnh↔image/*, ghi âm↔audio/*; video/text bị 415); `audio_url` chỉ được nằm trên máy chủ này (`/static/…`); dung lượng tính vào hạn mức gia đình bằng cùng một câu UPDATE atomic như ảnh; xoá ghi âm/kỷ niệm giải phóng dung lượng và dọn file.
+- **Web:** `/story` (ông bà: bấm kể → dừng → lưu; tự tạo kỷ niệm "Câu chuyện của [tên] ngày …"), `MemoryAudioSection` trong chi tiết kỷ niệm, `Permissions-Policy: microphone=(self)` **chỉ cho web người dùng** (web admin giữ `microphone=()`).
+- **Giới hạn đã biết:** file ghi âm phục vụ qua `/static` với tên UUID khó đoán (cùng mức riêng tư với ảnh); Safari/iPhone cũ có thể không phát được file webm do Chrome ghi (iPhone ghi bằng m4a nên nghe tốt); Web Speech có thể không có/không ổn định trên một số trình duyệt → luôn có ô gõ tay.
