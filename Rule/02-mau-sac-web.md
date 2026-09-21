@@ -1,5 +1,7 @@
 # 02 — Màu sắc: WEB (React + Vite + Tailwind)
 
+> ⚠️ **CẬP NHẬT 2026-09-21 — [ADR-0007](../docs/decisions/ADR-0007-web-figma-redesign.md):** web đã đổi nhận diện theo thiết kế Figma. Bảng màu thật nằm ở `web/src/config/theme.ts` (nguồn duy nhất) và [docs/project/figma-web-spec.md](../docs/project/figma-web-spec.md): cam `#E25C31`, hồng đào `#F9DED6`, viền `#EBD8CB`, nền `#F3F3F3`, chữ đen, badge vàng `#FEF3C7`/`#B45309` và đỏ `#FFDAD6`/`#BA1A1A`; font Montserrat Alternates; icon Phosphor; **không còn nền/khung gỗ**. Các bảng hex "Ấm Gia Đình" bên dưới là lịch sử, KHÔNG còn đúng.
+
 Nhận diện **"Ấm Gia Đình"**: CAM ĐÀO (primary, CTA) + VÀNG ĐỒNG (secondary, lễ/celebratory) + XANH LÁ SAGE (accent, sức khoẻ/tin cậy), nền kem đào ấm.
 Nguồn chân lý: `web/tailwind.config.ts`.
 Dùng qua class Tailwind (`bg-primary`, `text-ink`, …). **Không hardcode mã hex tuỳ ý** — dùng thang `warm-*` thay cho `slate-*`/`gray-*`.

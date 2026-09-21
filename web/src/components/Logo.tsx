@@ -24,7 +24,7 @@ export function Logo({ sizeClass = 'w-10 h-10', boxClass = '', rounded = 'rounde
   const [broken, setBroken] = useState(false)
   return (
     <div
-      className={`${sizeClass} ${rounded} overflow-hidden flex items-center justify-center bg-gradient-to-tr from-primary to-primary-mid text-white font-extrabold shadow-md shadow-primary/20 ${boxClass}`}
+      className={`${sizeClass} ${rounded} overflow-hidden flex items-center justify-center bg-primary text-white font-extrabold ${boxClass}`}
     >
       {broken ? (
         <span className="text-[0.9em]">🏡</span>
