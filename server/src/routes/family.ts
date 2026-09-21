@@ -142,14 +142,22 @@ router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
 // GET /v1/families/:id/members — chỉ thành viên của chính gia đình đó mới xem được (tên/SĐT/avatar
 // của toàn bộ thành viên là dữ liệu cá nhân, không được lộ cho người ngoài gia đình).
 router.get('/:id/members', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const member = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
-  if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
-  const members = await query(
-    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url, u.is_managed
+  const viewer = await queryOne<{ id: string; role: string }>('SELECT id, role FROM family_members WHERE family_id=? AND user_id=?', [req.params.id, req.user!.id])
+  if (!viewer) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
+  const rows = await query<{ user_id: string; share_health: number; last_active_at: string | null } & Record<string, unknown>>(
+    `SELECT fm.id, fm.family_id, fm.user_id, fm.role, fm.joined_at, u.name, u.phone, u.avatar_url, u.is_managed,
+            u.contact_phone, u.last_active_at, u.share_health
      FROM family_members fm
      INNER JOIN users u ON fm.user_id = u.id
      WHERE fm.family_id = ?`, [req.params.id]
   )
+  // "Lần hoạt động cuối" là thông tin theo dõi ông bà dành cho con cháu (ADR-0010): ông bà xem danh sách thì không thấy của
+  // ai khác; và người đã tắt chia sẻ sức khỏe (share_health=0) thì không ai khác thấy được.
+  const members = rows.map(m => {
+    const self = m.user_id === req.user!.id
+    const canSeeActivity = self || (viewer.role !== 'elder' && !!m.share_health)
+    return { ...m, share_health: !!m.share_health, last_active_at: canSeeActivity ? m.last_active_at : null }
+  })
   res.json({ success: true, data: { members } })
 })
 

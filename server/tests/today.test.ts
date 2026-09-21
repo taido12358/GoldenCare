@@ -12,12 +12,13 @@ process.env.JWT_SECRET = SECRET
 const FAM = 'fam-1'
 let callerRole: 'admin' | 'member' | 'elder' | null
 let targetInFamily: boolean
+let shareHealth: number
 let logs: Array<Record<string, unknown>>
 let record: Record<string, unknown> | null
 let dbCalls: { sql: string; params: unknown[] }[]
 
 function reset(): void {
-  callerRole = 'member'; targetInFamily = true; record = null
+  callerRole = 'member'; targetInFamily = true; shareHealth = 1; record = null
   logs = [
     { id: 'l1', medication_id: 'm1', scheduled_time: '00:00', status: 'pending', taken_at: null, medication_name: 'Amlodipin', dosage: '1 viên', photo_url: null },
     { id: 'l2', medication_id: 'm1', scheduled_time: '23:59', status: 'pending', taken_at: null, medication_name: 'Amlodipin', dosage: '1 viên', photo_url: null },
@@ -27,7 +28,7 @@ function reset(): void {
 function handler(sql: string): unknown[] {
   if (/SELECT is_locked FROM users/.test(sql)) return [{ is_locked: 0 }]
   if (/SELECT role FROM family_members WHERE family_id=\? AND user_id=\?/.test(sql)) return callerRole ? [{ role: callerRole }] : []
-  if (/SELECT u\.id, u\.name, fm\.role FROM family_members fm/.test(sql)) return targetInFamily ? [{ id: 'u-elder', name: 'Bà Lan', role: 'elder' }] : []
+  if (/SELECT u\.id, u\.name, fm\.role, u\.share_health FROM family_members fm/.test(sql)) return targetInFamily ? [{ id: 'u-elder', name: 'Bà Lan', role: 'elder', share_health: shareHealth }] : []
   if (/SELECT id, reminder_times FROM medications/.test(sql)) return [{ id: 'm1', reminder_times: ['00:00', '23:59'] }]
   if (/FROM medication_logs l INNER JOIN medications m/.test(sql)) return logs
   if (/FROM health_records WHERE user_id=\? AND record_date=\?/.test(sql)) return record ? [record] : []
@@ -123,4 +124,14 @@ test('chưa đăng nhập → 401; phản hồi không chứa thông tin thanh t
   assert.equal(res.status, 401)
   const body = JSON.stringify((await api(`/${FAM}/members/u-me/today`)).json)
   assert.ok(!/storage|subscription|plan|payment|price/i.test(body))
+})
+
+test('người này đã tắt chia sẻ sức khỏe → người khác 403 (code HEALTH_SHARING_OFF), chính chủ vẫn xem được', async () => {
+  shareHealth = 0
+  const other = await api(`/${FAM}/members/u-elder/today`, 'u-me')
+  assert.equal(other.status, 403)
+  assert.equal(other.json.code, 'HEALTH_SHARING_OFF')
+  assert.ok(!dbCalls.some(c => /FROM medication_logs/.test(c.sql)), 'không được đọc dữ liệu thuốc khi đã tắt chia sẻ')
+  const self = await api(`/${FAM}/members/u-elder/today`, 'u-elder')
+  assert.equal(self.status, 200)
 })

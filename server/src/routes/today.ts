@@ -26,10 +26,14 @@ router.get('/:fid/members/:uid/today', requireAuth, requireFamilyMember, async (
   }
   const date = typeof rawDate === 'string' ? rawDate : todayISO()
 
-  const person = await queryOne<{ id: string; name: string | null; role: string }>(
-    `SELECT u.id, u.name, fm.role FROM family_members fm INNER JOIN users u ON u.id = fm.user_id
+  const person = await queryOne<{ id: string; name: string | null; role: string; share_health: number }>(
+    `SELECT u.id, u.name, fm.role, u.share_health FROM family_members fm INNER JOIN users u ON u.id = fm.user_id
      WHERE fm.family_id=? AND fm.user_id=?`, [fid, uid])
   if (!person) { res.status(404).json({ success: false, error: 'Không tìm thấy thành viên trong gia đình này' }); return }
+  // Người khác chỉ xem được khi người này còn chia sẻ sức khỏe với gia đình (ADR-0010)
+  if (uid !== req.user!.id && !person.share_health) {
+    res.status(403).json({ success: false, error: `${person.name ?? 'Người này'} đã tắt chia sẻ thông tin sức khỏe với gia đình`, code: 'HEALTH_SHARING_OFF' }); return
+  }
 
   await ensureLogsForUser(uid, date) // sinh log thuốc còn thiếu (INSERT IGNORE — an toàn gọi lặp)
   const logs = await query<MedLog>(

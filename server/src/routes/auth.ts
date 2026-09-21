@@ -51,9 +51,11 @@ interface UserRow {
   google_id: string | null; email: string | null
   is_locked?: number
   is_managed?: number
+  share_health?: number
+  health_consent_at?: string | null
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at"
 
 // (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
 // /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
@@ -87,6 +89,10 @@ function safeUser(u: UserRow) {
   return {
     id: u.id, phone: u.phone, name: u.name, role: u.role, avatar_url: u.avatar_url,
     font_size: u.font_size, birth_date: u.birth_date, email: u.email,
+    is_managed: !!u.is_managed,
+    // Đồng ý chia sẻ sức khỏe với gia đình (ADR-0010): health_consent_at NULL = chưa được hỏi
+    share_health: u.share_health === undefined ? true : !!u.share_health,
+    health_consent_at: u.health_consent_at ?? null,
   }
 }
 
@@ -358,6 +364,16 @@ router.get('/me', requireAuth, async (req: Request, res: Response): Promise<void
   const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [req.user!.id])
   if (!user) { res.status(404).json({ success: false, error: 'User không tồn tại' }); return }
   res.json({ success: true, data: { user: safeUser(user) } })
+})
+
+// PUT /v1/auth/me/health-sharing { share: boolean } — người dùng TỰ quyết định có cho gia đình xem/nhận thông báo về
+// sức khỏe của mình không (thuốc, nước, bước chân, lần hoạt động cuối). Chỉ đặt cho CHÍNH MÌNH.
+router.put('/me/health-sharing', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const share = (req.body as { share?: unknown })?.share
+  if (typeof share !== 'boolean') { res.status(400).json({ success: false, error: 'share phải là true hoặc false' }); return }
+  const at = new Date()
+  await query('UPDATE users SET share_health=?, health_consent_at=? WHERE id=?', [share ? 1 : 0, at, req.user!.id])
+  res.json({ success: true, data: { share_health: share, health_consent_at: at.toISOString() } })
 })
 
 const VALID_ROLES = ['grandchild', 'elder']
