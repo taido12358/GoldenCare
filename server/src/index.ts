@@ -15,6 +15,7 @@ import cron from 'node-cron'
 import authRouter            from './routes/auth'
 import familyRouter          from './routes/family'
 import { familyRouter as pairingFamilyRouter, authRouter as pairingAuthRouter } from './routes/pairing'
+import todayRouter           from './routes/today'
 import memoryRouter, { uploadPresignedRouter } from './routes/memory'
 import calendarRouter        from './routes/calendar'
 import eventExtrasRouter     from './routes/eventExtras'
@@ -111,6 +112,7 @@ app.use('/v1/auth',          authRouter)
 app.use('/v1/auth',          pairingAuthRouter)       // POST /auth/pair/redeem — ghép ông bà bằng link/QR
 app.use('/v1/families',      familyRouter)
 app.use('/v1/families',      pairingFamilyRouter)     // POST /:fid/elders, /:fid/elders/:uid/pairing
+app.use('/v1/families',      todayRouter)             // GET /:fid/members/:uid/today — màn "Hôm nay"
 app.use('/v1/families',      memoryRouter)
 app.use('/v1/families',      calendarRouter)
 app.use('/v1/families',      eventExtrasRouter)
