@@ -197,6 +197,6 @@ Incident workflow:
 2. Ông bà (`role: elder`) **không bao giờ** thấy thông báo thanh toán/dung lượng.
 3. Không xoá ảnh người dùng khi downgrade gói — chỉ khoá upload mới.
 4. Không dùng `any` trong TypeScript, không dùng class component, không hardcode màu.
-5. Không commit thẳng vào `master` — tạo branch theo tính năng.
+5. `master` là nhánh chính: không commit thẳng vào `master`/`autodeploy` — làm trên branch tính năng, merge vào `master`; **chỉ khi chắc chắn không lỗi** mới merge `master` → `autodeploy` (tự deploy production, cần người dùng đồng ý). Xem [`rules/devops/README.md`](rules/devops/README.md).
 
 Danh sách đầy đủ + lý do: [rules/ai-agent/change-safety.md](rules/ai-agent/change-safety.md)
