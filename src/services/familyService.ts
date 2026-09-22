@@ -8,6 +8,11 @@ export interface Family {
   storage_used_bytes: number;
   storage_limit_bytes?: number;
   subscription_plan?: string;
+  // ADR-0011 (mô hình gia đình 2 cấp) — dòng họ chứa gia đình nhỏ này.
+  family_group_id?: string;
+  // Vai trò của người gọi CẤP DÒNG HỌ (không phải cấp gia đình nhỏ) — null nếu chưa từng được gán
+  // (vẫn xem được thông tin dòng họ, chỉ không có quyền quản trị, xem familyGroupService.ts).
+  group_role?: 'group_admin' | 'group_elder' | 'group_member' | null;
 }
 
 export interface FamilyMember {

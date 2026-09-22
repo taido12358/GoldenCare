@@ -11,6 +11,10 @@ export interface Memory {
     id: string;
     name: string;
   };
+  // ADR-0011 (mô hình gia đình 2 cấp). 'group' = cả dòng họ xem được (giỗ tổ, họp mặt) — family_id
+  // có thể KHÁC family hiện đang xem (kỷ niệm do 1 nhánh khác cùng dòng họ tạo).
+  family_id?: string;
+  visibility_scope?: 'family' | 'group';
 }
 
 export interface MemoryDetail extends Memory {
@@ -67,7 +71,10 @@ export const memoryService = {
       data: {memories: Memory[]; pagination: {page: number; limit: number; total: number}};
     }>(`/families/${familyId}/memories`, {params: {page, limit, month, sort}}),
 
-  createMemory: (familyId: string, data: {title: string; event_date: string; description?: string}) =>
+  createMemory: (
+    familyId: string,
+    data: {title: string; event_date: string; description?: string; visibility_scope?: 'family' | 'group'},
+  ) =>
     apiClient.post<{success: boolean; data: {memory: Memory}}>(
       `/families/${familyId}/memories`,
       data,

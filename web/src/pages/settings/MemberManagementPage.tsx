@@ -24,6 +24,17 @@ const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'ye
   elder: { label: 'Ông bà', color: 'yellow' },
 }
 
+// ADR-0011: role tách 2 cấp (dòng họ vs gia đình nhỏ). GET /families/:id/members chỉ trả role cấp
+// gia đình nhỏ cho MỖI thành viên (không có group_role theo từng người) — nên ở đây chỉ hiện badge
+// role cấp dòng họ của CHÍNH người xem (currentFamily.group_role, có sẵn từ GET /families), không
+// phải của từng thành viên khác. Muốn xem role dòng họ của người khác: trang "Dòng họ" riêng
+// (FamilyGroupPage) — chưa có API liệt kê role-per-member ở cấp đó.
+const GROUP_ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
+  group_admin: { label: 'Trưởng họ', color: 'blue' },
+  group_elder: { label: 'Ông bà (dòng họ)', color: 'yellow' },
+  group_member: { label: 'Thành viên dòng họ', color: 'green' },
+}
+
 export default function MemberManagementPage() {
   const navigate = useNavigate()
   const { currentFamily, setCurrentFamily, setMembers } = useFamilyStore()
@@ -139,6 +150,15 @@ export default function MemberManagementPage() {
         subtitle={`${currentFamily?.name ?? ''} · ${members.length} thành viên`}
         backTo="/settings"
       />
+
+      {currentFamily?.group_role && (
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
+          <span>Vai trò của bạn trong dòng họ:</span>
+          <Badge color={GROUP_ROLE_LABELS[currentFamily.group_role]?.color ?? 'gray'}>
+            {GROUP_ROLE_LABELS[currentFamily.group_role]?.label ?? currentFamily.group_role}
+          </Badge>
+        </div>
+      )}
 
       {isAdmin && (
         <Card padding="lg" className="bg-gradient-to-br from-primary-mid to-primary-dark text-white relative overflow-hidden">

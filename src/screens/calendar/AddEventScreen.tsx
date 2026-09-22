@@ -98,6 +98,8 @@ export default function AddEventScreen() {
   const [categories, setCategories] = useState<EventCategory[]>([]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
+  // ADR-0011: mặc định chỉ gia đình mình — bật "Cả dòng họ" cho giỗ tổ, họp mặt chung.
+  const [visibilityScope, setVisibilityScope] = useState<'family' | 'group'>('family');
 
   const [showMonthPicker, setShowMonthPicker] = useState<boolean>(false);
   const [showDayPicker, setShowDayPicker] = useState<boolean>(false);
@@ -187,6 +189,7 @@ export default function AddEventScreen() {
         is_private: isPrivate,
         remind_days_before: remindDaysBefore,
         remind_morning: remindMorning,
+        visibility_scope: visibilityScope,
       };
 
       if (calendarType === 'solar') {
@@ -227,6 +230,7 @@ export default function AddEventScreen() {
     remindDaysBefore,
     remindMorning,
     notes,
+    visibilityScope,
     navigation,
   ]);
 
@@ -493,6 +497,21 @@ export default function AddEventScreen() {
             onValueChange={setIsPrivate}
             trackColor={{false: Colors.border, true: Colors.primaryLight}}
             thumbColor={isPrivate ? Colors.primary : Colors.textLight}
+          />
+        </View>
+
+        <View style={styles.privateCard}>
+          <View style={styles.flex1}>
+            <Text style={styles.switchLabel}>Cả dòng họ cùng xem</Text>
+            <Text style={styles.privateHint}>
+              Tắt = chỉ gia đình mình. Bật = giỗ tổ, họp mặt cả dòng họ đều thấy sự kiện này.
+            </Text>
+          </View>
+          <Switch
+            value={visibilityScope === 'group'}
+            onValueChange={v => setVisibilityScope(v ? 'group' : 'family')}
+            trackColor={{false: Colors.border, true: Colors.primaryLight}}
+            thumbColor={visibilityScope === 'group' ? Colors.primary : Colors.textLight}
           />
         </View>
 

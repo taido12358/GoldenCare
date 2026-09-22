@@ -42,6 +42,10 @@ export default function CreateMemoryScreen() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  // ADR-0011: mặc định chỉ gia đình mình xem — chọn "Cả dòng họ" khi muốn cả dòng họ cùng xem
+  // (vd giỗ tổ, họp mặt chung). Mọi families đều đã có family_group_id (migration 026), nên luôn
+  // hiện lựa chọn này thay vì chỉ khi "thuộc 1 dòng họ" (nay lúc nào cũng đúng).
+  const [visibilityScope, setVisibilityScope] = useState<'family' | 'group'>('family');
 
   const {selectedPhotos, handleAddPhotos, handleRemovePhoto} = usePhotoPicker({
     maxPhotos: MAX_PHOTOS,
@@ -83,6 +87,10 @@ export default function CreateMemoryScreen() {
       // gửi lên khi có mạng trở lại (uploadQueueService.flushQueue, xem useNetworkStatus).
       const online = await checkIsOnline();
       if (!online) {
+        // Hàng đợi offline chưa lưu visibility_scope (uploadQueueService — thay đổi schema hàng đợi
+        // ngoài phạm vi TASK-016) — kỷ niệm tạo lúc mất mạng luôn ở phạm vi 'family' mặc định, kể cả
+        // khi người dùng đã chọn "Cả dòng họ". Chấp nhận được vì đây là trường hợp hiếm (mất mạng
+        // ĐÚNG lúc tạo nội dung chung cả họ) — người dùng vẫn có thể sửa lại phạm vi sau khi có mạng.
         await enqueueCreateMemory({
           familyId,
           title: title.trim(),
@@ -102,6 +110,7 @@ export default function CreateMemoryScreen() {
         title: title.trim(),
         event_date: toYMD(eventDate),
         description: description.trim() || undefined,
+        visibility_scope: visibilityScope,
       });
 
       const memoryId = createRes.data?.data?.memory?.id;
@@ -310,6 +319,31 @@ export default function CreateMemoryScreen() {
             textAlignVertical="top"
             editable={!isUploading}
           />
+        </View>
+
+        {/* Phạm vi hiển thị (ADR-0011) */}
+        <View style={styles.inputSection}>
+          <Text style={styles.inputLabel}>Ai xem được kỷ niệm này?</Text>
+          <View style={styles.scopeToggle}>
+            <TouchableOpacity
+              style={[styles.scopeOption, visibilityScope === 'family' && styles.scopeOptionActive]}
+              onPress={() => setVisibilityScope('family')}
+              activeOpacity={0.7}
+              disabled={isUploading}>
+              <Text style={[styles.scopeOptionText, visibilityScope === 'family' && styles.scopeOptionTextActive]}>
+                Chỉ gia đình mình
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.scopeOption, visibilityScope === 'group' && styles.scopeOptionActive]}
+              onPress={() => setVisibilityScope('group')}
+              activeOpacity={0.7}
+              disabled={isUploading}>
+              <Text style={[styles.scopeOptionText, visibilityScope === 'group' && styles.scopeOptionTextActive]}>
+                Cả dòng họ
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Upload Progress */}
@@ -568,5 +602,32 @@ const styles = StyleSheet.create({
   submitButton: {
     marginHorizontal: Spacing.lg,
     marginTop: Spacing.md,
+  },
+  // Phạm vi hiển thị (ADR-0011)
+  scopeToggle: {
+    flexDirection: 'row',
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 4,
+    gap: 4,
+  },
+  scopeOption: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  scopeOptionActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  scopeOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  scopeOptionTextActive: {
+    color: Colors.primaryDark,
   },
 });

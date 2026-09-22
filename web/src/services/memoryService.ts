@@ -1,6 +1,12 @@
 import api from './api'
 
-export interface Memory { id: string; title: string; event_date: string; cover_photo_url: string; photo_count: number; created_by: { id: string; name: string } }
+export interface Memory {
+  id: string; title: string; event_date: string; cover_photo_url: string; photo_count: number; created_by: { id: string; name: string }
+  /** Gia đình nhỏ đã tạo — có thể khác :fid đang xem nếu visibility_scope='group' (nội dung chung dòng họ, ADR-0011). */
+  family_id?: string
+  /** 'group' = hiển thị cho mọi nhánh cùng dòng họ. Mặc định 'family' (chỉ riêng nhánh này). */
+  visibility_scope?: 'family' | 'group'
+}
 export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
 /** Bản ghi âm "Kể chuyện" gắn vào kỷ niệm (ADR-0010). transcript do máy nhận dạng, có thể sai — cho sửa tay. */
 export interface MemoryAudio { id: string; audio_url: string; duration_sec: number; file_size_bytes: number; transcript: string | null; created_at: string; created_by: { id: string; name: string | null } }
@@ -30,7 +36,7 @@ export const memoryService = {
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
       `/families/${fid}/memories`, { params: { page, limit, month, sort } }),
 
-  createMemory: (fid: string, data: { title: string; event_date: string; description?: string }) =>
+  createMemory: (fid: string, data: { title: string; event_date: string; description?: string; visibility_scope?: 'family' | 'group' }) =>
     api.post<{ success: boolean; data: { memory: Memory } }>(`/families/${fid}/memories`, data),
 
   getDetail: (fid: string, mid: string) =>

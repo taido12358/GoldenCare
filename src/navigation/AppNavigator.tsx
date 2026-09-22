@@ -77,6 +77,8 @@ import type {PaymentTransaction} from '../services/subscriptionService';
 import ProfileScreen from '../screens/settings/ProfileScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
 import MemberManagementScreen from '../screens/settings/MemberManagementScreen';
+import FamilyGroupScreen from '../screens/settings/FamilyGroupScreen';
+import CreateFamilyInGroupScreen from '../screens/settings/CreateFamilyInGroupScreen';
 import PrivacyPolicyScreen from '../screens/settings/PrivacyPolicyScreen';
 
 // ─── TYPE DEFINITIONS ────────────────────────────────────────
@@ -179,6 +181,8 @@ export type SettingsStackParamList = {
   Settings: undefined;
   Profile: undefined;
   MemberManagement: undefined;
+  FamilyGroup: undefined;
+  CreateFamilyInGroup: {groupId: string};
   MemberSetupList: undefined;
   ElderSetup: {elderId: string; elderName: string};
   Plans: undefined;
@@ -338,6 +342,8 @@ function SettingsStackNavigator() {
       <SettingsStack.Screen name="Settings" component={SettingsScreen} />
       <SettingsStack.Screen name="Profile" component={ProfileScreen} />
       <SettingsStack.Screen name="MemberManagement" component={MemberManagementScreen} />
+      <SettingsStack.Screen name="FamilyGroup" component={FamilyGroupScreen} />
+      <SettingsStack.Screen name="CreateFamilyInGroup" component={CreateFamilyInGroupScreen} />
       <SettingsStack.Screen name="MemberSetupList" component={MemberListScreen} />
       <SettingsStack.Screen name="ElderSetup" component={ElderSetupScreen} />
       <SettingsStack.Screen name="Plans" component={PlansScreen} />

@@ -1,6 +1,12 @@
 import api from './api'
 
-export interface Family { id: string; name: string; invite_code: string; created_by: string; storage_used_bytes: number; storage_limit_bytes?: number; subscription_plan?: string }
+export interface Family {
+  id: string; name: string; invite_code: string; created_by: string; storage_used_bytes: number; storage_limit_bytes?: number; subscription_plan?: string
+  /** Dòng họ chứa gia đình nhỏ này (ADR-0011) — luôn có từ migration 026. */
+  family_group_id?: string
+  /** Vai trò cấp dòng họ của người gọi — null nếu chưa từng được gán (vẫn xem được, không quản trị được). */
+  group_role?: 'group_admin' | 'group_elder' | 'group_member' | null
+}
 export interface FamilyMember { id: string; user_id: string; name: string; avatar_url: string | null; role: 'admin' | 'member' | 'elder'; joined_at: string; is_managed?: number; contact_phone?: string | null; phone?: string | null; last_active_at?: string | null; share_health?: boolean }
 
 /** Link ghép ông bà (token nằm ở #fragment, chỉ hiện đúng 1 lần lúc tạo). */

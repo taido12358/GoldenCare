@@ -14,6 +14,7 @@ export type Recurrence =
 export interface CalendarEvent {
   id: string;
   family_id?: string;
+  visibility_scope?: 'family' | 'group';
   title: string;
   event_type: EventType;
   solar_date: string;
@@ -87,6 +88,8 @@ export interface CreateEventPayload {
   remind_days_before?: number;
   remind_morning?: boolean;
   notes?: string;
+  // ADR-0011 (mô hình gia đình 2 cấp). Mặc định 'family' — 'group' = cả dòng họ xem được.
+  visibility_scope?: 'family' | 'group';
 }
 
 type EventsResp = {success: boolean; data: {events: CalendarEvent[]}};

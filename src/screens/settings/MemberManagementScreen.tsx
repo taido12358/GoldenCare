@@ -40,6 +40,12 @@ const ROLE_LABEL: Record<'admin' | 'member' | 'elder', string> = {
   elder: 'Ông bà',
 };
 
+const GROUP_ROLE_LABEL: Record<'group_admin' | 'group_elder' | 'group_member', string> = {
+  group_admin: 'Trưởng họ',
+  group_elder: 'Ông/bà tổ',
+  group_member: 'Thành viên dòng họ',
+};
+
 export default function MemberManagementScreen() {
   const {
     familyId,
@@ -54,6 +60,10 @@ export default function MemberManagementScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // ADR-0011: chỉ vai trò cấp dòng họ của NGƯỜI XEM (chính mình) — GET /families/:id/members chưa
+  // trả role cấp dòng họ theo TỪNG thành viên khác, nên không bịa badge đó cho người khác ở đây
+  // (xem FamilyGroupScreen.tsx cho màn quản lý dòng họ đầy đủ).
+  const [myGroupRole, setMyGroupRole] = useState<'group_admin' | 'group_elder' | 'group_member' | null>(null);
 
   const isAdmin = myRole === 'admin';
 
@@ -74,6 +84,16 @@ export default function MemberManagementScreen() {
     setLoading(true);
     fetchMembers().finally(() => setLoading(false));
   }, [fetchMembers]);
+
+  useEffect(() => {
+    if (!familyId) {
+      return;
+    }
+    familyService
+      .getDetail(familyId)
+      .then(r => setMyGroupRole(r.data.data.family.group_role ?? null))
+      .catch(() => undefined);
+  }, [familyId]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -198,6 +218,9 @@ export default function MemberManagementScreen() {
         <FadeInView>
         <Card style={styles.inviteCard}>
           <Text style={styles.familyName}>{familyName}</Text>
+          {myGroupRole && (
+            <Badge label={`Bạn: ${GROUP_ROLE_LABEL[myGroupRole]}`} variant="brand" style={styles.roleBadge} />
+          )}
           {inviteCode && (
             <View style={styles.inviteCodeRow}>
               <View style={styles.inviteCodeBox}>
