@@ -43,4 +43,4 @@ Không cần ADR mới.
 
 ## Status
 
-**PLANNED** — chưa bắt đầu, chặn bởi TASK-018.
+**IMPLEMENTED — chưa build/test trên thiết bị/emulator thật** (RAM máy không đủ khi code task này — cùng giới hạn đã ghi nhận ở TASK-016). `HealthSharingScreen.tsx` (mới hoàn toàn — mobile chưa từng có màn đồng ý/tắt chia sẻ sức khỏe, thêm cùng lúc lựa chọn phạm vi, UI thích ứng cho Ông bà: chữ to hơn, nút lớn hơn theo `Rule/05-ux-ong-ba.md`), `EldersTodayScreen.tsx` mới (màn tổng hợp, chỉ ở `GRANDCHILD_MENU` không có ở `ELDER_MENU`), `familyGroupService.ts`/`authService.ts`/`useAuthStore.ts` cập nhật type + hàm gọi API mới, đăng ký 2 màn ở `AppNavigator.tsx`. Tự chạy lại xác nhận (không chỉ tin báo cáo): `npx tsc --noEmit` (root) sạch, `npx eslint` trên toàn bộ file đã sửa/tạo — 0 lỗi, chỉ còn cảnh báo có từ trước không liên quan.

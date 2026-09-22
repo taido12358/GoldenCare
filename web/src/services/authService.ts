@@ -11,6 +11,8 @@ export interface User {
   /** Cho gia đình xem thông tin sức khỏe (thuốc, nước, lần mở cuối). health_consent_at=null: chưa được hỏi. */
   share_health?: boolean
   health_consent_at?: string | null
+  /** Phạm vi chia sẻ (ADR-0012): 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ). */
+  health_share_scope?: 'family' | 'group'
 }
 
 /** Cờ tính năng đăng nhập công khai từ server (GET /auth/config). */
@@ -60,9 +62,12 @@ export const authService = {
       '/auth/pair/redeem', { token },
     ),
 
-  /** Tự bật/tắt chia sẻ thông tin sức khỏe với gia đình (ghi lại thời điểm đồng ý). */
-  setHealthSharing: (share: boolean) =>
-    api.put<{ success: boolean; data: { share_health: boolean; health_consent_at: string } }>('/auth/me/health-sharing', { share }),
+  /** Tự bật/tắt chia sẻ thông tin sức khỏe với gia đình (ghi lại thời điểm đồng ý). `scope` (ADR-0012):
+   * 'family' (chỉ nhánh mình) hoặc 'group' (cả dòng họ) — không truyền thì giữ nguyên giá trị hiện tại. */
+  setHealthSharing: (share: boolean, scope?: 'family' | 'group') =>
+    api.put<{ success: boolean; data: { share_health: boolean; health_consent_at: string; health_share_scope: 'family' | 'group' } }>(
+      '/auth/me/health-sharing', scope ? { share, scope } : { share },
+    ),
 
   updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),

@@ -79,4 +79,13 @@ export const authService = {
     }),
 
   logout: () => apiClient.post<{success: boolean}>('/auth/logout'),
+
+  // Chia sẻ sức khỏe với gia đình (ADR-0010) / dòng họ (ADR-0012) — chỉ đặt cho CHÍNH MÌNH.
+  // scope: 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ) — không gửi thì server giữ
+  // nguyên giá trị hiện tại, chỉ đổi share.
+  setHealthSharing: (share: boolean, scope?: 'family' | 'group') =>
+    apiClient.put<{
+      success: boolean;
+      data: {share_health: boolean; health_consent_at: string; health_share_scope: 'family' | 'group'};
+    }>('/auth/me/health-sharing', scope ? {share, scope} : {share}),
 };

@@ -122,6 +122,13 @@ export default function FamilyGroupPage() {
         </div>
       </Card>
 
+      {/* Chỉ Con cháu — Ông bà không cần xem tổng hợp sức khỏe của người khác (rule bất biến #2 tinh thần: giữ màn Ông bà tối giản). */}
+      {!isElder && (
+        <Button onClick={() => navigate('/settings/family-group/elders-today')} variant="outline" className="w-full sm:w-auto">
+          <Icon name="heart-pulse" size={16} /> Ông bà cả họ hôm nay thế nào
+        </Button>
+      )}
+
       <Input
         placeholder="Tìm gia đình nhỏ theo tên..."
         value={search}

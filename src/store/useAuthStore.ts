@@ -11,6 +11,11 @@ interface User {
   birth_date?: string | null;
   role: 'grandchild' | 'elder' | null;
   font_size: 'normal' | 'large' | 'x-large';
+  // Chia sẻ sức khỏe (ADR-0010/0012) — mỗi người tự bật/tắt cho CHÍNH MÌNH, không phụ thuộc role.
+  share_health?: boolean;
+  health_consent_at?: string | null;
+  // 'family' (mặc định) = chỉ nhánh mình xem được; 'group' = cả dòng họ (ADR-0012).
+  health_share_scope?: 'family' | 'group';
 }
 
 interface AuthState {

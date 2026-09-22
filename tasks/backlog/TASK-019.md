@@ -43,4 +43,4 @@ Không cần ADR mới — cập nhật `docs/services/README.md` nếu có mụ
 
 ## Status
 
-**PLANNED** — chưa bắt đầu, chặn bởi TASK-018.
+**IMPLEMENTED — chưa verify trên trình duyệt thật** (Docker/MySQL cục bộ không lên được ổn định trong môi trường làm việc lúc code task này — nhiều lần thử, ghi rõ chứ không bỏ qua). `HealthSharingToggle.tsx` (chọn phạm vi khi đang bật chia sẻ, gọi `PUT /auth/me/health-sharing` kèm `scope`), `GroupEldersTodayPage.tsx` mới (màn tổng hợp, ẩn hẳn với Ông bà — cả ở nav `FamilyGroupPage.tsx` lẫn phòng thủ trực tiếp trong trang), `healthService.ts`/`authService.ts` cập nhật type + hàm gọi API mới. Tự chạy lại xác nhận (không chỉ tin báo cáo): `npx tsc --noEmit`, `npm run build`, `npm run build:admin`, `npm run lint` đều sạch.
