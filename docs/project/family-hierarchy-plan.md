@@ -1,0 +1,62 @@
+# Kế hoạch: Mô hình gia đình 2 cấp (Dòng họ → Gia đình nhỏ)
+
+> Trạng thái: **PLANNED** — quyết định kiến trúc đã chốt ([ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md)), 4 task đã tạo (`TASK-013` → `TASK-016`), **chưa code**. Viết bởi AI Agent ngày 2026-09-22, theo góp ý của giảng viên hướng dẫn đồ án.
+> Mục tiêu: thay model gia đình phẳng hiện tại bằng model 2 cấp — 1 dòng họ (gia đình lớn) chứa nhiều gia đình nhỏ (nhánh) — và tách role theo đúng phạm vi (dòng họ vs gia đình nhỏ) thay vì 1 enum phẳng như hiện tại.
+
+## 0. Vì sao đổi
+
+Giảng viên chê: phân vai (role) và cách chia gia đình hiện tại không ổn. Gợi ý: thực tế sẽ có 1 gia đình lớn (dòng họ) có rất nhiều người dùng, và bên trong đó có nhiều gia đình nhỏ (từng nhánh/hộ). Ví dụ: dòng họ Nguyễn có ông bà tổ + nhiều người con, mỗi người con lập 1 gia đình riêng — gia đình nhỏ — nhưng tất cả vẫn thuộc dòng họ lớn để xem chung giỗ tổ, họp mặt.
+
+Chi tiết đầy đủ về bối cảnh, phương án đã cân nhắc và lý do chọn: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md) (không lặp lại ở đây).
+
+## 0.1 Tổng kết tiến độ
+
+| # | Việc | Trạng thái | Task |
+|---|---|---|---|
+| 1 | ADR quyết định kiến trúc | ✅ Viết xong (Proposed) | [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md) |
+| 2 | Migration DB + backfill (`family_groups`, `group_members`, `families.family_group_id`/`status`, `family_members.status`/`left_at`) | ⬜ PLANNED | [TASK-013](../../tasks/backlog/TASK-013.md) |
+| 3 | Backend: role resolution, API dòng họ, visibility scope cho nội dung | ⬜ PLANNED — chặn bởi TASK-013 | [TASK-014](../../tasks/backlog/TASK-014.md) |
+| 4 | Web UI: quản lý dòng họ, chọn phạm vi nội dung, màn thành viên role kép | ⬜ PLANNED — chặn bởi TASK-014 | [TASK-015](../../tasks/backlog/TASK-015.md) |
+| 5 | Mobile UI: tương đương TASK-015 cho app di động | ⬜ PLANNED — chặn bởi TASK-014 | [TASK-016](../../tasks/backlog/TASK-016.md) |
+
+Thứ tự bắt buộc: **013 → 014 → (015 và 016 làm song song được)**.
+
+## 1. Sơ đồ mô hình
+
+```
+FamilyGroup "Dòng họ Nguyễn" (family_groups — MỚI)
+│  role cấp này: group_admin / group_elder / group_member (group_members — MỚI)
+│
+├── Family "Nhánh ông Minh" (families — bảng CŨ, giữ nguyên vai trò "gia đình nhỏ")
+│     role cấp này: admin / member / elder (family_members — CỘT role giữ nguyên)
+│     nội dung riêng: visibility_scope = 'family'
+│
+├── Family "Nhánh cô Lan"
+│
+└── Family "Nhánh chú Hùng"
+
+Nội dung chung cả họ (giỗ tổ, họp mặt): visibility_scope = 'group', gắn family_group_id
+```
+
+Chọn giữ nguyên bảng `families` = "gia đình nhỏ" (không đổi tên, không đổi FK ở `memories`/`events`/`health_*`/`subscriptions`/`wishes`) — chỉ thêm tầng `family_groups` phía trên. Lý do đầy đủ: xem ADR-0011 mục "Quyết định" + "Alternatives Considered".
+
+## 2. Case khó đã lường trước (từ brainstorm với ChatGPT + đối chiếu thực tế đồ án)
+
+| Case | Cách xử lý |
+|---|---|
+| 1 người thuộc nhiều gia đình nhỏ (vd: vừa admin nhà mình, vừa member nhà vợ/chồng) | Many-to-many sẵn có qua `family_members`, không cần đổi gì — quyền luôn dựa trên membership, không suy diễn qua "cùng 1 user". |
+| Ly hôn / rời khỏi 1 gia đình nhỏ | Không xoá row `family_members` — set `status='left'` + `left_at`, giữ lịch sử. |
+| Tách nhánh (1 gia đình nhỏ tách thành 2) | Không xoá `families` cũ — tạo `families` mới cùng `family_group_id`, chuyển thành viên cần thiết sang; đánh dấu cũ `status='archived'` nếu không dùng nữa. |
+| Dòng họ lớn (vài trăm người) | Bắt buộc `GET /family-groups/:id/families` và danh sách thành viên có `page`/`limit`/`search` — không load hết 1 lần (chi tiết ở TASK-014). |
+| Ông/bà là "gốc" cả dòng họ vs chỉ "gốc" 1 nhánh | `elder` là 1 role theo phạm vi, không phải 1 cấp hierarchy riêng — set `group_elder` ở `group_members` (gốc cả họ) và/hoặc `elder` ở `family_members` (gốc 1 nhánh), độc lập nhau. |
+
+## 3. Không làm ở bản này
+
+- Bảng `relationships` (quan hệ cha-con/vợ-chồng thật, cây phả hệ huyết thống đầy đủ) — xem ADR-0011 mục Alternatives, lý do không chọn cho đồ án.
+- Sửa `docs/project/requirements.md` mục "Nhóm gia đình" — chỉ cập nhật khi TASK-013/014 thực sự IMPLEMENTED, để tài liệu "nguồn chính thức" luôn khớp code thật.
+
+## 4. Tham khảo
+
+- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md).
+- Model hiện tại (trước khi đổi): `docs/project/requirements.md` mục "Nhóm gia đình", schema hiện có `db/001_schema.sql` + `server/migrations/001_init.sql`.
+- Mẫu cách theo dõi tiến độ 1 sáng kiến lớn nhiều task: [`ui-ux-upgrade-plan.md`](ui-ux-upgrade-plan.md) mục 0.1.

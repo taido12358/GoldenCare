@@ -4,6 +4,8 @@ Việc đã xác định, chưa bắt đầu (chưa có file task riêng — t�
 
 > Sáng kiến lớn riêng — nâng cấp UI/UX + chức năng còn thiếu: **11/17 mục đã IMPLEMENTED** (`TASK-002` → `TASK-012`, chưa VERIFIED — xem mục "Testing" mỗi task). Xem [`../../docs/project/ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md) mục 0.1 "Tổng kết tiến độ" để biết mục nào xong, mục nào còn chặn và vì sao (cần thêm dependency mới / cần test thiết bị thật / quy mô lớn nên tách kế hoạch riêng).
 
+> Sáng kiến lớn riêng — mô hình gia đình 2 cấp (Dòng họ → Gia đình nhỏ), theo góp ý giảng viên hướng dẫn đồ án: **PLANNED, chưa code**, 4 task `TASK-013` → `TASK-016`, thứ tự bắt buộc 013 → 014 → (015, 016 song song). Xem [`../../docs/project/family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md) mục 0.1 và [ADR-0011](../../docs/decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md).
+
 Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 
 1. Widget màn hình chính — native module iOS/Android (backend đã có endpoint).
