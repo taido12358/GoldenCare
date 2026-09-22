@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
 import { PageLoader } from '../../components/Spinner'
 import { healthService, type GroupElderToday } from '../../services/healthService'
+import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 
@@ -31,7 +32,7 @@ function Stat({ icon, label, value, warn }: { icon: 'pill' | 'droplet' | 'footpr
  */
 export default function GroupEldersTodayPage() {
   const navigate = useNavigate()
-  const { currentFamily } = useFamilyStore()
+  const { currentFamily, setCurrentFamily } = useFamilyStore()
   const { user } = useAuthStore()
   const isElder = user?.role === 'elder'
   const groupId = currentFamily?.family_group_id
@@ -39,20 +40,37 @@ export default function GroupEldersTodayPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!groupId) { setLoading(false); return }
+  const load = useCallback(async (gid: string) => {
     setError(false)
     try {
-      const res = await healthService.getGroupEldersToday(groupId)
+      const res = await healthService.getGroupEldersToday(gid)
       setElders(res.data.data.elders)
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [groupId])
+  }, [])
 
-  useEffect(() => { void load() }, [load])
+  // Cache currentFamily (persist) có thể còn từ trước khi ADR-0011 deploy, thiếu family_group_id —
+  // cùng lỗi thật đã vá ở FamilyGroupPage.tsx, phát hiện lúc verify với tài khoản production thật.
+  // Tự chữa: gọi lại GET /families/:id lấy field mới trước khi gọi API tổng hợp.
+  const init = useCallback(async () => {
+    if (!currentFamily) { setLoading(false); return }
+    if (currentFamily.family_group_id) { void load(currentFamily.family_group_id); return }
+    setLoading(true)
+    try {
+      const r = await familyService.getDetail(currentFamily.id)
+      setCurrentFamily({ ...currentFamily, ...r.data.data.family })
+      if (r.data.data.family.family_group_id) void load(r.data.data.family.family_group_id)
+      else { setError(true); setLoading(false) }
+    } catch {
+      setError(true); setLoading(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFamily?.id, currentFamily?.family_group_id, load])
+
+  useEffect(() => { void init() }, [init])
 
   if (loading) return <PageLoader />
 
@@ -70,7 +88,7 @@ export default function GroupEldersTodayPage() {
   if (!groupId || error) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="⚠️" title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void load() }} variant="outline">Thử lại</Button>} />
+        <EmptyState icon="⚠️" title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void init() }} variant="outline">Thử lại</Button>} />
       </div>
     )
   }
