@@ -58,10 +58,14 @@ Monorepo 4 module (app di động, web, backend, TTS), monolith REST — đã đ
 - Deploy thật lên **VPS Nhân Hòa** (`goldenmemories.vn`) — VPS + tên miền đã được cấp 2026-09-21, **app chưa deploy**; hiện trạng thật ở `server/STATUS.md` (thư mục cục bộ ngoài repo). Cách đưa traffic vào: **Cloudflare Tunnel** (đã chốt) — xem [ADR-0006](../../docs/decisions/ADR-0006-deploy-vps-nhanhoa.md).
 - **Màn "Thiết lập cho Ông Bà" (app, `MemberListScreen.tsx` → `ElderSetupScreen.tsx`) là mockup, chưa hoạt động thật** — phát hiện khi rà soát lỗi 2026-09-11: tiến độ thiết lập của từng Ông/Bà ở `MemberListScreen` là số ngẫu nhiên giả (`Math.floor(Math.random() * 6)`), bấm vào thẻ gọi `navigateToSetup` là no-op (không điều hướng đi đâu). `ElderSetupScreen` (nếu vào được bằng cách khác) bỏ qua tham số route (`elderId`/`elderName` — tiêu đề luôn hardcode "Thiết lập cho Ông Năm"), thao tác nhầm lên `useHealthStore` của chính người dùng hiện tại thay vì của Ông/Bà được chọn, và nhiều nút (chọn ảnh, "Quản lý thuốc →", "+ Thêm ngày giỗ...") không có `onPress`. Cần task riêng để làm lại đúng, không phải sửa vá — chưa tạo task tại `tasks/backlog/`.
 
+## Sáng kiến lớn mới — PLANNED, chưa bắt đầu code
+
+- **Mô hình gia đình 2 cấp** (Dòng họ chứa nhiều Gia đình nhỏ, role tách theo phạm vi) — theo góp ý giảng viên hướng dẫn đồ án 2026-09-22 rằng phân vai/chia gia đình hiện tại không ổn. Quyết định kiến trúc: [ADR-0011](../../docs/decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md). Kế hoạch + tiến độ: [`../../docs/project/family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md). 4 task `TASK-013`→`TASK-016` ở `tasks/backlog/`, tất cả **PLANNED**, thứ tự bắt buộc 013 (migration DB) → 014 (backend) → 015/016 (web/mobile UI, song song được). Đây là thay đổi kiến trúc lớn — nên làm **sau** khi step counter đang dở ở [current-task.md](../active/current-task.md) xong, không làm song song 2 việc lớn.
+
 ## Known Issues
 
 Không có issue mở nào được ghi nhận chính thức tại thời điểm khởi tạo hệ thống tài liệu này (2026-08-22). Nếu phát hiện bug khi làm việc, ghi vào `logs/incidents/` hoặc tạo task mới tại `tasks/backlog/`.
 
 ## Next Priority
 
-Hoàn thiện + test native step counter đang dở (xem [current-task.md](../active/current-task.md)), sau đó theo thứ tự backlog: widget native → push notification thật → thanh toán thật (xem [`../backlog/README.md`](../backlog/README.md) — mục 6 "mở rộng test coverage" và mục 8 "OpenAPI spec" đã xử lý một phần/xong ở đợt 2026-09-05, còn lại đều cần tài khoản/thiết bị thật hoặc quyết định công cụ từ người dùng).
+Hoàn thiện + test native step counter đang dở (xem [current-task.md](../active/current-task.md)), sau đó theo thứ tự backlog: widget native → push notification thật → thanh toán thật (xem [`../backlog/README.md`](../backlog/README.md) — mục 6 "mở rộng test coverage" và mục 8 "OpenAPI spec" đã xử lý một phần/xong ở đợt 2026-09-05, còn lại đều cần tài khoản/thiết bị thật hoặc quyết định công cụ từ người dùng). Song song/sau đó, sáng kiến lớn **mô hình gia đình 2 cấp** đã PLANNED (mục trên) — người dùng quyết định thời điểm bắt đầu TASK-013.
