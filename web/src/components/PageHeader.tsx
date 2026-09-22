@@ -9,7 +9,7 @@ type Tone = 'teal' | 'gold' | 'sky' | 'rose'
 interface PageHeaderProps {
   title: string
   subtitle?: string
-  eyebrow?: string
+  eyebrow?: ReactNode
   icon?: ReactNode
   variant?: 'hero' | 'plain'
   tone?: Tone

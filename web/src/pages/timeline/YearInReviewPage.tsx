@@ -8,13 +8,14 @@ import { Avatar } from '../../components/Avatar'
 import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon, IconName } from '../../components/Icon'
 
-interface StatTileProps { icon: string; label: string; value: string; tone?: string }
+interface StatTileProps { icon: IconName; label: string; value: string; tone?: string; iconCls?: string }
 
-function StatTile({ icon, label, value, tone = 'bg-secondary-light' }: StatTileProps) {
+function StatTile({ icon, label, value, tone = 'bg-secondary-light', iconCls = 'text-secondary-dark' }: StatTileProps) {
   return (
     <Card padding="md" className="flex items-center gap-4">
-      <div className={`w-12 h-12 rounded-2xl ${tone} flex items-center justify-center text-2xl flex-shrink-0`}>{icon}</div>
+      <div className={`w-12 h-12 rounded-2xl ${tone} flex items-center justify-center flex-shrink-0`}><Icon name={icon} size={24} className={iconCls} /></div>
       <div className="min-w-0">
         <p className="font-display text-2xl font-bold text-ink leading-tight">{value}</p>
         <p className="text-xs font-semibold text-muted mt-0.5 truncate">{label}</p>
@@ -55,7 +56,7 @@ export default function YearInReviewPage() {
       <PageHeader
         variant="hero"
         tone="gold"
-        icon="🎉"
+        icon={<Icon name="confetti" size={22} />}
         eyebrow="Golden Memories"
         title={`Năm nhìn lại ${year}`}
         subtitle="Tổng hợp những khoảnh khắc cả gia đình đã cùng nhau trải qua"
@@ -93,17 +94,17 @@ export default function YearInReviewPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatTile icon="📸" label="Kỷ niệm đã lưu" value={String(review.total_memories)} />
-            <StatTile icon="🖼️" label="Bức ảnh đã chụp" value={String(review.total_photos)} tone="bg-primary-light" />
-            <StatTile icon="💌" label="Lời chúc đã gửi" value={String(review.total_greetings)} tone="bg-danger-light" />
-            <StatTile icon="📅" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} tone="bg-sage-light" />
+            <StatTile icon="camera" label="Kỷ niệm đã lưu" value={String(review.total_memories)} />
+            <StatTile icon="images" label="Bức ảnh đã chụp" value={String(review.total_photos)} tone="bg-primary-light" iconCls="text-primary" />
+            <StatTile icon="mail-heart" label="Lời chúc đã gửi" value={String(review.total_greetings)} tone="bg-danger-light" iconCls="text-danger" />
+            <StatTile icon="calendar" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} tone="bg-sage-light" iconCls="text-sage" />
           </div>
 
           {review.top_contributor && (
             <Card padding="md" className="flex items-center gap-4 bg-secondary-light/40 border border-secondary/20">
               <Avatar src={review.top_contributor.avatar_url} name={review.top_contributor.name} size="lg" />
               <div>
-                <p className="font-display font-bold text-secondary-dark text-lg">🏆 {review.top_contributor.name ?? 'Thành viên'}</p>
+                <p className="font-display font-bold text-secondary-dark text-lg inline-flex items-center gap-2"><Icon name="trophy" size={18} /> {review.top_contributor.name ?? 'Thành viên'}</p>
                 <p className="text-sm text-ink-soft">Người lưu giữ nhiều kỷ niệm nhất năm {year} — {review.top_contributor.memory_count} kỷ niệm</p>
               </div>
             </Card>
@@ -112,7 +113,7 @@ export default function YearInReviewPage() {
           {review.highlights.length > 0 && (
             <div className="space-y-3">
               <h2 className="section-title">
-                <span>✨</span> Kỷ niệm nổi bật
+                <Icon name="sparkle" size={18} /> Kỷ niệm nổi bật
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {review.highlights.map(h => (
@@ -125,7 +126,7 @@ export default function YearInReviewPage() {
                       src={h.cover_photo_url}
                       wrapperClassName="aspect-square rounded-3xl shadow-card border border-border/40"
                       imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
-                      fallback={<div className="w-full h-full rounded-3xl bg-secondary-light flex items-center justify-center text-3xl">📸</div>}
+                      fallback={<div className="w-full h-full rounded-3xl bg-secondary-light flex items-center justify-center"><Icon name="camera" size={28} className="text-secondary-dark" /></div>}
                     />
                     <p className="mt-2 text-sm font-bold text-ink truncate group-hover:text-primary transition-colors">{h.title}</p>
                     <p className="text-xs text-muted">{new Date(h.event_date).toLocaleDateString('vi-VN')} · {h.photo_count} ảnh</p>

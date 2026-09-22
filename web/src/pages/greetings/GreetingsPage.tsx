@@ -7,6 +7,7 @@ import { LazyImage } from '../../components/LazyImage'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { Icon, IconName } from '../../components/Icon'
 import { REACTIONS } from '../../config/constants'
 
 type Tab = 'received' | 'sent'
@@ -71,26 +72,26 @@ export default function GreetingsPage() {
       <PageHeader
         variant="hero"
         tone="rose"
-        icon="💌"
+        icon={<Icon name="mail-heart" size={22} />}
         eyebrow="Trao gửi yêu thương"
         title="Hộp thư lời chúc"
         subtitle="Nơi lưu giữ tình cảm, sự kính trọng và yêu thương của các thành viên"
         actions={
           <Button size="md" onClick={() => navigate('/greetings/send')} className="!bg-white !text-rose-800 hover:!bg-white hover:!brightness-100">
-            <span>💌</span> Gửi lời chúc mới
+            <Icon name="mail-heart" size={16} /> Gửi lời chúc mới
           </Button>
         }
       />
 
       {/* Tabs */}
       <div className="flex bg-warm-100 rounded-2xl p-1 w-full sm:w-auto sm:inline-flex">
-        {([['received', '💌 Đã nhận', received.length], ['sent', '📤 Đã gửi', sentGroups.length]] as [Tab, string, number][]).map(([t, label, count]) => (
+        {([['received', 'mail-heart', 'Đã nhận', received.length], ['sent', 'paper-plane', 'Đã gửi', sentGroups.length]] as [Tab, IconName, string, number][]).map(([t, icon, label, count]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] inline-flex items-center justify-center gap-1.5 ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
           >
-            {label} <span className="opacity-60">({count})</span>
+            <Icon name={icon} size={14} /> {label} <span className="opacity-60">({count})</span>
           </button>
         ))}
       </div>
@@ -121,9 +122,9 @@ export default function GreetingsPage() {
         <div className="space-y-6">
           {/* Tổng quan */}
           <div className="grid grid-cols-3 gap-3">
-            <SummaryTile icon="📤" label="Lời chúc" value={sentGroups.length} valueClass="text-ink" />
-            <SummaryTile icon="👥" label="Lượt người nhận" value={sent.length} valueClass="text-primary" />
-            <SummaryTile icon="❤️" label="Ông Bà thả tim" value={elderHearts} valueClass="text-rose-500" />
+            <SummaryTile icon="paper-plane" label="Lời chúc" value={sentGroups.length} valueClass="text-ink" />
+            <SummaryTile icon="users" label="Lượt người nhận" value={sent.length} valueClass="text-primary" />
+            <SummaryTile icon="heart" label="Ông Bà thả tim" value={elderHearts} valueClass="text-rose-500" />
           </div>
 
           <div className="grid gap-6 stagger-list">
@@ -166,8 +167,8 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
       </div>
 
       {g.occasion && (
-        <span className="inline-block px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
-          🎉 Dịp: {g.occasion}
+        <span className="inline-flex items-center gap-1 px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
+          <Icon name="confetti" size={14} /> Dịp: {g.occasion}
         </span>
       )}
 
@@ -210,8 +211,8 @@ function SentGroupCard({ group }: { group: SentGroup }) {
     <div className="bg-surface rounded-3xl border border-border/70 p-6 md:p-8 shadow-card space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {group.occasion ? (
-          <span className="inline-block px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
-            🎉 Dịp: {group.occasion}
+          <span className="inline-flex items-center gap-1 px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/30">
+            <Icon name="confetti" size={14} /> Dịp: {group.occasion}
           </span>
         ) : <span />}
         <span className="text-xs font-bold text-muted">
@@ -232,8 +233,8 @@ function SentGroupCard({ group }: { group: SentGroup }) {
       </p>
 
       <div className="pt-3 border-t border-warm-100 space-y-2.5">
-        <p className="eyebrow">
-          📬 Đã gửi tới {group.recipients.length} người · {reactedCount} đã phản hồi
+        <p className="eyebrow inline-flex items-center gap-1.5">
+          <Icon name="envelope" size={14} /> Đã gửi tới {group.recipients.length} người · {reactedCount} đã phản hồi
         </p>
         <div className="grid gap-2">
           {group.recipients.map(r => <RecipientRow key={r.greetingId} r={r} />)}
@@ -263,27 +264,27 @@ function RecipientRow({ r }: { r: GroupRecipient }) {
 function StatusPill({ reaction, readAt, isElderHeart }: { reaction: ReactionType | null; readAt: string | null; isElderHeart: boolean }) {
   const base = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold flex-shrink-0'
   if (reaction) {
-    if (isElderHeart) return <span className={`${base} bg-rose-100 text-rose-600 border border-rose-200`}>❤️ Đã thả tim</span>
+    if (isElderHeart) return <span className={`${base} bg-rose-100 text-rose-600 border border-rose-200`}><Icon name="heart" size={12} /> Đã thả tim</span>
     const r = REACTIONS[reaction]
     return <span className={`${base} bg-success-light text-success border border-success/20`}>{r.icon} {r.label}</span>
   }
-  if (readAt) return <span className={`${base} bg-secondary-light text-secondary-dark border border-secondary/20`}>👀 Đã xem</span>
-  return <span className={`${base} bg-warm-100 text-muted border border-border/60`}>🕓 Chưa xem</span>
+  if (readAt) return <span className={`${base} bg-secondary-light text-secondary-dark border border-secondary/20`}><Icon name="eye" size={12} /> Đã xem</span>
+  return <span className={`${base} bg-warm-100 text-muted border border-border/60`}><Icon name="clock" size={12} /> Chưa xem</span>
 }
 
 function RoleBadge({ role }: { role: 'grandchild' | 'elder' }) {
   return role === 'elder' ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-[11px] font-bold flex-shrink-0">👵 Ông bà</span>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-[11px] font-bold flex-shrink-0">Ông bà</span>
   ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">🧑 Con cháu</span>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">Con cháu</span>
   )
 }
 
-function SummaryTile({ icon, label, value, valueClass }: { icon: string; label: string; value: number; valueClass: string }) {
+function SummaryTile({ icon, label, value, valueClass }: { icon: IconName; label: string; value: number; valueClass: string }) {
   return (
     <div className="bg-surface rounded-2xl border border-border/60 shadow-card p-3 text-center">
       <p className={`text-2xl font-black ${valueClass} leading-none`}>{value}</p>
-      <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide">{icon} {label}</p>
+      <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide inline-flex items-center justify-center gap-1"><Icon name={icon} size={12} /> {label}</p>
     </div>
   )
 }

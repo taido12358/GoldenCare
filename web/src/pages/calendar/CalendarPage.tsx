@@ -12,7 +12,7 @@ import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
-import { Icon } from '../../components/Icon'
+import { Icon, IconName } from '../../components/Icon'
 import { EVENT_TYPES } from '../../config/constants'
 import { solarToLunar } from '../../utils/lunarCalendar'
 import { toast } from '../../store/useToastStore'
@@ -173,7 +173,7 @@ export default function CalendarPage() {
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => navigate('/calendar/search')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
-              🔍 Tìm
+              <Icon name="search" size={14} /> Tìm
             </Button>
             <Button variant="outline" size="sm" onClick={() => navigate('/calendar/upcoming')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
               Sắp tới
@@ -199,13 +199,13 @@ export default function CalendarPage() {
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {/* Chuyển Âm / Dương lịch (mặc định Âm) */}
           <div className="flex bg-warm-100 rounded-2xl p-1">
-            {([['lunar', '🌙 Âm'], ['solar', '☀️ Dương']] as [CalMode, string][]).map(([m, label]) => (
+            {([['lunar', 'moon', 'Âm'], ['solar', 'sun', 'Dương']] as [CalMode, IconName, string][]).map(([m, icon, label]) => (
               <button
                 key={m}
                 onClick={() => setCalMode(m)}
-                className={`px-3.5 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`px-3.5 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] inline-flex items-center gap-1.5 ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
-                {label}
+                <Icon name={icon} size={14} /> {label}
               </button>
             ))}
           </div>
@@ -230,11 +230,11 @@ export default function CalendarPage() {
         <>
           {/* Thống kê ngày kỉ niệm theo kỳ đang xem */}
           <Card padding="md" className="bg-surface">
-            <p className="eyebrow mb-4">📊 Thống kê {periodNoun}</p>
+            <p className="eyebrow mb-4 inline-flex items-center gap-1.5"><Icon name="chart-bar" size={14} /> Thống kê {periodNoun}</p>
             <div className="grid grid-cols-3 gap-3 mb-4">
-              <StatTile icon="📌" label="Tổng sự kiện" value={stats.total} valueClass="text-ink" />
-              <StatTile icon="⏳" label="Sắp tới" value={stats.upcoming} valueClass="text-primary" />
-              <StatTile icon="✓" label="Đã qua" value={stats.past} valueClass="text-muted" />
+              <StatTile icon="map-pin" label="Tổng sự kiện" value={stats.total} valueClass="text-ink" />
+              <StatTile icon="clock" label="Sắp tới" value={stats.upcoming} valueClass="text-primary" />
+              <StatTile icon="check" label="Đã qua" value={stats.past} valueClass="text-muted" />
             </div>
             <div className="flex flex-wrap gap-2 pt-4 border-t border-warm-100">
               {stats.total === 0 ? (
@@ -279,7 +279,7 @@ export default function CalendarPage() {
                           className={`block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}
                           style={ev.category_color ? { backgroundColor: ev.category_color + '22', color: ev.category_color } : undefined}
                         >
-                          {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}{ev.is_private ? ' 🔒' : ''}
+                          {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}{ev.is_private && <Icon name="lock" size={10} className="inline ml-0.5 align-text-bottom" />}
                         </button>
                       ))}
                     </div>
@@ -315,7 +315,7 @@ export default function CalendarPage() {
                             ${selected ? 'border-primary ring-2 ring-primary/30' : today ? 'border-primary/40 bg-primary-light/40' : 'border-border/50'}
                             ${inMonth ? 'bg-surface' : 'bg-warm-50/40'}`}
                         >
-                          {hasHoliday && <span className="absolute top-1 right-1.5 text-[11px]">🎉</span>}
+                          {hasHoliday && <Icon name="confetti" size={12} className="absolute top-1 right-1.5 text-secondary" />}
                           <div className="flex items-baseline gap-1">
                             <span
                               className={`inline-flex items-center justify-center text-sm font-extrabold rounded-full transition-colors ${
@@ -423,11 +423,11 @@ export default function CalendarPage() {
   )
 }
 
-function StatTile({ icon, label, value, valueClass }: { icon: string; label: string; value: number; valueClass: string }) {
+function StatTile({ icon, label, value, valueClass }: { icon: IconName; label: string; value: number; valueClass: string }) {
   return (
     <div className="bg-warm-50/70 rounded-2xl border border-border/50 p-3 text-center">
       <p className={`text-2xl font-black ${valueClass} leading-none`}>{value}</p>
-      <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide">{icon} {label}</p>
+      <p className="text-[11px] font-bold text-muted mt-1.5 uppercase tracking-wide inline-flex items-center justify-center gap-1"><Icon name={icon} size={12} /> {label}</p>
     </div>
   )
 }
@@ -446,7 +446,7 @@ function EventCard({ ev, currentFamilyId, onDelete, onOpen }: { ev: CalendarEven
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="flex items-start justify-between gap-4">
           <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug flex items-center gap-2 flex-wrap">
-            {ev.title}{ev.is_private ? ' 🔒' : ''}
+            {ev.title}{ev.is_private && <Icon name="lock" size={14} className="text-muted" />}
             {ev.family_id !== currentFamilyId && ev.family_name && (
               <Badge color="gray">{ev.family_name}</Badge>
             )}
@@ -466,7 +466,7 @@ function EventCard({ ev, currentFamilyId, onDelete, onOpen }: { ev: CalendarEven
         </div>
         {ev.lunar_month && (
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-secondary-light text-secondary-dark text-xs font-bold rounded-lg border border-secondary/20">
-            ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}
+            <Icon name="yin-yang" size={14} /> Âm lịch: {ev.lunar_day}/{ev.lunar_month}
             {ev.is_leap_month ? ' (nhuận)' : ''}
           </div>
         )}
@@ -481,7 +481,7 @@ function EventCard({ ev, currentFamilyId, onDelete, onOpen }: { ev: CalendarEven
           onClick={e => { e.stopPropagation(); onDelete(ev.id) }}
           className="w-8 h-8 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors duration-200 flex-shrink-0 font-bold"
         >
-          ✕
+          <Icon name="x" size={16} />
         </button>
       )}
     </div>

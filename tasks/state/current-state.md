@@ -92,6 +92,10 @@ Theo yêu cầu người dùng ("làm nổi bật theo từng nhóm gia đình n
 - **TASK-024** (mobile: tương đương TASK-023, màn mới `GroupStatsScreen.tsx`) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật (chung tình trạng RAM máy như TASK-016/020).
 - Cả 3 task làm bằng agent song song (fork, kế thừa cùng ngữ cảnh backend) trong cùng 1 phiên — không có xung đột file (mỗi agent phụ trách nhóm file riêng biệt). Deploy `master`→`autodeploy` thành công, không cần retry lần nào.
 
+## Fix: đồng nhất icon màu cam thương hiệu (2026-09-23)
+
+Theo yêu cầu người dùng — nhiều trang web gắn thẳng emoji làm icon chức năng (💊🚶💧⚖️✓✕📅🔒...) thay vì dùng component `Icon` đã có sẵn, khiến icon hiện màu gốc nhiều màu của trình duyệt (viên thuốc hồng, giọt nước xanh...) thay vì màu cam đồng nhất. Sửa trên 20 file `web/src` (2 component Tile cục bộ đổi type prop, 2 icon-map, còn lại emoji nội tuyến từng trang) + thêm 2 icon còn thiếu (`yin-yang`, `chat-circle`) đúng bộ Phosphor Icons v2.1.1 đang dùng. Vai trò Ông bà/Con cháu bỏ hẳn emoji, dùng `Badge` có sẵn. Không đụng icon trang trí `EmptyState` hay emoji trong câu văn thông báo (nội dung, không phải icon). `tsc`/`build`/`lint` sạch. Mobile chưa rà soát (chưa có yêu cầu, phạm vi đợt này chỉ web).
+
 ## Sáng kiến tiếp nối — Gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính (ADR-0014, 2026-09-23)
 
 Theo yêu cầu người dùng ("tách hẳn một trang riêng để xem group gia đình, thành viên"). Đã tham khảo ChatGPT về logic/kiến trúc thông tin theo yêu cầu người dùng trước khi lập plan (1 nguồn input, đối chiếu lại với codebase thật qua Explore agent trước khi chốt). Quyết định: [ADR-0014](../../docs/decisions/ADR-0014-gop-trang-dong-ho-thanh-vien.md).

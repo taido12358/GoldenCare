@@ -5,21 +5,21 @@ import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
-import { Icon } from '../../components/Icon'
+import { Icon, IconName } from '../../components/Icon'
 import { notificationService, AppNotification, NotificationType } from '../../services/notificationService'
 import { useNotificationStore } from '../../store/useNotificationStore'
 
-const TYPE_ICON: Record<NotificationType, string> = {
-  greeting: '💌',
-  heart: '❤️',
-  memory: '📸',
-  comment: '💬',
-  subscription_expired: '📦',
-  medication_taken: '💊',
-  medication_missed: '⏰',
-  inactive_elder: '👵',
-  assistant_alert: '🚨',
-  assistant_question: '💬',
+const TYPE_ICON: Record<NotificationType, IconName> = {
+  greeting: 'mail-heart',
+  heart: 'heart',
+  memory: 'camera',
+  comment: 'chat-circle',
+  subscription_expired: 'wallet',
+  medication_taken: 'pill',
+  medication_missed: 'clock',
+  inactive_elder: 'user-circle',
+  assistant_alert: 'warning',
+  assistant_question: 'chat-circle',
 }
 
 export default function NotificationsPage() {
@@ -99,8 +99,8 @@ export default function NotificationsPage() {
               // Thêm viền trái đậm màu — tín hiệu đầu tiên mắt chạm vào khi lướt danh sách.
               className={`flex items-start gap-3.5 cursor-pointer ${!n.is_read ? 'bg-primary-light/25 border-primary/20 border-l-4 !border-l-primary' : ''}`}
             >
-              <div className="w-11 h-11 rounded-2xl bg-warm-50 flex items-center justify-center text-xl flex-shrink-0">
-                {TYPE_ICON[n.type]}
+              <div className="w-11 h-11 rounded-2xl bg-warm-50 flex items-center justify-center flex-shrink-0">
+                <Icon name={TYPE_ICON[n.type]} size={20} className="text-primary" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`text-sm ${!n.is_read ? 'font-extrabold text-ink' : 'font-bold text-ink-soft'}`}>{n.title}</p>

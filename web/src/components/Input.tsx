@@ -55,7 +55,7 @@ export function Textarea({ label, error, hint, className = '', ...props }: Texta
 }
 
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
-  label?: string; error?: string; options: { value: string; label: string }[]
+  label?: ReactNode; error?: string; options: { value: string; label: string }[]
 }
 
 export function Select({ label, error, options, className = '', ...props }: SelectProps) {

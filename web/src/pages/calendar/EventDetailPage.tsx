@@ -220,8 +220,8 @@ export default function EventDetailPage() {
 
       {event && (event.recurrence !== 'none' || event.is_private || event.notes) && (
         <Card padding="md" className="bg-surface flex flex-wrap items-center gap-2">
-          <Badge color="blue">🔁 {RECURRENCE_LABELS[event.recurrence || 'none']}</Badge>
-          {event.is_private && <Badge color="yellow">🔒 Riêng tư</Badge>}
+          <Badge color="blue"><span className="inline-flex items-center gap-1"><Icon name="refresh" size={12} /> {RECURRENCE_LABELS[event.recurrence || 'none']}</span></Badge>
+          {event.is_private && <Badge color="yellow"><span className="inline-flex items-center gap-1"><Icon name="lock" size={12} /> Riêng tư</span></Badge>}
           {event.notes && <p className="w-full text-sm text-ink-soft bg-warm-50 p-3 rounded-xl mt-2">{event.notes}</p>}
         </Card>
       )}

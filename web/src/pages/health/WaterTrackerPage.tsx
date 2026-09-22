@@ -103,14 +103,15 @@ export default function WaterTrackerPage() {
         {/* Cup visual icons */}
         <div className="bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/80 flex flex-wrap gap-2.5 justify-center">
           {Array.from({ length: goalGlasses }).map((_, i) => (
-            <span 
-              key={i} 
-              className={`text-3xl transition-[opacity,transform,filter] duration-300 filter drop-shadow-sm ${
-                i < glasses ? 'opacity-100 scale-105' : 'opacity-15 grayscale'
+            <Icon
+              key={i}
+              name="droplet"
+              size={28}
+              weight={i < glasses ? 'fill' : 'regular'}
+              className={`text-info transition-[opacity,transform] duration-300 drop-shadow-sm ${
+                i < glasses ? 'opacity-100 scale-105' : 'opacity-15'
               }`}
-            >
-              🥤
-            </span>
+            />
           ))}
         </div>
 

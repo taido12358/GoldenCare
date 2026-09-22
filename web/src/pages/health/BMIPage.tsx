@@ -167,7 +167,7 @@ export default function BMIPage() {
           >
             <Avatar src={user?.avatar_url} name={user?.name} size="xl" ring className="ring-4 ring-primary/10" />
             <span className="absolute inset-0 rounded-full bg-ink/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center leading-tight px-1">
-              {avatarUploading ? 'Đang tải...' : '📷 Đổi ảnh'}
+              {avatarUploading ? 'Đang tải...' : <><Icon name="camera" size={12} className="inline -mt-0.5" /> Đổi ảnh</>}
             </span>
           </button>
           <input
@@ -245,10 +245,10 @@ export default function BMIPage() {
             <p className={`text-6xl font-black ${bmiColor} leading-none`}>
               {result.bmi.toFixed(1)}
             </p>
-            <span className={`inline-block px-3.5 py-1 rounded-full text-xs font-bold ${
+            <span className={`inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold ${
               result.bmi < 18.5 ? 'bg-info/10 text-info' : result.bmi < 25 ? 'bg-success/10 text-success' : result.bmi < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
             }`}>
-              ⚖️ {result.bmi_category}
+              <Icon name="scale" size={12} /> {result.bmi_category}
             </span>
           </div>
 
@@ -284,9 +284,9 @@ export default function BMIPage() {
 
           {/* Lưu cân nặng vào hồ sơ để theo dõi xu hướng */}
           <div className="pt-2 border-t border-border/60 space-y-2">
-            {saved && <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in">✓ Đã lưu cân nặng hôm nay</p>}
+            {saved && <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in inline-flex items-center justify-center gap-1 w-full"><Icon name="check" size={14} /> Đã lưu cân nặng hôm nay</p>}
             <Button variant="outline" onClick={handleSaveWeight} loading={saving} className="w-full">
-              💾 Lưu cân nặng hôm nay vào hồ sơ
+              <Icon name="check" size={14} /> Lưu cân nặng hôm nay vào hồ sơ
             </Button>
           </div>
         </Card>
@@ -297,7 +297,7 @@ export default function BMIPage() {
         <Card padding="lg" className="bg-surface">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="font-extrabold text-ink">📉 Xu hướng cân nặng</p>
+              <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="chart-bar" size={16} /> Xu hướng cân nặng</p>
               <p className="text-xs font-bold text-muted mt-0.5">{weightPoints.length} lần ghi · 90 ngày</p>
             </div>
             {weightDelta !== 0 && (

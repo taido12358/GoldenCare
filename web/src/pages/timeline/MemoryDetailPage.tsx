@@ -176,7 +176,7 @@ export default function MemoryDetailPage() {
       <PageHeader
         variant="hero"
         icon={<Icon name="image" size={22} />}
-        eyebrow={`📅 ${new Date(memory.event_date).toLocaleDateString('vi-VN')} • ✍️ ${memory.created_by.name}`}
+        eyebrow={<span className="inline-flex items-center gap-1.5"><Icon name="calendar" size={14} /> {new Date(memory.event_date).toLocaleDateString('vi-VN')} <span className="mx-0.5">•</span> <Icon name="edit" size={14} /> {memory.created_by.name}</span>}
         title={memory.title}
         backTo="/memories"
         backLabel="Quay lại Dòng thời gian"
@@ -203,11 +203,11 @@ export default function MemoryDetailPage() {
               : 'bg-surface border-border/60 text-ink-soft hover:border-danger/30 hover:text-danger'
           }`}
         >
-          <span className="text-lg">{memory.user_reaction === 'heart' ? '❤️' : '🤍'}</span>
+          <Icon name="heart" size={18} weight={memory.user_reaction === 'heart' ? 'fill' : 'regular'} />
           {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
         </button>
         <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
-          <span className="text-lg">💬</span>
+          <Icon name="chat-circle" size={18} />
           {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
         </a>
       </div>
@@ -264,7 +264,7 @@ export default function MemoryDetailPage() {
       {/* Bình luận */}
       <div id="comments" className="pt-2 space-y-4 scroll-mt-6">
         <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-          <span>💬</span> Bình luận <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.comment_count}</span>
+          <Icon name="chat-circle" size={18} className="text-primary" /> Bình luận <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.comment_count}</span>
         </h2>
 
         <div className="flex items-start gap-3">
@@ -324,7 +324,7 @@ export default function MemoryDetailPage() {
             </div>
             <div className="flex items-center justify-between text-sm font-bold text-muted border-t border-border pt-4">
               <span className="flex items-center gap-1.5">
-                🧑 Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
+                <Icon name="user" size={14} /> Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
               </span>
               <Button 
                 variant="danger" 

@@ -178,14 +178,14 @@ export default function AddEventPage() {
             />
             {solarDate && (
               <p className="text-xs text-ink-faint ml-0.5 mt-1.5">
-                ☯️ Tương ứng Âm lịch: <span className="font-bold text-secondary-dark">{lunarDay}/{lunarMonth}{isLeap ? ' (nhuận)' : ''}</span> — tự động tính
+                <Icon name="yin-yang" size={12} className="inline -mt-0.5" /> Tương ứng Âm lịch: <span className="font-bold text-secondary-dark">{lunarDay}/{lunarMonth}{isLeap ? ' (nhuận)' : ''}</span> — tự động tính
               </p>
             )}
           </div>
 
           <div>
             <Select
-              label="🔁 Lặp lại"
+              label={<span className="inline-flex items-center gap-1"><Icon name="refresh" size={13} /> Lặp lại</span>}
               value={recurrence}
               onChange={e => setRecurrence(e.target.value as Recurrence)}
               options={RECURRENCE_OPTIONS}
@@ -225,7 +225,7 @@ export default function AddEventPage() {
 
           <div className="bg-secondary-light/50 p-4 rounded-2xl border border-dashed border-secondary/40 space-y-4">
             <p className="text-xs font-bold text-secondary-dark flex items-center gap-1.5 uppercase tracking-wide">
-              <span>☯️</span> Ngày Âm lịch — sửa ở đây sẽ tự tính lại ngày Dương
+              <Icon name="yin-yang" size={14} /> Ngày Âm lịch — sửa ở đây sẽ tự tính lại ngày Dương
             </p>
             <div className="grid grid-cols-2 gap-4">
               <Input label="Tháng Âm" type="number" min="1" max="12" placeholder="6" value={lunarMonth} onChange={e => onLunarMonth(e.target.value)} />

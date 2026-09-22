@@ -6,13 +6,14 @@ import { useAuthStore } from '../store/useAuthStore'
 import { searchService, GlobalSearchResult } from '../services/searchService'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useMountTransition } from '../hooks/useMountTransition'
+import { Icon, IconName } from './Icon'
 
-const EVENT_ICON: Record<string, string> = {
-  birthday: '🎂',
-  death_anniversary: '🕯️',
-  anniversary: '💍',
-  holiday: '🎉',
-  other: '📌',
+const EVENT_ICON: Record<string, IconName> = {
+  birthday: 'cake',
+  death_anniversary: 'cross',
+  anniversary: 'heart',
+  holiday: 'confetti',
+  other: 'map-pin',
 }
 
 const EMPTY: GlobalSearchResult = { memories: [], events: [], members: [], greetings: [] }
@@ -91,7 +92,7 @@ export function GlobalSearchModal() {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border/60">
-          <span className="text-lg">🔍</span>
+          <Icon name="search" size={18} className="text-muted" />
           <input
             ref={inputRef}
             value={q}
@@ -116,28 +117,28 @@ export function GlobalSearchModal() {
           {result.memories.length > 0 && (
             <ResultGroup label="Kỷ niệm">
               {result.memories.map((m) => (
-                <ResultRow key={m.id} icon="📸" title={m.title} subtitle={new Date(m.event_date).toLocaleDateString('vi-VN')} onClick={() => goTo(`/memories/${m.id}`)} />
+                <ResultRow key={m.id} icon="camera" title={m.title} subtitle={new Date(m.event_date).toLocaleDateString('vi-VN')} onClick={() => goTo(`/memories/${m.id}`)} />
               ))}
             </ResultGroup>
           )}
           {result.events.length > 0 && (
             <ResultGroup label="Sự kiện">
               {result.events.map((ev) => (
-                <ResultRow key={ev.id} icon={EVENT_ICON[ev.event_type] ?? '📌'} title={ev.title} subtitle={new Date(ev.solar_date).toLocaleDateString('vi-VN')} onClick={() => goTo(`/calendar/event/${ev.id}`)} />
+                <ResultRow key={ev.id} icon={EVENT_ICON[ev.event_type] ?? 'map-pin'} title={ev.title} subtitle={new Date(ev.solar_date).toLocaleDateString('vi-VN')} onClick={() => goTo(`/calendar/event/${ev.id}`)} />
               ))}
             </ResultGroup>
           )}
           {result.members.length > 0 && (
             <ResultGroup label="Thành viên">
               {result.members.map((m) => (
-                <ResultRow key={m.id} icon="👤" title={m.name} subtitle={m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị' : 'Thành viên'} onClick={() => goTo('/family-group')} />
+                <ResultRow key={m.id} icon="user" title={m.name} subtitle={m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị' : 'Thành viên'} onClick={() => goTo('/family-group')} />
               ))}
             </ResultGroup>
           )}
           {result.greetings.length > 0 && (
             <ResultGroup label="Lời chúc">
               {result.greetings.map((g) => (
-                <ResultRow key={g.id} icon="💌" title={g.content} subtitle={`${g.sender.name} → ${g.receiver.name}`} onClick={() => goTo('/greetings')} />
+                <ResultRow key={g.id} icon="mail-heart" title={g.content} subtitle={`${g.sender.name} → ${g.receiver.name}`} onClick={() => goTo('/greetings')} />
               ))}
             </ResultGroup>
           )}
@@ -156,10 +157,10 @@ function ResultGroup({ label, children }: { label: string; children: ReactNode }
   )
 }
 
-function ResultRow({ icon, title, subtitle, onClick }: { icon: string; title: string; subtitle: string; onClick: () => void }) {
+function ResultRow({ icon, title, subtitle, onClick }: { icon: IconName; title: string; subtitle: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-light/40 transition-colors text-left">
-      <span className="text-lg flex-shrink-0">{icon}</span>
+      <Icon name={icon} size={18} className="text-primary flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-ink truncate">{title}</p>
         <p className="text-xs text-muted truncate">{subtitle}</p>
