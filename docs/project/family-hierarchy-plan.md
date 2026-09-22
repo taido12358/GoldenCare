@@ -1,6 +1,6 @@
 # Kế hoạch: Mô hình gia đình 2 cấp (Dòng họ → Gia đình nhỏ)
 
-> Trạng thái: **IMPLEMENTED — chưa VERIFIED** — quyết định kiến trúc đã chốt ([ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md)), cả 4 task `TASK-013`→`TASK-016` đã code xong (`tsc`/`build`/`lint`/test giả lập đều sạch), nhưng **chưa verify với dữ liệu/thiết bị thật** (không có MySQL/emulator trong môi trường làm việc — xem mục Status ở từng task). Viết bởi AI Agent ngày 2026-09-22, theo góp ý của giảng viên hướng dẫn đồ án.
+> Trạng thái: **TASK-013/014 VERIFIED, TASK-015/016 IMPLEMENTED** — quyết định kiến trúc đã chốt ([ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md)). Migration + backend đã verify thật bằng Docker MySQL cục bộ + server thật + `curl` (không chỉ mock) — phát hiện và vá 1 bug rò thông tin thanh toán cho Ông bà trong lúc test. Web đã build/lint sạch nhưng chưa xem qua trình duyệt thật (không có Chrome extension kết nối trong môi trường này). Mobile đã thử build/cài lên emulator Android thật nhưng gradle build bị hệ thống tự dừng giữa chừng vì cạn RAM — chưa hoàn tất, cần chạy lại khi máy rảnh hơn. Xem mục Status ở từng task để biết chi tiết bằng chứng. Viết bởi AI Agent ngày 2026-09-22, theo góp ý của giảng viên hướng dẫn đồ án.
 > Mục tiêu: thay model gia đình phẳng hiện tại bằng model 2 cấp — 1 dòng họ (gia đình lớn) chứa nhiều gia đình nhỏ (nhánh) — và tách role theo đúng phạm vi (dòng họ vs gia đình nhỏ) thay vì 1 enum phẳng như hiện tại.
 
 ## 0. Vì sao đổi
@@ -14,10 +14,10 @@ Chi tiết đầy đủ về bối cảnh, phương án đã cân nhắc và lý
 | # | Việc | Trạng thái | Task |
 |---|---|---|---|
 | 1 | ADR quyết định kiến trúc | ✅ Viết xong (Proposed) | [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md) |
-| 2 | Migration DB + backfill (`family_groups`, `group_members`, `families.family_group_id`/`status`, `family_members.status`/`left_at`) | 🟡 IMPLEMENTED — chưa chạy thật (không có MySQL cục bộ) | [TASK-013](../../tasks/backlog/TASK-013.md) |
-| 3 | Backend: role resolution, API dòng họ, visibility scope cho nội dung | 🟡 IMPLEMENTED — `tsc`/test giả lập sạch, chưa test tay DB thật | [TASK-014](../../tasks/backlog/TASK-014.md) |
-| 4 | Web UI: quản lý dòng họ, chọn phạm vi nội dung, màn thành viên role kép | 🟡 IMPLEMENTED — `tsc`/`build`/`lint` sạch, chưa verify trình duyệt thật | [TASK-015](../../tasks/backlog/TASK-015.md) |
-| 5 | Mobile UI: tương đương TASK-015 cho app di động | 🟡 IMPLEMENTED — `tsc`/`lint` sạch, chưa build/test thiết bị thật | [TASK-016](../../tasks/backlog/TASK-016.md) |
+| 2 | Migration DB + backfill (`family_groups`, `group_members`, `families.family_group_id`/`status`, `family_members.status`/`left_at`) | ✅ VERIFIED — chạy thật trên MySQL Docker (DB trống + backfill dữ liệu có sẵn, idempotent) | [TASK-013](../../tasks/backlog/TASK-013.md) |
+| 3 | Backend: role resolution, API dòng họ, visibility scope cho nội dung | ✅ VERIFIED — test tay `curl` với server+DB thật, vá 1 bug rò thanh toán phát hiện lúc test | [TASK-014](../../tasks/backlog/TASK-014.md) |
+| 4 | Web UI: quản lý dòng họ, chọn phạm vi nội dung, màn thành viên role kép | 🟡 IMPLEMENTED — `tsc`/`build`/`lint` sạch, chưa verify trình duyệt thật (Chrome extension không kết nối được) | [TASK-015](../../tasks/backlog/TASK-015.md) |
+| 5 | Mobile UI: tương đương TASK-015 cho app di động | 🟡 IMPLEMENTED — `tsc`/`lint` sạch; đã thử build/cài lên emulator thật, gradle build bị dừng giữa chừng vì hệ thống cạn RAM | [TASK-016](../../tasks/backlog/TASK-016.md) |
 
 Thứ tự bắt buộc: **013 → 014 → (015 và 016 làm song song được)**.
 
