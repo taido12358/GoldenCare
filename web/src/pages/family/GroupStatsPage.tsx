@@ -100,8 +100,8 @@ export default function GroupStatsPage() {
           {branches.map(b => (
             <Card key={b.id} padding="md">
               <p className="font-extrabold text-ink truncate mb-1.5">{b.name}</p>
-              <p className="text-xs font-medium text-muted">
-                {b.member_count} thành viên · 👴 {b.elder_count} ông bà · 📷 {b.memory_count} kỷ niệm · 📅 {b.event_count} sự kiện
+              <p className="text-xs font-medium text-muted inline-flex items-center flex-wrap gap-x-1">
+                {b.member_count} thành viên · <Icon name="user" size={12} /> {b.elder_count} ông bà · <Icon name="camera" size={12} /> {b.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {b.event_count} sự kiện
               </p>
             </Card>
           ))}

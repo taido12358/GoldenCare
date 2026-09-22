@@ -273,8 +273,8 @@ export default function FamilyGroupPage() {
                   <div className="min-w-0">
                     <p className="font-extrabold text-ink truncate">{f.name}</p>
                     <p className="text-xs font-medium text-muted mt-1">{f.member_count} thành viên</p>
-                    <p className="text-xs font-medium text-muted mt-0.5">
-                      👴 {f.elder_count} ông bà · 📷 {f.memory_count} kỷ niệm · 📅 {f.event_count} sự kiện
+                    <p className="text-xs font-medium text-muted mt-0.5 inline-flex items-center flex-wrap gap-x-1">
+                      <Icon name="user" size={12} /> {f.elder_count} ông bà · <Icon name="camera" size={12} /> {f.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {f.event_count} sự kiện
                     </p>
                   </div>
                   <Badge color="gray">{f.invite_code}</Badge>
@@ -358,7 +358,7 @@ export default function FamilyGroupPage() {
                         <option value="member">Thành viên</option>
                         <option value="elder">Ông bà</option>
                       </select>
-                      <button onClick={() => setPendingRemoveId(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors font-bold flex-shrink-0">✕</button>
+                      <button onClick={() => setPendingRemoveId(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors flex-shrink-0"><Icon name="x" size={14} /></button>
                     </div>
                   )}
                 </div>

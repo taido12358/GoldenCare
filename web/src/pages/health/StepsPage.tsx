@@ -118,7 +118,7 @@ export default function StepsPage() {
           <Input label="Mục tiêu bước đi" type="number" min="1000" step="500" value={goal} onChange={e => setGoal(e.target.value)} />
         </div>
 
-        {saved && <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in">✓ Đã lưu dữ liệu vận động</p>}
+        {saved && <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in inline-flex items-center justify-center gap-1.5 w-full"><Icon name="check" size={16} /> Đã lưu dữ liệu vận động</p>}
         <Button onClick={handleSave} loading={loading} className="w-full">Lưu dữ liệu vận động</Button>
       </Card>
 
@@ -128,7 +128,7 @@ export default function StepsPage() {
           <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-primary" /> 14 ngày gần đây</p>
           <div className="flex gap-2">
             <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
-            <span className="px-2.5 py-1 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold">🔥 {daysReached}/14 đạt</span>
+            <span className="px-2.5 py-1 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold inline-flex items-center gap-1"><Icon name="flame" size={12} /> {daysReached}/14 đạt</span>
           </div>
         </div>
         <BarChart data={days} goal={chartGoal} unit="bước" color="bg-primary" height={150} />

@@ -103,15 +103,15 @@ export default function HealthDashboardPage() {
               nhanh nhất khi xem sức khoẻ ông bà, không nên chìm cuối lưới 4 thẻ. */}
           <button onClick={() => navigate('/health/medications')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-surface border border-border/60 p-5 flex flex-col justify-center h-full">
-              <p className="text-sm font-extrabold text-muted uppercase tracking-wide">💊 Uống thuốc</p>
+              <p className="text-sm font-extrabold text-muted uppercase tracking-wide flex items-center gap-1.5"><Icon name="pill" size={14} /> Uống thuốc</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
-              <p className="text-sm font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success">✓ Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
+              <p className="text-sm font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success inline-flex items-center gap-1"><Icon name="check" size={14} /> Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
             </Card>
           </button>
 
           <button onClick={() => navigate('/health/steps')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
-              <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><span className="text-lg">🚶</span></Ring>
+              <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><Icon name="footprints" size={22} className="text-primary" /></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
                 <p className="text-sm font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
@@ -121,7 +121,7 @@ export default function HealthDashboardPage() {
 
           <button onClick={() => navigate('/health/water')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
-              <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><span className="text-lg">💧</span></Ring>
+              <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><Icon name="droplet" size={22} className="text-info" /></Ring>
               <div className="min-w-0">
                 <p className="text-2xl font-black text-ink leading-none">{water}</p>
                 <p className="text-sm font-bold text-muted mt-1">/ {waterGoal} ml</p>
@@ -131,7 +131,7 @@ export default function HealthDashboardPage() {
 
           <button onClick={() => navigate('/health/bmi')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-surface border border-border/60 p-5 flex flex-col justify-center h-full">
-              <p className="text-sm font-extrabold text-muted uppercase tracking-wide">⚖️ Cân nặng</p>
+              <p className="text-sm font-extrabold text-muted uppercase tracking-wide flex items-center gap-1.5"><Icon name="scale" size={14} /> Cân nặng</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{latestWeight ?? '—'}<span className="text-sm font-bold text-muted"> kg</span></p>
               <p className="text-sm font-bold mt-1">
                 {bmi ? <span className="text-primary">BMI {bmi}</span> : <span className="text-muted">Chưa có BMI</span>}
@@ -149,12 +149,12 @@ export default function HealthDashboardPage() {
           <Card padding="lg" className="bg-surface border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="font-extrabold text-ink flex items-center gap-1.5">🚶 Bước chân</p>
+                <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="footprints" size={16} /> Bước chân</p>
                 <p className="text-xs font-bold text-muted mt-0.5">TB {avgSteps.toLocaleString('vi-VN')} bước/ngày</p>
               </div>
               {streak > 0 && (
                 <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-xs font-extrabold">
-                  🔥 {streak} ngày đạt mục tiêu
+                  <Icon name="flame" size={14} /> {streak} ngày đạt mục tiêu
                 </span>
               )}
             </div>
@@ -163,7 +163,7 @@ export default function HealthDashboardPage() {
 
           <Card padding="lg" className="bg-surface border border-border/60">
             <div className="flex items-center justify-between mb-4">
-              <p className="font-extrabold text-ink flex items-center gap-1.5">💧 Nước uống</p>
+              <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="droplet" size={16} /> Nước uống</p>
               <p className="text-xs font-bold text-muted">TB {Math.round(last7.reduce((s, d) => s + d.water, 0) / 7)} ml/ngày</p>
             </div>
             <BarChart data={waterBars} goal={waterGoal} unit="ml" color="bg-info" />
@@ -199,11 +199,11 @@ export default function HealthDashboardPage() {
       {/* ── Lối tắt ── */}
       <div className="grid grid-cols-2 gap-4">
         {[
-          { label: 'Quản lý uống thuốc', icon: '💊', to: '/health/medications', cls: 'bg-tint-green border-success/20 hover:bg-success-light/50' },
-          { label: 'Chỉ số cơ thể BMI', icon: '⚖️', to: '/health/bmi', cls: 'bg-tint-yellow border-secondary/20 hover:bg-secondary-light/50' },
+          { label: 'Quản lý uống thuốc', icon: 'pill' as const, to: '/health/medications', cls: 'bg-tint-green border-success/20 hover:bg-success-light/50', iconCls: 'text-success' },
+          { label: 'Chỉ số cơ thể BMI', icon: 'scale' as const, to: '/health/bmi', cls: 'bg-tint-yellow border-secondary/20 hover:bg-secondary-light/50', iconCls: 'text-secondary' },
         ].map(item => (
           <button key={item.to} onClick={() => navigate(item.to)} className={`rounded-3xl p-5 flex items-center gap-4 border transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm active:scale-98 ${item.cls}`}>
-            <span className="text-3xl">{item.icon}</span>
+            <Icon name={item.icon} size={30} className={item.iconCls} />
             <span className="text-base font-extrabold text-ink-soft text-left leading-snug">{item.label}</span>
           </button>
         ))}

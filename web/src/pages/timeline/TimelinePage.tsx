@@ -22,7 +22,7 @@ function CoverPlaceholder() {
         <circle cx="9" cy="10" r="1.6" fill="currentColor" stroke="none" />
         <path d="M3 16l5-4 4 3 4-3.5 5 4.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="absolute top-3 right-3 z-10 text-secondary/80 text-sm animate-pulse-subtle">✨</span>
+      <Icon name="sparkle" size={16} className="absolute top-3 right-3 z-10 text-secondary/80 animate-pulse-subtle" />
     </div>
   )
 }
@@ -93,7 +93,7 @@ export default function TimelinePage() {
         actions={
           <>
             <Button variant="outline" onClick={() => navigate('/memories/year-review')} size="md" className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
-              🎉 Năm nhìn lại
+              <Icon name="confetti" size={16} /> Năm nhìn lại
             </Button>
             <Button onClick={() => navigate('/memories/create')} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
               <span>+</span> Tạo kỷ niệm mới
@@ -188,7 +188,7 @@ export default function TimelinePage() {
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-warm-100">
                     <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
-                    <span className="text-ink-soft">✍️ {m.created_by.name}</span>
+                    <span className="text-ink-soft inline-flex items-center gap-1"><Icon name="edit" size={12} /> {m.created_by.name}</span>
                   </div>
                 </div>
               </Card>

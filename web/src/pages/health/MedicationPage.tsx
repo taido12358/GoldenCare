@@ -207,7 +207,7 @@ export default function MedicationPage() {
                   : 'border-border bg-surface text-ink-soft hover:bg-warm-50'
               }`}
             >
-              🧑 {m.name}
+              <Icon name="user" size={13} className="inline mr-1 -mt-0.5" /> {m.name}
             </button>
           ))}
         </div>
@@ -257,7 +257,7 @@ export default function MedicationPage() {
           {(() => {
             const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0)
             return missedTotal > 0 ? (
-              <p className="text-xs font-bold text-danger mt-2.5">⚠️ {missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua</p>
+              <p className="text-xs font-bold text-danger mt-2.5 inline-flex items-center gap-1"><Icon name="warning" size={13} /> {missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua</p>
             ) : null
           })()}
         </Card>
@@ -271,11 +271,11 @@ export default function MedicationPage() {
           <Card padding="lg" className="bg-surface border border-border/60">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="font-extrabold text-ink flex items-center gap-1.5">📅 Hôm nay</p>
+                <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="calendar" size={16} /> Hôm nay</p>
                 <p className="text-xs font-bold text-muted mt-0.5">Đã uống {taken}/{todayLogs.length} liều · tuân thủ {pct}%</p>
               </div>
-              <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-extrabold border ${taken >= todayLogs.length ? 'bg-success-light text-success border-success/20' : 'bg-secondary-light text-secondary-dark border-secondary/20'}`}>
-                {taken >= todayLogs.length ? '✓ Hoàn thành' : `Còn ${todayLogs.length - taken} liều`}
+              <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${taken >= todayLogs.length ? 'bg-success-light text-success border-success/20' : 'bg-secondary-light text-secondary-dark border-secondary/20'}`}>
+                {taken >= todayLogs.length ? <><Icon name="check" size={12} /> Hoàn thành</> : `Còn ${todayLogs.length - taken} liều`}
               </span>
             </div>
             <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden mb-4">
@@ -306,12 +306,12 @@ export default function MedicationPage() {
                           disabled={busy === l.id}
                           className={`rounded-xl font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${isElderSelf ? 'px-4 py-2.5 text-sm' : 'px-3 py-1.5 text-xs'} ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
                         >
-                          ✓ Đã uống
+                          <Icon name="check" size={12} className="inline -mt-0.5" /> Đã uống
                         </button>
                       </>
                     ) : (
-                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold ${l.status === 'taken' ? 'bg-success/10 text-success' : l.status === 'skipped' ? 'bg-warm-100 text-muted' : l.status === 'missed' ? 'bg-danger-light text-danger' : 'bg-secondary-light text-secondary-dark'}`}>
-                        {l.status === 'taken' ? '✓ Đã uống' : l.status === 'skipped' ? 'Đã bỏ qua' : l.status === 'missed' ? '⚠ Bỏ lỡ' : 'Chưa uống'}
+                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 ${l.status === 'taken' ? 'bg-success/10 text-success' : l.status === 'skipped' ? 'bg-warm-100 text-muted' : l.status === 'missed' ? 'bg-danger-light text-danger' : 'bg-secondary-light text-secondary-dark'}`}>
+                        {l.status === 'taken' ? <><Icon name="check" size={12} /> Đã uống</> : l.status === 'skipped' ? 'Đã bỏ qua' : l.status === 'missed' ? <><Icon name="warning" size={12} /> Bỏ lỡ</> : 'Chưa uống'}
                       </span>
                     )}
                   </div>
@@ -343,8 +343,8 @@ export default function MedicationPage() {
               {m.photo_url ? (
                 <img src={m.photo_url} alt={`Ảnh thuốc ${m.medication_name}`} className="w-12 h-12 rounded-2xl object-cover flex-shrink-0 border border-border/60" loading="lazy" />
               ) : (
-                <div className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center text-2xl flex-shrink-0">
-                  💊
+                <div className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center flex-shrink-0">
+                  <Icon name="pill" size={24} />
                 </div>
               )}
               <div className="flex-1 min-w-0 space-y-1.5">
@@ -368,7 +368,7 @@ export default function MedicationPage() {
                         disabled={busy === m.id}
                         className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        ✕
+                        <Icon name="x" size={14} />
                       </button>
                     </div>
                   ) : (
@@ -380,20 +380,20 @@ export default function MedicationPage() {
                 {m.dosage && <p className="text-sm font-bold text-ink-soft">Liều lượng: {m.dosage}</p>}
                 {m.quantity_remaining !== null && (
                   <p className={`text-sm font-bold ${m.quantity_remaining <= 5 ? 'text-danger' : 'text-ink-soft'}`}>
-                    📦 Còn {m.quantity_remaining}/{m.quantity_total} liều
+                    Còn {m.quantity_remaining}/{m.quantity_total} liều
                     {m.quantity_remaining <= 5 ? ' — sắp hết, mua thêm nhé!' : ''}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {m.reminder_times.map(t => (
                     <Badge key={t} color="blue">
-                      ⏰ Nhắc uống lúc {t}
+                      <Icon name="clock" size={12} /> Nhắc uống lúc {t}
                     </Badge>
                   ))}
                 </div>
                 {m.notes && (
-                  <p className="text-xs text-ink-soft bg-warm-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed">
-                    📝 Ghi chú: {m.notes}
+                  <p className="text-xs text-ink-soft bg-warm-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed inline-flex items-start gap-1">
+                    <Icon name="note" size={13} className="flex-shrink-0 mt-0.5" /> Ghi chú: {m.notes}
                   </p>
                 )}
               </div>
