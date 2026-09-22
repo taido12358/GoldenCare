@@ -45,4 +45,4 @@ Không cần ADR mới.
 
 ## Status
 
-**PLANNED** — chưa bắt đầu, chặn bởi TASK-014.
+**IMPLEMENTED — chưa build/test trên thiết bị/emulator thật** (không có Android SDK/emulator trong môi trường làm việc — cùng giới hạn như native step counter ở `tasks/active/current-task.md`). `familyGroupService.ts` (client 4 API), `FamilyGroupScreen.tsx` + `CreateFamilyInGroupScreen.tsx` (đăng ký ở `AppNavigator.tsx` trong `SettingsStack`), mục "Dòng họ" ở `SettingsScreen.tsx` (chỉ `GRANDCHILD_MENU`, không có ở `ELDER_MENU`), badge role dòng họ ở `MemberManagementScreen.tsx` (chỉ của chính người xem, cùng giới hạn API như web), toggle phạm vi `family`/`group` ở `CreateMemoryScreen.tsx`/`AddEventScreen.tsx` (hàng đợi offline tạo kỷ niệm — `enqueueCreateMemory` — chưa mang theo `visibility_scope`, luôn mặc định `'family'` khi tạo lúc offline, chấp nhận được vì đó là lựa chọn an toàn hơn). **Không đụng** `MemberListScreen.tsx` (mockup "Thiết lập cho Ông Bà", đúng theo lưu ý của task). `npx tsc --noEmit` (root) và `npm run lint` (root) đều sạch — không lỗi mới ở file đã sửa/tạo (27 warning còn lại đều có từ trước, không liên quan).

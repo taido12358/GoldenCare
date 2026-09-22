@@ -43,6 +43,8 @@ const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
 const MemberManagementPage = lazy(() => import('./pages/settings/MemberManagementPage'))
 const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
 const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
+const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
+const CreateFamilyBranchPage = lazy(() => import('./pages/family/CreateFamilyBranchPage'))
 const StoryPage = lazy(() => import('./pages/timeline/StoryPage'))
 const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'))
 const PairPage = lazy(() => import('./pages/auth/PairPage'))
@@ -195,6 +197,8 @@ export default function App() {
                 <Route path="/settings/profile" element={<ProfilePage />} />
                 <Route path="/settings/members" element={<MemberManagementPage />} />
                 <Route path="/settings/members/add-elder" element={<AddElderPage />} />
+                <Route path="/settings/family-group" element={<FamilyGroupPage />} />
+                <Route path="/settings/family-group/create-branch" element={<CreateFamilyBranchPage />} />
 
                 {/* Subscription — chỉ Con cháu (RequireNotElder) */}
                 <Route element={<RequireNotElder />}>

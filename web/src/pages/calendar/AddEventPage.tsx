@@ -37,6 +37,8 @@ export default function AddEventPage() {
   const [remindDays, setRemindDays] = useState('3')
   const [notes, setNotes] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
+  // ADR-0011: 'group' = cả dòng họ xem được (giỗ tổ, họp mặt), mặc định 'family' (chỉ nhà mình).
+  const [scope, setScope] = useState<'family' | 'group'>('family')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -123,6 +125,7 @@ export default function AddEventPage() {
         is_private: isPrivate,
         remind_days_before: parseInt(remindDays) || 3,
         notes: notes.trim() || undefined,
+        visibility_scope: scope,
       })
       navigate('/calendar')
     } catch {
@@ -256,6 +259,20 @@ export default function AddEventPage() {
           </label>
 
           <Textarea label="Ghi chú thêm" placeholder="Mô tả công việc chuẩn bị, người phụ trách..." value={notes} onChange={e => setNotes(e.target.value)} rows={3} />
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-ink-soft ml-0.5">Ai xem được sự kiện này?</label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setScope('family')}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-bold transition-colors ${scope === 'family' ? 'border-primary bg-primary-light text-primary' : 'border-border text-ink-soft'}`}>
+                Chỉ gia đình mình
+              </button>
+              <button type="button" onClick={() => setScope('group')}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-bold transition-colors ${scope === 'group' ? 'border-primary bg-primary-light text-primary' : 'border-border text-ink-soft'}`}>
+                Cả dòng họ
+              </button>
+            </div>
+          </div>
 
           {errors.form && <p className="text-sm font-semibold text-danger">{errors.form}</p>}
 

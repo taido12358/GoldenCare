@@ -10,9 +10,13 @@ INSERT IGNORE INTO users (id, phone, name, role, font_size) VALUES
   ('u-elder-1',      '0901000003', 'Nguyễn Văn Bình',   'elder',      'large'),
   ('u-elder-2',      '0901000004', 'Lê Thị Mai',        'elder',      'large');
 
+-- ── Dòng họ mẫu (ADR-0011) — families.family_group_id NOT NULL từ migration 026 ─────────────────
+INSERT IGNORE INTO family_groups (id, name, invite_code, subscription_plan, subscription_owner_id) VALUES
+  ('grp-001', 'Dòng họ Nguyễn', 'GRPNGUYEN', 'premium', 'u-grandchild-1');
+
 -- ── Gia đình mẫu ─────────────────────────────────────────────────────────────
-INSERT IGNORE INTO families (id, name, invite_code, subscription_plan, created_by) VALUES
-  ('fam-001', 'Gia đình Nguyễn', 'NGUYEN', 'premium', 'u-grandchild-1');
+INSERT IGNORE INTO families (id, name, invite_code, subscription_plan, created_by, family_group_id) VALUES
+  ('fam-001', 'Gia đình Nguyễn', 'NGUYEN', 'premium', 'u-grandchild-1', 'grp-001');
 
 -- ── Thành viên ───────────────────────────────────────────────────────────────
 INSERT IGNORE INTO family_members (id, family_id, user_id, role) VALUES
@@ -20,6 +24,10 @@ INSERT IGNORE INTO family_members (id, family_id, user_id, role) VALUES
   ('fm-002', 'fam-001', 'u-grandchild-2', 'member'),
   ('fm-003', 'fam-001', 'u-elder-1',      'elder'),
   ('fm-004', 'fam-001', 'u-elder-2',      'elder');
+
+-- ── Vai trò cấp dòng họ (group_members) — admin gia đình mẫu cũng là group_admin ────────────────
+INSERT IGNORE INTO group_members (id, group_id, user_id, role) VALUES
+  ('gm-001', 'grp-001', 'u-grandchild-1', 'group_admin');
 
 -- ── Subscription premium cho gia đình mẫu ────────────────────────────────────
 INSERT IGNORE INTO subscriptions (id, family_id, plan, storage_limit_bytes, expires_at) VALUES

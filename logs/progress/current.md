@@ -28,4 +28,4 @@ Không có — xem [`../../tasks/state/blockers.md`](../../tasks/state/blockers.
 1. Build + test native step counter trên thiết bị/emulator thật, commit khi verified.
 2. Widget màn hình chính (native module).
 3. Push notification thật.
-4. **Mô hình gia đình 2 cấp** (Dòng họ → Gia đình nhỏ, theo góp ý giảng viên hướng dẫn đồ án) — PLANNED, chưa code. Xem [`../../docs/project/family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md), [ADR-0011](../../docs/decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), task `TASK-013`→`TASK-016` ở `tasks/backlog/`.
+4. **Mô hình gia đình 2 cấp** (Dòng họ → Gia đình nhỏ, theo góp ý giảng viên hướng dẫn đồ án) — cả 4 task `TASK-013`→`TASK-016` đã IMPLEMENTED (2026-09-22), chưa VERIFIED (không có MySQL/emulator/trình duyệt thật trong môi trường làm việc lúc code). Việc còn lại: chạy `npm run migrate` thật (kể cả bản sao DB production), test tay API, verify UI web/mobile. Xem [`../../docs/project/family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md), [ADR-0011](../../docs/decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), task `TASK-013`→`TASK-016` ở `tasks/backlog/`.

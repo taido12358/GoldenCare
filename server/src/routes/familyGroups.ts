@@ -1,0 +1,129 @@
+import { Router, Request, Response } from 'express'
+import { v4 as uuid } from 'uuid'
+import { randomInt } from 'crypto'
+import { query, queryOne } from '../config/db'
+import { requireAuth, requireGroupAccess, requireGroupRole } from '../middleware/auth'
+
+const router = Router()
+
+// Cùng bộ ký tự/độ dài với mã mời gia đình nhỏ (family.ts randomInviteCode) — CSPRNG (randomInt),
+// không dùng Math.random() (không phải nguồn ngẫu nhiên an toàn cho 1 giá trị dùng như secret).
+const INVITE_CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+function randomGroupInviteCode(): string {
+  let code = ''
+  for (let i = 0; i < 6; i++) {
+    code += INVITE_CODE_CHARS[randomInt(0, INVITE_CODE_CHARS.length)]
+  }
+  return code
+}
+
+// POST /v1/family-groups — tạo 1 dòng họ mới. Người tạo trở thành group_admin (trưởng họ).
+// Không tự tạo gia đình nhỏ nào — dòng họ có thể chưa có nhánh nào cho tới khi gọi
+// POST /:gid/families (hoặc gộp các gia đình nhỏ đã tồn tại sau này, chưa hỗ trợ ở bản này).
+router.post('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { name } = req.body as { name?: string }
+  if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên dòng họ là bắt buộc' }); return }
+
+  const gid = uuid()
+  let inviteCode = randomGroupInviteCode()
+  while (await queryOne('SELECT id FROM family_groups WHERE invite_code=?', [inviteCode])) {
+    inviteCode = randomGroupInviteCode()
+  }
+
+  await query(
+    'INSERT INTO family_groups (id, name, invite_code, subscription_owner_id) VALUES (?, ?, ?, ?)',
+    [gid, name.trim(), inviteCode, req.user!.id],
+  )
+  await query(
+    'INSERT INTO group_members (id, group_id, user_id, role) VALUES (?, ?, ?, ?)',
+    [uuid(), gid, req.user!.id, 'group_admin'],
+  )
+
+  const group = await queryOne('SELECT * FROM family_groups WHERE id=?', [gid])
+  res.status(201).json({ success: true, data: { group_role: 'group_admin', family_group: group } })
+})
+
+// GET /v1/family-groups/:gid — thông tin dòng họ + tóm tắt (số nhánh, số thành viên). Danh sách đầy
+// đủ các nhánh (có phân trang/search) ở GET /:gid/families bên dưới — dòng họ lớn không load hết ở đây.
+router.get('/:gid', requireAuth, requireGroupAccess, async (req: Request, res: Response): Promise<void> => {
+  const group = await queryOne('SELECT * FROM family_groups WHERE id=?', [req.params.gid])
+  if (!group) { res.status(404).json({ success: false, error: 'Không tìm thấy dòng họ' }); return }
+
+  const counts = await queryOne<{ family_count: number; member_count: number }>(
+    `SELECT COUNT(DISTINCT f.id) AS family_count, COUNT(DISTINCT fm.user_id) AS member_count
+     FROM families f LEFT JOIN family_members fm ON fm.family_id = f.id
+     WHERE f.family_group_id=? AND f.status='active'`,
+    [req.params.gid],
+  )
+
+  res.json({
+    success: true,
+    data: {
+      family_group: group,
+      group_role: req.groupRole,
+      family_count: counts?.family_count ?? 0,
+      member_count: counts?.member_count ?? 0,
+    },
+  })
+})
+
+// GET /v1/family-groups/:gid/families?page=&limit=&search= — liệt kê các gia đình nhỏ trong dòng
+// họ. BẮT BUỘC phân trang (ADR-0011: dòng họ lớn có thể vài trăm người) — không load hết 1 lần.
+router.get('/:gid/families', requireAuth, requireGroupAccess, async (req: Request, res: Response): Promise<void> => {
+  // Cùng cách chặn biên page/limit như memory.ts (GET /:fid/memories) — page cực lớn nội suy thẳng
+  // vào LIMIT/OFFSET có thể in ra dạng khoa học (vd "1e+26") và làm câu SQL sai cú pháp.
+  const pageNum  = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1))
+  const limitNum = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
+  const offset   = (pageNum - 1) * limitNum
+  const { search } = req.query as { search?: string }
+
+  const params: unknown[] = [req.params.gid]
+  let where = "WHERE f.family_group_id=? AND f.status='active'"
+  if (search?.trim()) {
+    where += ' AND f.name LIKE ?'
+    params.push(`%${search.trim()}%`)
+  }
+
+  const families = await query(
+    `SELECT f.id, f.name, f.invite_code, f.created_by, f.created_at,
+            (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active') AS member_count
+     FROM families f
+     ${where}
+     ORDER BY f.created_at ASC
+     LIMIT ${limitNum} OFFSET ${offset}`,
+    params,
+  )
+  const countRows = await query<{ total: number }>(`SELECT COUNT(*) AS total FROM families f ${where}`, params)
+  const total = countRows[0]?.total ?? 0
+
+  res.json({ success: true, data: { families, pagination: { page: pageNum, limit: limitNum, total } } })
+})
+
+// POST /v1/family-groups/:gid/families — tạo 1 gia đình nhỏ (nhánh) mới trong dòng họ. Chỉ
+// group_admin (trưởng họ) — con cháu muốn lập gia đình riêng nhưng chưa có dòng họ thì vẫn dùng
+// POST /v1/families như cũ (route đó tự tạo 1 dòng họ 1-1 mới cho họ, xem family.ts).
+router.post('/:gid/families', requireAuth, requireGroupAccess, requireGroupRole('group_admin'), async (req: Request, res: Response): Promise<void> => {
+  const { name } = req.body as { name?: string }
+  if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên gia đình là bắt buộc' }); return }
+
+  const group = await queryOne<{ id: string }>('SELECT id FROM family_groups WHERE id=?', [req.params.gid])
+  if (!group) { res.status(404).json({ success: false, error: 'Không tìm thấy dòng họ' }); return }
+
+  const fid = uuid()
+  let inviteCode = randomGroupInviteCode()
+  while (await queryOne('SELECT id FROM families WHERE invite_code=?', [inviteCode])) {
+    inviteCode = randomGroupInviteCode()
+  }
+
+  await query(
+    'INSERT INTO families (id, name, invite_code, created_by, family_group_id) VALUES (?, ?, ?, ?, ?)',
+    [fid, name.trim(), inviteCode, req.user!.id, req.params.gid],
+  )
+  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
+  await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
+
+  const family = await queryOne('SELECT * FROM families WHERE id=?', [fid])
+  res.status(201).json({ success: true, data: { family } })
+})
+
+export default router

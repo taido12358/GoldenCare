@@ -44,4 +44,4 @@ Không cần ADR mới — cập nhật `docs/services/README.md` nếu có mụ
 
 ## Status
 
-**PLANNED** — chưa bắt đầu, chặn bởi TASK-014.
+**IMPLEMENTED — chưa verify trên trình duyệt thật (không có backend+DB chạy trong môi trường làm việc).** `familyGroupService.ts` (client 4 API), `FamilyGroupPage.tsx` (thông tin dòng họ + danh sách nhánh phân trang/search, ẩn gói/dung lượng với Ông bà), `CreateFamilyBranchPage.tsx` (chỉ `group_admin`, tự kiểm tra trước khi hiện form + server vẫn chặn 403), badge role dòng họ ở `MemberManagementPage.tsx` (chỉ của chính người xem — `GET /families/:id/members` chưa trả role dòng họ theo từng người, xem comment trong code), toggle phạm vi `family`/`group` ở `CreateMemoryPage.tsx`/`AddEventPage.tsx`, mục "Dòng họ" mới ở `SettingsPage.tsx` (chỉ nhánh không phải Ông bà). `npx tsc --noEmit`, `npm run build`, `npm run build:admin`, `npm run lint` đều sạch (tự chạy lại xác nhận, không chỉ tin báo cáo).

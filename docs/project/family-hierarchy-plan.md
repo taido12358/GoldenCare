@@ -1,6 +1,6 @@
 # Kế hoạch: Mô hình gia đình 2 cấp (Dòng họ → Gia đình nhỏ)
 
-> Trạng thái: **PLANNED** — quyết định kiến trúc đã chốt ([ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md)), 4 task đã tạo (`TASK-013` → `TASK-016`), **chưa code**. Viết bởi AI Agent ngày 2026-09-22, theo góp ý của giảng viên hướng dẫn đồ án.
+> Trạng thái: **IMPLEMENTED — chưa VERIFIED** — quyết định kiến trúc đã chốt ([ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md)), cả 4 task `TASK-013`→`TASK-016` đã code xong (`tsc`/`build`/`lint`/test giả lập đều sạch), nhưng **chưa verify với dữ liệu/thiết bị thật** (không có MySQL/emulator trong môi trường làm việc — xem mục Status ở từng task). Viết bởi AI Agent ngày 2026-09-22, theo góp ý của giảng viên hướng dẫn đồ án.
 > Mục tiêu: thay model gia đình phẳng hiện tại bằng model 2 cấp — 1 dòng họ (gia đình lớn) chứa nhiều gia đình nhỏ (nhánh) — và tách role theo đúng phạm vi (dòng họ vs gia đình nhỏ) thay vì 1 enum phẳng như hiện tại.
 
 ## 0. Vì sao đổi
@@ -14,10 +14,10 @@ Chi tiết đầy đủ về bối cảnh, phương án đã cân nhắc và lý
 | # | Việc | Trạng thái | Task |
 |---|---|---|---|
 | 1 | ADR quyết định kiến trúc | ✅ Viết xong (Proposed) | [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md) |
-| 2 | Migration DB + backfill (`family_groups`, `group_members`, `families.family_group_id`/`status`, `family_members.status`/`left_at`) | ⬜ PLANNED | [TASK-013](../../tasks/backlog/TASK-013.md) |
-| 3 | Backend: role resolution, API dòng họ, visibility scope cho nội dung | ⬜ PLANNED — chặn bởi TASK-013 | [TASK-014](../../tasks/backlog/TASK-014.md) |
-| 4 | Web UI: quản lý dòng họ, chọn phạm vi nội dung, màn thành viên role kép | ⬜ PLANNED — chặn bởi TASK-014 | [TASK-015](../../tasks/backlog/TASK-015.md) |
-| 5 | Mobile UI: tương đương TASK-015 cho app di động | ⬜ PLANNED — chặn bởi TASK-014 | [TASK-016](../../tasks/backlog/TASK-016.md) |
+| 2 | Migration DB + backfill (`family_groups`, `group_members`, `families.family_group_id`/`status`, `family_members.status`/`left_at`) | 🟡 IMPLEMENTED — chưa chạy thật (không có MySQL cục bộ) | [TASK-013](../../tasks/backlog/TASK-013.md) |
+| 3 | Backend: role resolution, API dòng họ, visibility scope cho nội dung | 🟡 IMPLEMENTED — `tsc`/test giả lập sạch, chưa test tay DB thật | [TASK-014](../../tasks/backlog/TASK-014.md) |
+| 4 | Web UI: quản lý dòng họ, chọn phạm vi nội dung, màn thành viên role kép | 🟡 IMPLEMENTED — `tsc`/`build`/`lint` sạch, chưa verify trình duyệt thật | [TASK-015](../../tasks/backlog/TASK-015.md) |
+| 5 | Mobile UI: tương đương TASK-015 cho app di động | 🟡 IMPLEMENTED — `tsc`/`lint` sạch, chưa build/test thiết bị thật | [TASK-016](../../tasks/backlog/TASK-016.md) |
 
 Thứ tự bắt buộc: **013 → 014 → (015 và 016 làm song song được)**.
 

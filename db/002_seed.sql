@@ -19,11 +19,19 @@ INSERT INTO users (id, phone, name, role, font_size, created_at) VALUES
 ON DUPLICATE KEY UPDATE name=VALUES(name);
 
 -- ═══════════════════════════════════════════════════════════════
+-- FAMILY GROUPS ("dòng họ", ADR-0011) — mỗi gia đình mẫu 1 dòng họ riêng (1-1), giống backfill thật
+-- ═══════════════════════════════════════════════════════════════
+INSERT INTO family_groups (id, name, invite_code, subscription_owner_id, created_at) VALUES
+('grp-nguyen', 'Dòng họ Nguyễn', 'GRPNGU01', 'u-tuan-001', NOW()),
+('grp-tran',   'Dòng họ Trần',   'GRPTRN02', 'u-minh-002', NOW())
+ON DUPLICATE KEY UPDATE name=VALUES(name);
+
+-- ═══════════════════════════════════════════════════════════════
 -- FAMILIES
 -- ═══════════════════════════════════════════════════════════════
-INSERT INTO families (id, name, invite_code, created_by, created_at) VALUES
-('fam-nguyen', 'Gia đình Nguyễn', 'NGU001', 'u-tuan-001', NOW()),
-('fam-tran',   'Gia đình Trần',   'TRN002', 'u-minh-002', NOW())
+INSERT INTO families (id, name, invite_code, created_by, family_group_id, created_at) VALUES
+('fam-nguyen', 'Gia đình Nguyễn', 'NGU001', 'u-tuan-001', 'grp-nguyen', NOW()),
+('fam-tran',   'Gia đình Trần',   'TRN002', 'u-minh-002', 'grp-tran',   NOW())
 ON DUPLICATE KEY UPDATE name=VALUES(name);
 
 -- ═══════════════════════════════════════════════════════════════
@@ -34,6 +42,14 @@ INSERT INTO family_members (id, family_id, user_id, role) VALUES
 ('fm-02', 'fam-nguyen', 'u-ba-001',   'elder'),
 ('fm-03', 'fam-tran',   'u-minh-002', 'admin'),
 ('fm-04', 'fam-tran',   'u-ong-002',  'elder')
+ON DUPLICATE KEY UPDATE role=VALUES(role);
+
+-- ═══════════════════════════════════════════════════════════════
+-- GROUP MEMBERS (role cấp dòng họ — admin gia đình mẫu cũng là group_admin, khớp backfill thật)
+-- ═══════════════════════════════════════════════════════════════
+INSERT INTO group_members (id, group_id, user_id, role) VALUES
+('gm-01', 'grp-nguyen', 'u-tuan-001', 'group_admin'),
+('gm-02', 'grp-tran',   'u-minh-002', 'group_admin')
 ON DUPLICATE KEY UPDATE role=VALUES(role);
 
 -- ═══════════════════════════════════════════════════════════════

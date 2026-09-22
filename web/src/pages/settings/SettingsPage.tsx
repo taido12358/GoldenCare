@@ -87,6 +87,7 @@ export default function SettingsPage() {
           title: 'Gia đình',
           items: [
             { label: 'Thành viên', icon: 'users', to: '/settings/members' },
+            { label: 'Dòng họ', icon: 'users', to: '/settings/family-group' },
             { label: 'Ông bà hôm nay thế nào', icon: 'heart-pulse', to: '/elder-care' },
           ],
         },

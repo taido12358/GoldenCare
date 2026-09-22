@@ -1,11 +1,14 @@
 -- Golden Memories — Database Schema (dev nhanh qua Docker)
 -- Encoding: utf8mb4 (hỗ trợ tiếng Việt và emoji)
 --
--- NGUỒN THẬT là `server/migrations/001_init.sql` .. `012_security_hardening.sql` — file này là
--- BẢN GỘP tương đương (snapshot) của toàn bộ migration đó, dùng để `docker compose up` dựng CSDL
--- dev nhanh trong 1 lần chạy duy nhất thay vì chạy `npm run migrate`. Nếu thêm migration mới trong
--- `server/migrations/`, PHẢI cập nhật lại file này cho khớp (trước đây file này từng lệch nghiêm
--- trọng so với migration thật trong một thời gian dài — xem review bảo mật 2026-08-22).
+-- NGUỒN THẬT là `server/migrations/001_init.sql` .. `012_security_hardening.sql`, cộng thêm
+-- `026_family_groups.sql` (mô hình gia đình 2 cấp, ADR-0011) — file này là BẢN GỘP tương đương
+-- (snapshot) của các migration đó, dùng để `docker compose up` dựng CSDL dev nhanh trong 1 lần chạy
+-- duy nhất thay vì chạy `npm run migrate`. Các migration 013-025 (chưa gộp vào đây, nợ kỹ thuật có
+-- từ trước) KHÔNG có trong snapshot này — muốn chắc chắn 100% khớp migration thật, dùng
+-- `npm run migrate` (trong `server/`) trỏ vào CSDL Docker này thay vì dựa vào file snapshot. Nếu
+-- thêm migration mới trong `server/migrations/`, PHẢI cập nhật lại file này cho khớp (trước đây file
+-- này từng lệch nghiêm trọng so với migration thật trong một thời gian dài — xem review bảo mật 2026-08-22).
 --
 -- Muốn chắc chắn 100% khớp migration thật: dùng `npm run migrate` (trong `server/`) trỏ vào CSDL
 -- Docker này thay vì dựa vào file snapshot.
@@ -68,6 +71,20 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ─── FAMILY GROUPS ("dòng họ", ADR-0011 / migration 026_family_groups) ─
+-- 1 dòng họ chứa nhiều `families` ("gia đình nhỏ", giữ nguyên vai trò cũ). Billing đặt ở đây
+-- (1 dòng họ mua 1 gói, các nhánh dùng chung quota) — xem ADR-0011 mục "Quyết định".
+CREATE TABLE IF NOT EXISTS family_groups (
+  id                     VARCHAR(36)   NOT NULL PRIMARY KEY,
+  name                   VARCHAR(100)  NOT NULL,
+  invite_code            VARCHAR(20)   NOT NULL UNIQUE,
+  subscription_plan      ENUM('free','premium','family_plus') NOT NULL DEFAULT 'free',
+  storage_quota_bytes    BIGINT        NOT NULL DEFAULT 1073741824,
+  subscription_owner_id  VARCHAR(36)   NULL,
+  created_at             TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (subscription_owner_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ─── FAMILIES ────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS families (
   id                VARCHAR(36)   NOT NULL PRIMARY KEY,
@@ -75,8 +92,12 @@ CREATE TABLE IF NOT EXISTS families (
   invite_code       VARCHAR(20)   NOT NULL UNIQUE,
   subscription_plan ENUM('free','premium','family_plus') NOT NULL DEFAULT 'free',
   created_by        VARCHAR(36)   NOT NULL,
+  family_group_id   VARCHAR(36)   NOT NULL,
+  status            ENUM('active','archived') NOT NULL DEFAULT 'active',
   created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (created_by) REFERENCES users(id)
+  INDEX idx_families_group (family_group_id),
+  FOREIGN KEY (created_by)      REFERENCES users(id),
+  FOREIGN KEY (family_group_id) REFERENCES family_groups(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── FAMILY MEMBERS ──────────────────────────────────────────
@@ -85,11 +106,26 @@ CREATE TABLE IF NOT EXISTS family_members (
   family_id   VARCHAR(36)   NOT NULL,
   user_id     VARCHAR(36)   NOT NULL,
   role        ENUM('admin','member','elder') NOT NULL DEFAULT 'member',
+  status      ENUM('active','left') NOT NULL DEFAULT 'active',
+  left_at     TIMESTAMP     NULL,
   joined_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_family_user (family_id, user_id),
   INDEX idx_family_members_user (user_id),
   FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id)   REFERENCES users(id)    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── GROUP MEMBERS (role cấp dòng họ — tách khỏi family_members.role cấp gia đình nhỏ) ─
+CREATE TABLE IF NOT EXISTS group_members (
+  id          VARCHAR(36)   NOT NULL PRIMARY KEY,
+  group_id    VARCHAR(36)   NOT NULL,
+  user_id     VARCHAR(36)   NOT NULL,
+  role        ENUM('group_admin','group_elder','group_member') NOT NULL DEFAULT 'group_member',
+  joined_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_group_user (group_id, user_id),
+  INDEX idx_group_members_user (user_id),
+  FOREIGN KEY (group_id) REFERENCES family_groups(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id)  REFERENCES users(id)          ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── MEMORIES & PHOTOS ───────────────────────────────────────

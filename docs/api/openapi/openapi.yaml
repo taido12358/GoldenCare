@@ -24,6 +24,8 @@ tags:
     description: SĐT+OTP, OTP qua email, Google Sign-In, refresh token, hồ sơ cá nhân
   - name: Families
     description: Tạo/tham gia gia đình, thành viên, insight gắn kết
+  - name: FamilyGroups
+    description: "Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ, role cấp dòng họ tách khỏi role cấp gia đình nhỏ"
   - name: Memories
     description: Dòng thời gian kỷ niệm, ảnh, bình luận, thả tim
   - name: Upload
@@ -146,6 +148,20 @@ components:
         my_role: { type: string, enum: [admin, member, elder], description: "Chỉ có ở GET /families (list)" }
         storage_used_bytes: { type: integer }
         storage_limit_bytes: { type: integer }
+        family_group_id: { type: string, format: uuid, description: "Dòng họ chứa gia đình nhỏ này (ADR-0011)" }
+        group_role: { type: string, enum: [group_admin, group_elder, group_member], nullable: true, description: "Vai trò của người gọi ở cấp dòng họ — null nếu chưa từng được gán (vẫn có thể xem)" }
+
+    FamilyGroup:
+      type: object
+      description: "Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ (Family)"
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        invite_code: { type: string, example: "AB12CD" }
+        subscription_plan: { type: string, enum: [free, premium, family_plus] }
+        storage_quota_bytes: { type: integer }
+        subscription_owner_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
 
     FamilyMember:
       type: object
@@ -200,6 +216,8 @@ components:
         created_at: { type: string, format: date-time }
         photo_count: { type: integer }
         created_by: { $ref: '#/components/schemas/UserRef' }
+        family_id: { type: string, format: uuid, description: "Gia đình nhỏ đã tạo ra kỷ niệm này — có thể khác :fid trên URL nếu visibility_scope=group (nội dung chung dòng họ)" }
+        visibility_scope: { type: string, enum: [family, group], default: family, description: "ADR-0011. 'group' = hiển thị cho mọi nhánh cùng dòng họ" }
 
     MemoryDetail:
       allOf:
@@ -227,7 +245,8 @@ components:
         `is_holiday=true` là ngày lễ truyền thống sinh tự động, `id` dạng `holiday:...`, không sửa/xoá được.
       properties:
         id: { type: string, description: "UUID sự kiện thật, hoặc 'holiday:<slug>' nếu is_holiday" }
-        family_id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid, description: "Gia đình nhỏ đã tạo — có thể khác :fid trên URL nếu visibility_scope=group" }
+        visibility_scope: { type: string, enum: [family, group], default: family, description: "ADR-0011. 'group' = hiển thị cho mọi nhánh cùng dòng họ" }
         title: { type: string }
         event_type: { type: string, enum: [birthday, death_anniversary, anniversary, holiday, other] }
         solar_date: { type: string, format: date, description: "Ngày của LẦN xảy ra này" }
@@ -726,6 +745,57 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   # ── Families ──────────────────────────────────────────────────────────────
+  /family-groups:
+    post:
+      tags: [FamilyGroups]
+      summary: Tạo dòng họ mới (người tạo tự động là group_admin)
+      description: "ADR-0011. Không tự tạo gia đình nhỏ nào — dùng POST /family-groups/{gid}/families để thêm nhánh."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { group_role: { type: string, enum: [group_admin] }, family_group: { $ref: '#/components/schemas/FamilyGroup' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /family-groups/{gid}:
+    get:
+      tags: [FamilyGroups]
+      summary: Thông tin dòng họ + tóm tắt số nhánh/thành viên
+      description: "Xem được nếu là thành viên của BẤT KỲ gia đình nhỏ nào thuộc dòng họ này (không cần row group_members riêng). Danh sách nhánh đầy đủ (phân trang) ở GET /family-groups/{gid}/families."
+      parameters: [{ name: gid, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { family_group: { $ref: '#/components/schemas/FamilyGroup' }, group_role: { type: string, enum: [group_admin, group_elder, group_member], nullable: true }, family_count: { type: integer }, member_count: { type: integer } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /family-groups/{gid}/families:
+    get:
+      tags: [FamilyGroups]
+      summary: Danh sách gia đình nhỏ (nhánh) trong dòng họ — có phân trang/search
+      description: "Bắt buộc phân trang (ADR-0011): dòng họ lớn có thể vài trăm người, không load hết 1 lần."
+      parameters:
+        - { name: gid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, required: false, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: search, in: query, required: false, schema: { type: string }, description: "Lọc theo tên gia đình nhỏ (LIKE)" }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { families: { type: array, items: { $ref: '#/components/schemas/Family' } } , pagination: { type: object, properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer } } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [FamilyGroups]
+      summary: Tạo gia đình nhỏ (nhánh) mới trong dòng họ — chỉ group_admin
+      description: "Người tạo trở thành admin của gia đình nhỏ mới (không tự thành group_admin của dòng họ)."
+      parameters: [{ name: gid, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { family: { $ref: '#/components/schemas/Family' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { description: "Không thuộc dòng họ này, hoặc không phải group_admin" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /families:
     post:
       tags: [Families]

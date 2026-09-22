@@ -45,4 +45,4 @@ Backend hiện chưa có test framework (ghi nhận sẵn ở `tasks/state/curre
 
 ## Status
 
-**PLANNED** — chưa bắt đầu, chặn bởi TASK-013.
+**IMPLEMENTED — chưa test tay bằng curl/Postman với DB thật** (không có MySQL cục bộ trong môi trường làm việc). Đã xong: `server/src/routes/familyGroups.ts` (4 endpoint đúng scope), `requireGroupAccess`/`requireGroupRole` ở `server/src/middleware/auth.ts`, migration `027_content_visibility_scope.sql`, cập nhật `GET/POST /v1/families` (family.ts, tự tạo `family_groups` 1-1 cho family độc lập mới + trả `family_group_id`/`group_role`), `memory.ts` + `calendar.ts` (GET/POST đều hỗ trợ `visibility_scope`, nội dung `group` hiển thị xuyên nhánh cùng dòng họ — áp dụng cả cho `getOccurrences()` dùng chung bởi upcoming/search/.ics/nhắc giọng nói/năm nhìn lại), `docs/project/requirements.md` mục "Nhóm gia đình", `docs/api/openapi/openapi.yaml` (4 path + field mới, YAML lint sạch). `npx tsc --noEmit` sạch, **104/104 test hiện có (`npm test`) vẫn pass** (test dùng DB giả qua `tests/helpers.ts`, không phải DB thật — không thay thế được test tay với dữ liệu thật ở Acceptance Criteria).

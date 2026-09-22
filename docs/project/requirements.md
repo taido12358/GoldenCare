@@ -10,9 +10,16 @@ Các business rule **bắt buộc** — nguồn chính thức, không lặp lạ
 
 ## Nhóm gia đình
 
-- 1 user có thể thuộc nhiều nhóm gia đình.
-- `role` trong `family_members`: `admin` (con cháu khởi tạo), `member` (con cháu thường), `elder` (ông bà).
-- Chỉ `admin` và `member` mới thấy giao diện đầy đủ. `elder` thấy giao diện tối giản.
+Mô hình **2 cấp** (từ TASK-013/014, xem [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md)): 1 **dòng họ** (`family_groups`) chứa nhiều **gia đình nhỏ** (`families`, mỗi nhánh vẫn giữ đúng khái niệm cũ).
+
+- 1 user có thể thuộc nhiều `families` (nhiều gia đình nhỏ, kể cả ở 2 dòng họ khác nhau — vd qua hôn nhân).
+- Role tách theo phạm vi, **không** gộp chung 1 cột:
+  - Cấp gia đình nhỏ (`family_members.role`, không đổi): `admin` (con cháu khởi tạo), `member` (con cháu thường), `elder` (ông bà).
+  - Cấp dòng họ (`group_members.role`, mới): `group_admin` (trưởng họ), `group_elder` (ông/bà tổ — gốc cả dòng họ), `group_member`. Không bắt buộc có row — chưa từng được gán thì coi như chỉ có quyền xem (không có quyền quản trị dòng họ), không suy ra role mặc định.
+- Chỉ `admin`/`member` (bất kỳ cấp nào) mới thấy giao diện đầy đủ. `elder` (dù cấp dòng họ hay gia đình nhỏ) thấy giao diện tối giản — xem [UX cho Ông bà](#ux-cho-ông-bà).
+- **Visibility scope nội dung** (`memories`/`calendar_events.visibility_scope`): `family` (mặc định, chỉ nhánh tạo ra xem được) hoặc `group` (cả dòng họ xem được — giỗ tổ, họp mặt). User thấy nội dung `family` của mọi `families` mình là thành viên, cộng nội dung `group` của mọi `family_groups` mà các `families` đó thuộc về — không suy quyền chỉ vì 2 `families` có chung 1 user.
+- Rời 1 gia đình nhỏ (`family_members.status`) không xoá lịch sử — set `status='left'` + `left_at`.
+- Billing đặt ở cấp `family_groups` (1 dòng họ mua 1 gói, các nhánh dùng chung quota).
 
 ## Lưu trữ ảnh
 

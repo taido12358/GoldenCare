@@ -35,6 +35,7 @@ type FontSizeOption = 'normal' | 'large' | 'x-large';
 type NoParamSettingsRoute =
   | 'Profile'
   | 'MemberManagement'
+  | 'FamilyGroup'
   | 'MemberSetupList'
   | 'Plans'
   | 'TransactionHistory'
@@ -53,6 +54,9 @@ const ELDER_MENU: MenuItem[] = [
 /** Hiển thị dưới Card hồ sơ ở đầu màn — không lặp lại mục "Hồ sơ cá nhân" trong danh sách. */
 const GRANDCHILD_MENU: MenuItem[] = [
   {icon: 'people', label: 'Quản lý thành viên', screen: 'MemberManagement'},
+  // ADR-0011 (mô hình gia đình 2 cấp) — chỉ Con cháu, không bao giờ cho Ông/Bà (ELDER_MENU không
+  // có mục này) vì màn dòng họ có thể hiện thông tin gói/dung lượng (rule bất biến #2).
+  {icon: 'git-network', label: 'Dòng họ', screen: 'FamilyGroup'},
   {icon: 'settings', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList'},
   {icon: 'cloud', label: 'Gói Family Cloud', screen: 'Plans'},
   {icon: 'receipt', label: 'Lịch sử giao dịch', screen: 'TransactionHistory'},
@@ -63,7 +67,7 @@ const GRANDCHILD_MENU: MenuItem[] = [
 const GRANDCHILD_MENU_GROUPS: {title: string; items: MenuItem[]}[] = [
   {
     title: 'Tài khoản',
-    items: GRANDCHILD_MENU.filter(i => i.screen === 'MemberManagement' || i.screen === 'MemberSetupList'),
+    items: GRANDCHILD_MENU.filter(i => i.screen === 'MemberManagement' || i.screen === 'FamilyGroup' || i.screen === 'MemberSetupList'),
   },
   {
     title: 'Khác',

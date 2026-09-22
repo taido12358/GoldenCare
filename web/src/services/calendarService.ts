@@ -7,6 +7,10 @@ export type Recurrence = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'l
 
 export interface CalendarEvent {
   id: string; title: string; event_type: EventType
+  /** Gia đình nhỏ đã tạo — có thể khác :fid đang xem nếu visibility_scope='group' (nội dung chung dòng họ, ADR-0011). */
+  family_id?: string
+  /** 'group' = hiển thị cho mọi nhánh cùng dòng họ. Mặc định 'family' (chỉ riêng nhánh này). */
+  visibility_scope?: 'family' | 'group'
   solar_date: string; anchor_solar_date?: string
   lunar_month: number; lunar_day: number; is_leap_month: boolean
   days_until: number
@@ -49,6 +53,8 @@ export interface CreateEventPayload {
   recurrence_end_date?: string | null
   category_id?: string | null; is_private?: boolean
   remind_days_before?: number; remind_morning?: boolean; notes?: string
+  /** 'group' = hiển thị cho mọi nhánh cùng dòng họ (ADR-0011). Mặc định 'family'. */
+  visibility_scope?: 'family' | 'group'
 }
 
 type EventsResp = { success: boolean; data: { events: CalendarEvent[] } }

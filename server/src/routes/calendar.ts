@@ -18,6 +18,7 @@ const EVENT_COLS = `
   e.recurrence_week_of_month,
   DATE_FORMAT(e.recurrence_end_date,'%Y-%m-%d')  AS recurrence_end_date,
   e.category_id, e.is_private, e.remind_days_before, e.remind_morning, e.notes,
+  e.visibility_scope,
   c.name AS category_name, c.color AS category_color, c.icon AS category_icon`
 
 interface EventRow extends RecurringEvent {
@@ -32,6 +33,7 @@ interface EventRow extends RecurringEvent {
   remind_days_before: number | null
   remind_morning: number | null
   notes: string | null
+  visibility_scope: 'family' | 'group'
   category_name: string | null
   category_color: string | null
   category_icon: string | null
@@ -42,6 +44,7 @@ function toOccurrence(row: EventRow, occDate: string, today: string) {
   return {
     id: row.id,
     family_id: row.family_id,
+    visibility_scope: row.visibility_scope ?? 'family',
     title: row.title,
     event_type: row.event_type,
     solar_date: occDate,
@@ -90,14 +93,21 @@ export async function getOccurrences(
   // nên: mốc neo phải <= to (không có lần nào trước khi khoảng kết thúc), sự kiện
   // KHÔNG lặp lại còn phải neo >= from (chỉ xảy ra đúng 1 lần, đúng ngày đó), và nếu
   // đã đặt recurrence_end_date thì phải >= from (chưa kết thúc trước khi khoảng bắt đầu).
+  // Nội dung phạm vi 'group' (giỗ tổ, họp mặt cả dòng họ — ADR-0011) hiển thị trong MỌI nhánh cùng
+  // family_group_id, không chỉ nhánh đã tạo ra nó — giống getOccurrences() dùng chung cho mọi màn
+  // đọc sự kiện (danh sách, sắp tới, tìm kiếm, .ics, nhắc giọng nói, năm nhìn lại) nên chỉ cần sửa 1 chỗ.
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [familyId])
+  const groupId = familyGroup?.family_group_id ?? null
+
   const rows = await query<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
-     WHERE e.family_id=? AND (e.is_private=0${publicOnly ? '' : ' OR e.created_by=?'})
+     WHERE (e.family_id=? OR (e.visibility_scope='group' AND e.family_group_id=?))
+       AND (e.is_private=0${publicOnly ? '' : ' OR e.created_by=?'})
        AND e.solar_date <= ?
        AND (e.recurrence <> 'none' OR e.solar_date >= ?)
        AND (e.recurrence_end_date IS NULL OR e.recurrence_end_date >= ?)`,
-    publicOnly ? [familyId, to, from, from] : [familyId, userId, to, from, from],
+    publicOnly ? [familyId, groupId, to, from, from] : [familyId, groupId, userId, to, from, from],
   )
 
   const today = todayISO()
@@ -113,6 +123,7 @@ export async function getOccurrences(
       out.push({
         id: h.id,
         family_id: familyId,
+        visibility_scope: 'family',
         title: h.title,
         event_type: 'holiday',
         solar_date: h.solar_date,
@@ -247,11 +258,12 @@ router.get('/:fid/events', requireAuth, requireFamilyMember, async (req: Request
 // bug ở PUT/DELETE bên dưới, và requireEventInFamily ở eventExtras.ts). Trả 404 giống hệt thông điệp
 // "không tìm thấy" bình thường (không phải 403) để không lộ ra là có sự kiện riêng tư tồn tại.
 router.get('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
   const row = await queryOne<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
-     WHERE e.id=? AND e.family_id=? AND (e.is_private=0 OR e.created_by=?)`,
-    [req.params.eid, req.params.fid, req.user!.id],
+     WHERE e.id=? AND (e.family_id=? OR (e.visibility_scope='group' AND e.family_group_id=?)) AND (e.is_private=0 OR e.created_by=?)`,
+    [req.params.eid, req.params.fid, familyGroup?.family_group_id ?? null, req.user!.id],
   )
   if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
   const today = todayISO()
@@ -278,6 +290,7 @@ interface EventBody {
   remind_days_before?: number
   remind_morning?: boolean
   notes?: string | null
+  visibility_scope?: string
 }
 
 /** Suy ra recurrence từ payload (hỗ trợ cờ cũ repeat_yearly). */
@@ -330,12 +343,21 @@ router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Reques
   if (invalidRecurrence) { res.status(400).json({ success: false, error: invalidRecurrence }); return }
   const eid = uuid()
   const recurrence = resolveRecurrence(b)
+
+  // Phạm vi hiển thị (ADR-0011): 'group' = cả dòng họ xem được (giỗ tổ, họp mặt), mặc định 'family'
+  // = chỉ riêng nhánh này (hành vi cũ, không đổi). family_group_id luôn lấy từ DB theo :fid, không
+  // nhận trực tiếp từ client (giống memory.ts POST /:fid/memories).
+  const isGroupScope = b.visibility_scope === 'group'
+  const familyGroup = isGroupScope
+    ? await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+    : null
+
   await query(
     `INSERT INTO calendar_events
       (id, family_id, title, event_type, solar_date, lunar_month, lunar_day, is_leap_month,
        recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month, recurrence_end_date,
-       category_id, is_private, remind_days_before, remind_morning, notes, created_by)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+       category_id, is_private, remind_days_before, remind_morning, notes, created_by, visibility_scope, family_group_id)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     [
       eid, req.params.fid, b.title, b.event_type ?? 'other', b.solar_date ?? null,
       b.lunar_month ?? null, b.lunar_day ?? null, b.is_leap_month ? 1 : 0,
@@ -343,6 +365,7 @@ router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Reques
       b.recurrence_week_of_month ?? null, b.recurrence_end_date ?? null,
       b.category_id ?? null, b.is_private ? 1 : 0,
       b.remind_days_before ?? 3, b.remind_morning !== false ? 1 : 0, b.notes ?? null, req.user!.id,
+      familyGroup ? 'group' : 'family', familyGroup?.family_group_id ?? null,
     ],
   )
   const row = await queryOne<EventRow>(

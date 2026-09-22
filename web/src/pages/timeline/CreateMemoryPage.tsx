@@ -18,6 +18,10 @@ export default function CreateMemoryPage() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   })
   const [desc, setDesc] = useState('')
+  // ADR-0011: 'group' = cả dòng họ xem được (giỗ tổ, họp mặt), mặc định 'family' (chỉ nhà mình —
+  // hành vi cũ, không đổi). Mọi gia đình đều có family_group_id từ migration 026 nên luôn hiện lựa
+  // chọn này (không cần điều kiện ẩn/hiện theo có dòng họ hay không).
+  const [scope, setScope] = useState<'family' | 'group'>('family')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -34,7 +38,7 @@ export default function CreateMemoryPage() {
     if (!validate() || !currentFamily) return
     setLoading(true)
     try {
-      const res = await memoryService.createMemory(currentFamily.id, { title: title.trim(), event_date: date, description: desc.trim() || undefined })
+      const res = await memoryService.createMemory(currentFamily.id, { title: title.trim(), event_date: date, description: desc.trim() || undefined, visibility_scope: scope })
       // Theo góp ý Gemini UI/UX: form này chỉ tạo phần chữ, ảnh phải thêm riêng ở trang chi tiết
       // (2 bước tách rời) — người dùng dễ tưởng đã "xong" sau khi bấm lưu rồi quên quay lại thêm
       // ảnh. Truyền cờ justCreated để trang chi tiết chủ động nhắc thêm ảnh ngay khi vừa điều
@@ -74,14 +78,28 @@ export default function CreateMemoryPage() {
             onChange={e => setDate(e.target.value)} 
             error={errors.date} 
           />
-          <Textarea 
-            label="Mô tả kỷ niệm (tùy chọn)" 
-            placeholder="Kể về câu chuyện, cảm xúc hoặc những điều đặc biệt diễn ra..." 
-            value={desc} 
-            onChange={e => setDesc(e.target.value)} 
-            rows={5} 
+          <Textarea
+            label="Mô tả kỷ niệm (tùy chọn)"
+            placeholder="Kể về câu chuyện, cảm xúc hoặc những điều đặc biệt diễn ra..."
+            value={desc}
+            onChange={e => setDesc(e.target.value)}
+            rows={5}
           />
-          
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-semibold text-ink-soft ml-0.5">Ai xem được kỷ niệm này?</label>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setScope('family')}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-bold transition-colors ${scope === 'family' ? 'border-primary bg-primary-light text-primary' : 'border-border text-ink-soft'}`}>
+                Chỉ gia đình mình
+              </button>
+              <button type="button" onClick={() => setScope('group')}
+                className={`flex-1 rounded-2xl border px-4 py-3 text-sm font-bold transition-colors ${scope === 'group' ? 'border-primary bg-primary-light text-primary' : 'border-border text-ink-soft'}`}>
+                Cả dòng họ
+              </button>
+            </div>
+          </div>
+
           {errors.form && <p className="text-sm font-semibold text-danger">{errors.form}</p>}
           
           <div className="flex gap-4 pt-4">
