@@ -80,7 +80,15 @@ export default function FamilyGroupPage() {
   }
 
   const isGroupAdmin = groupRole === 'group_admin'
-  const planLabel = Object.values(PLANS).find(p => p.id === group.subscription_plan)?.label ?? group.subscription_plan.toUpperCase()
+  // group.subscription_plan bị server cố tình bỏ khỏi response khi người xem là elder
+  // (hideGroupBillingIfElder, rule bất biến #2) — không còn chắc chắn tồn tại như trước. Bug thật
+  // phát hiện khi test tay: elder vào thẳng URL này (không qua nav, nav đã ẩn từ SettingsPage) làm
+  // `undefined.toUpperCase()` crash cả trang thay vì chỉ ẩn phần gói. isElder đã tự ẩn phần hiển thị
+  // planLabel bên dưới, nhưng phép tính này chạy vô điều kiện ở mọi lần render — phải tự chịu được
+  // subscription_plan vắng mặt dù không render ra.
+  const planLabel = group.subscription_plan
+    ? (Object.values(PLANS).find(p => p.id === group.subscription_plan)?.label ?? group.subscription_plan.toUpperCase())
+    : null
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
@@ -102,7 +110,7 @@ export default function FamilyGroupPage() {
               <p className="text-xs font-medium text-white/70 mt-2">Vai trò của bạn: {GROUP_ROLE_LABELS[groupRole]?.label ?? groupRole}</p>
             )}
             {/* Gói/dung lượng chỉ hiện cho Con cháu — không bao giờ cho Ông bà (rule bất biến #2). */}
-            {!isElder && (
+            {!isElder && planLabel && (
               <p className="text-xs font-medium text-white/70 mt-1">Gói: {planLabel}</p>
             )}
           </div>
