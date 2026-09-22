@@ -4,7 +4,9 @@ Việc đã xác định, chưa bắt đầu (chưa có file task riêng — t�
 
 > Sáng kiến lớn riêng — nâng cấp UI/UX + chức năng còn thiếu: **11/17 mục đã IMPLEMENTED** (`TASK-002` → `TASK-012`, chưa VERIFIED — xem mục "Testing" mỗi task). Xem [`../../docs/project/ui-ux-upgrade-plan.md`](../../docs/project/ui-ux-upgrade-plan.md) mục 0.1 "Tổng kết tiến độ" để biết mục nào xong, mục nào còn chặn và vì sao (cần thêm dependency mới / cần test thiết bị thật / quy mô lớn nên tách kế hoạch riêng).
 
-> Sáng kiến lớn riêng — mô hình gia đình 2 cấp (Dòng họ → Gia đình nhỏ), theo góp ý giảng viên hướng dẫn đồ án: **PLANNED, chưa code**, 4 task `TASK-013` → `TASK-016`, thứ tự bắt buộc 013 → 014 → (015, 016 song song). Xem [`../../docs/project/family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md) mục 0.1 và [ADR-0011](../../docs/decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md).
+> Sáng kiến lớn riêng — mô hình gia đình 2 cấp (Dòng họ → Gia đình nhỏ), theo góp ý giảng viên hướng dẫn đồ án: `TASK-013`/`014`/`015` **VERIFIED** (đã deploy production), `TASK-016` IMPLEMENTED (build/cài/chạy thật OK, chưa thao tác tay do RAM máy — người dùng chấp nhận mức này). Xem [`../../docs/project/family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md) mục 0.1 và [ADR-0011](../../docs/decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md).
+
+> Sáng kiến tiếp nối — xem sức khỏe cross-nhánh trong cùng dòng họ (chỉ đọc), theo yêu cầu người dùng: **PLANNED, chưa code**, 4 task `TASK-017` → `TASK-020`, thứ tự bắt buộc 017 → 018 → (019, 020 song song). Xem [ADR-0012](../../docs/decisions/ADR-0012-suc-khoe-cross-nhanh.md). `TASK-021` (cháu tham gia nhiều nhánh — family switcher): **chỉ ghi nhận ở đây, chưa tạo file task riêng** — backend đã hỗ trợ sẵn (`family_members` many-to-many), chỉ thiếu UI switcher ở web (`FamilyGroupPage.tsx`) và mobile (`FamilyGroupScreen.tsx`); tách riêng khỏi TASK-017..020 theo quyết định trong ADR-0012, ưu tiên thấp hơn, làm khi có yêu cầu cụ thể.
 
 Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 
