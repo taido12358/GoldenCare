@@ -77,9 +77,9 @@ Sau khi TASK-013..020 deploy production, người dùng yêu cầu: các trang K
 
 | # | Việc | Trạng thái | Task |
 |---|---|---|---|
-| 1 | Backend: số liệu mỗi nhánh (`GET /:gid/families`), endpoint `GET /:gid/stats` mới, gắn `family_name` cho kỷ niệm/sự kiện/lời chúc | ✅ IMPLEMENTED — `tsc` sạch | [TASK-022](../../tasks/backlog/TASK-022.md) |
-| 2 | Web: badge nhánh (Kỷ niệm/Lịch/Lời chúc) + mở rộng trang Dòng họ + trang Thống kê dòng họ mới + widget Trang chủ | ✅ IMPLEMENTED — `tsc`/lint sạch | [TASK-023](../../tasks/backlog/TASK-023.md) |
-| 3 | Mobile: tương đương TASK-023 | ✅ IMPLEMENTED — `tsc`/lint sạch | [TASK-024](../../tasks/backlog/TASK-024.md) |
+| 1 | Backend: số liệu mỗi nhánh (`GET /:gid/families`), endpoint `GET /:gid/stats` mới, gắn `family_name` cho kỷ niệm/sự kiện/lời chúc | ✅ VERIFIED trên production thật | [TASK-022](../../tasks/backlog/TASK-022.md) |
+| 2 | Web: badge nhánh (Kỷ niệm/Lịch/Lời chúc) + mở rộng trang Dòng họ + trang Thống kê dòng họ mới + widget Trang chủ | ✅ VERIFIED trên production thật | [TASK-023](../../tasks/backlog/TASK-023.md) |
+| 3 | Mobile: tương đương TASK-023 | 🟡 IMPLEMENTED — chưa build/test thiết bị thật | [TASK-024](../../tasks/backlog/TASK-024.md) |
 
 Thứ tự bắt buộc: **022 → (023 và 024 làm song song được)**.
 

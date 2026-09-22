@@ -8,7 +8,7 @@ Việc đã xác định, chưa bắt đầu (chưa có file task riêng — t�
 
 > Sáng kiến tiếp nối — xem sức khỏe cross-nhánh trong cùng dòng họ (chỉ đọc), theo yêu cầu người dùng: `TASK-017` **VERIFIED trên production thật**; `TASK-018`/`019` deploy production (chưa test đủ case cross-nhánh thật/chưa tự thao tác tay qua trình duyệt); `TASK-020` IMPLEMENTED (chưa build/test thiết bị thật). Xem [ADR-0012](../../docs/decisions/ADR-0012-suc-khoe-cross-nhanh.md) và [current-state.md](../state/current-state.md). `TASK-021` (cháu tham gia nhiều nhánh — family switcher): **chỉ ghi nhận ở đây, chưa tạo file task riêng** — backend đã hỗ trợ sẵn (`family_members` many-to-many), chỉ thiếu UI switcher ở web (`FamilyGroupPage.tsx`) và mobile (`FamilyGroupScreen.tsx`); tách riêng, ưu tiên thấp hơn, làm khi có yêu cầu cụ thể.
 
-> Sáng kiến tiếp nối — gắn nhãn nhánh cho nội dung cross-nhánh + thống kê dòng họ, theo yêu cầu người dùng: `TASK-022`/`023`/`024` **IMPLEMENTED** (`tsc`/lint sạch cả 3 module), chưa test tay/deploy. Xem [ADR-0013](../../docs/decisions/ADR-0013-hien-thi-nhanh-thong-ke.md).
+> Sáng kiến tiếp nối — gắn nhãn nhánh cho nội dung cross-nhánh + thống kê dòng họ, theo yêu cầu người dùng: `TASK-022`/`023` **VERIFIED trên production thật**; `TASK-024` (mobile) IMPLEMENTED, chưa test thiết bị thật. Xem [ADR-0013](../../docs/decisions/ADR-0013-hien-thi-nhanh-thong-ke.md).
 
 Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 

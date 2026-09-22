@@ -87,10 +87,10 @@ Theo yêu cầu người dùng: dòng họ có nhánh chỉ ghép 1 ông/bà + 1
 
 Theo yêu cầu người dùng ("làm nổi bật theo từng nhóm gia đình nhỏ" + "xem thống kê các nhóm nhỏ"). Quyết định: [ADR-0013](../../docs/decisions/ADR-0013-hien-thi-nhanh-thong-ke.md). Kế hoạch: [`family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md) mục 5.
 
-- **TASK-022** (backend: số liệu mỗi nhánh trong `GET /:gid/families`, endpoint `GET /:gid/stats` mới gate `group_admin`, gắn `family_name` cho kỷ niệm/sự kiện/lời chúc) — IMPLEMENTED, `tsc` sạch. Chưa test tay `curl`/`fetch` với dữ liệu thật, chưa deploy.
-- **TASK-023** (web: badge nhánh Kỷ niệm/Lịch/Lời chúc, mở rộng `FamilyGroupPage.tsx`, trang mới `GroupStatsPage.tsx`, widget `GrandchildHomePage.tsx`) — IMPLEMENTED, `tsc`/`build`/`lint` sạch. Chưa tự thao tác tay qua trình duyệt, chưa deploy.
-- **TASK-024** (mobile: tương đương TASK-023, màn mới `GroupStatsScreen.tsx`) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật, chưa deploy.
-- Cả 3 task làm bằng agent song song (fork, kế thừa cùng ngữ cảnh backend) trong cùng 1 phiên — không có xung đột file (mỗi agent phụ trách nhóm file riêng biệt).
+- **TASK-022** (backend: số liệu mỗi nhánh trong `GET /:gid/families`, endpoint `GET /:gid/stats` mới gate `group_admin`, gắn `family_name` cho kỷ niệm/sự kiện/lời chúc) — **VERIFIED trên production thật**: deploy xong, test tay `fetch` với dữ liệu thật xác nhận đúng số liệu + gate 403 + `family_name` cross-nhánh đúng.
+- **TASK-023** (web: badge nhánh Kỷ niệm/Lịch/Lời chúc, mở rộng `FamilyGroupPage.tsx`, trang mới `GroupStatsPage.tsx`, widget `GrandchildHomePage.tsx`) — **VERIFIED trên production thật**: deploy xong, xác nhận qua Chrome thật (badge chỉ hiện đúng ở kỷ niệm cross-nhánh thật, số liệu card nhánh đúng, gate admin-only đúng).
+- **TASK-024** (mobile: tương đương TASK-023, màn mới `GroupStatsScreen.tsx`) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật (chung tình trạng RAM máy như TASK-016/020).
+- Cả 3 task làm bằng agent song song (fork, kế thừa cùng ngữ cảnh backend) trong cùng 1 phiên — không có xung đột file (mỗi agent phụ trách nhóm file riêng biệt). Deploy `master`→`autodeploy` thành công, không cần retry lần nào.
 
 ## Known Issues
 

@@ -45,4 +45,7 @@ Cập nhật `tasks/state/current-state.md`, `docs/project/family-hierarchy-plan
 
 ## Status
 
-**IMPLEMENTED** (2026-09-23) — `npx tsc --noEmit` sạch ở `server/`. Chưa test tay qua `curl`/`fetch` với session thật (bước tiếp theo trước khi deploy).
+**VERIFIED trên production thật** (2026-09-23). Deploy xong (`master`→`autodeploy`), test tay qua `fetch` với session thật (dòng họ "Gia đình nhà tôi", 2 nhánh):
+- `GET /:gid/families` trả đúng `elder_count`/`memory_count`/`event_count` mỗi nhánh (`2 ông bà · 10 kỷ niệm · 9 sự kiện` / `0 ông bà · 1 kỷ niệm · 0 sự kiện`).
+- `GET /:gid/stats` với tài khoản elder (không phải group_admin) → đúng 403. Với tài khoản group_admin thật (Nguyễn Thanh Nga) → 200, tổng đúng bằng cộng dồn 2 nhánh (`family_count:2, member_count:4, elder_count:2, memory_count:10, event_count:9`).
+- Tạo 1 kỷ niệm `visibility_scope='group'` thật ở nhánh test → xuất hiện đúng trong danh sách nhánh khác cùng dòng họ với `family_name` đúng tên nhánh đã tạo.

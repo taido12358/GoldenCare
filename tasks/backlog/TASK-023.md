@@ -45,4 +45,7 @@ Cập nhật `tasks/state/current-state.md`.
 
 ## Status
 
-**IMPLEMENTED** (2026-09-23) — `npx tsc --noEmit` và `npm run lint` sạch (chỉ 1 warning tồn tại từ trước, không liên quan). Chưa tự thao tác tay qua trình duyệt thật (bước tiếp theo trước khi deploy).
+**VERIFIED trên production thật** (2026-09-23). Deploy xong, xác nhận qua Chrome thật (đăng nhập Ông Nguyễn Văn Bình, thành viên nhánh "Gia đình nhà tôi"):
+- Trang Kỷ niệm: badge tên nhánh chỉ hiện đúng trên 1 kỷ niệm thật tạo `visibility_scope='group'` ở nhánh khác ("Nhánh TEST cross-nhánh (xóa sau)"), không hiện ở 2 kỷ niệm còn lại (cùng nhánh) — đúng thiết kế "chỉ gắn nhãn cross-nhánh thật".
+- Trang Dòng họ: mỗi card nhánh hiện đúng số liệu mới (`2 ông bà · 10 kỷ niệm · 9 sự kiện`); nút "Xem thống kê"/"Thêm nhánh mới" đúng không hiện với tài khoản không phải group_admin (rule bất biến gate đúng).
+- Chưa tự thao tác tay trang "Thống kê dòng họ" qua UI (đã xác nhận backend đúng qua `fetch` ở TASK-022, UI dùng chung logic).
