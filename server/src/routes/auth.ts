@@ -53,9 +53,10 @@ interface UserRow {
   is_managed?: number
   share_health?: number
   health_consent_at?: string | null
+  health_share_scope?: 'family' | 'group'
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope"
 
 // (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
 // /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
@@ -93,6 +94,9 @@ function safeUser(u: UserRow) {
     // Đồng ý chia sẻ sức khỏe với gia đình (ADR-0010): health_consent_at NULL = chưa được hỏi
     share_health: u.share_health === undefined ? true : !!u.share_health,
     health_consent_at: u.health_consent_at ?? null,
+    // Phạm vi chia sẻ (ADR-0012): 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ) —
+    // chỉ có ý nghĩa khi share_health=true.
+    health_share_scope: u.health_share_scope ?? 'family',
   }
 }
 
@@ -366,14 +370,25 @@ router.get('/me', requireAuth, async (req: Request, res: Response): Promise<void
   res.json({ success: true, data: { user: safeUser(user) } })
 })
 
-// PUT /v1/auth/me/health-sharing { share: boolean } — người dùng TỰ quyết định có cho gia đình xem/nhận thông báo về
-// sức khỏe của mình không (thuốc, nước, bước chân, lần hoạt động cuối). Chỉ đặt cho CHÍNH MÌNH.
+// PUT /v1/auth/me/health-sharing { share: boolean; scope?: 'family'|'group' } — người dùng TỰ quyết
+// định có cho gia đình xem/nhận thông báo về sức khỏe của mình không (thuốc, nước, bước chân, lần
+// hoạt động cuối). Chỉ đặt cho CHÍNH MÌNH. `scope` (ADR-0012, TASK-018): 'family' (mặc định, chỉ
+// nhánh mình) hoặc 'group' (cả dòng họ cùng xem, qua GET /family-groups/:gid/elders/today) — không
+// gửi thì GIỮ NGUYÊN giá trị hiện tại (không ép về 'family'), chỉ đổi share_health.
 router.put('/me/health-sharing', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const share = (req.body as { share?: unknown })?.share
+  const { share, scope } = req.body as { share?: unknown; scope?: unknown }
   if (typeof share !== 'boolean') { res.status(400).json({ success: false, error: 'share phải là true hoặc false' }); return }
+  if (scope !== undefined && scope !== 'family' && scope !== 'group') {
+    res.status(400).json({ success: false, error: "scope phải là 'family' hoặc 'group'" }); return
+  }
   const at = new Date()
-  await query('UPDATE users SET share_health=?, health_consent_at=? WHERE id=?', [share ? 1 : 0, at, req.user!.id])
-  res.json({ success: true, data: { share_health: share, health_consent_at: at.toISOString() } })
+  if (scope !== undefined) {
+    await query('UPDATE users SET share_health=?, health_consent_at=?, health_share_scope=? WHERE id=?', [share ? 1 : 0, at, scope, req.user!.id])
+  } else {
+    await query('UPDATE users SET share_health=?, health_consent_at=? WHERE id=?', [share ? 1 : 0, at, req.user!.id])
+  }
+  const row = await queryOne<{ health_share_scope: 'family' | 'group' }>('SELECT health_share_scope FROM users WHERE id=?', [req.user!.id])
+  res.json({ success: true, data: { share_health: share, health_consent_at: at.toISOString(), health_share_scope: row?.health_share_scope ?? 'family' } })
 })
 
 const VALID_ROLES = ['grandchild', 'elder']

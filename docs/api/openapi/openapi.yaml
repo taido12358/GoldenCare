@@ -643,13 +643,13 @@ paths:
     put:
       tags: [Auth]
       summary: Tự bật/tắt chia sẻ thông tin sức khỏe với gia đình (chỉ cho chính mình)
-      description: share=false → người khác trong gia đình bị 403 khi xem sức khỏe/Hôm nay, không nhận thông báo về người này. Ghi lại `health_consent_at`.
+      description: "share=false → người khác trong gia đình bị 403 khi xem sức khỏe/Hôm nay, không nhận thông báo về người này. Ghi lại `health_consent_at`. `scope` (ADR-0012): 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ cùng xem, qua GET /family-groups/{gid}/elders/today) — không gửi thì giữ nguyên giá trị hiện tại."
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [share], properties: { share: { type: boolean } } } } }
+        content: { application/json: { schema: { type: object, required: [share], properties: { share: { type: boolean }, scope: { type: string, enum: [family, group] } } } } }
       responses:
-        '200': { description: "data: { share_health, health_consent_at }" }
-        '400': { description: "share không phải boolean" }
+        '200': { description: "data: { share_health, health_consent_at, health_share_scope }" }
+        '400': { description: "share không phải boolean, hoặc scope không hợp lệ" }
 
   /push/public-key:
     get:
@@ -795,6 +795,19 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '403': { description: "Không thuộc dòng họ này, hoặc không phải group_admin" }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /family-groups/{gid}/elders/today:
+    get:
+      tags: [FamilyGroups]
+      summary: "Ông bà cả họ hôm nay thế nào — tổng hợp cross-nhánh (ADR-0012)"
+      description: "Gom TẤT CẢ ông bà trong dòng họ (kể cả nhánh của chính người gọi, không chỉ nhánh khác — 1 danh sách duy nhất). Ông bà ở nhánh KHÁC chỉ xuất hiện nếu đã chủ động bật `health_share_scope='group'` (mặc định 'family', không tự động mở rộng) — xem PUT /auth/me/health-sharing. Gate bằng cùng quyền GET /family-groups/{gid} (thành viên bất kỳ nhánh nào trong dòng họ)."
+      parameters:
+        - { name: gid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: false, schema: { type: string, example: "2026-09-22" } }
+      responses:
+        '200': { description: "OK — data: { date, elders: [{ family_id, family_name, date, person, medications, water, steps, events, unread_greetings }] }" }
+        '400': { description: "date không đúng YYYY-MM-DD" }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /families:
     post:

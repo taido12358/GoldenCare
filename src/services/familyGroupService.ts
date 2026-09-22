@@ -22,6 +22,47 @@ export interface GroupFamilySummary {
 
 export type GroupRole = 'group_admin' | 'group_elder' | 'group_member';
 
+// ── "Ông bà cả họ hôm nay thế nào" (ADR-0012) — cùng shape với GET /families/:fid/members/:uid/today,
+// gói theo từng ông bà kèm family_id/family_name (nhánh nào). Xem server/src/services/todaySummary.ts.
+export interface MedicationLogSummary {
+  id: string;
+  medication_id: string;
+  scheduled_time: string;
+  status: 'pending' | 'taken' | 'skipped' | 'missed';
+  taken_at: string | null;
+  medication_name: string;
+  dosage: string | null;
+  photo_url: string | null;
+}
+
+export interface ElderTodaySummary {
+  family_id: string;
+  family_name: string;
+  date: string;
+  person: {id: string; name: string | null; role: string};
+  medications: {
+    total: number;
+    taken: number;
+    missed: number;
+    next: (MedicationLogSummary & {is_overdue: boolean}) | null;
+    logs: MedicationLogSummary[];
+  };
+  water: {ml: number; goal_ml: number};
+  steps: {steps: number; goal: number} | null;
+  events: Array<{
+    id: string;
+    title: string;
+    event_type: string;
+    solar_date: string;
+    days_until: number;
+    lunar_day: number | null;
+    lunar_month: number | null;
+    is_holiday: boolean;
+    category_icon: string | null;
+  }>;
+  unread_greetings: number | null;
+}
+
 export const familyGroupService = {
   create: (name: string) =>
     apiClient.post<{
@@ -55,5 +96,13 @@ export const familyGroupService = {
     apiClient.post<{success: boolean; data: {family: GroupFamilySummary}}>(
       `/family-groups/${groupId}/families`,
       {name},
+    ),
+
+  // "Ông bà cả họ hôm nay thế nào" (ADR-0012) — gồm TẤT CẢ ông bà người gọi xem được trong dòng họ,
+  // kể cả nhánh của chính mình (1 danh sách duy nhất, không chỉ nhánh khác).
+  getEldersToday: (groupId: string, date?: string) =>
+    apiClient.get<{success: boolean; data: {date: string; elders: ElderTodaySummary[]}}>(
+      `/family-groups/${groupId}/elders/today`,
+      {params: date ? {date} : undefined},
     ),
 };

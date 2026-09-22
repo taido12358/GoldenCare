@@ -36,6 +36,8 @@ type NoParamSettingsRoute =
   | 'Profile'
   | 'MemberManagement'
   | 'FamilyGroup'
+  | 'HealthSharing'
+  | 'EldersToday'
   | 'MemberSetupList'
   | 'Plans'
   | 'TransactionHistory'
@@ -47,8 +49,11 @@ interface MenuItem {
   screen: NoParamSettingsRoute;
 }
 
+// Chia sẻ sức khỏe (ADR-0010/0012): mỗi người tự bật/tắt CHO CHÍNH MÌNH, không phụ thuộc role — có
+// ở cả ELDER_MENU lẫn GRANDCHILD_MENU (khớp web: HealthSharingToggle hiện cho MỌI vai trò).
 const ELDER_MENU: MenuItem[] = [
   {icon: 'person', label: 'Hồ sơ cá nhân', screen: 'Profile'},
+  {icon: 'shield-checkmark', label: 'Chia sẻ sức khỏe', screen: 'HealthSharing'},
 ];
 
 /** Hiển thị dưới Card hồ sơ ở đầu màn — không lặp lại mục "Hồ sơ cá nhân" trong danh sách. */
@@ -57,6 +62,11 @@ const GRANDCHILD_MENU: MenuItem[] = [
   // ADR-0011 (mô hình gia đình 2 cấp) — chỉ Con cháu, không bao giờ cho Ông/Bà (ELDER_MENU không
   // có mục này) vì màn dòng họ có thể hiện thông tin gói/dung lượng (rule bất biến #2).
   {icon: 'git-network', label: 'Dòng họ', screen: 'FamilyGroup'},
+  {icon: 'shield-checkmark', label: 'Chia sẻ sức khỏe', screen: 'HealthSharing'},
+  // ADR-0012: tổng hợp sức khỏe MỌI ông bà trong dòng họ — không hiện thông tin thanh toán/dung
+  // lượng nào nên không vi phạm rule bất biến #2, chỉ Con cháu cần xem (Ông bà không cần xem sức
+  // khỏe người khác).
+  {icon: 'heart', label: 'Ông bà cả họ hôm nay', screen: 'EldersToday'},
   {icon: 'settings', label: 'Thiết lập cho Ông/Bà', screen: 'MemberSetupList'},
   {icon: 'cloud', label: 'Gói Family Cloud', screen: 'Plans'},
   {icon: 'receipt', label: 'Lịch sử giao dịch', screen: 'TransactionHistory'},
@@ -67,7 +77,7 @@ const GRANDCHILD_MENU: MenuItem[] = [
 const GRANDCHILD_MENU_GROUPS: {title: string; items: MenuItem[]}[] = [
   {
     title: 'Tài khoản',
-    items: GRANDCHILD_MENU.filter(i => i.screen === 'MemberManagement' || i.screen === 'FamilyGroup' || i.screen === 'MemberSetupList'),
+    items: GRANDCHILD_MENU.filter(i => i.screen === 'MemberManagement' || i.screen === 'FamilyGroup' || i.screen === 'HealthSharing' || i.screen === 'EldersToday' || i.screen === 'MemberSetupList'),
   },
   {
     title: 'Khác',

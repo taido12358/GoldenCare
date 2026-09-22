@@ -22,11 +22,20 @@ export interface TodayData {
 }
 export interface AdherenceDay { date: string; total: number; taken: number; missed: number; percent: number | null }
 export interface AdherenceResult { from: string; to: string; days: number; overall_percent: number | null; daily: AdherenceDay[] }
+/** 1 ông/bà trong màn tổng hợp cả dòng họ (GET /family-groups/:gid/elders/today, ADR-0012). */
+export interface GroupElderToday extends TodayData { family_id: string; family_name: string }
 
 export const healthService = {
   /** Một request gom thuốc + nước + bước chân + sự kiện + lời chúc chưa đọc cho "Hôm nay". */
   getToday: (familyId: string, userId: string, date?: string) =>
     api.get<{ success: boolean; data: TodayData }>(`/families/${familyId}/members/${userId}/today`, { params: date ? { date } : undefined }),
+
+  /** "Ông bà cả họ hôm nay thế nào" (ADR-0012) — mọi ông bà trong dòng họ người gọi được phép xem
+   * (nhánh mình luôn thấy; nhánh khác chỉ thấy nếu ông/bà đó đã bật health_share_scope='group'). */
+  getGroupEldersToday: (groupId: string, date?: string) =>
+    api.get<{ success: boolean; data: { date: string; elders: GroupElderToday[] } }>(
+      `/family-groups/${groupId}/elders/today`, { params: date ? { date } : undefined },
+    ),
 
   getRecord: (date: string, userId?: string) =>
     api.get<{ success: boolean; data: HealthRecord }>(`/health/records/${date}`, { params: userId ? { user_id: userId } : undefined }),

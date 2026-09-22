@@ -3,6 +3,8 @@ import { v4 as uuid } from 'uuid'
 import { randomInt } from 'crypto'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireGroupAccess, requireGroupRole } from '../middleware/auth'
+import { buildTodaySummary } from '../services/todaySummary'
+import { todayISO } from '../utils/dateUtils'
 
 const router = Router()
 
@@ -151,6 +153,41 @@ router.post('/:gid/families', requireAuth, requireGroupAccess, requireGroupRole(
   const isElder = await _isElder(req.user!.id)
   const { subscription_plan: _sp, ...familySafe } = family ?? {}
   res.status(201).json({ success: true, data: { family: family ? (isElder ? familySafe : family) : family } })
+})
+
+const YMD_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
+// GET /v1/family-groups/:gid/elders/today?date=YYYY-MM-DD — "Ông bà cả họ hôm nay thế nào" (ADR-0012,
+// TASK-018). Gom TẤT CẢ ông bà trong dòng họ (kể cả nhánh của chính người gọi, không chỉ nhánh khác —
+// 1 màn duy nhất, không bắt người dùng xem 2 chỗ). Ông bà nhánh khác chỉ xuất hiện nếu ĐÃ CHỦ ĐỘNG
+// bật health_share_scope='group' (mặc định 'family' — không tự động mở rộng). Gate bằng
+// requireGroupAccess (đúng ngữ nghĩa "thành viên bất kỳ nhánh nào trong dòng họ").
+router.get('/:gid/elders/today', requireAuth, requireGroupAccess, async (req: Request, res: Response): Promise<void> => {
+  const rawDate = req.query.date
+  if (rawDate !== undefined && (typeof rawDate !== 'string' || !YMD_RE.test(rawDate))) {
+    res.status(400).json({ success: false, error: 'date không hợp lệ — dùng định dạng YYYY-MM-DD' }); return
+  }
+  const date = typeof rawDate === 'string' ? rawDate : todayISO()
+
+  const elders = await query<{ family_id: string; elder_id: string; elder_name: string | null; family_name: string }>(
+    `SELECT fm.family_id, fm.user_id AS elder_id, u.name AS elder_name, f.name AS family_name
+     FROM family_members fm
+     INNER JOIN families f ON f.id = fm.family_id
+     INNER JOIN users u ON u.id = fm.user_id
+     LEFT JOIN family_members viewer_fm ON viewer_fm.family_id = fm.family_id AND viewer_fm.user_id = ? AND viewer_fm.status='active'
+     WHERE f.family_group_id=? AND f.status='active' AND fm.role='elder' AND fm.status='active'
+       AND u.share_health=1
+       AND (viewer_fm.user_id IS NOT NULL OR u.health_share_scope='group')`,
+    [req.user!.id, req.params.gid],
+  )
+
+  const results = await Promise.all(elders.map(async e => ({
+    family_id: e.family_id,
+    family_name: e.family_name,
+    ...(await buildTodaySummary(e.family_id, e.elder_id, date, req.user!.id, { id: e.elder_id, name: e.elder_name, role: 'elder' })),
+  })))
+
+  res.json({ success: true, data: { date, elders: results } })
 })
 
 export default router

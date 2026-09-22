@@ -39,10 +39,39 @@ async function assertAccessToUser(req: Request, res: Response, targetUserId: str
   return true
 }
 
+// ── Xem cross-nhánh trong cùng dòng họ (ADR-0012, chỉ áp dụng cho route ĐỌC) ────────────────────
+// Mở rộng ranh giới ở trên: ngoài "cùng gia đình" (sameFamily), còn cho xem nếu userB đã CHỦ ĐỘNG
+// bật health_share_scope='group' (mặc định 'family' — không đổi hành vi cũ nếu chưa bật) VÀ 2 người
+// cùng 1 dòng họ (family_group_id) qua 2 nhánh khác nhau. Chỉ dùng cho GET — route ghi (POST/PUT/
+// DELETE thuốc) vẫn giữ nguyên sameFamily()/assertAccessToUser cũ, không mở rộng quyền quản lý.
+async function sameFamilyOrSharedGroup(userA: string, userB: string): Promise<boolean> {
+  if (await sameFamily(userA, userB)) return true
+  const row = await queryOne(
+    `SELECT 1 FROM family_members a
+     INNER JOIN families fa ON fa.id = a.family_id
+     INNER JOIN family_members b ON b.family_id != a.family_id
+     INNER JOIN families fb ON fb.id = b.family_id AND fb.family_group_id = fa.family_group_id
+     INNER JOIN users u ON u.id = b.user_id
+     WHERE a.user_id=? AND b.user_id=? AND fa.family_group_id IS NOT NULL
+       AND u.share_health=1 AND u.health_share_scope='group' LIMIT 1`,
+    [userA, userB],
+  )
+  return !!row
+}
+
+/** Như assertAccessToUser nhưng cho phép thêm trường hợp cross-nhánh cùng dòng họ (chỉ dùng cho route GET). */
+async function assertReadAccessToUser(req: Request, res: Response, targetUserId: string): Promise<boolean> {
+  if (!(await sameFamilyOrSharedGroup(req.user!.id, targetUserId))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền xem dữ liệu của người này (họ có thể đã tắt chia sẻ thông tin sức khỏe)' })
+    return false
+  }
+  return true
+}
+
 // GET /v1/health/records?user_id&from&to  — lịch sử theo khoảng (cho biểu đồ/xu hướng)
 router.get('/records', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
-  if (!(await assertAccessToUser(req, res, userId))) return
+  if (!(await assertReadAccessToUser(req, res, userId))) return
   const from = String(req.query.from || '')
   const to = String(req.query.to || '')
   if (!from || !to) { res.status(400).json({ success: false, error: 'from & to là bắt buộc' }); return }
@@ -58,7 +87,7 @@ router.get('/records', requireAuth, async (req: Request, res: Response): Promise
 // GET /v1/health/records/:date
 router.get('/records/:date', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
-  if (!(await assertAccessToUser(req, res, userId))) return
+  if (!(await assertReadAccessToUser(req, res, userId))) return
   let record = await queryOne<Record<string, unknown>>(
     `SELECT id, user_id, DATE_FORMAT(record_date,'%Y-%m-%d') AS record_date,
             steps, step_goal, water_intake_ml, water_goal_ml, weight_kg, height_cm
@@ -134,7 +163,7 @@ router.put('/records/:date', requireAuth, async (req: Request, res: Response): P
 // GET /v1/health/medications/today?user_id&date — sinh (nếu thiếu) + trả lịch uống thuốc hôm nay
 router.get('/medications/today', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const uid = String(req.query.user_id || req.user!.id)
-  if (!(await assertAccessToUser(req, res, uid))) return
+  if (!(await assertReadAccessToUser(req, res, uid))) return
   // Mặc định theo GIỜ VN (todayISO) — máy chủ có thể đặt múi giờ UTC, toISOString sẽ lệch 1 ngày
   const date = String(req.query.date || todayISO())
   // Sinh log còn thiếu (UNIQUE medication_id+log_date+scheduled_time → INSERT IGNORE)
@@ -186,7 +215,7 @@ function validateMedicationInput(input: {
 // GET /v1/health/medications
 router.get('/medications', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const userId = String(req.query.user_id || req.user!.id)
-  if (!(await assertAccessToUser(req, res, userId))) return
+  if (!(await assertReadAccessToUser(req, res, userId))) return
   const meds = await query<Record<string, unknown>>(
     `SELECT id, user_id, created_by, medication_name, dosage, reminder_times,
             DATE_FORMAT(start_date,'%Y-%m-%d') AS start_date, DATE_FORMAT(end_date,'%Y-%m-%d') AS end_date,
@@ -292,7 +321,7 @@ router.delete('/medications/:id', requireAuth, async (req: Request, res: Respons
 // (cho biểu đồ). 'taken' tính là tuân thủ; 'pending' của NGÀY HÔM NAY chưa tính trượt.
 router.get('/medications/adherence', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const uid = String(req.query.user_id || req.user!.id)
-  if (!(await assertAccessToUser(req, res, uid))) return
+  if (!(await assertReadAccessToUser(req, res, uid))) return
   const days = Math.min(90, Math.max(1, parseInt(String(req.query.days ?? '7'), 10) || 7))
   const to = todayISO()
   const from = addDaysISO(to, -(days - 1))
@@ -327,7 +356,7 @@ router.get('/medications/adherence', requireAuth, async (req: Request, res: Resp
 router.get('/medications/logs', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { user_id, date } = req.query as { user_id?: string; date?: string }
   const uid = user_id || req.user!.id
-  if (!(await assertAccessToUser(req, res, uid))) return
+  if (!(await assertReadAccessToUser(req, res, uid))) return
   const logs = await query(
     `SELECT l.id, l.medication_id, l.user_id, l.scheduled_time, DATE_FORMAT(l.log_date,'%Y-%m-%d') AS log_date,
             l.taken_at, l.status, l.created_at, m.medication_name, m.dosage, m.photo_url

@@ -55,8 +55,24 @@ Chọn giữ nguyên bảng `families` = "gia đình nhỏ" (không đổi tên,
 - Bảng `relationships` (quan hệ cha-con/vợ-chồng thật, cây phả hệ huyết thống đầy đủ) — xem ADR-0011 mục Alternatives, lý do không chọn cho đồ án.
 - Sửa `docs/project/requirements.md` mục "Nhóm gia đình" — chỉ cập nhật khi TASK-013/014 thực sự IMPLEMENTED, để tài liệu "nguồn chính thức" luôn khớp code thật.
 
-## 4. Tham khảo
+## 4. Tiếp nối — xem sức khỏe cross-nhánh trong cùng dòng họ (ADR-0012, 2026-09-22)
 
-- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md).
+Sau khi TASK-013/014/015 VERIFIED + deploy production, người dùng yêu cầu mở rộng thêm: dòng họ 10 người có nhiều nhánh chỉ ghép 1 ông/bà + 1 cháu (elder-first pairing, ADR-0010) — cháu cần xem được sức khỏe ông bà ở nhánh khác cùng dòng họ, không chỉ nhánh mình.
+
+| # | Việc | Trạng thái | Task |
+|---|---|---|---|
+| 1 | ADR quyết định kiến trúc | ✅ Viết xong (Accepted) | [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md) |
+| 2 | Migration DB: cột `health_share_scope` | ⬜ PLANNED | [TASK-017](../../tasks/backlog/TASK-017.md) |
+| 3 | Backend: xem cross-nhánh (chỉ đọc) + API tổng hợp | ⬜ PLANNED — chặn bởi TASK-017 | [TASK-018](../../tasks/backlog/TASK-018.md) |
+| 4 | Web UI: chọn phạm vi + màn tổng hợp | ⬜ PLANNED — chặn bởi TASK-018 | [TASK-019](../../tasks/backlog/TASK-019.md) |
+| 5 | Mobile UI: tương đương + vá lỗ hổng thiếu consent UI | ⬜ PLANNED — chặn bởi TASK-018 | [TASK-020](../../tasks/backlog/TASK-020.md) |
+
+Thứ tự bắt buộc: **017 → 018 → (019 và 020 làm song song được)**.
+
+Quyết định đã chốt (chi tiết đầy đủ ở ADR-0012): cháu nhánh khác chỉ **xem**, không quản lý (thêm/sửa thuốc); màn tổng hợp gồm **tất cả** ông bà trong dòng họ (cả nhánh mình lẫn nhánh khác); thông báo/nhắc thuốc **không** mở rộng theo dòng họ (vẫn chỉ nhánh, tránh làm phiền); tính năng "cháu tham gia nhiều nhánh" (family switcher) **tách riêng, ghi backlog TASK-021, không làm đợt này**.
+
+## 5. Tham khảo
+
+- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md).
 - Model hiện tại (trước khi đổi): `docs/project/requirements.md` mục "Nhóm gia đình", schema hiện có `db/001_schema.sql` + `server/migrations/001_init.sql`.
 - Mẫu cách theo dõi tiến độ 1 sáng kiến lớn nhiều task: [`ui-ux-upgrade-plan.md`](ui-ux-upgrade-plan.md) mục 0.1.
