@@ -116,3 +116,58 @@ export function requireFamilyRole(...roles: Array<'admin' | 'member' | 'elder'>)
     next()
   }
 }
+
+// ── Mô hình gia đình 2 cấp (ADR-0011): dòng họ (:gid) chứa nhiều gia đình nhỏ ───────────────────
+// Quyền XEM 1 dòng họ không dựa trên `group_members` (bảng đó chỉ giữ ROLE quản trị cấp dòng họ,
+// không phải "ai được xem") — theo đúng quy tắc ADR-0011 mục "Visibility scope": user thấy được nội
+// dung/thông tin của dòng họ nếu là thành viên CỦA BẤT KỲ `families` nào thuộc dòng họ đó, không cần
+// có row `group_members` riêng (vd con cháu thường chưa từng được gán group_admin/group_elder vẫn
+// phải xem được danh sách nhánh để biết dòng họ mình có những ai). group_members chỉ quyết định
+// quyền QUẢN TRỊ (tạo nhánh mới...), gán ở requireGroupRole bên dưới.
+export async function requireGroupAccess(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const groupId = req.params.gid
+  const roleRow = await queryOne<{ role: 'group_admin' | 'group_elder' | 'group_member' }>(
+    'SELECT role FROM group_members WHERE group_id=? AND user_id=?', [groupId, req.user!.id]
+  )
+  // 2 điều kiện tách biệt: có row group_members (vd người vừa tạo dòng họ, CHƯA có nhánh nào — nếu
+  // chỉ kiểm tra family_members thì chính group_admin vừa tạo dòng họ cũng bị chặn không tạo được
+  // nhánh đầu tiên), HOẶC là thành viên 1 family thuộc dòng họ (con cháu thường, chưa từng được gán
+  // role cấp dòng họ vẫn phải xem được thông tin/danh sách nhánh của chính dòng họ mình).
+  let allowed = !!roleRow
+  if (!allowed) {
+    const member = await queryOne<{ id: string }>(
+      `SELECT f.id FROM families f
+       INNER JOIN family_members fm ON fm.family_id = f.id
+       WHERE f.family_group_id = ? AND fm.user_id = ? LIMIT 1`,
+      [groupId, req.user!.id],
+    )
+    allowed = !!member
+  }
+  if (!allowed) {
+    res.status(403).json({ success: false, error: 'Bạn không thuộc dòng họ này' })
+    return
+  }
+  req.groupRole = roleRow?.role ?? null
+  next()
+}
+
+// Chỉ role cấp dòng họ cụ thể (vd 'group_admin') — dùng sau requireGroupAccess hoặc độc lập.
+// Khác requireFamilyRole: không có row group_members = KHÔNG có quyền (không suy ra role mặc định),
+// vì đây là hành động quản trị (tạo nhánh mới...), không phải quyền xem.
+export function requireGroupRole(...roles: Array<'group_admin' | 'group_elder' | 'group_member'>) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    let role = req.groupRole
+    if (role === undefined) {
+      const row = await queryOne<{ role: 'group_admin' | 'group_elder' | 'group_member' }>(
+        'SELECT role FROM group_members WHERE group_id=? AND user_id=?', [req.params.gid, req.user!.id]
+      )
+      role = row?.role ?? null
+      req.groupRole = role
+    }
+    if (!role || !roles.includes(role)) {
+      res.status(403).json({ success: false, error: 'Bạn không có quyền thực hiện thao tác này trong dòng họ' })
+      return
+    }
+    next()
+  }
+}

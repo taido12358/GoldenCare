@@ -50,8 +50,13 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   // Chỉ nhận đúng 2 giá trị → an toàn để nội suy trực tiếp vào ORDER BY (không SQL injection).
   const sortDir = req.query.sort === 'oldest' ? 'ASC' : 'DESC'
 
-  const params: unknown[] = [req.params.fid]
-  let where = 'WHERE m.family_id=?'
+  // Nội dung phạm vi 'group' (giỗ tổ, họp mặt cả dòng họ — ADR-0011) hiển thị trong MỌI nhánh cùng
+  // family_group_id, không chỉ nhánh đã tạo ra nó. family_group_id lấy từ chính :fid (đã xác thực
+  // qua requireFamilyMember), không nhận từ query string — không có rủi ro IDOR.
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+
+  const params: unknown[] = [req.params.fid, familyGroup?.family_group_id ?? null]
+  let where = "WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?))"
 
   if (month) {
     where += ' AND DATE_FORMAT(m.event_date,\'%Y-%m\')=?'
@@ -61,6 +66,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   // Subquery for photo_count avoids GROUP BY so MySQL can use (family_id, event_date) index for sort+limit
   const memories = await query(
     `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date, m.location, m.cover_photo_url, m.created_at,
+            m.family_id, m.visibility_scope,
             (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m
@@ -81,7 +87,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
 
 // POST /v1/families/:fid/memories
 router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  const { title, event_date, description } = req.body as { title?: string; event_date?: string; description?: string }
+  const { title, event_date, description, visibility_scope } = req.body as { title?: string; event_date?: string; description?: string; visibility_scope?: string }
   if (!title?.trim()) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
 
   const recentMemory = await queryOne<{ id: string }>(
@@ -96,10 +102,19 @@ router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Requ
     return
   }
 
+  // Phạm vi hiển thị (ADR-0011): 'group' = cả dòng họ xem được (giỗ tổ, họp mặt), mặc định 'family'
+  // = chỉ riêng nhánh này (hành vi cũ, không đổi). family_group_id luôn lấy từ DB theo :fid, không
+  // nhận trực tiếp từ client — tránh gắn nội dung vào 1 dòng họ mà người tạo không thực sự thuộc về.
+  const isGroupScope = visibility_scope === 'group'
+  const familyGroup = isGroupScope
+    ? await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+    : null
+
   const mid = uuid()
   await query(
-    'INSERT INTO memories (id, family_id, title, description, event_date, created_by) VALUES (?, ?, ?, ?, ?, ?)',
-    [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id]
+    'INSERT INTO memories (id, family_id, title, description, event_date, created_by, visibility_scope, family_group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id,
+     familyGroup ? 'group' : 'family', familyGroup?.family_group_id ?? null]
   )
   const memory = await _memoryRow(mid, req.params.fid)
   const creatorName = (memory as Record<string, unknown> | null)?.creator_name as string | undefined
@@ -406,6 +421,7 @@ async function _memoryRow(mid: string, fid?: string) {
   return queryOne(
     `SELECT m.id, m.family_id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
             m.location, m.cover_photo_url, m.created_by, m.created_at, m.updated_at,
+            m.visibility_scope, m.family_group_id,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m LEFT JOIN users u ON m.created_by=u.id WHERE m.id=?${fid ? ' AND m.family_id=?' : ''}`,
     fid ? [mid, fid] : [mid],

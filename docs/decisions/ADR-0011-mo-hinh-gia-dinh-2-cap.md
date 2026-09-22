@@ -1,6 +1,6 @@
 # ADR-0011: Mô hình gia đình 2 cấp — Dòng họ (Family Group) chứa nhiều Gia đình nhỏ (Family)
 
-- **Trạng thái:** Proposed (quyết định kiến trúc đã chốt hướng, **chưa code** — xem kế hoạch triển khai ở [`../project/family-hierarchy-plan.md`](../project/family-hierarchy-plan.md))
+- **Trạng thái:** Accepted (đang triển khai — TASK-013/014 đã code xong, xem tiến độ ở [`../project/family-hierarchy-plan.md`](../project/family-hierarchy-plan.md))
 - **Ngày:** 2026-09-22
 - **Liên quan:** `docs/project/requirements.md` mục "Nhóm gia đình" (sẽ cập nhật khi TASK-013/014 IMPLEMENTED, chưa sửa ở ADR này để tránh tài liệu "nguồn chính thức" nói sai hiện trạng code)
 

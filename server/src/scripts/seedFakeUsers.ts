@@ -97,9 +97,20 @@ async function seedFakeUsers(batchSize: number) {
     )
   }
 
+  // Mỗi family giả lập cũng cần 1 family_groups riêng (families.family_group_id NOT NULL từ
+  // migration 026_family_groups.sql, ADR-0011) — 1-1 mặc định, giống cách backfill xử lý dữ liệu cũ.
+  const groupId = randomUUID()
   await conn.query(
-    `INSERT INTO families (id, name, invite_code, subscription_plan, created_by) VALUES (?, ?, ?, 'free', ?)`,
-    [familyId, `Gia đình giả lập #${state.batch}`, `FAKE${state.batch}`, users[0].id],
+    `INSERT INTO family_groups (id, name, invite_code, subscription_plan, subscription_owner_id) VALUES (?, ?, ?, 'free', ?)`,
+    [groupId, `Dòng họ giả lập #${state.batch}`, `FAKEGRP${state.batch}`, users[0].id],
+  )
+  await conn.query(
+    `INSERT INTO families (id, name, invite_code, subscription_plan, created_by, family_group_id) VALUES (?, ?, ?, 'free', ?, ?)`,
+    [familyId, `Gia đình giả lập #${state.batch}`, `FAKE${state.batch}`, users[0].id, groupId],
+  )
+  await conn.query(
+    `INSERT INTO group_members (id, group_id, user_id, role) VALUES (?, ?, ?, 'group_admin')`,
+    [randomUUID(), groupId, users[0].id],
   )
 
   for (const u of users) {

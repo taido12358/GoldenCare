@@ -34,20 +34,32 @@ function hideStorageIfElder<T extends { storage_used_bytes?: unknown; storage_li
   return rest as T
 }
 
-// POST /v1/families
+// POST /v1/families — tạo 1 gia đình nhỏ ĐỘC LẬP (chưa thuộc dòng họ nào có sẵn). ADR-0011: mọi
+// `families` bắt buộc có `family_group_id` (NOT NULL từ migration 026) — route này tự tạo kèm 1
+// `family_groups` mới 1-1 (giống cách backfill xử lý dữ liệu cũ), người tạo thành group_admon của
+// group đó luôn — sau này có thể mời thêm nhánh khác vào cùng dòng họ qua
+// POST /v1/family-groups/:gid/families. Muốn tạo nhánh MỚI trong 1 dòng họ ĐÃ CÓ thì dùng route đó
+// trực tiếp, không qua đây.
 router.post('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { name } = req.body as { name?: string }
   if (!name?.trim()) { res.status(400).json({ success: false, error: 'Tên gia đình là bắt buộc' }); return }
 
   const fid = uuid()
+  const gid = uuid()
   let inviteCode = randomInviteCode()
   // Ensure unique code
   while (await queryOne('SELECT id FROM families WHERE invite_code=?', [inviteCode])) {
     inviteCode = randomInviteCode()
   }
+  let groupInviteCode = randomInviteCode()
+  while (await queryOne('SELECT id FROM family_groups WHERE invite_code=?', [groupInviteCode])) {
+    groupInviteCode = randomInviteCode()
+  }
 
-  await query('INSERT INTO families (id, name, invite_code, created_by) VALUES (?, ?, ?, ?)', [fid, name.trim(), inviteCode, req.user!.id])
+  await query('INSERT INTO family_groups (id, name, invite_code, subscription_owner_id) VALUES (?, ?, ?, ?)', [gid, name.trim(), groupInviteCode, req.user!.id])
+  await query('INSERT INTO families (id, name, invite_code, created_by, family_group_id) VALUES (?, ?, ?, ?, ?)', [fid, name.trim(), inviteCode, req.user!.id, gid])
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
+  await query('INSERT INTO group_members (id, group_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), gid, req.user!.id, 'group_admin'])
   await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
 
   // GET / và GET /:id đều ẩn storage/subscription_plan khi người xem là elder (hideStorageIfElder,
@@ -118,14 +130,16 @@ router.post('/join', requireAuth, joinFamilyLimiter, async (req: Request, res: R
 // bên dưới — 2 route trả 2 con số khác nhau cho CÙNG 1 gia đình (chưa có bản ghi subscriptions)
 // tuỳ gọi qua danh sách hay chi tiết. Dùng chung PLAN_META.free.storage (gói Free thật = 2GB).
 router.get('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const rows = await query<{ id: string; name: string; invite_code: string; created_by: string; subscription_plan: string; my_role: string; storage_used_bytes: number; storage_limit_bytes: number }>(
-    `SELECT f.id, f.name, f.invite_code, f.created_by, f.subscription_plan,
+  const rows = await query<{ id: string; name: string; invite_code: string; created_by: string; subscription_plan: string; my_role: string; storage_used_bytes: number; storage_limit_bytes: number; family_group_id: string; group_role: string | null }>(
+    `SELECT f.id, f.name, f.invite_code, f.created_by, f.subscription_plan, f.family_group_id,
             fm.role AS my_role,
+            gm.role AS group_role,
             COALESCE(s.storage_used_bytes,0) AS storage_used_bytes,
             COALESCE(s.storage_limit_bytes,?) AS storage_limit_bytes
      FROM families f
      INNER JOIN family_members fm ON f.id = fm.family_id AND fm.user_id = ?
-     LEFT JOIN  subscriptions   s  ON f.id = s.family_id`, [PLAN_META.free.storage, req.user!.id]
+     LEFT JOIN  subscriptions   s  ON f.id = s.family_id
+     LEFT JOIN  group_members   gm ON f.family_group_id = gm.group_id AND gm.user_id = fm.user_id`, [PLAN_META.free.storage, req.user!.id]
   )
   res.json({ success: true, data: { families: rows.map(r => hideStorageIfElder(r, r.my_role)) } })
 })
@@ -136,7 +150,11 @@ router.get('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
   if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   const family = await _getFamilyWithStorage(req.params.id)
   if (!family) { res.status(404).json({ success: false, error: 'Không tìm thấy gia đình' }); return }
-  res.json({ success: true, data: { family: hideStorageIfElder(family, member.role) } })
+  const familyWithGroupId = family as unknown as { family_group_id: string }
+  const groupMember = await queryOne<{ role: string }>(
+    'SELECT role FROM group_members WHERE group_id=? AND user_id=?', [familyWithGroupId.family_group_id, req.user!.id]
+  )
+  res.json({ success: true, data: { family: { ...hideStorageIfElder(family, member.role), group_role: groupMember?.role ?? null } } })
 })
 
 // GET /v1/families/:id/members — chỉ thành viên của chính gia đình đó mới xem được (tên/SĐT/avatar

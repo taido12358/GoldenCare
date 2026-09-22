@@ -14,6 +14,7 @@ import cron from 'node-cron'
 
 import authRouter            from './routes/auth'
 import familyRouter          from './routes/family'
+import familyGroupsRouter    from './routes/familyGroups'
 import { familyRouter as pairingFamilyRouter, authRouter as pairingAuthRouter } from './routes/pairing'
 import todayRouter           from './routes/today'
 import memoryRouter, { uploadPresignedRouter } from './routes/memory'
@@ -114,6 +115,7 @@ app.use('/static', express.static(uploadsDir, {
 app.use('/v1/auth',          authRouter)
 app.use('/v1/auth',          pairingAuthRouter)       // POST /auth/pair/redeem — ghép ông bà bằng link/QR
 app.use('/v1/families',      familyRouter)
+app.use('/v1/family-groups', familyGroupsRouter)      // dòng họ (ADR-0011, mô hình gia đình 2 cấp)
 app.use('/v1/families',      pairingFamilyRouter)     // POST /:fid/elders, /:fid/elders/:uid/pairing
 app.use('/v1/families',      todayRouter)             // GET /:fid/members/:uid/today — màn "Hôm nay"
 app.use('/v1/families',      memoryRouter)

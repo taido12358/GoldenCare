@@ -48,4 +48,4 @@ Không cần cập nhật `docs/project/requirements.md` ở task này (chỉ mi
 
 ## Status
 
-**PLANNED** — chưa bắt đầu.
+**IMPLEMENTED — chưa verify thật trên bản sao DB production.** Migration `026_family_groups.sql` viết xong (idempotent, dùng stored procedure tạm để backfill qua cursor, tự DROP sau khi chạy). Đã đồng bộ `db/001_schema.sql` + `db/002_seed.sql` + `server/seeds/002_sample_users.sql` + `server/src/scripts/seedFakeUsers.ts` (đều phải tạo kèm `family_groups`/`group_members` vì `families.family_group_id` giờ NOT NULL). Môi trường làm việc không có MySQL cục bộ để tự chạy `npm run migrate` — **chưa chạy thử trên DB dev trống lẫn bản sao DB production thật** như Acceptance Criteria yêu cầu. Cần người dùng (hoặc lần deploy tới, autodeploy tự backup trước khi chạy migration mới — xem `deploy/autodeploy/README.md`) xác nhận migration chạy sạch trước khi coi VERIFIED.
