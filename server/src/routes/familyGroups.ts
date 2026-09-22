@@ -17,6 +17,27 @@ function randomGroupInviteCode(): string {
   return code
 }
 
+// Rule bất biến #2 (Ông bà không bao giờ thấy thanh toán/dung lượng) — cùng lớp bug đã từng vá ở
+// family.ts (hideStorageIfElder): route này trước đây trả thẳng SELECT * FROM family_groups, lộ đủ
+// subscription_plan/storage_quota_bytes/subscription_owner_id cho MỌI vai trò kể cả elder. Web/mobile
+// có tự ẩn ở tầng UI (FamilyGroupPage.tsx/FamilyGroupScreen.tsx) nhưng đó chỉ là lớp phòng thủ thứ 2 —
+// API vẫn phải tự ẩn ở tầng dữ liệu, phát hiện khi test tay qua API thật (không chỉ tin UI đã ẩn).
+// Dùng users.role (tín hiệu account thật của người gọi, giống hideStorageIfElder ở family.ts) chứ
+// không phải group_role — 1 người có thể là group_elder chỉ ở PHẠM VI dòng họ đó, nhưng bản chất vẫn
+// là elder thật nếu users.role='elder'.
+function hideGroupBillingIfElder<T extends { subscription_plan?: unknown; storage_quota_bytes?: unknown; subscription_owner_id?: unknown }>(
+  group: T, isElder: boolean,
+): T {
+  if (!isElder) return group
+  const { subscription_plan: _p, storage_quota_bytes: _s, subscription_owner_id: _o, ...rest } = group
+  return rest as T
+}
+
+async function _isElder(userId: string): Promise<boolean> {
+  const row = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [userId])
+  return row?.role === 'elder'
+}
+
 // POST /v1/family-groups — tạo 1 dòng họ mới. Người tạo trở thành group_admin (trưởng họ).
 // Không tự tạo gia đình nhỏ nào — dòng họ có thể chưa có nhánh nào cho tới khi gọi
 // POST /:gid/families (hoặc gộp các gia đình nhỏ đã tồn tại sau này, chưa hỗ trợ ở bản này).
@@ -40,7 +61,8 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
   )
 
   const group = await queryOne('SELECT * FROM family_groups WHERE id=?', [gid])
-  res.status(201).json({ success: true, data: { group_role: 'group_admin', family_group: group } })
+  const isElder = await _isElder(req.user!.id)
+  res.status(201).json({ success: true, data: { group_role: 'group_admin', family_group: group ? hideGroupBillingIfElder(group, isElder) : group } })
 })
 
 // GET /v1/family-groups/:gid — thông tin dòng họ + tóm tắt (số nhánh, số thành viên). Danh sách đầy
@@ -55,11 +77,12 @@ router.get('/:gid', requireAuth, requireGroupAccess, async (req: Request, res: R
      WHERE f.family_group_id=? AND f.status='active'`,
     [req.params.gid],
   )
+  const isElder = await _isElder(req.user!.id)
 
   res.json({
     success: true,
     data: {
-      family_group: group,
+      family_group: hideGroupBillingIfElder(group, isElder),
       group_role: req.groupRole,
       family_count: counts?.family_count ?? 0,
       member_count: counts?.member_count ?? 0,
@@ -122,8 +145,12 @@ router.post('/:gid/families', requireAuth, requireGroupAccess, requireGroupRole(
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
   await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
 
-  const family = await queryOne('SELECT * FROM families WHERE id=?', [fid])
-  res.status(201).json({ success: true, data: { family } })
+  const family = await queryOne<{ subscription_plan?: unknown }>('SELECT * FROM families WHERE id=?', [fid])
+  // Cùng rule bất biến #2 — families.subscription_plan không hiện với elder (dù hiếm khi 1 elder là
+  // group_admin, vẫn phải đúng: không suy diễn "group_admin thì chắc không phải elder").
+  const isElder = await _isElder(req.user!.id)
+  const { subscription_plan: _sp, ...familySafe } = family ?? {}
+  res.status(201).json({ success: true, data: { family: family ? (isElder ? familySafe : family) : family } })
 })
 
 export default router

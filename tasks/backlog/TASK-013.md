@@ -48,4 +48,10 @@ Không cần cập nhật `docs/project/requirements.md` ở task này (chỉ mi
 
 ## Status
 
-**IMPLEMENTED — chưa verify thật trên bản sao DB production.** Migration `026_family_groups.sql` viết xong (idempotent, dùng stored procedure tạm để backfill qua cursor, tự DROP sau khi chạy). Đã đồng bộ `db/001_schema.sql` + `db/002_seed.sql` + `server/seeds/002_sample_users.sql` + `server/src/scripts/seedFakeUsers.ts` (đều phải tạo kèm `family_groups`/`group_members` vì `families.family_group_id` giờ NOT NULL). Môi trường làm việc không có MySQL cục bộ để tự chạy `npm run migrate` — **chưa chạy thử trên DB dev trống lẫn bản sao DB production thật** như Acceptance Criteria yêu cầu. Cần người dùng (hoặc lần deploy tới, autodeploy tự backup trước khi chạy migration mới — xem `deploy/autodeploy/README.md`) xác nhận migration chạy sạch trước khi coi VERIFIED.
+**VERIFIED** (2026-09-22, cùng phiên implement — không chỉ chạy tay riêng người dùng). Đã dựng Docker Desktop cục bộ + 2 container MySQL 8.0 test (không đụng DB production/dev thật của người dùng):
+
+1. **DB trống**: `npm run migrate` chạy sạch hết 27 file (`001_init.sql` → `027_content_visibility_scope.sql`), `DESCRIBE family_groups`/`group_members`/`families`/`family_members` đúng cột đã thiết kế. Chạy lại lần 2 (idempotency) — sạch, không lỗi.
+2. **Backfill với dữ liệu có sẵn** (mô phỏng production): seed thủ công 2 `families` + 3 `family_members` (1 `admin` mỗi family) TRƯỚC khi chạy migration `026`/`027`, sau đó chạy migration — mỗi `families` tự có đúng 1 `family_groups` mới (1-1), `admin` hiện tại trở thành `group_admin`, `families.family_group_id` không còn NULL nào, cột chuyển `NOT NULL` đúng như thiết kế. Chạy lại migration lần 2 trên DB đã backfill — không tạo trùng (`family_groups`/`group_members` vẫn đúng 2 dòng, không thành 4).
+3. Không có FK nào ở `memories`/`calendar_events`/`health_*`/`subscriptions` bị đổi (đối chiếu `DESCRIBE` trước/sau).
+
+`db/001_schema.sql`/`db/002_seed.sql`/seed script đã đồng bộ (không kiểm qua Docker dev compose riêng ở bước này, nhưng logic idempotent/NOT NULL giống hệt migration thật đã verify).

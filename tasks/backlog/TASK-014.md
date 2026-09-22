@@ -45,4 +45,14 @@ Backend hiện chưa có test framework (ghi nhận sẵn ở `tasks/state/curre
 
 ## Status
 
-**IMPLEMENTED — chưa test tay bằng curl/Postman với DB thật** (không có MySQL cục bộ trong môi trường làm việc). Đã xong: `server/src/routes/familyGroups.ts` (4 endpoint đúng scope), `requireGroupAccess`/`requireGroupRole` ở `server/src/middleware/auth.ts`, migration `027_content_visibility_scope.sql`, cập nhật `GET/POST /v1/families` (family.ts, tự tạo `family_groups` 1-1 cho family độc lập mới + trả `family_group_id`/`group_role`), `memory.ts` + `calendar.ts` (GET/POST đều hỗ trợ `visibility_scope`, nội dung `group` hiển thị xuyên nhánh cùng dòng họ — áp dụng cả cho `getOccurrences()` dùng chung bởi upcoming/search/.ics/nhắc giọng nói/năm nhìn lại), `docs/project/requirements.md` mục "Nhóm gia đình", `docs/api/openapi/openapi.yaml` (4 path + field mới, YAML lint sạch). `npx tsc --noEmit` sạch, **104/104 test hiện có (`npm test`) vẫn pass** (test dùng DB giả qua `tests/helpers.ts`, không phải DB thật — không thay thế được test tay với dữ liệu thật ở Acceptance Criteria).
+**VERIFIED** (2026-09-22) — test tay bằng `curl` với server thật (`ts-node-dev`) trỏ vào MySQL test (Docker, dữ liệu backfill từ TASK-013) + JWT tự ký (không qua OTP/email thật, tránh gửi email thật vì `EMAIL_PROVIDER=smtp` trong `.env`). Case đã chạy qua và đúng như Acceptance Criteria:
+
+- `GET /v1/families` trả đúng `family_group_id` + `group_role` (`group_admin` cho người tạo, `null` cho thành viên chưa từng gán).
+- `GET /v1/family-groups/:gid` + `GET /v1/family-groups/:gid/families?page=&limit=&search=`: đúng dữ liệu, phân trang/search hoạt động đúng, member khác dòng họ gọi → 403.
+- `POST /v1/family-groups/:gid/families`: `group_admin` tạo được (201), member không có role dòng họ → 403 đúng.
+- **Case cốt lõi của task**: tạo 1 kỷ niệm `visibility_scope='group'` ở nhánh A → user ở nhánh B (cùng dòng họ, KHÔNG phải thành viên nhánh A) thấy được khi liệt kê kỷ niệm của nhánh B; kỷ niệm `visibility_scope='family'` (mặc định) thì không. Y hệt vậy với sự kiện lịch (`calendar_events`, qua `getOccurrences()` dùng chung). User ở dòng họ khác hẳn không thấy chéo được (test với 1 dòng họ thứ 2 hoàn toàn tách biệt).
+- Direct access vào 1 `family_id` không phải thành viên → vẫn 403 (không bị vòng qua nhờ tính năng mới).
+
+**1 bug thật tự phát hiện + đã vá trong lúc test tay** (cùng lớp bug đã từng vá ở `family.ts` — `hideStorageIfElder`): `GET /family-groups/:gid`, `POST /family-groups`, và `POST /family-groups/:gid/families` trả thẳng `subscription_plan`/`storage_quota_bytes`/`subscription_owner_id` cho MỌI vai trò kể cả `elder`, vi phạm rule bất biến #2 — web/mobile chỉ ẩn ở tầng UI, không đủ. Đã thêm `hideGroupBillingIfElder()` (dùng `users.role`, cùng tín hiệu family.ts đã dùng) — verify lại bằng `curl` với token elder: đúng đã ẩn 3 field, non-elder vẫn thấy đủ. `npx tsc --noEmit` sạch + 104/104 test mock vẫn pass sau khi vá.
+
+`docs/project/requirements.md` + `docs/api/openapi/openapi.yaml` đã cập nhật.
