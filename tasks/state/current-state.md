@@ -92,6 +92,14 @@ Theo yêu cầu người dùng ("làm nổi bật theo từng nhóm gia đình n
 - **TASK-024** (mobile: tương đương TASK-023, màn mới `GroupStatsScreen.tsx`) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật (chung tình trạng RAM máy như TASK-016/020).
 - Cả 3 task làm bằng agent song song (fork, kế thừa cùng ngữ cảnh backend) trong cùng 1 phiên — không có xung đột file (mỗi agent phụ trách nhóm file riêng biệt). Deploy `master`→`autodeploy` thành công, không cần retry lần nào.
 
+## Sáng kiến tiếp nối — Gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính (ADR-0014, 2026-09-23)
+
+Theo yêu cầu người dùng ("tách hẳn một trang riêng để xem group gia đình, thành viên"). Đã tham khảo ChatGPT về logic/kiến trúc thông tin theo yêu cầu người dùng trước khi lập plan (1 nguồn input, đối chiếu lại với codebase thật qua Explore agent trước khi chốt). Quyết định: [ADR-0014](../../docs/decisions/ADR-0014-gop-trang-dong-ho-thanh-vien.md).
+
+- **TASK-025** (web: gộp `FamilyGroupPage.tsx` + `MemberManagementPage.tsx` cũ thành 1 trang, route `/settings/family-group`→`/family-group`, xoá `/settings/members`, thêm mục "Dòng họ" vào sidebar chính) — **VERIFIED trên production thật**: deploy xong, xác nhận qua Chrome thật — sidebar đúng vị trí, trang gộp đúng cả 3 phần (tổng quan/danh sách nhánh/thành viên đúng-nhánh-mình), Cài đặt chỉ còn 1 dòng menu.
+- **TASK-026** (mobile: gộp `FamilyGroupScreen.tsx` + `MemberManagementScreen.tsx` cũ, gộp `GRANDCHILD_MENU` thành 1 dòng, không thêm tab mới) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật (chung tình trạng RAM máy như các task mobile trước).
+- Không mở rộng xem thành viên cross-nhánh (quyết định rõ trong ADR-0014) — vẫn để dành cho TASK-021 (family switcher).
+
 ## Known Issues
 
 Không có issue mở nào được ghi nhận chính thức tại thời điểm khởi tạo hệ thống tài liệu này (2026-08-22). Nếu phát hiện bug khi làm việc, ghi vào `logs/incidents/` hoặc tạo task mới tại `tasks/backlog/`.

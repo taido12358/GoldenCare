@@ -10,7 +10,7 @@ Việc đã xác định, chưa bắt đầu (chưa có file task riêng — t�
 
 > Sáng kiến tiếp nối — gắn nhãn nhánh cho nội dung cross-nhánh + thống kê dòng họ, theo yêu cầu người dùng: `TASK-022`/`023` **VERIFIED trên production thật**; `TASK-024` (mobile) IMPLEMENTED, chưa test thiết bị thật. Xem [ADR-0013](../../docs/decisions/ADR-0013-hien-thi-nhanh-thong-ke.md).
 
-> Sáng kiến tiếp nối — gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính, theo yêu cầu người dùng: **PLANNED, chưa code**, 2 task `TASK-025` (web) + `TASK-026` (mobile), độc lập, làm song song được. Xem [ADR-0014](../../docs/decisions/ADR-0014-gop-trang-dong-ho-thanh-vien.md).
+> Sáng kiến tiếp nối — gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính, theo yêu cầu người dùng: `TASK-025` (web) **VERIFIED trên production thật**; `TASK-026` (mobile) IMPLEMENTED, chưa test thiết bị thật. Xem [ADR-0014](../../docs/decisions/ADR-0014-gop-trang-dong-ho-thanh-vien.md).
 
 Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 

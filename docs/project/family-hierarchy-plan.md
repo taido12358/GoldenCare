@@ -85,8 +85,19 @@ Thứ tự bắt buộc: **022 → (023 và 024 làm song song được)**.
 
 Quyết định đã chốt (chi tiết đầy đủ ở ADR-0013): chỉ gắn **nhãn** (badge tên nhánh) cho nội dung thực sự cross-nhánh, không tổ chức lại danh sách thành section theo nhánh; Lời chúc chỉ gắn nhãn, **không** mở rộng quyền gửi cross-nhánh (giữ tinh thần ADR-0012); trang Thống kê dòng họ chỉ Trưởng họ (`group_admin`) xem được.
 
-## 6. Tham khảo
+## 6. Tiếp nối — gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính (ADR-0014, 2026-09-23)
 
-- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md), [ADR-0013](../decisions/ADR-0013-hien-thi-nhanh-thong-ke.md).
+Người dùng yêu cầu tách hẳn 1 trang riêng để xem dòng họ + thành viên, dễ truy cập hơn (trước đây 2 trang riêng lồng trong Cài đặt).
+
+| # | Việc | Trạng thái | Task |
+|---|---|---|---|
+| 1 | Web: gộp trang, đưa lên sidebar chính | ✅ VERIFIED trên production thật | [TASK-025](../../tasks/backlog/TASK-025.md) |
+| 2 | Mobile: gộp màn, gộp menu Cài đặt | 🟡 IMPLEMENTED — chưa build/test thiết bị thật | [TASK-026](../../tasks/backlog/TASK-026.md) |
+
+Quyết định đã chốt (chi tiết đầy đủ ở ADR-0014): giữ tên "Dòng họ"; danh sách nhánh chỉ hiện khi dòng họ có >1 nhánh; section Thành viên chỉ hiện đúng nhánh của mình, **không** mở rộng xem thành viên cross-nhánh (thuộc TASK-021, chưa làm); mobile không thêm tab điều hướng mới, chỉ gộp menu Cài đặt.
+
+## 7. Tham khảo
+
+- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md), [ADR-0013](../decisions/ADR-0013-hien-thi-nhanh-thong-ke.md), [ADR-0014](../decisions/ADR-0014-gop-trang-dong-ho-thanh-vien.md).
 - Model hiện tại (trước khi đổi): `docs/project/requirements.md` mục "Nhóm gia đình", schema hiện có `db/001_schema.sql` + `server/migrations/001_init.sql`.
 - Mẫu cách theo dõi tiến độ 1 sáng kiến lớn nhiều task: [`ui-ux-upgrade-plan.md`](ui-ux-upgrade-plan.md) mục 0.1.

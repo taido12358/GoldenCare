@@ -44,4 +44,7 @@ Cập nhật `tasks/state/current-state.md`.
 
 ## Status
 
-**IMPLEMENTED** (2026-09-23) — `npx tsc --noEmit`, `npm run build`, `npm run lint` sạch (1 warning tồn tại từ trước, không liên quan). Chưa test tay qua trình duyệt thật (bước tiếp theo trước khi deploy).
+**VERIFIED trên production thật** (2026-09-23). Deploy xong, xác nhận qua Chrome thật (tài khoản Cháu TEST cross-nhánh, thành viên nhánh test):
+- Sidebar chính hiện đúng mục "Dòng họ" ngay sau "Trang chủ", vào đúng `/family-group`.
+- Trang gộp hiện đủ: tổng quan dòng họ (2 nhánh, 4 thành viên), danh sách nhánh (đúng vì `family_count=2 > 1`, mỗi card đúng số liệu), section "Thành viên · Nhánh TEST cross-nhánh" chỉ hiện đúng 2 thành viên của ĐÚNG nhánh mình (không lộ thành viên nhánh khác), không có nút quản trị nào (đúng vì viewer không phải admin nhánh).
+- Cài đặt chỉ còn 1 dòng "Dòng họ" duy nhất (dòng "Thành viên" cũ đã gộp mất, không còn trùng lặp).
