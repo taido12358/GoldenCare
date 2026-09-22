@@ -85,7 +85,12 @@ export default function SearchEventsPage() {
               <span className="text-2xl">{ev.category_icon || et.icon}</span>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-ink truncate">{ev.title}</p>
-                <p className="text-xs text-muted">{new Date(ev.solar_date).toLocaleDateString('vi-VN')}</p>
+                <p className="text-xs text-muted flex items-center gap-1.5">
+                  {new Date(ev.solar_date).toLocaleDateString('vi-VN')}
+                  {ev.family_id !== currentFamily?.id && ev.family_name && (
+                    <Badge color="gray">{ev.family_name}</Badge>
+                  )}
+                </p>
               </div>
               <Badge color={ev.days_until === 0 ? 'red' : ev.days_until < 0 ? 'gray' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
                 {daysLabel(ev.days_until)}

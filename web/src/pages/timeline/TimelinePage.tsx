@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, Memory, MemorySort } from '../../services/memoryService'
 import { Card } from '../../components/Card'
+import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
@@ -177,9 +178,14 @@ export default function TimelinePage() {
                   )}
                 </LazyImage>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
-                  <h3 className="font-extrabold text-ink group-hover:text-primary transition-colors text-base truncate leading-snug">
-                    {m.title}
-                  </h3>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="font-extrabold text-ink group-hover:text-primary transition-colors text-base truncate leading-snug">
+                      {m.title}
+                    </h3>
+                    {m.family_id !== currentFamily?.id && m.family_name && (
+                      <Badge color="gray">{m.family_name}</Badge>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-warm-100">
                     <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
                     <span className="text-ink-soft">✍️ {m.created_by.name}</span>

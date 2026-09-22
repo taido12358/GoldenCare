@@ -53,6 +53,10 @@ interface TimelineItem {
   isPending?: boolean;
   syncFailed?: boolean;
   queueLocalId?: string;
+  // Cross-nhánh (ADR-0013): khác familyId đang xem = kỷ niệm phạm vi 'group' do 1 nhánh khác trong
+  // cùng dòng họ tạo. Item tạo lúc offline (pendingTimelineItems) luôn cùng nhánh, không có field này.
+  familyId?: string;
+  familyName?: string | null;
 }
 
 export default function TimelineScreen() {
@@ -134,6 +138,8 @@ export default function TimelineScreen() {
           createdByName: m.created_by?.name ?? 'Không rõ',
           createdByAvatar: null,
           contributorCount: 1,
+          familyId: m.family_id,
+          familyName: m.family_name,
         }));
 
         if (append) {
@@ -223,6 +229,9 @@ export default function TimelineScreen() {
         <View style={styles.itemHeader}>
           <Text style={styles.itemDate}>{formatMedium(item.eventDate)}</Text>
           <Text style={styles.itemTitle}>— {item.title}</Text>
+          {item.familyId && item.familyId !== familyId && item.familyName && (
+            <Badge label={item.familyName} variant="neutral" />
+          )}
         </View>
         <View style={[styles.previewRow, styles.previewRowElder]}>
           {item.previewUrls.slice(0, 1).map((url, idx) =>
@@ -297,7 +306,7 @@ export default function TimelineScreen() {
               <Text style={styles.gridPhotoCountText}>{item.photoCount}</Text>
             </View>
           )}
-          {(item.isPending || item.syncFailed) && (
+          {(item.isPending || item.syncFailed) ? (
             // Theo góp ý UI/UX: badge lỗi rút ngắn còn "Thử lại" — chữ dài dễ bị cắt trên
             // thumbnail lưới 3 cột; badge "đang chờ" đổi sang tông trung tính (neutral) thay
             // vì vàng cảnh báo, tránh khiến người dùng lớn tuổi tưởng app đang gặp sự cố.
@@ -306,6 +315,11 @@ export default function TimelineScreen() {
               variant={item.syncFailed ? 'danger' : 'neutral'}
               style={styles.gridPendingBadge}
             />
+          ) : (
+            // Item chờ gửi luôn cùng nhánh (tạo lúc offline) — không xung đột vị trí với badge nhánh.
+            item.familyId && item.familyId !== familyId && item.familyName && (
+              <Badge label={item.familyName} variant="neutral" style={styles.gridPendingBadge} />
+            )
           )}
           <Text style={styles.gridTitle} numberOfLines={1}>{item.title}</Text>
           <Text style={styles.gridDate} numberOfLines={1}>{formatMedium(item.eventDate)}</Text>

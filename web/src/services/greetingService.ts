@@ -7,12 +7,14 @@ export interface Greeting {
   id: string; sender: { id: string; name: string; avatar_url: string | null }
   content: string; photo_url: string | null; occasion: string | null
   read_at: string | null; reaction: ReactionType | null; created_at: string
+  family_name?: string | null
 }
 
 export interface SentGreeting {
   id: string; receiver: { id: string; name: string; avatar_url: string | null; role: 'grandchild' | 'elder' }
   content: string; photo_url: string | null; occasion: string | null
   read_at: string | null; reaction: ReactionType | null; created_at: string
+  family_name?: string | null
 }
 
 export const greetingService = {

@@ -18,6 +18,7 @@ import {toast} from '../../store/useToastStore';
 import {formatLunarDate} from '../../utils/lunarCalendar';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
+import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
 import ListReveal from '../../components/ListReveal';
 import Icon from '../../components/Icon';
@@ -64,6 +65,7 @@ interface SwipeableEventItemProps {
 // kiện che kín vĩnh viễn, không ai chạm tới được (nút xoá tồn tại trong cây view nhưng vô dụng
 // thật sự). Thay bằng nút xoá hiện rõ ngay trên thẻ — chắc chắn bấm được, không giả vờ có gesture.
 function SwipeableEventItem({event, onPress, onDelete}: SwipeableEventItemProps) {
+  const familyId = useFamilyStore(s => s.familyId);
   const handleDelete = useCallback(() => {
     Alert.alert(
       'Xoá sự kiện',
@@ -102,6 +104,9 @@ function SwipeableEventItem({event, onPress, onDelete}: SwipeableEventItemProps)
                 Nhắc: trước {event.remind_days_before} ngày
                 {event.remind_morning ? ' + sáng' : ''}
               </Text>
+            )}
+            {event.family_id && event.family_id !== familyId && event.family_name && (
+              <Badge label={event.family_name} variant="neutral" style={styles.eventFamilyBadge} />
             )}
           </View>
           <Text style={styles.eventTypeBadge}>
@@ -385,6 +390,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontStyle: 'italic',
   },
+  eventFamilyBadge: {marginTop: 4, alignSelf: 'flex-start'},
   eventTypeBadge: {
     fontSize: 12,
     color: Colors.textSecondary,

@@ -20,6 +20,7 @@ export interface Greeting {
   read_at: string | null;
   reaction: 'heart' | 'smile' | 'thanks' | null;
   created_at: string;
+  family_name?: string | null;
 }
 
 /** Lời chúc do mình gửi — kèm người nhận (có role) + trạng thái đã xem/phản hồi. */
@@ -37,6 +38,7 @@ export interface SentGreeting {
   read_at: string | null;
   reaction: 'heart' | 'smile' | 'thanks' | null;
   created_at: string;
+  family_name?: string | null;
 }
 
 export const greetingService = {

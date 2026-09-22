@@ -449,6 +449,9 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                       {' '}({event.lunar_day}/{event.lunar_month}
                       {event.is_leap_month ? ' nhuận' : ''} ÂL)
                     </Text>
+                    {event.family_id && event.family_id !== familyId && event.family_name && (
+                      <Badge label={event.family_name} variant="neutral" style={styles.eventFamilyBadge} />
+                    )}
                   </View>
                   <Badge label={event.category_name || EVENT_LABELS[event.event_type]} variant="neutral" />
                 </View>
@@ -675,6 +678,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 2,
   },
+  eventFamilyBadge: {marginTop: 4, alignSelf: 'flex-start'},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

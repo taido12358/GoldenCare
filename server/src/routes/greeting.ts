@@ -27,10 +27,13 @@ greetingRouter.get('/received', requireAuth, async (req: Request, res: Response)
   const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
+  // family_name: nhánh mà lời chúc thuộc về — hữu ích khi người nhận thuộc nhiều nhánh (ADR-0013),
+  // hiện tại luôn trùng nhánh đang xem vì gửi vẫn giới hạn cùng nhánh (POST /:fid/greetings), nhưng
+  // gắn sẵn để hiển thị nhất quán, không cần đổi gì khi TASK-021 (family switcher) làm sau.
   const greetings = await query(
-    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, f.name AS family_name,
             JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender
-     FROM greetings g INNER JOIN users s ON g.sender_id = s.id
+     FROM greetings g INNER JOIN users s ON g.sender_id = s.id LEFT JOIN families f ON g.family_id = f.id
      WHERE g.receiver_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
     [req.user!.id]
   )
@@ -49,9 +52,9 @@ greetingRouter.get('/sent', requireAuth, async (req: Request, res: Response): Pr
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
   const greetings = await query(
-    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, f.name AS family_name,
             JSON_OBJECT('id', r.id, 'name', r.name, 'avatar_url', r.avatar_url, 'role', r.role) AS receiver
-     FROM greetings g INNER JOIN users r ON g.receiver_id = r.id
+     FROM greetings g INNER JOIN users r ON g.receiver_id = r.id LEFT JOIN families f ON g.family_id = f.id
      WHERE g.sender_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
     [req.user!.id]
   )

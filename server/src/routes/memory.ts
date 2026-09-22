@@ -64,13 +64,18 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   }
 
   // Subquery for photo_count avoids GROUP BY so MySQL can use (family_id, event_date) index for sort+limit
+  // LEFT JOIN families lấy tên nhánh đã tạo — cần cho web/mobile gắn nhãn "nhánh X" khi hiển thị kỷ
+  // niệm phạm vi 'group' được tạo ở 1 nhánh khác nhánh đang xem (ADR-0013). LEFT JOIN (không INNER)
+  // vì về lý thuyết family_id có thể trỏ tới 1 family đã xoá — không để mất cả dòng kỷ niệm chỉ vì
+  // thiếu tên nhánh.
   const memories = await query(
     `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date, m.location, m.cover_photo_url, m.created_at,
-            m.family_id, m.visibility_scope,
+            m.family_id, m.visibility_scope, f.name AS family_name,
             (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m
      LEFT JOIN users u ON m.created_by = u.id
+     LEFT JOIN families f ON m.family_id = f.id
      ${where}
      ORDER BY m.event_date ${sortDir}, m.created_at ${sortDir}
      LIMIT ${limitNum} OFFSET ${offset}`,
@@ -137,10 +142,11 @@ router.get('/:fid/memories/on-this-day', requireAuth, requireFamilyMember, async
   const { year, month, day } = parseISO(todayISO())
   const memories = await query<Record<string, unknown>>(
     `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
-            m.location, m.cover_photo_url,
+            m.location, m.cover_photo_url, m.family_id, f.name AS family_name,
             (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
             (? - YEAR(m.event_date)) AS years_ago
      FROM memories m
+     LEFT JOIN families f ON m.family_id = f.id
      WHERE m.family_id=? AND m.event_date IS NOT NULL
        AND MONTH(m.event_date)=? AND DAY(m.event_date)=? AND YEAR(m.event_date)<?
      ORDER BY m.event_date DESC
@@ -421,9 +427,10 @@ async function _memoryRow(mid: string, fid?: string) {
   return queryOne(
     `SELECT m.id, m.family_id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
             m.location, m.cover_photo_url, m.created_by, m.created_at, m.updated_at,
-            m.visibility_scope, m.family_group_id,
+            m.visibility_scope, m.family_group_id, f.name AS family_name,
             u.id AS creator_id, u.name AS creator_name
-     FROM memories m LEFT JOIN users u ON m.created_by=u.id WHERE m.id=?${fid ? ' AND m.family_id=?' : ''}`,
+     FROM memories m LEFT JOIN users u ON m.created_by=u.id LEFT JOIN families f ON m.family_id=f.id
+     WHERE m.id=?${fid ? ' AND m.family_id=?' : ''}`,
     fid ? [mid, fid] : [mid],
   )
 }

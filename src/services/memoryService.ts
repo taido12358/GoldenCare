@@ -15,6 +15,7 @@ export interface Memory {
   // có thể KHÁC family hiện đang xem (kỷ niệm do 1 nhánh khác cùng dòng họ tạo).
   family_id?: string;
   visibility_scope?: 'family' | 'group';
+  family_name?: string | null;
 }
 
 export interface MemoryDetail extends Memory {

@@ -201,7 +201,12 @@ export default function EventDetailPage() {
               <p className="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">
                 {event ? `${new Date(event.solar_date).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}${event.lunar_month ? ` · Âm lịch ${event.lunar_day}/${event.lunar_month}${event.is_leap_month ? ' (nhuận)' : ''}` : ''}` : ''}
               </p>
-              <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight">{event?.title || 'Sự kiện'}</h1>
+              <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2 flex-wrap">
+                {event?.title || 'Sự kiện'}
+                {event && event.family_id !== currentFamily?.id && event.family_name && (
+                  <Badge color="gray">{event.family_name}</Badge>
+                )}
+              </h1>
               {event?.category_name && <p className="text-sm font-medium text-white/90 mt-1.5">{event.category_name}</p>}
             </div>
           </div>

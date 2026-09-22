@@ -27,9 +27,29 @@ export interface FamilyBranch {
   created_by: string
   created_at: string
   member_count: number
+  elder_count: number
+  memory_count: number
+  event_count: number
 }
 
 export interface Pagination { page: number; limit: number; total: number }
+
+export interface GroupStatsTotals {
+  family_count: number
+  member_count: number
+  elder_count: number
+  memory_count: number
+  event_count: number
+}
+
+export interface GroupStatsBranch {
+  id: string
+  name: string
+  member_count: number
+  elder_count: number
+  memory_count: number
+  event_count: number
+}
 
 export const familyGroupService = {
   create: (name: string) =>
@@ -44,4 +64,7 @@ export const familyGroupService = {
 
   createFamily: (gid: string, name: string) =>
     api.post<{ success: boolean; data: { family: { id: string; name: string; invite_code: string } } }>(`/family-groups/${gid}/families`, { name }),
+
+  getStats: (gid: string) =>
+    api.get<{ success: boolean; data: { totals: GroupStatsTotals; branches: GroupStatsBranch[] } }>(`/family-groups/${gid}/stats`),
 }

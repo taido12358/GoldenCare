@@ -183,6 +183,16 @@ export default function FamilyGroupScreen() {
             <Text style={styles.statText}>{memberCount} thành viên</Text>
           </View>
 
+          {groupRole === 'group_admin' && groupId && (
+            <TouchableOpacity
+              style={styles.statsLink}
+              onPress={() => navigation.navigate('GroupStats', {groupId})}
+              activeOpacity={0.7}>
+              <Icon name="stats-chart-outline" size={16} color={Colors.primary} />
+              <Text style={styles.statsLinkText}>Xem thống kê dòng họ</Text>
+            </TouchableOpacity>
+          )}
+
           {/* Rule bất biến #2: subscription_plan/storage_quota_bytes KHÔNG hiện cho Ông/Bà. */}
           {!isElder && group?.invite_code && (
             <View style={styles.inviteRow}>
@@ -215,6 +225,9 @@ export default function FamilyGroupScreen() {
               <Card style={styles.familyCard}>
                 <Text style={styles.familyName}>{f.name}</Text>
                 <Text style={styles.familyMeta}>{f.member_count} thành viên</Text>
+                <Text style={styles.familyMeta}>
+                  {f.elder_count} ông bà · {f.memory_count} kỷ niệm · {f.event_count} sự kiện
+                </Text>
               </Card>
             </ListReveal>
           ))
@@ -245,6 +258,13 @@ const styles = StyleSheet.create({
   statsRow: {flexDirection: 'row', alignItems: 'center', marginTop: Spacing.sm, gap: Spacing.xs},
   statText: {fontSize: 13, color: Colors.textSecondary, fontWeight: '600'},
   statDivider: {fontSize: 13, color: Colors.textLight},
+  statsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginTop: Spacing.sm,
+  },
+  statsLinkText: {fontSize: 13, fontWeight: '700', color: Colors.primary},
   inviteRow: {
     flexDirection: 'row',
     alignItems: 'center',

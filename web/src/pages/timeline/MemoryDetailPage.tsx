@@ -4,6 +4,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, MemoryDetail, MemoryComment, Photo } from '../../services/memoryService'
 import { Button } from '../../components/Button'
+import { Badge } from '../../components/Badge'
 import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
@@ -180,6 +181,10 @@ export default function MemoryDetailPage() {
         backTo="/memories"
         backLabel="Quay lại Dòng thời gian"
       />
+
+      {memory.family_id !== currentFamily?.id && memory.family_name && (
+        <Badge color="gray">{memory.family_name}</Badge>
+      )}
 
       {memory.description && (
         <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-surface rounded-r-2xl border-y border-r border-border/50 shadow-card">

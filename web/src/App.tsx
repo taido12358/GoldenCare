@@ -46,6 +46,7 @@ const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
 const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
 const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
 const CreateFamilyBranchPage = lazy(() => import('./pages/family/CreateFamilyBranchPage'))
+const GroupStatsPage = lazy(() => import('./pages/family/GroupStatsPage'))
 const StoryPage = lazy(() => import('./pages/timeline/StoryPage'))
 const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'))
 const PairPage = lazy(() => import('./pages/auth/PairPage'))
@@ -201,6 +202,7 @@ export default function App() {
                 <Route path="/settings/family-group" element={<FamilyGroupPage />} />
                 <Route path="/settings/family-group/create-branch" element={<CreateFamilyBranchPage />} />
                 <Route path="/settings/family-group/elders-today" element={<GroupEldersTodayPage />} />
+                <Route path="/settings/family-group/stats" element={<GroupStatsPage />} />
 
                 {/* Subscription — chỉ Con cháu (RequireNotElder) */}
                 <Route element={<RequireNotElder />}>

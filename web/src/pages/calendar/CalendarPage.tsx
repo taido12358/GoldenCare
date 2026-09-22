@@ -408,6 +408,7 @@ export default function CalendarPage() {
                     <EventCard
                       key={ev.id}
                       ev={ev}
+                      currentFamilyId={currentFamily?.id}
                       onDelete={handleDelete}
                       onOpen={id => navigate(`/calendar/event/${id}`)}
                     />
@@ -431,7 +432,7 @@ function StatTile({ icon, label, value, valueClass }: { icon: string; label: str
   )
 }
 
-function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id: string) => void; onOpen: (id: string) => void }) {
+function EventCard({ ev, currentFamilyId, onDelete, onOpen }: { ev: CalendarEvent; currentFamilyId?: string; onDelete: (id: string) => void; onOpen: (id: string) => void }) {
   const et = EVENT_TYPES[ev.event_type]
   const isHoliday = ev.id.startsWith('holiday:')
   return (
@@ -444,8 +445,11 @@ function EventCard({ ev, onDelete, onOpen }: { ev: CalendarEvent; onDelete: (id:
       </div>
       <div className="flex-1 min-w-0 space-y-1.5">
         <div className="flex items-start justify-between gap-4">
-          <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">
+          <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug flex items-center gap-2 flex-wrap">
             {ev.title}{ev.is_private ? ' 🔒' : ''}
+            {ev.family_id !== currentFamilyId && ev.family_name && (
+              <Badge color="gray">{ev.family_name}</Badge>
+            )}
           </h3>
           <Badge color={ev.days_until === 0 ? 'red' : ev.days_until < 0 ? 'gray' : ev.days_until <= 7 ? 'yellow' : 'blue'}>
             {ev.days_until === 0

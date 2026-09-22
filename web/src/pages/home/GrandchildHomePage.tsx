@@ -18,6 +18,7 @@ import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
 import { familyService } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
+import { familyGroupService } from '../../services/familyGroupService'
 import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
@@ -127,6 +128,19 @@ export default function GrandchildHomePage() {
 
   const pendingTasks = todayTasks.filter(t => t.status === 'pending' || t.status === 'missed')
 
+  // Widget nhỏ "Dòng họ" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ (luôn đúng sau ADR-0011,
+  // vẫn tự kiểm tra vì cache currentFamily cũ có thể thiếu field, cùng lý do đã vá ở FamilyGroupPage.tsx).
+  // Tách riêng khỏi Promise.allSettled ở trên — không phải widget bắt buộc, không nên chặn phần còn
+  // lại của trang chủ nếu lỗi.
+  const [groupSummary, setGroupSummary] = useState<{ family_count: number; member_count: number } | null>(null)
+  const groupId = currentFamily?.family_group_id
+  useEffect(() => {
+    if (isElder || !groupId) { setGroupSummary(null); return }
+    familyGroupService.getDetail(groupId)
+      .then(r => setGroupSummary({ family_count: r.data.data.family_count, member_count: r.data.data.member_count }))
+      .catch(() => setGroupSummary(null))
+  }, [isElder, groupId])
+
   if (isElder) return null
 
   if (loading) return <PageLoader />
@@ -204,6 +218,25 @@ export default function GrandchildHomePage() {
               <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">
                 {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
                 <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
+              </p>
+            </div>
+            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+          </button>
+        )}
+
+        {/* Dòng họ (ADR-0013) */}
+        {groupSummary && (
+          <button
+            onClick={() => navigate('/settings/family-group')}
+            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+          >
+            <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+              <Icon name="users" size={26} />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Dòng họ</p>
+              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
+                {groupSummary.family_count} nhánh · {groupSummary.member_count} thành viên
               </p>
             </div>
             <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>

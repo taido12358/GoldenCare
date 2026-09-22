@@ -71,8 +71,22 @@ Thứ tự bắt buộc: **017 → 018 → (019 và 020 làm song song được)
 
 Quyết định đã chốt (chi tiết đầy đủ ở ADR-0012): cháu nhánh khác chỉ **xem**, không quản lý (thêm/sửa thuốc); màn tổng hợp gồm **tất cả** ông bà trong dòng họ (cả nhánh mình lẫn nhánh khác); thông báo/nhắc thuốc **không** mở rộng theo dòng họ (vẫn chỉ nhánh, tránh làm phiền); tính năng "cháu tham gia nhiều nhánh" (family switcher) **tách riêng, ghi backlog TASK-021, không làm đợt này**.
 
-## 5. Tham khảo
+## 5. Tiếp nối — gắn nhãn nhánh + thống kê dòng họ (ADR-0013, 2026-09-23)
 
-- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md).
+Sau khi TASK-013..020 deploy production, người dùng yêu cầu: các trang Kỷ niệm/Lịch/Lời chúc/Trang chủ chưa "biết" gì về mô hình nhiều-nhánh mới — nội dung dùng chung cả họ không có nhãn cho biết nhánh nào tạo ra, và trang Dòng họ chưa có số liệu so sánh giữa các nhánh.
+
+| # | Việc | Trạng thái | Task |
+|---|---|---|---|
+| 1 | Backend: số liệu mỗi nhánh (`GET /:gid/families`), endpoint `GET /:gid/stats` mới, gắn `family_name` cho kỷ niệm/sự kiện/lời chúc | ✅ IMPLEMENTED — `tsc` sạch | [TASK-022](../../tasks/backlog/TASK-022.md) |
+| 2 | Web: badge nhánh (Kỷ niệm/Lịch/Lời chúc) + mở rộng trang Dòng họ + trang Thống kê dòng họ mới + widget Trang chủ | ✅ IMPLEMENTED — `tsc`/lint sạch | [TASK-023](../../tasks/backlog/TASK-023.md) |
+| 3 | Mobile: tương đương TASK-023 | ✅ IMPLEMENTED — `tsc`/lint sạch | [TASK-024](../../tasks/backlog/TASK-024.md) |
+
+Thứ tự bắt buộc: **022 → (023 và 024 làm song song được)**.
+
+Quyết định đã chốt (chi tiết đầy đủ ở ADR-0013): chỉ gắn **nhãn** (badge tên nhánh) cho nội dung thực sự cross-nhánh, không tổ chức lại danh sách thành section theo nhánh; Lời chúc chỉ gắn nhãn, **không** mở rộng quyền gửi cross-nhánh (giữ tinh thần ADR-0012); trang Thống kê dòng họ chỉ Trưởng họ (`group_admin`) xem được.
+
+## 6. Tham khảo
+
+- Quyết định kiến trúc đầy đủ: [ADR-0011](../decisions/ADR-0011-mo-hinh-gia-dinh-2-cap.md), [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md), [ADR-0013](../decisions/ADR-0013-hien-thi-nhanh-thong-ke.md).
 - Model hiện tại (trước khi đổi): `docs/project/requirements.md` mục "Nhóm gia đình", schema hiện có `db/001_schema.sql` + `server/migrations/001_init.sql`.
 - Mẫu cách theo dõi tiến độ 1 sáng kiến lớn nhiều task: [`ui-ux-upgrade-plan.md`](ui-ux-upgrade-plan.md) mục 0.1.

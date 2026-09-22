@@ -134,9 +134,14 @@ export default function FamilyGroupPage() {
             )}
           </div>
           {isGroupAdmin && (
-            <Button onClick={() => navigate('/settings/family-group/create-branch')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90 flex-shrink-0">
-              <Icon name="user-plus" size={16} /> Thêm nhánh mới
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-2.5 flex-shrink-0">
+              <Button onClick={() => navigate('/settings/family-group/create-branch')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                <Icon name="user-plus" size={16} /> Thêm nhánh mới
+              </Button>
+              <Button onClick={() => navigate('/settings/family-group/stats')} variant="outline" className="!bg-white/10 !text-white !border-white/40 hover:!bg-white/20">
+                <Icon name="chart-bar" size={16} /> Xem thống kê
+              </Button>
+            </div>
           )}
         </div>
       </Card>
@@ -164,6 +169,9 @@ export default function FamilyGroupPage() {
               <div className="min-w-0">
                 <p className="font-extrabold text-ink truncate">{f.name}</p>
                 <p className="text-xs font-medium text-muted mt-1">{f.member_count} thành viên</p>
+                <p className="text-xs font-medium text-muted mt-0.5">
+                  👴 {f.elder_count} ông bà · 📷 {f.memory_count} kỷ niệm · 📅 {f.event_count} sự kiện
+                </p>
               </div>
               <Badge color="gray">{f.invite_code}</Badge>
             </Card>

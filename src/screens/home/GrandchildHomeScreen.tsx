@@ -33,6 +33,8 @@ import NotificationBell from '../../components/NotificationBell';
 import OnboardingTour, {hasSeenOnboardingTour} from '../../components/OnboardingTour';
 import {memoryService, Memory} from '../../services/memoryService';
 import {greetingService, Greeting} from '../../services/greetingService';
+import {familyService} from '../../services/familyService';
+import {familyGroupService} from '../../services/familyGroupService';
 import {healthService, HealthRecord} from '../../services/healthService';
 import {calendarService, CalendarEvent} from '../../services/calendarService';
 import {subscriptionService, Subscription} from '../../services/subscriptionService';
@@ -76,6 +78,7 @@ export default function GrandchildHomeScreen() {
   const navigation = useNavigation<GrandchildNavProp>();
   const user = useAuthStore(state => state.user);
   const familyId = useFamilyStore(state => state.familyId);
+  const familyName = useFamilyStore(state => state.familyName);
   const members = useFamilyStore(state => state.members);
 
   const mountedRef = useRef(true);
@@ -92,6 +95,7 @@ export default function GrandchildHomeScreen() {
   const [elderHealth, setElderHealth] = useState<HealthStatus[]>([]);
   const [recentMemories, setRecentMemories] = useState<Memory[]>([]);
   const [recentGreetings, setRecentGreetings] = useState<Greeting[]>([]);
+  const [groupSummary, setGroupSummary] = useState<{groupId: string; familyCount: number; memberCount: number} | null>(null);
   const [subscription, setSubscription] = useState<SubscriptionInfo>({
     storagePercent: 0,
     storageUsed: '0 MB',
@@ -126,22 +130,46 @@ export default function GrandchildHomeScreen() {
     }
   };
 
+  // Widget nhỏ "Dòng họ: X nhánh · Y thành viên" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ
+  // (luôn đúng sau ADR-0011, nhưng family_group_id không có sẵn trong useFamilyStore phẳng, phải
+  // tự lấy qua familyService.getDetail giống FamilyGroupScreen.tsx đã làm).
+  const fetchGroupSummary = async (
+    fid: string,
+  ): Promise<{groupId: string; familyCount: number; memberCount: number} | null> => {
+    try {
+      const famRes = await familyService.getDetail(fid);
+      const groupId = famRes.data?.data?.family?.family_group_id;
+      if (!groupId) {return null;}
+      const res = await familyGroupService.getDetail(groupId);
+      return {
+        groupId,
+        familyCount: res.data.data.family_count,
+        memberCount: res.data.data.member_count,
+      };
+    } catch (err: unknown) {
+      logger.warn('GrandchildHome: tải tóm tắt dòng họ thất bại', err);
+      return null;
+    }
+  };
+
   const fetchAllData = useCallback(async () => {
     if (!familyId) {return;}
     try {
       const elderMembers = members.filter(m => m.role === 'elder');
-      const [memories, greetings, , eventsData, healthData] = await Promise.all([
+      const [memories, greetings, , eventsData, healthData, groupSummaryData] = await Promise.all([
         fetchRecentMemories(familyId),
         fetchRecentGreetings(),
         fetchSubscription(familyId),
         fetchUpcomingEvents(familyId),
         fetchElderHealth(elderMembers),
+        fetchGroupSummary(familyId),
       ]);
       if (!mountedRef.current) {return;}
       setRecentMemories(memories);
       setRecentGreetings(greetings);
       setUpcomingEvents(eventsData);
       setElderHealth(healthData);
+      setGroupSummary(groupSummaryData);
     } catch (err: unknown) {
       logger.warn('GrandchildHome: tải dữ liệu trang chủ thất bại', err);
     }
@@ -359,6 +387,25 @@ export default function GrandchildHomeScreen() {
               </View>
             </FadeInView>
 
+            {/* ── Dòng họ (ADR-0013) — widget nhỏ, không phải dashboard đầy đủ ── */}
+            {groupSummary && (
+              <FadeInView delay={100}>
+                <PressScale
+                  onPress={() => navigation.navigate('SettingsTab', {screen: 'FamilyGroup'})}
+                  accessibilityLabel="Xem dòng họ">
+                  <Card style={styles.card} elevation="low">
+                    <View style={styles.groupRow}>
+                      <Icon name="people-outline" size={20} color={Colors.primary} />
+                      <Text style={styles.groupText}>
+                        Dòng họ: {groupSummary.familyCount} nhánh · {groupSummary.memberCount} thành viên
+                      </Text>
+                      <Icon name="chevron-forward-outline" size={18} color={Colors.textLight} />
+                    </View>
+                  </Card>
+                </PressScale>
+              </FadeInView>
+            )}
+
             {/* ── Hôm nay (sự kiện hôm nay + sức khoẻ ông bà cần chú ý) ── */}
             <FadeInView delay={140}>
               <SectionHeader
@@ -549,7 +596,10 @@ export default function GrandchildHomeScreen() {
                     <View key={g.id} style={[styles.listRow, i > 0 && styles.listDivider]}>
                       <Avatar uri={g.sender.avatar_url} name={g.sender.name} size={36} />
                       <View style={styles.listTextBlock}>
-                        <Text style={styles.listTitle}>{g.sender.name}</Text>
+                        <Text style={styles.listTitle}>
+                          {g.sender.name}
+                          {g.family_name && g.family_name !== familyName ? ` · ${g.family_name}` : ''}
+                        </Text>
                         <Text style={styles.listSub} numberOfLines={2}>{g.content}</Text>
                       </View>
                       <Icon name="heart" color={Colors.primary} size={16} style={styles.greetHeart} />
@@ -658,6 +708,8 @@ const styles = StyleSheet.create({
 
   // Cards
   card: {marginBottom: Spacing.md},
+  groupRow: {flexDirection: 'row', alignItems: 'center', gap: Spacing.sm},
+  groupText: {flex: 1, fontSize: 13, fontWeight: '600', color: Colors.textPrimary},
 
   // Hôm nay — feed hàng ngang icon + info + meta
   todayRow: {flexDirection: 'row', alignItems: 'center', paddingVertical: 10},

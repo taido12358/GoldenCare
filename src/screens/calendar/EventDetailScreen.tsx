@@ -328,6 +328,11 @@ export default function EventDetailScreen() {
                   <Text style={[styles.pillText, styles.pillTextPrivate]}>Riêng tư</Text>
                 </View>
               ) : null}
+              {event.family_id && event.family_id !== familyId && event.family_name ? (
+                <View style={styles.pill}>
+                  <Text style={styles.pillText}>{event.family_name}</Text>
+                </View>
+              ) : null}
             </View>
           )}
           {event?.notes ? <Text style={styles.notes}>{event.notes}</Text> : null}
