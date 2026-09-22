@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { familyGroupService, FamilyGroup, FamilyBranch } from '../../services/familyGroupService'
+import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Card } from '../../components/Card'
@@ -23,7 +24,7 @@ const PAGE_SIZE = 20
 
 export default function FamilyGroupPage() {
   const navigate = useNavigate()
-  const { currentFamily } = useFamilyStore()
+  const { currentFamily, setCurrentFamily } = useFamilyStore()
   const { user } = useAuthStore()
   // Ông bà (bất kỳ cấp nào) không bao giờ thấy thanh toán/dung lượng — rule bất biến #2. FamilyGroup
   // mang subscription_plan/storage_quota_bytes/subscription_owner_id từ API, phải tự ẩn ở đây (giống
@@ -42,11 +43,16 @@ export default function FamilyGroupPage() {
   const [error, setError] = useState(false)
 
   const gid = currentFamily?.family_group_id
+  // Cache localStorage (persist, zustand) có thể còn từ TRƯỚC khi ADR-0011 deploy — object cũ không
+  // có family_group_id/group_role (field mới). App không có cơ chế tự làm mới currentFamily nào khác
+  // sau khi đăng nhập (chỉ set 1 lần lúc tạo/tham gia gia đình) — phát hiện lúc verify thật với tài
+  // khoản production thật: "Không tải được thông tin dòng họ" dù dữ liệu/API hoàn toàn đúng, chỉ vì
+  // cache cũ thiếu field. Tự chữa: gọi lại GET /families/:id lấy field mới, giữ nguyên my_role cũ
+  // (route đó không trả my_role — chỉ có ở GET /families danh sách).
 
-  const fetchGroup = () => {
-    if (!gid) { setLoading(false); return }
+  const fetchGroup = (groupId: string) => {
     setError(false)
-    familyGroupService.getDetail(gid).then(r => {
+    familyGroupService.getDetail(groupId).then(r => {
       setGroup(r.data.data.family_group)
       setGroupRole(r.data.data.group_role)
       setFamilyCount(r.data.data.family_count)
@@ -54,7 +60,20 @@ export default function FamilyGroupPage() {
     }).catch(() => setError(true)).finally(() => setLoading(false))
   }
 
-  useEffect(fetchGroup, [gid])
+  const init = () => {
+    if (!currentFamily) { setLoading(false); return }
+    if (currentFamily.family_group_id) { fetchGroup(currentFamily.family_group_id); return }
+    setLoading(true)
+    familyService.getDetail(currentFamily.id)
+      .then(r => {
+        setCurrentFamily({ ...currentFamily, ...r.data.data.family })
+        if (r.data.data.family.family_group_id) fetchGroup(r.data.data.family.family_group_id)
+        else { setError(true); setLoading(false) }
+      })
+      .catch(() => { setError(true); setLoading(false) })
+  }
+
+  useEffect(init, [gid])
 
   useEffect(() => {
     if (!gid) return
@@ -73,7 +92,7 @@ export default function FamilyGroupPage() {
           icon="🌳"
           title="Không tải được thông tin dòng họ"
           message="Có lỗi xảy ra, vui lòng thử lại."
-          action={<Button onClick={fetchGroup} variant="outline">Thử lại</Button>}
+          action={<Button onClick={init} variant="outline">Thử lại</Button>}
         />
       </div>
     )
