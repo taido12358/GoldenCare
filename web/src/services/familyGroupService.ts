@@ -1,13 +1,19 @@
 import api from './api'
 
-/** Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ (Family). Billing đặt ở cấp này. */
+/**
+ * Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ (Family). Billing đặt ở cấp này.
+ * subscription_plan/storage_quota_bytes/subscription_owner_id là optional (không phải luôn có) vì
+ * server tự bỏ 3 field này khỏi response khi người gọi là elder (hideGroupBillingIfElder, rule bất
+ * biến #2) — bug thật từng crash FamilyGroupPage.tsx do interface cũ khai required, tsc không bắt
+ * được. Giữ optional để tsc tự chặn code mới lỡ truy cập không kiểm tra undefined.
+ */
 export interface FamilyGroup {
   id: string
   name: string
   invite_code: string
-  subscription_plan: 'free' | 'premium' | 'family_plus'
-  storage_quota_bytes: number
-  subscription_owner_id: string | null
+  subscription_plan?: 'free' | 'premium' | 'family_plus'
+  storage_quota_bytes?: number
+  subscription_owner_id?: string | null
   created_at: string
 }
 
