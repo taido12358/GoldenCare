@@ -87,7 +87,7 @@ export default function ElderCarePage() {
         title="Ông bà hôm nay thế nào"
         subtitle="Thông tin do ông bà đồng ý chia sẻ — chỉ con cháu trong gia đình xem được"
         backTo="/home"
-        actions={<Button variant="ghost" size="sm" onClick={() => navigate('/settings/members/add-elder')}><Icon name="user-plus" size={16} /> Thêm ông bà</Button>}
+        actions={<Button variant="ghost" size="sm" onClick={() => navigate('/family-group/add-elder')}><Icon name="user-plus" size={16} /> Thêm ông bà</Button>}
       />
 
       {elders.length === 0 && (
@@ -95,7 +95,7 @@ export default function ElderCarePage() {
           icon="👵"
           title="Gia đình chưa có ông bà"
           message="Thêm ông bà để cùng theo dõi việc uống thuốc và nhận nhắc khi cần."
-          action={<Button onClick={() => navigate('/settings/members/add-elder')}>Thêm ông bà</Button>}
+          action={<Button onClick={() => navigate('/family-group/add-elder')}>Thêm ông bà</Button>}
         />
       )}
 

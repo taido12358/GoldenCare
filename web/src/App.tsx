@@ -40,7 +40,6 @@ const MedicationPage = lazy(() => import('./pages/health/MedicationPage'))
 const BMIPage = lazy(() => import('./pages/health/BMIPage'))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
 const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
-const MemberManagementPage = lazy(() => import('./pages/settings/MemberManagementPage'))
 const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
 const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
 const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
@@ -197,12 +196,13 @@ export default function App() {
                 {/* Settings */}
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/settings/profile" element={<ProfilePage />} />
-                <Route path="/settings/members" element={<MemberManagementPage />} />
-                <Route path="/settings/members/add-elder" element={<AddElderPage />} />
-                <Route path="/settings/family-group" element={<FamilyGroupPage />} />
-                <Route path="/settings/family-group/create-branch" element={<CreateFamilyBranchPage />} />
-                <Route path="/settings/family-group/elders-today" element={<GroupEldersTodayPage />} />
-                <Route path="/settings/family-group/stats" element={<GroupStatsPage />} />
+
+                {/* Dòng họ (ADR-0014: gộp Dòng họ + Thành viên, đưa ra ngoài /settings) */}
+                <Route path="/family-group" element={<FamilyGroupPage />} />
+                <Route path="/family-group/add-elder" element={<AddElderPage />} />
+                <Route path="/family-group/create-branch" element={<CreateFamilyBranchPage />} />
+                <Route path="/family-group/elders-today" element={<GroupEldersTodayPage />} />
+                <Route path="/family-group/stats" element={<GroupStatsPage />} />
 
                 {/* Subscription — chỉ Con cháu (RequireNotElder) */}
                 <Route element={<RequireNotElder />}>
