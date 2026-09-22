@@ -6,14 +6,16 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  Alert,
   RefreshControl,
+  Share,
 } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import {useFamilyStore} from '../../store/useFamilyStore';
+import {useFamilyStore, FamilyMember} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
 import {familyService} from '../../services/familyService';
 import {
@@ -26,13 +28,17 @@ import {toast} from '../../store/useToastStore';
 import Card from '../../components/Card';
 import Badge from '../../components/Badge';
 import Button from '../../components/Button';
+import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
+import FadeInView from '../../components/FadeInView';
 import ListReveal from '../../components/ListReveal';
+import EngagementInsightCard from '../../components/EngagementInsightCard';
 import Icon from '../../components/Icon';
 import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {formatFull} from '../../utils/dateFormatter';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 const PAGE_SIZE = 20;
@@ -43,14 +49,32 @@ const GROUP_ROLE_LABEL: Record<GroupRole, string> = {
   group_member: 'Thành viên dòng họ',
 };
 
+const ROLE_LABEL: Record<'admin' | 'member' | 'elder', string> = {
+  admin: 'Quản trị viên',
+  member: 'Con cháu',
+  elder: 'Ông bà',
+};
+
+// ADR-0014: gộp màn Dòng họ (FamilyGroupScreen cũ) + Thành viên (MemberManagementScreen cũ) thành
+// 1 màn — nhánh danh sách chỉ mang tính thông tin/quản trị (tạo nhánh mới, xem thống kê), KHÔNG cho
+// bấm vào nhánh khác để xem thành viên nhánh đó (đòi quyền mới ngoài yêu cầu gốc, xem TASK-021).
+// Section Thành viên luôn là thành viên NHÁNH CỦA MÌNH (useFamilyStore), y hệt màn cũ.
 export default function FamilyGroupScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
-  const familyId = useFamilyStore(s => s.familyId);
+  const {
+    familyId,
+    familyName,
+    inviteCode,
+    members,
+    myRole,
+    setMembers: updateMembers,
+  } = useFamilyStore();
   const user = useAuthStore(s => s.user);
   // Rule bất biến #2: Ông/Bà không bao giờ thấy thanh toán/dung lượng — phòng thủ thêm ở đây dù
   // màn này không được liên kết từ menu Ông/Bà (SettingsScreen.tsx ELDER_MENU không có mục này).
   const isElder = user?.role === 'elder';
+  const isAdmin = myRole === 'admin';
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +91,8 @@ export default function FamilyGroupScreen() {
   const [search, setSearch] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
 
+  const [membersError, setMembersError] = useState<string | null>(null);
+
   const loadFamiliesPage = useCallback(
     async (gid: string, pageNum: number, searchTerm: string, append: boolean) => {
       try {
@@ -81,6 +107,19 @@ export default function FamilyGroupScreen() {
     },
     [],
   );
+
+  const fetchMembers = useCallback(async () => {
+    if (!familyId) {
+      return;
+    }
+    try {
+      setMembersError(null);
+      const res = await familyService.getMembers(familyId);
+      updateMembers(res.data?.data?.members ?? []);
+    } catch (err: unknown) {
+      setMembersError(getFriendlyErrorMessage(err, 'Không thể tải danh sách thành viên'));
+    }
+  }, [familyId, updateMembers]);
 
   const loadAll = useCallback(async () => {
     if (!familyId) {
@@ -105,7 +144,11 @@ export default function FamilyGroupScreen() {
       setFamilyCount(detailRes.data.data.family_count);
       setMemberCount(detailRes.data.data.member_count);
 
-      await loadFamiliesPage(fam.family_group_id, 1, search, false);
+      if (detailRes.data.data.family_count > 1) {
+        await loadFamiliesPage(fam.family_group_id, 1, search, false);
+      }
+
+      await fetchMembers();
     } catch (err: unknown) {
       setError(getFriendlyErrorMessage(err, 'Không tải được thông tin dòng họ'));
     } finally {
@@ -141,12 +184,97 @@ export default function FamilyGroupScreen() {
     setLoadingMore(false);
   }, [groupId, page, search, families.length, total, loadingMore, loadFamiliesPage]);
 
-  const handleCopyInvite = useCallback(() => {
+  const handleCopyGroupInvite = useCallback(() => {
     if (group?.invite_code) {
       Clipboard.setString(group.invite_code);
       toast.success('Đã sao chép mã mời dòng họ');
     }
   }, [group]);
+
+  const handleCopyFamilyInvite = useCallback(() => {
+    if (inviteCode) {
+      Clipboard.setString(inviteCode);
+      toast.success(`Đã sao chép mã mời "${inviteCode}"`);
+    }
+  }, [inviteCode]);
+
+  const handleShareFamilyInvite = useCallback(async () => {
+    if (!inviteCode) {
+      return;
+    }
+    try {
+      await Share.share({
+        message: `Tham gia nhóm "${familyName}" trên Golden Memories! Mã mời: ${inviteCode}`,
+      });
+    } catch (err: unknown) {
+      void err; // Người dùng tự huỷ hộp thoại chia sẻ — không phải lỗi
+    }
+  }, [inviteCode, familyName]);
+
+  const persistRole = useCallback(
+    async (member: FamilyMember, newRole: 'admin' | 'member' | 'elder') => {
+      if (!familyId) {
+        return;
+      }
+      try {
+        await familyService.updateMemberRole(familyId, member.user_id, newRole);
+        await fetchMembers();
+      } catch (err: unknown) {
+        toast.error(getFriendlyErrorMessage(err, 'Không thể đổi vai trò. Vui lòng thử lại.'));
+      }
+    },
+    [familyId, fetchMembers],
+  );
+
+  const handleChangeRole = useCallback(
+    (member: FamilyMember) => {
+      if (!isAdmin) {
+        return;
+      }
+      const options = (['admin', 'member', 'elder'] as const).filter(
+        r => r !== member.role,
+      );
+      Alert.alert(`Đổi vai trò cho ${member.name}`, 'Chọn vai trò mới', [
+        ...options.map(role => ({
+          text: ROLE_LABEL[role],
+          onPress: () => persistRole(member, role),
+        })),
+        {text: 'Huỷ', style: 'cancel' as const},
+      ]);
+    },
+    [isAdmin, persistRole],
+  );
+
+  const handleRemoveMember = useCallback(
+    (member: FamilyMember) => {
+      if (!isAdmin) {
+        return;
+      }
+      Alert.alert(
+        'Xoá thành viên',
+        `Bạn có chắc muốn xoá ${member.name} khỏi nhóm?`,
+        [
+          {text: 'Huỷ', style: 'cancel'},
+          {
+            text: 'Xoá',
+            style: 'destructive',
+            onPress: async () => {
+              if (!familyId) {
+                return;
+              }
+              try {
+                await familyService.removeMember(familyId, member.user_id);
+                await fetchMembers();
+              } catch (err: unknown) {
+                toast.error(getFriendlyErrorMessage(err, 'Không thể xoá thành viên. Vui lòng thử lại.'));
+              }
+            },
+          },
+        ],
+      );
+    },
+    [isAdmin, familyId, fetchMembers],
+  );
 
   if (loading) {
     return <LoadingScreen message="Đang tải thông tin dòng họ..." />;
@@ -174,6 +302,7 @@ export default function FamilyGroupScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+        <FadeInView>
         <Card style={styles.infoCard}>
           <Text style={styles.groupName}>{group?.name}</Text>
           {groupRole && <Badge label={GROUP_ROLE_LABEL[groupRole]} variant="brand" style={styles.roleBadge} />}
@@ -196,53 +325,163 @@ export default function FamilyGroupScreen() {
           {/* Rule bất biến #2: subscription_plan/storage_quota_bytes KHÔNG hiện cho Ông/Bà. */}
           {!isElder && group?.invite_code && (
             <View style={styles.inviteRow}>
+              <Text style={styles.inviteLabel}>Mã mời dòng họ</Text>
               <View style={styles.inviteCodeBox}>
                 <Text style={styles.inviteCodeText}>{group.invite_code}</Text>
               </View>
-              <TouchableOpacity style={styles.copyButton} onPress={handleCopyInvite} activeOpacity={0.7}>
+              <TouchableOpacity style={styles.copyButton} onPress={handleCopyGroupInvite} activeOpacity={0.7}>
                 <Text style={styles.copyButtonText}>Sao chép</Text>
               </TouchableOpacity>
             </View>
           )}
         </Card>
 
-        <Text style={styles.sectionTitle}>Các gia đình nhỏ trong dòng họ</Text>
-        <TextInput
-          style={styles.searchInput}
-          value={search}
-          onChangeText={setSearch}
-          onSubmitEditing={handleSearchSubmit}
-          placeholder="Tìm theo tên gia đình..."
-          placeholderTextColor={Colors.textLight}
-          returnKeyType="search"
-        />
+        {familyCount > 1 && (
+          <>
+            <Text style={styles.sectionTitle}>Các gia đình nhỏ trong dòng họ</Text>
+            <TextInput
+              style={styles.searchInput}
+              value={search}
+              onChangeText={setSearch}
+              onSubmitEditing={handleSearchSubmit}
+              placeholder="Tìm theo tên gia đình..."
+              placeholderTextColor={Colors.textLight}
+              returnKeyType="search"
+            />
 
-        {families.length === 0 ? (
-          <EmptyState icon="people-outline" title="Chưa có gia đình nhỏ nào" message="Dòng họ này chưa có nhánh nào khác." />
+            {families.length === 0 ? (
+              <EmptyState icon="people-outline" title="Chưa có gia đình nhỏ nào" message="Dòng họ này chưa có nhánh nào khác." />
+            ) : (
+              families.map((f, index) => (
+                <ListReveal key={f.id} index={index}>
+                  <Card style={styles.familyCard}>
+                    <Text style={styles.familyNameText}>{f.name}</Text>
+                    <Text style={styles.familyMeta}>{f.member_count} thành viên</Text>
+                    <Text style={styles.familyMeta}>
+                      {f.elder_count} ông bà · {f.memory_count} kỷ niệm · {f.event_count} sự kiện
+                    </Text>
+                  </Card>
+                </ListReveal>
+              ))
+            )}
+
+            {families.length < total && (
+              <Button
+                title={loadingMore ? 'Đang tải...' : `Tải thêm (${families.length}/${total})`}
+                onPress={handleLoadMore}
+                variant="outline"
+                loading={loadingMore}
+                disabled={loadingMore}
+                style={styles.loadMoreButton}
+              />
+            )}
+          </>
+        )}
+
+        <Text style={styles.sectionTitle}>Thành viên · {familyName}</Text>
+
+        {membersError && members.length === 0 ? (
+          <ErrorState message={membersError} onRetry={fetchMembers} />
         ) : (
-          families.map((f, index) => (
-            <ListReveal key={f.id} index={index}>
-              <Card style={styles.familyCard}>
-                <Text style={styles.familyName}>{f.name}</Text>
-                <Text style={styles.familyMeta}>{f.member_count} thành viên</Text>
-                <Text style={styles.familyMeta}>
-                  {f.elder_count} ông bà · {f.memory_count} kỷ niệm · {f.event_count} sự kiện
-                </Text>
+          <>
+            {inviteCode && (
+              <Card style={styles.memberInviteCard}>
+                <Text style={styles.inviteLabel}>Mã mời gia đình nhỏ</Text>
+                <View style={styles.inviteCodeRow}>
+                  <View style={styles.inviteCodeBox}>
+                    <Text style={styles.inviteCodeText}>{inviteCode}</Text>
+                  </View>
+                  <View style={styles.inviteActions}>
+                    <TouchableOpacity
+                      style={styles.copyButton}
+                      onPress={handleCopyFamilyInvite}
+                      activeOpacity={0.7}>
+                      <Text style={styles.copyButtonText}>Sao chép</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.shareButton}
+                      onPress={handleShareFamilyInvite}
+                      activeOpacity={0.7}>
+                      <Text style={styles.shareButtonText}>Gửi</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
               </Card>
-            </ListReveal>
-          ))
-        )}
+            )}
 
-        {families.length < total && (
-          <Button
-            title={loadingMore ? 'Đang tải...' : `Tải thêm (${families.length}/${total})`}
-            onPress={handleLoadMore}
-            variant="outline"
-            loading={loadingMore}
-            disabled={loadingMore}
-            style={styles.loadMoreButton}
-          />
+            {isAdmin && familyId ? <EngagementInsightCard familyId={familyId} /> : null}
+
+            {members.length === 0 ? (
+              <EmptyState
+                icon="people-outline"
+                title="Chưa có thành viên"
+                message="Mời thành viên tham gia nhóm gia đình"
+              />
+            ) : (
+              members.map((member, index) => (
+                <ListReveal key={member.user_id} index={index}>
+                <Card style={styles.memberCard}>
+                  <View style={styles.memberRow}>
+                    <Avatar name={member.name} size={44} />
+                    <View style={styles.memberInfo}>
+                      <View style={styles.memberNameRow}>
+                        <Text style={styles.memberName}>{member.name}</Text>
+                        {member.role === 'admin' && (
+                          <Icon name="ribbon" size={16} color={Colors.secondary} style={styles.adminIcon} />
+                        )}
+                      </View>
+                      <Badge
+                        label={ROLE_LABEL[member.role]}
+                        variant={member.role === 'admin' ? 'warning' : member.role === 'elder' ? 'brand' : 'info'}
+                        style={styles.roleBadge}
+                      />
+                      {member.joined_at && (
+                        <Text style={styles.memberJoined}>
+                          Tham gia: {formatFull(member.joined_at)}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+
+                  {isAdmin && member.user_id !== user?.id && (
+                    <View style={styles.memberActions}>
+                      <TouchableOpacity
+                        style={styles.actionButton}
+                        onPress={() => handleChangeRole(member)}>
+                        <Text style={styles.actionButtonText}>Đổi vai</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[
+                          styles.actionButton,
+                          styles.removeButton,
+                        ]}
+                        onPress={() => handleRemoveMember(member)}>
+                        <Text
+                          style={[
+                            styles.actionButtonText,
+                            styles.removeButtonText,
+                          ]}>
+                          Xoá
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </Card>
+                </ListReveal>
+              ))
+            )}
+
+            {isAdmin && (
+              <TouchableOpacity
+                style={styles.inviteMoreButton}
+                onPress={handleShareFamilyInvite}
+                activeOpacity={0.7}>
+                <Text style={styles.inviteMoreText}>+ Mời thêm thành viên</Text>
+              </TouchableOpacity>
+            )}
+          </>
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -265,10 +504,14 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
   },
   statsLinkText: {fontSize: 13, fontWeight: '700', color: Colors.primary},
+  inviteLabel: {fontSize: 12, fontWeight: '600', color: Colors.textLight, marginBottom: Spacing.xs},
   inviteRow: {
+    marginTop: Spacing.md,
+  },
+  memberInviteCard: {marginBottom: Spacing.md, alignItems: 'flex-start'},
+  inviteCodeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.md,
     gap: Spacing.md,
   },
   inviteCodeBox: {
@@ -276,8 +519,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.sm,
   },
   inviteCodeText: {fontSize: 18, fontWeight: '700', color: Colors.primaryDark, letterSpacing: 3},
+  inviteActions: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
   copyButton: {
     backgroundColor: Colors.primary,
     borderRadius: 10,
@@ -285,7 +534,14 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   copyButtonText: {fontSize: 13, fontWeight: '600', color: Colors.white},
-  sectionTitle: {fontSize: 15, fontWeight: '700', color: Colors.textPrimary, marginBottom: Spacing.sm},
+  shareButton: {
+    backgroundColor: Colors.secondary,
+    borderRadius: 10,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  shareButtonText: {fontSize: 14, fontWeight: '600', color: Colors.white},
+  sectionTitle: {fontSize: 15, fontWeight: '700', color: Colors.textPrimary, marginBottom: Spacing.sm, marginTop: Spacing.md},
   searchInput: {
     backgroundColor: Colors.white,
     borderRadius: 12,
@@ -298,7 +554,40 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   familyCard: {marginBottom: Spacing.sm},
-  familyName: {fontSize: 15, fontWeight: '700', color: Colors.textPrimary},
+  familyNameText: {fontSize: 15, fontWeight: '700', color: Colors.textPrimary},
   familyMeta: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
   loadMoreButton: {marginTop: Spacing.sm},
+  memberCard: {marginBottom: Spacing.sm},
+  memberRow: {flexDirection: 'row', alignItems: 'center'},
+  memberInfo: {flex: 1, marginLeft: Spacing.md},
+  memberNameRow: {flexDirection: 'row', alignItems: 'center', gap: Spacing.xs},
+  memberName: {fontSize: 16, fontWeight: '700', color: Colors.textPrimary},
+  adminIcon: {},
+  memberJoined: {fontSize: 12, color: Colors.textLight, marginTop: 2},
+  memberActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  actionButton: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryLight,
+  },
+  actionButtonText: {fontSize: 13, fontWeight: '600', color: Colors.primaryDark},
+  removeButton: {backgroundColor: Colors.dangerLight},
+  removeButtonText: {color: Colors.danger},
+  inviteMoreButton: {
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    padding: Spacing.md,
+    alignItems: 'center',
+    marginTop: Spacing.md,
+  },
+  inviteMoreText: {fontSize: 16, fontWeight: '700', color: Colors.white},
 });

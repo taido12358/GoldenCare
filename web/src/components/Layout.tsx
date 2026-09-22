@@ -16,6 +16,7 @@ interface NavItem { to: string; icon: IconName; label: string; roles?: string[] 
 // Lời chúc = chat, Sức khỏe = heartbeat, Cài đặt = gear.
 const NAV_ITEMS: NavItem[] = [
   { to: '/home', icon: 'layout', label: 'Trang chủ' },
+  { to: '/family-group', icon: 'users', label: 'Dòng họ' },
   { to: '/calendar', icon: 'calendar', label: 'Lịch' },
   { to: '/memories', icon: 'calendar-heart', label: 'Kỷ niệm' },
   { to: '/greetings', icon: 'mail-heart', label: 'Lời chúc' },

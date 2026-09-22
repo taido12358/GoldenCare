@@ -132,7 +132,7 @@ export default function GlobalSearchScreen() {
                 icon="person-outline"
                 title={m.name}
                 subtitle={m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị' : 'Thành viên'}
-                onPress={() => navigation.navigate('SettingsTab', {screen: 'MemberManagement'})}
+                onPress={() => navigation.navigate('SettingsTab', {screen: 'FamilyGroup'})}
               />
             ))}
           </Section>

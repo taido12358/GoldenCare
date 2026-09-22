@@ -227,7 +227,7 @@ export default function GrandchildHomePage() {
         {/* Dòng họ (ADR-0013) */}
         {groupSummary && (
           <button
-            onClick={() => navigate('/settings/family-group')}
+            onClick={() => navigate('/family-group')}
             className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
           >
             <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
@@ -309,7 +309,7 @@ export default function GrandchildHomePage() {
                   </div>
                 ))}
                 <button
-                  onClick={() => navigate('/settings/members')}
+                  onClick={() => navigate('/family-group')}
                   className="w-full rounded-full border border-dashed border-primary text-primary text-xs font-semibold py-2.5 hover:bg-primary-light transition-colors"
                 >
                   {members.length > 3 ? `Xem tất cả ${members.length} thành viên` : 'Thêm thành viên'}

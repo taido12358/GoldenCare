@@ -40,7 +40,7 @@ export default function CreateFamilyBranchPage() {
     setError('')
     try {
       await familyGroupService.createFamily(gid, name.trim())
-      navigate('/settings/family-group')
+      navigate('/family-group')
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể tạo gia đình nhỏ. Vui lòng thử lại.'))
     } finally {
@@ -57,7 +57,7 @@ export default function CreateFamilyBranchPage() {
           icon="🔒"
           title="Bạn không có quyền tạo nhánh mới"
           message="Chỉ trưởng họ (group_admin) mới thêm được gia đình nhỏ vào dòng họ."
-          action={<Button onClick={() => navigate('/settings/family-group')} variant="outline">Quay lại</Button>}
+          action={<Button onClick={() => navigate('/family-group')} variant="outline">Quay lại</Button>}
         />
       </div>
     )
@@ -69,7 +69,7 @@ export default function CreateFamilyBranchPage() {
         icon={<Icon name="user-plus" size={22} />}
         title="Thêm gia đình nhỏ"
         subtitle="Tạo 1 nhánh mới trong dòng họ"
-        backTo="/settings/family-group"
+        backTo="/family-group"
       />
 
       <Card padding="lg" className="bg-surface">

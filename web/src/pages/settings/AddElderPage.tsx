@@ -28,7 +28,7 @@ export default function AddElderPage() {
           icon="🔒"
           title="Chỉ quản trị viên gia đình mới thêm được ông bà"
           message="Hãy nhờ người quản trị của gia đình thực hiện."
-          action={<Button variant="outline" onClick={() => navigate('/settings/members')}>Quay lại</Button>}
+          action={<Button variant="outline" onClick={() => navigate('/family-group')}>Quay lại</Button>}
         />
       </div>
     )
@@ -58,7 +58,7 @@ export default function AddElderPage() {
         icon={<Icon name="user-plus" size={22} />}
         title="Thêm ông bà"
         subtitle="Tạo sẵn tài khoản — ông bà chỉ cần quét mã, không cần email hay mật khẩu"
-        backTo="/settings/members"
+        backTo="/family-group"
       />
 
       {result ? (
@@ -71,7 +71,7 @@ export default function AddElderPage() {
             </div>
           </div>
           <PairingShare url={result.pairing.url} expiresAt={result.pairing.expires_at} elderName={result.name} />
-          <Button onClick={() => navigate('/settings/members')} variant="dark" size="lg" className="w-full">Xong</Button>
+          <Button onClick={() => navigate('/family-group')} variant="dark" size="lg" className="w-full">Xong</Button>
         </Card>
       ) : (
         <Card padding="lg">

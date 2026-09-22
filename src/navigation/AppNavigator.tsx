@@ -76,7 +76,6 @@ import type {PaymentTransaction} from '../services/subscriptionService';
 // Settings screens
 import ProfileScreen from '../screens/settings/ProfileScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
-import MemberManagementScreen from '../screens/settings/MemberManagementScreen';
 import FamilyGroupScreen from '../screens/settings/FamilyGroupScreen';
 import CreateFamilyInGroupScreen from '../screens/settings/CreateFamilyInGroupScreen';
 import GroupStatsScreen from '../screens/settings/GroupStatsScreen';
@@ -183,7 +182,6 @@ export type HealthStackParamList = {
 export type SettingsStackParamList = {
   Settings: undefined;
   Profile: undefined;
-  MemberManagement: undefined;
   FamilyGroup: undefined;
   CreateFamilyInGroup: {groupId: string};
   GroupStats: {groupId: string};
@@ -347,7 +345,6 @@ function SettingsStackNavigator() {
     <SettingsStack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <SettingsStack.Screen name="Settings" component={SettingsScreen} />
       <SettingsStack.Screen name="Profile" component={ProfileScreen} />
-      <SettingsStack.Screen name="MemberManagement" component={MemberManagementScreen} />
       <SettingsStack.Screen name="FamilyGroup" component={FamilyGroupScreen} />
       <SettingsStack.Screen name="CreateFamilyInGroup" component={CreateFamilyInGroupScreen} />
       <SettingsStack.Screen name="GroupStats" component={GroupStatsScreen} />

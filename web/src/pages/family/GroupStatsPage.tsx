@@ -79,7 +79,7 @@ export default function GroupStatsPage() {
         icon={<Icon name="chart-bar" size={22} />}
         title="Thống kê dòng họ"
         subtitle="So sánh hoạt động giữa các nhánh"
-        backTo="/settings/family-group"
+        backTo="/family-group"
       />
 
       <Card padding="lg" className="bg-gradient-to-br from-primary-mid to-primary-dark text-white">

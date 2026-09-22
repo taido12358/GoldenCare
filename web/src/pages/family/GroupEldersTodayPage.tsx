@@ -99,7 +99,7 @@ export default function GroupEldersTodayPage() {
         icon={<Icon name="heart-pulse" size={22} />}
         title="Ông bà cả họ hôm nay thế nào"
         subtitle="Gồm mọi ông bà đã đồng ý chia sẻ — nhánh mình và nhánh khác cùng dòng họ"
-        backTo="/settings/family-group"
+        backTo="/family-group"
       />
 
       {elders.length === 0 && (

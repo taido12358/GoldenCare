@@ -34,7 +34,6 @@ type FontSizeOption = 'normal' | 'large' | 'x-large';
 /** Chỉ cho phép trỏ tới các route KHÔNG cần param trong SettingsStack. */
 type NoParamSettingsRoute =
   | 'Profile'
-  | 'MemberManagement'
   | 'FamilyGroup'
   | 'HealthSharing'
   | 'EldersToday'
@@ -58,9 +57,9 @@ const ELDER_MENU: MenuItem[] = [
 
 /** Hiển thị dưới Card hồ sơ ở đầu màn — không lặp lại mục "Hồ sơ cá nhân" trong danh sách. */
 const GRANDCHILD_MENU: MenuItem[] = [
-  {icon: 'people', label: 'Quản lý thành viên', screen: 'MemberManagement'},
-  // ADR-0011 (mô hình gia đình 2 cấp) — chỉ Con cháu, không bao giờ cho Ông/Bà (ELDER_MENU không
-  // có mục này) vì màn dòng họ có thể hiện thông tin gói/dung lượng (rule bất biến #2).
+  // ADR-0014: gộp "Quản lý thành viên" + "Dòng họ" cũ thành 1 mục — màn FamilyGroup giờ hiện cả
+  // tổng quan dòng họ lẫn thành viên nhánh mình. Chỉ Con cháu, không bao giờ cho Ông/Bà (ELDER_MENU
+  // không có mục này) vì màn có thể hiện thông tin gói/dung lượng (rule bất biến #2).
   {icon: 'git-network', label: 'Dòng họ', screen: 'FamilyGroup'},
   {icon: 'shield-checkmark', label: 'Chia sẻ sức khỏe', screen: 'HealthSharing'},
   // ADR-0012: tổng hợp sức khỏe MỌI ông bà trong dòng họ — không hiện thông tin thanh toán/dung
@@ -77,7 +76,7 @@ const GRANDCHILD_MENU: MenuItem[] = [
 const GRANDCHILD_MENU_GROUPS: {title: string; items: MenuItem[]}[] = [
   {
     title: 'Tài khoản',
-    items: GRANDCHILD_MENU.filter(i => i.screen === 'MemberManagement' || i.screen === 'FamilyGroup' || i.screen === 'HealthSharing' || i.screen === 'EldersToday' || i.screen === 'MemberSetupList'),
+    items: GRANDCHILD_MENU.filter(i => i.screen === 'FamilyGroup' || i.screen === 'HealthSharing' || i.screen === 'EldersToday' || i.screen === 'MemberSetupList'),
   },
   {
     title: 'Khác',

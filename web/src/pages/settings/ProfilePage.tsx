@@ -32,7 +32,7 @@ export default function ProfilePage() {
 
   // Bug thật: setTimeout(() => setSaved(false), 2000) không hề dọn dẹp khi unmount — lưu hồ sơ rồi
   // rời trang trong vòng 2s khiến setSaved gọi trên component đã unmount, cùng lỗi rò rỉ timer vừa
-  // sửa ở PhotoViewerScreen.tsx (mobile) và copyCode (MemberManagementPage.tsx).
+  // sửa ở PhotoViewerScreen.tsx (mobile) và copyCode (FamilyGroupPage.tsx).
   useEffect(() => () => {
     if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
   }, [])
