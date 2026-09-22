@@ -9,6 +9,8 @@ export interface CalendarEvent {
   id: string; title: string; event_type: EventType
   /** Gia đình nhỏ đã tạo — có thể khác :fid đang xem nếu visibility_scope='group' (nội dung chung dòng họ, ADR-0011). */
   family_id?: string
+  /** Tên nhánh đã tạo (ADR-0013) — dùng để gắn badge khi khác nhánh đang xem. */
+  family_name?: string | null
   /** 'group' = hiển thị cho mọi nhánh cùng dòng họ. Mặc định 'family' (chỉ riêng nhánh này). */
   visibility_scope?: 'family' | 'group'
   solar_date: string; anchor_solar_date?: string

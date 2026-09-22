@@ -18,7 +18,7 @@ const EVENT_COLS = `
   e.recurrence_week_of_month,
   DATE_FORMAT(e.recurrence_end_date,'%Y-%m-%d')  AS recurrence_end_date,
   e.category_id, e.is_private, e.remind_days_before, e.remind_morning, e.notes,
-  e.visibility_scope,
+  e.visibility_scope, f.name AS family_name,
   c.name AS category_name, c.color AS category_color, c.icon AS category_icon`
 
 interface EventRow extends RecurringEvent {
@@ -34,6 +34,7 @@ interface EventRow extends RecurringEvent {
   remind_morning: number | null
   notes: string | null
   visibility_scope: 'family' | 'group'
+  family_name: string | null
   category_name: string | null
   category_color: string | null
   category_icon: string | null
@@ -45,6 +46,7 @@ function toOccurrence(row: EventRow, occDate: string, today: string) {
     id: row.id,
     family_id: row.family_id,
     visibility_scope: row.visibility_scope ?? 'family',
+    family_name: row.family_name ?? null,
     title: row.title,
     event_type: row.event_type,
     solar_date: occDate,
@@ -102,6 +104,7 @@ export async function getOccurrences(
   const rows = await query<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
+     LEFT JOIN families f ON e.family_id = f.id
      WHERE (e.family_id=? OR (e.visibility_scope='group' AND e.family_group_id=?))
        AND (e.is_private=0${publicOnly ? '' : ' OR e.created_by=?'})
        AND e.solar_date <= ?
@@ -124,6 +127,7 @@ export async function getOccurrences(
         id: h.id,
         family_id: familyId,
         visibility_scope: 'family',
+        family_name: null,
         title: h.title,
         event_type: 'holiday',
         solar_date: h.solar_date,
@@ -262,6 +266,7 @@ router.get('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Re
   const row = await queryOne<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
      LEFT JOIN event_categories c ON e.category_id = c.id
+     LEFT JOIN families f ON e.family_id = f.id
      WHERE e.id=? AND (e.family_id=? OR (e.visibility_scope='group' AND e.family_group_id=?)) AND (e.is_private=0 OR e.created_by=?)`,
     [req.params.eid, req.params.fid, familyGroup?.family_group_id ?? null, req.user!.id],
   )
@@ -370,7 +375,8 @@ router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Reques
   )
   const row = await queryOne<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
-     LEFT JOIN event_categories c ON e.category_id = c.id WHERE e.id=?`, [eid],
+     LEFT JOIN event_categories c ON e.category_id = c.id
+     LEFT JOIN families f ON e.family_id = f.id WHERE e.id=?`, [eid],
   )
   const today = todayISO()
   const occ = row ? (expandOccurrences(row, addDaysISO(today, -1), addDaysISO(today, 800))[0] || row.solar_date || today) : today

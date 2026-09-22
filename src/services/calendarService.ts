@@ -15,6 +15,7 @@ export interface CalendarEvent {
   id: string;
   family_id?: string;
   visibility_scope?: 'family' | 'group';
+  family_name?: string | null;
   title: string;
   event_type: EventType;
   solar_date: string;

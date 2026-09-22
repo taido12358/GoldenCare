@@ -16,6 +16,7 @@ interface GroupRecipient extends Receiver {
   greetingId: string
   reaction: ReactionType | null
   read_at: string | null
+  family_name?: string | null
 }
 interface SentGroup {
   key: string
@@ -36,7 +37,7 @@ function groupSent(sent: SentGreeting[]): SentGroup[] {
       grp = { key, content: g.content, occasion: g.occasion, photo_url: g.photo_url, created_at: g.created_at, recipients: [] }
       map.set(key, grp)
     }
-    grp.recipients.push({ ...g.receiver, greetingId: g.id, reaction: g.reaction, read_at: g.read_at })
+    grp.recipients.push({ ...g.receiver, greetingId: g.id, reaction: g.reaction, read_at: g.read_at, family_name: g.family_name })
   }
   return Array.from(map.values()).sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
 }
@@ -143,7 +144,14 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
       <div className="flex items-center gap-4">
         <Avatar src={g.sender.avatar_url} name={g.sender.name} size="md" ring className="ring-2 ring-primary/10" />
         <div className="flex-1 min-w-0">
-          <p className="font-extrabold text-ink leading-tight">{g.sender.name}</p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-extrabold text-ink leading-tight">{g.sender.name}</p>
+            {/* Nhánh khác cùng dòng họ — hiếm ở bản hiện tại (gửi vẫn giới hạn cùng nhánh, ADR-0013),
+                nhưng gắn sẵn để hiển thị nhất quán khi TASK-021 (family switcher) cho phép đa nhánh. */}
+            {g.family_name && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-warm-100 text-muted border border-border/60 text-[11px] font-bold flex-shrink-0">{g.family_name}</span>
+            )}
+          </div>
           {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây, rối mắt và không cần thiết
               (cùng fix đã áp dụng ở NotificationsPage.tsx theo góp ý Gemini UI/UX). */}
           <p className="text-xs font-bold text-muted mt-1">
@@ -243,6 +251,9 @@ function RecipientRow({ r }: { r: GroupRecipient }) {
       <div className="flex items-center gap-1.5 flex-1 min-w-0">
         <p className="font-bold text-ink text-sm truncate">{r.name}</p>
         <RoleBadge role={r.role} />
+        {r.family_name && (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-warm-100 text-muted border border-border/60 text-[11px] font-bold flex-shrink-0">{r.family_name}</span>
+        )}
       </div>
       <StatusPill reaction={r.reaction} readAt={r.read_at} isElderHeart={isElderHeart} />
     </div>

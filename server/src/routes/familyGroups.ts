@@ -109,9 +109,14 @@ router.get('/:gid/families', requireAuth, requireGroupAccess, async (req: Reques
     params.push(`%${search.trim()}%`)
   }
 
+  // Số liệu mỗi nhánh (ADR-0013) — correlated subquery đơn giản, không thêm bảng thống kê riêng vì
+  // quy mô dòng họ trong đồ án nhỏ (tối đa vài chục nhánh).
   const families = await query(
     `SELECT f.id, f.name, f.invite_code, f.created_by, f.created_at,
-            (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active') AS member_count
+            (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active') AS member_count,
+            (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active' AND role='elder') AS elder_count,
+            (SELECT COUNT(*) FROM memories WHERE family_id=f.id) AS memory_count,
+            (SELECT COUNT(*) FROM calendar_events WHERE family_id=f.id) AS event_count
      FROM families f
      ${where}
      ORDER BY f.created_at ASC
@@ -122,6 +127,50 @@ router.get('/:gid/families', requireAuth, requireGroupAccess, async (req: Reques
   const total = countRows[0]?.total ?? 0
 
   res.json({ success: true, data: { families, pagination: { page: pageNum, limit: limitNum, total } } })
+})
+
+// GET /v1/family-groups/:gid/stats — thống kê so sánh các nhánh trong dòng họ (ADR-0013). Chỉ
+// group_admin (Trưởng họ) xem — cùng gate `requireGroupRole('group_admin')` đã dùng ở
+// POST /:gid/families. KHÔNG phân trang (khác GET /:gid/families) vì trang thống kê cần xem hết để
+// so sánh — cap LIMIT 200 làm giới hạn an toàn, dư sức cho quy mô đồ án.
+router.get('/:gid/stats', requireAuth, requireGroupAccess, requireGroupRole('group_admin'), async (req: Request, res: Response): Promise<void> => {
+  const branches = await query(
+    `SELECT f.id, f.name,
+            (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active') AS member_count,
+            (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active' AND role='elder') AS elder_count,
+            (SELECT COUNT(*) FROM memories WHERE family_id=f.id) AS memory_count,
+            (SELECT COUNT(*) FROM calendar_events WHERE family_id=f.id) AS event_count
+     FROM families f
+     WHERE f.family_group_id=? AND f.status='active'
+     ORDER BY f.created_at ASC
+     LIMIT 200`,
+    [req.params.gid],
+  )
+
+  const totals = await queryOne<{ family_count: number; member_count: number; elder_count: number; memory_count: number; event_count: number }>(
+    `SELECT COUNT(DISTINCT f.id) AS family_count,
+            COUNT(DISTINCT CASE WHEN fm.status='active' THEN fm.user_id END) AS member_count,
+            COUNT(DISTINCT CASE WHEN fm.status='active' AND fm.role='elder' THEN fm.user_id END) AS elder_count,
+            (SELECT COUNT(*) FROM memories m INNER JOIN families ff ON m.family_id=ff.id WHERE ff.family_group_id=? AND ff.status='active') AS memory_count,
+            (SELECT COUNT(*) FROM calendar_events e INNER JOIN families ff ON e.family_id=ff.id WHERE ff.family_group_id=? AND ff.status='active') AS event_count
+     FROM families f LEFT JOIN family_members fm ON fm.family_id=f.id
+     WHERE f.family_group_id=? AND f.status='active'`,
+    [req.params.gid, req.params.gid, req.params.gid],
+  )
+
+  res.json({
+    success: true,
+    data: {
+      totals: {
+        family_count: totals?.family_count ?? 0,
+        member_count: totals?.member_count ?? 0,
+        elder_count: totals?.elder_count ?? 0,
+        memory_count: totals?.memory_count ?? 0,
+        event_count: totals?.event_count ?? 0,
+      },
+      branches,
+    },
+  })
 })
 
 // POST /v1/family-groups/:gid/families — tạo 1 gia đình nhỏ (nhánh) mới trong dòng họ. Chỉ

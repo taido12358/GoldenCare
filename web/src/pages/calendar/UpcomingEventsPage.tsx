@@ -101,7 +101,12 @@ export default function UpcomingEventsPage() {
                 </div>
                 <div className="w-px h-12 bg-border/60 self-center hidden sm:block" />
                 <div className="flex-1 min-w-0 space-y-1">
-                  <p className="font-extrabold text-ink text-base md:text-lg leading-snug">{ev.title}</p>
+                  <p className="font-extrabold text-ink text-base md:text-lg leading-snug flex items-center gap-2 flex-wrap">
+                    {ev.title}
+                    {ev.family_id !== currentFamily?.id && ev.family_name && (
+                      <Badge color="gray">{ev.family_name}</Badge>
+                    )}
+                  </p>
                   <p className="text-xs font-bold text-muted flex items-center gap-2">
                     <span>{et.icon} {et.label}</span>
                     <span>•</span>

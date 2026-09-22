@@ -24,6 +24,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
@@ -265,6 +266,9 @@ export default function MemoryDetailScreen() {
             <View style={styles.heroTextBlock}>
               <Text style={styles.heroDate}>{formatDisplayDate(memory.event_date)}</Text>
               <Text style={styles.heroTitle} numberOfLines={2}>{memory.title}</Text>
+              {memory.family_id && memory.family_id !== familyId && memory.family_name && (
+                <Badge label={memory.family_name} variant="neutral" style={styles.heroFamilyBadge} />
+              )}
             </View>
           </View>
         ) : (
@@ -280,6 +284,11 @@ export default function MemoryDetailScreen() {
               {memory.title}
             </Text>
             <View style={styles.backButton} />
+          </View>
+        )}
+        {!(!isElderMode && memory.cover_photo_url) && memory.family_id && memory.family_id !== familyId && memory.family_name && (
+          <View style={styles.elderFamilyBadgeRow}>
+            <Badge label={memory.family_name} variant="neutral" />
           </View>
         )}
 
@@ -505,6 +514,8 @@ const styles = StyleSheet.create({
   heroTextBlock: {position: 'absolute', left: Spacing.lg, right: Spacing.lg, bottom: Spacing.md},
   heroDate: {fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: '600', marginBottom: 4},
   heroTitle: {fontSize: 22, fontWeight: '800', color: Colors.white},
+  heroFamilyBadge: {marginTop: Spacing.xs, alignSelf: 'flex-start'},
+  elderFamilyBadgeRow: {paddingHorizontal: Spacing.lg, marginBottom: Spacing.sm, alignItems: 'flex-start'},
   // Info Card
   infoCard: {
     marginHorizontal: Spacing.lg,

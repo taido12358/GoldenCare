@@ -18,6 +18,27 @@ export interface GroupFamilySummary {
   created_by: string;
   created_at: string;
   member_count: number;
+  elder_count: number;
+  memory_count: number;
+  event_count: number;
+}
+
+// Thống kê so sánh nhánh (ADR-0013) — chỉ group_admin xem được (server trả 403 nếu không phải).
+export interface GroupStatsTotals {
+  family_count: number;
+  member_count: number;
+  elder_count: number;
+  memory_count: number;
+  event_count: number;
+}
+
+export interface GroupStatsBranch {
+  id: string;
+  name: string;
+  member_count: number;
+  elder_count: number;
+  memory_count: number;
+  event_count: number;
 }
 
 export type GroupRole = 'group_admin' | 'group_elder' | 'group_member';
@@ -105,4 +126,10 @@ export const familyGroupService = {
       `/family-groups/${groupId}/elders/today`,
       {params: date ? {date} : undefined},
     ),
+
+  getStats: (groupId: string) =>
+    apiClient.get<{
+      success: boolean;
+      data: {totals: GroupStatsTotals; branches: GroupStatsBranch[]};
+    }>(`/family-groups/${groupId}/stats`),
 };

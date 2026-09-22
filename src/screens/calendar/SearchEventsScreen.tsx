@@ -142,6 +142,9 @@ export default function SearchEventsScreen() {
                 <View style={styles.flex1}>
                   <Text style={styles.resultTitle}>{event.title}</Text>
                   <Text style={styles.resultDate}>{formatShort(event.solar_date)}</Text>
+                  {event.family_id && event.family_id !== familyId && event.family_name && (
+                    <Text style={styles.resultFamily}>{event.family_name}</Text>
+                  )}
                 </View>
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{formatDaysUntil(event.days_until)}</Text>
@@ -185,6 +188,7 @@ const styles = StyleSheet.create({
   flex1: {flex: 1},
   resultTitle: {fontSize: 15, fontWeight: '600', color: Colors.textPrimary},
   resultDate: {fontSize: 12, color: Colors.textSecondary, marginTop: 2},
+  resultFamily: {fontSize: 11, color: Colors.textLight, marginTop: 2},
   badge: {backgroundColor: Colors.primaryLight, borderRadius: 12, paddingHorizontal: Spacing.sm, paddingVertical: 4},
   badgeText: {fontSize: 11, color: Colors.primaryDark, fontWeight: '600'},
 });

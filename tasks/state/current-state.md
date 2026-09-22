@@ -81,6 +81,16 @@ Theo yêu cầu người dùng: dòng họ có nhánh chỉ ghép 1 ông/bà + 1
 - **TASK-020** (mobile: `HealthSharingScreen.tsx` mới hoàn toàn — vá lỗ hổng mobile chưa từng có UI đồng ý chia sẻ sức khỏe, `EldersTodayScreen.tsx` mới) — IMPLEMENTED, `tsc`/`eslint` sạch, chưa build/test trên thiết bị thật (RAM máy không đủ lúc code).
 - **Docker cục bộ không lên được ổn định trong suốt phiên làm việc này** (nhiều lần thử, kể cả reset WSL2) — theo đề nghị người dùng, đã deploy thẳng lên production + verify qua SSH/curl thay vì test local trước. Khác với sáng kiến trước (đã test local kỹ trước khi deploy), lần này thứ tự bị đảo — chấp nhận được vì mọi migration đều idempotent + autodeploy tự backup DB trước khi chạy migration mới, nhưng cần lưu ý cho phiên sau.
 - **TASK-021** (family switcher, tham gia nhiều nhánh) — vẫn PLANNED, ghi backlog, chưa làm (quyết định trong ADR-0012).
+- **Bug thật phát hiện + vá lúc verify TASK-018/019 với tài khoản production thật**: `currentFamily` cache (localStorage, zustand persist) của user đăng nhập từ trước khi ADR-0011 deploy thiếu field `family_group_id`/`group_role` mới — làm trang Dòng họ báo lỗi tải vĩnh viễn. Đã vá bằng cơ chế tự làm mới (`FamilyGroupPage.tsx`/`GroupEldersTodayPage.tsx` tự gọi lại `GET /families/:id` khi thiếu field), deploy production, xác nhận hết lỗi qua Chrome thật.
+
+## Sáng kiến tiếp nối — Gắn nhãn nhánh + thống kê dòng họ (ADR-0013, 2026-09-23)
+
+Theo yêu cầu người dùng ("làm nổi bật theo từng nhóm gia đình nhỏ" + "xem thống kê các nhóm nhỏ"). Quyết định: [ADR-0013](../../docs/decisions/ADR-0013-hien-thi-nhanh-thong-ke.md). Kế hoạch: [`family-hierarchy-plan.md`](../../docs/project/family-hierarchy-plan.md) mục 5.
+
+- **TASK-022** (backend: số liệu mỗi nhánh trong `GET /:gid/families`, endpoint `GET /:gid/stats` mới gate `group_admin`, gắn `family_name` cho kỷ niệm/sự kiện/lời chúc) — IMPLEMENTED, `tsc` sạch. Chưa test tay `curl`/`fetch` với dữ liệu thật, chưa deploy.
+- **TASK-023** (web: badge nhánh Kỷ niệm/Lịch/Lời chúc, mở rộng `FamilyGroupPage.tsx`, trang mới `GroupStatsPage.tsx`, widget `GrandchildHomePage.tsx`) — IMPLEMENTED, `tsc`/`build`/`lint` sạch. Chưa tự thao tác tay qua trình duyệt, chưa deploy.
+- **TASK-024** (mobile: tương đương TASK-023, màn mới `GroupStatsScreen.tsx`) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật, chưa deploy.
+- Cả 3 task làm bằng agent song song (fork, kế thừa cùng ngữ cảnh backend) trong cùng 1 phiên — không có xung đột file (mỗi agent phụ trách nhóm file riêng biệt).
 
 ## Known Issues
 

@@ -21,3 +21,4 @@ Template: [template.md](template.md)
 | [0010](ADR-0010-elder-first-pairing-today.md) | Hướng elder-first: ghép ông bà bằng link/QR, PWA, màn "Hôm nay" | Accepted |
 | [0011](ADR-0011-mo-hinh-gia-dinh-2-cap.md) | Mô hình gia đình 2 cấp: Dòng họ chứa nhiều Gia đình nhỏ | Accepted |
 | [0012](ADR-0012-suc-khoe-cross-nhanh.md) | Xem sức khỏe cross-nhánh trong cùng dòng họ (chỉ đọc) | Accepted |
+| [0013](ADR-0013-hien-thi-nhanh-thong-ke.md) | Gắn nhãn nhánh cho nội dung cross-nhánh + thống kê dòng họ | Accepted |

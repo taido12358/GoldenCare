@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useState } from 'react'
+import axios from 'axios'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { EmptyState } from '../../components/EmptyState'
+import { Icon } from '../../components/Icon'
+import { PageHeader } from '../../components/PageHeader'
+import { PageLoader } from '../../components/Spinner'
+import { familyGroupService, GroupStatsBranch, GroupStatsTotals } from '../../services/familyGroupService'
+import { familyService } from '../../services/familyService'
+import { useFamilyStore } from '../../store/useFamilyStore'
+
+/**
+ * "Thống kê dòng họ" (ADR-0013) — chỉ Trưởng họ (group_admin) xem, gate ở server bằng
+ * requireGroupRole('group_admin') nên 403 ở đây nghĩa đúng là "không phải Trưởng họ", không cần tự
+ * kiểm tra group_role riêng trước khi gọi.
+ */
+export default function GroupStatsPage() {
+  const { currentFamily, setCurrentFamily } = useFamilyStore()
+  const [totals, setTotals] = useState<GroupStatsTotals | null>(null)
+  const [branches, setBranches] = useState<GroupStatsBranch[]>([])
+  const [loading, setLoading] = useState(true)
+  const [forbidden, setForbidden] = useState(false)
+  const [error, setError] = useState(false)
+
+  const load = useCallback(async (gid: string) => {
+    setError(false)
+    setForbidden(false)
+    try {
+      const res = await familyGroupService.getStats(gid)
+      setTotals(res.data.data.totals)
+      setBranches(res.data.data.branches)
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 403) setForbidden(true)
+      else setError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const init = useCallback(async () => {
+    if (!currentFamily) { setLoading(false); return }
+    if (currentFamily.family_group_id) { void load(currentFamily.family_group_id); return }
+    setLoading(true)
+    try {
+      const r = await familyService.getDetail(currentFamily.id)
+      setCurrentFamily({ ...currentFamily, ...r.data.data.family })
+      if (r.data.data.family.family_group_id) void load(r.data.data.family.family_group_id)
+      else { setError(true); setLoading(false) }
+    } catch {
+      setError(true); setLoading(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFamily?.id, currentFamily?.family_group_id, load])
+
+  useEffect(() => { void init() }, [init])
+
+  if (loading) return <PageLoader />
+
+  if (forbidden) {
+    return (
+      <div className="page-container animate-fade-in">
+        <EmptyState icon="🔒" title="Chỉ Trưởng họ mới xem được trang này" message="Liên hệ Trưởng họ của dòng họ nếu bạn cần xem thống kê." />
+      </div>
+    )
+  }
+
+  if (error || !totals) {
+    return (
+      <div className="page-container animate-fade-in">
+        <EmptyState icon="⚠️" title="Không tải được thống kê" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void init() }} variant="outline">Thử lại</Button>} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="page-container animate-fade-in space-y-6 max-w-3xl">
+      <PageHeader
+        icon={<Icon name="chart-bar" size={22} />}
+        title="Thống kê dòng họ"
+        subtitle="So sánh hoạt động giữa các nhánh"
+        backTo="/settings/family-group"
+      />
+
+      <Card padding="lg" className="bg-gradient-to-br from-primary-mid to-primary-dark text-white">
+        <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-3">Toàn dòng họ</p>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div><p className="text-2xl font-extrabold">{totals.family_count}</p><p className="text-xs text-white/70">Nhánh</p></div>
+          <div><p className="text-2xl font-extrabold">{totals.member_count}</p><p className="text-xs text-white/70">Thành viên</p></div>
+          <div><p className="text-2xl font-extrabold">{totals.elder_count}</p><p className="text-xs text-white/70">Ông bà</p></div>
+          <div><p className="text-2xl font-extrabold">{totals.memory_count}</p><p className="text-xs text-white/70">Kỷ niệm</p></div>
+          <div><p className="text-2xl font-extrabold">{totals.event_count}</p><p className="text-xs text-white/70">Sự kiện</p></div>
+        </div>
+      </Card>
+
+      {branches.length === 0 ? (
+        <EmptyState icon="🌱" title="Dòng họ chưa có nhánh nào" />
+      ) : (
+        <div className="grid gap-3.5 stagger-list">
+          {branches.map(b => (
+            <Card key={b.id} padding="md">
+              <p className="font-extrabold text-ink truncate mb-1.5">{b.name}</p>
+              <p className="text-xs font-medium text-muted">
+                {b.member_count} thành viên · 👴 {b.elder_count} ông bà · 📷 {b.memory_count} kỷ niệm · 📅 {b.event_count} sự kiện
+              </p>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
