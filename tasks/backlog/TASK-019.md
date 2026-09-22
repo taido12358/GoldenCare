@@ -43,4 +43,8 @@ Không cần ADR mới — cập nhật `docs/services/README.md` nếu có mụ
 
 ## Status
 
-**IMPLEMENTED, đã deploy production — chưa tự thao tác tay qua trình duyệt thật.** `HealthSharingToggle.tsx` (chọn phạm vi khi đang bật chia sẻ, gọi `PUT /auth/me/health-sharing` kèm `scope`), `GroupEldersTodayPage.tsx` mới (màn tổng hợp, ẩn hẳn với Ông bà — cả ở nav `FamilyGroupPage.tsx` lẫn phòng thủ trực tiếp trong trang), `healthService.ts`/`authService.ts` cập nhật type + hàm gọi API mới. `npx tsc --noEmit`, `npm run build`, `npm run build:admin`, `npm run lint` đều sạch (tự chạy lại xác nhận). Đã deploy `https://goldenmemories.vn` (commit `a4f7ccc`, container `web` healthy) — code thật đang chạy production, nhưng chưa tự bấm qua giao diện thật để xác nhận UI hiển thị đúng (Docker cục bộ không ổn định để test trước, người dùng cần tự thử trên tài khoản thật hoặc chờ phiên sau).
+**Cập nhật 2026-09-23 — VERIFIED trên production thật qua trình duyệt.** `HealthSharingToggle.tsx` (chọn phạm vi khi đang bật chia sẻ, gọi `PUT /auth/me/health-sharing` kèm `scope`), `GroupEldersTodayPage.tsx` mới (màn tổng hợp, ẩn hẳn với Ông bà). Xác nhận thật qua Chrome trên `https://goldenmemories.vn`:
+- Đăng nhập thật tài khoản Ông Nguyễn Văn Bình (qua "Mã đăng nhập" ở trang Thành viên, quản lý bởi Trưởng họ thật) → Cài đặt → bấm "Cả dòng họ" → lưu đúng, UI phản ánh đúng lựa chọn.
+- Cháu test (nhánh khác cùng dòng họ) mở `GroupEldersTodayPage` → thấy đúng ông Bình với dữ liệu thuốc/nước hôm nay + badge tên nhánh "Gia đình nhà tôi".
+- Trước khi bật `group`: cùng màn hình đó hiện đúng "Chưa có ông bà nào chia sẻ" — xác nhận default `family` không tự động lộ.
+- Rule bất biến #2 vẫn giữ nguyên trong toàn bộ quá trình test (không có bước nào lộ thanh toán/dung lượng cho Ông bà).

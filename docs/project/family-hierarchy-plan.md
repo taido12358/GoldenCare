@@ -63,8 +63,8 @@ Sau khi TASK-013/014/015 VERIFIED + deploy production, người dùng yêu cầu
 |---|---|---|---|
 | 1 | ADR quyết định kiến trúc | ✅ Viết xong (Accepted) | [ADR-0012](../decisions/ADR-0012-suc-khoe-cross-nhanh.md) |
 | 2 | Migration DB: cột `health_share_scope` | ✅ VERIFIED trên production thật | [TASK-017](../../tasks/backlog/TASK-017.md) |
-| 3 | Backend: xem cross-nhánh (chỉ đọc) + API tổng hợp | 🟡 Deploy xong, route xác nhận sống — chưa test đủ case cross-nhánh thật | [TASK-018](../../tasks/backlog/TASK-018.md) |
-| 4 | Web UI: chọn phạm vi + màn tổng hợp | 🟡 Deploy xong — chưa tự thao tác tay qua trình duyệt | [TASK-019](../../tasks/backlog/TASK-019.md) |
+| 3 | Backend: xem cross-nhánh (chỉ đọc) + API tổng hợp | ✅ VERIFIED trên production thật | [TASK-018](../../tasks/backlog/TASK-018.md) |
+| 4 | Web UI: chọn phạm vi + màn tổng hợp | ✅ VERIFIED trên production thật | [TASK-019](../../tasks/backlog/TASK-019.md) |
 | 5 | Mobile UI: tương đương + vá lỗ hổng thiếu consent UI | 🟡 IMPLEMENTED — chưa build/test thiết bị thật | [TASK-020](../../tasks/backlog/TASK-020.md) |
 
 Thứ tự bắt buộc: **017 → 018 → (019 và 020 làm song song được)**.
