@@ -43,4 +43,4 @@ Không cần cập nhật `docs/project/requirements.md` ở task này (chỉ mi
 
 ## Status
 
-**IMPLEMENTED — chưa verify với MySQL thật** (Docker không lên được trong môi trường làm việc lúc code task này — nhiều lần thử, không phải bỏ qua bước verify). Migration `028_health_share_scope.sql` viết xong (idempotent, cùng pattern `information_schema` guard như các migration trước). Cần chạy `npm run migrate` thật (DB trống + DB đã có dữ liệu) trước khi coi VERIFIED.
+**VERIFIED trên production thật** (2026-09-22 — Docker cục bộ không lên được ổn định lúc code, nên deploy thẳng lên VPS qua `autodeploy` thay vì test local trước, theo đề nghị của người dùng). Deploy `a4f7ccc` chạy `THÀNH CÔNG` — log VPS xác nhận migration `028_health_share_scope.sql` chạy sạch (`✅ Migration hoàn tất`), backup DB tự động trước khi chạy (đúng cơ chế `autodeploy.sh`). Kiểm tra trực tiếp DB production qua SSH: `DESCRIBE users` có cột `health_share_scope ENUM('family','group') NOT NULL DEFAULT 'family'` đúng thiết kế; `SELECT health_share_scope, COUNT(*) FROM users GROUP BY health_share_scope` → cả 5 user thật hiện có đều tự động `'family'` — không mất dữ liệu, đúng mặc định giữ hành vi cũ.
