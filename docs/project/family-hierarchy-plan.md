@@ -17,7 +17,7 @@ Chi tiết đầy đủ về bối cảnh, phương án đã cân nhắc và lý
 | 2 | Migration DB + backfill (`family_groups`, `group_members`, `families.family_group_id`/`status`, `family_members.status`/`left_at`) | ✅ VERIFIED — chạy thật trên MySQL Docker (DB trống + backfill dữ liệu có sẵn, idempotent) | [TASK-013](../../tasks/backlog/TASK-013.md) |
 | 3 | Backend: role resolution, API dòng họ, visibility scope cho nội dung | ✅ VERIFIED — test tay `curl` với server+DB thật, vá 1 bug rò thanh toán phát hiện lúc test | [TASK-014](../../tasks/backlog/TASK-014.md) |
 | 4 | Web UI: quản lý dòng họ, chọn phạm vi nội dung, màn thành viên role kép | 🟡 IMPLEMENTED — `tsc`/`build`/`lint` sạch, chưa verify trình duyệt thật (Chrome extension không kết nối được) | [TASK-015](../../tasks/backlog/TASK-015.md) |
-| 5 | Mobile UI: tương đương TASK-015 cho app di động | 🟡 IMPLEMENTED — `tsc`/`lint` sạch; đã thử build/cài lên emulator thật, gradle build bị dừng giữa chừng vì hệ thống cạn RAM | [TASK-016](../../tasks/backlog/TASK-016.md) |
+| 5 | Mobile UI: tương đương TASK-015 cho app di động | 🟡 Build+cài+chạy thật OK, không crash (verified) — chưa thao tác tay màn Dòng họ (cần backend chạy cùng lúc, RAM máy không đủ) | [TASK-016](../../tasks/backlog/TASK-016.md) |
 
 Thứ tự bắt buộc: **013 → 014 → (015 và 016 làm song song được)**.
 
