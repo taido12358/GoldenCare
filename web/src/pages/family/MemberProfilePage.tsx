@@ -151,8 +151,10 @@ export default function MemberProfilePage() {
             />
             <Stat
               icon="clock" label="Liều kế tiếp"
-              value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.total > 0 ? 'Đã uống đủ' : '—')}
-              warn={!!meds.next?.is_overdue}
+              // Bug thật: trước đây không có liều nào "đang chờ" (next=null) luôn hiện "Đã uống đủ" —
+              // kể cả khi có liều đã bị đánh dấu "bỏ lỡ" (missed), sai hoàn toàn ý nghĩa nhãn này.
+              value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.missed > 0 ? 'Có liều bị bỏ lỡ' : (meds.total > 0 ? 'Đã uống đủ' : '—'))}
+              warn={!!meds.next?.is_overdue || (!meds.next && meds.missed > 0)}
             />
             <Stat icon="droplet" label="Uống nước" value={`${today.water.ml}/${today.water.goal_ml} ml`} />
             {today.steps && <Stat icon="footprints" label="Bước chân" value={`${today.steps.steps.toLocaleString('vi-VN')}/${today.steps.goal.toLocaleString('vi-VN')}`} />}
