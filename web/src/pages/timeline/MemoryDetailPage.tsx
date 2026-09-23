@@ -27,6 +27,9 @@ export default function MemoryDetailPage() {
   const [loading, setLoading] = useState(true)
   const [viewPhoto, setViewPhoto] = useState<Photo | null>(null)
   const [uploading, setUploading] = useState(false)
+  // Trước đây chỉ có spinner boolean, không cho biết đang tải ảnh nào/còn bao nhiêu — với nhiều
+  // ảnh cùng lúc, người dùng không rõ "đang xảy ra chuyện gì" khi upload lâu (đặc biệt mạng chậm).
+  const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number } | null>(null)
   const [comments, setComments] = useState<MemoryComment[]>([])
   const [commentText, setCommentText] = useState('')
   const [posting, setPosting] = useState(false)
@@ -115,8 +118,11 @@ export default function MemoryDetailPage() {
     setUploading(true)
     let successCount = 0
     const failedNames: string[] = []
-    for (const file of Array.from(files)) {
-      if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { toast.error(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); failedNames.push(file.name); continue }
+    const fileList = Array.from(files)
+    let doneCount = 0
+    setUploadProgress({ current: 0, total: fileList.length })
+    for (const file of fileList) {
+      if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { toast.error(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); failedNames.push(file.name); doneCount++; setUploadProgress({ current: doneCount, total: fileList.length }); continue }
       try {
         // Nén thành 2 cỡ (thumbnail cho lưới, full cho xem chi tiết) trước khi upload —
         // tránh phục vụ ảnh gốc cho mọi kích thước hiển thị (chậm, tốn băng thông).
@@ -145,8 +151,11 @@ export default function MemoryDetailPage() {
       } catch {
         failedNames.push(file.name)
       }
+      doneCount++
+      setUploadProgress({ current: doneCount, total: fileList.length })
     }
     setUploading(false)
+    setUploadProgress(null)
     const total = files.length
     if (failedNames.length === 0) toast.success(`Đã tải lên ${successCount}/${total} ảnh.`)
     else toast.error(`Đã tải lên ${successCount}/${total} ảnh. ${failedNames.length} ảnh lỗi: ${failedNames.join(', ')}`)
@@ -220,21 +229,24 @@ export default function MemoryDetailPage() {
       />
 
       {/* Upload and Title */}
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex items-center justify-between pt-2 gap-3">
         <h2 className="text-lg font-bold text-ink flex items-center gap-2">
           <Icon name="image" size={18} className="text-primary" /> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
         </h2>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-3">
+          {uploadProgress && (
+            <p className="text-xs font-semibold text-ink-soft whitespace-nowrap">Đang tải {uploadProgress.current}/{uploadProgress.total} ảnh...</p>
+          )}
           <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
             <Icon name="plus" size={15} /> Tải ảnh lên
           </Button>
-          <input 
-            ref={fileRef} 
-            type="file" 
-            multiple 
-            accept="image/*" 
-            className="hidden" 
-            onChange={e => handleUpload(e.target.files)} 
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            accept="image/*"
+            className="hidden"
+            onChange={e => handleUpload(e.target.files)}
           />
         </div>
       </div>
