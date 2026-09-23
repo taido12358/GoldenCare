@@ -211,125 +211,12 @@ export default function GrandchildHomePage() {
           </p>
         </div>
 
-        {/* Nhắc bằng giọng nói hôm nay */}
-        {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
-
-        {/* Nhiệm vụ hôm nay của Ông/Bà — bản sao của section cùng tên ở RightPanel (JSX phía dưới),
-            CHỈ hiện dưới breakpoint `xl` (`xl:hidden`) vì RightPanel tự ẩn hoàn toàn dưới `xl`
-            (Layout.tsx: "hidden xl:flex") — trước đây nhắc thuốc Ông/Bà hoàn toàn biến mất, không
-            còn dấu vết gì, trên mọi màn hình hẹp hơn desktop rộng (laptop 13"-14" phổ biến cũng dưới
-            1280px). Bug thật phát hiện khi rà soát theo góp ý ChatGPT ("Ông bà chưa ghi nhận sức khỏe
-            hôm nay" nên luôn thấy được ở Trang chủ, không phải tuỳ độ rộng cửa sổ trình duyệt). */}
-        {pendingTasks.length > 0 && (
-          <Card padding="lg" className="xl:hidden space-y-4">
-            <h2 className="text-lg font-semibold text-ink leading-tight">Nhiệm vụ hôm nay{elderMember ? ` · ${elderMember.name}` : ''}</h2>
-            <div className="space-y-3">
-              {pendingTasks.map(task => (
-                <button
-                  type="button"
-                  key={task.id}
-                  onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
-                  className="w-full flex items-center gap-3 text-left group"
-                >
-                  <span className={`w-[18px] h-[18px] rounded-[4px] flex-shrink-0 border-2 ${task.status === 'missed' ? 'border-danger' : 'border-primary'}`} aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">{task.medication_name}</p>
-                    <p className="text-xs font-medium text-ink-soft mt-0.5">
-                      {task.scheduled_time}{task.dosage ? ` · ${task.dosage}` : ''}{task.status === 'missed' && ' · Đã trễ giờ'}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </Card>
-        )}
-
-        {/* Thao tác nhanh — 4 ô 203×146, bo 23px, ô icon 56×56 hồng đào bo 10px */}
-        <section className="space-y-[26px]">
-          <h2 className="text-lg font-semibold text-ink leading-tight">Thao tác nhanh</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-[15px]">
-            {QUICK_ACTIONS.map(a => (
-              <button
-                key={a.to}
-                onClick={() => navigate(a.to)}
-                className="group bg-surface rounded-3xl shadow-card min-h-[146px] flex flex-col items-center justify-center gap-[18px] hover-lift cursor-pointer text-center px-2"
-              >
-                <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center transition-colors group-hover:bg-primary group-hover:text-white">
-                  <Icon name={a.icon} size={32} />
-                </span>
-                <span className="text-base font-semibold text-ink leading-tight">{a.label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Kỷ niệm mới nhất */}
-        {latestMemory && (
-          <button
-            onClick={() => navigate(`/memories/${latestMemory.id}`)}
-            className="group w-full -mt-3 flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
-          >
-            <LazyImage
-              src={latestMemory.cover_photo_url}
-              wrapperClassName="w-[63px] h-[60px] rounded-[8.5px] flex-shrink-0 border border-primary"
-              imgClassName="object-cover"
-              fallback={<div className="w-[63px] h-[60px] rounded-[8.5px] bg-primary-light text-primary flex items-center justify-center"><Icon name="images" size={26} /></div>}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Kỷ niệm mới nhất</p>
-              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">{latestMemory.title}</p>
-              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">
-                {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
-                <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
-              </p>
-            </div>
-            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
-          </button>
-        )}
-
-        {/* Kết nối — lời chúc mới nhận (E2, Giai đoạn E) */}
-        {recentGreeting && (
-          <button
-            onClick={() => navigate('/greetings')}
-            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
-          >
-            <Avatar src={recentGreeting.sender.avatar_url} name={recentGreeting.sender.name} size="lg" />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">
-                Kết nối{unreadGreetingCount > 0 ? ` · ${unreadGreetingCount} lời chúc chưa đọc` : ''}
-              </p>
-              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
-                {recentGreeting.sender.name} vừa gửi lời chúc
-              </p>
-              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">{recentGreeting.content}</p>
-            </div>
-            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
-          </button>
-        )}
-
-        {/* Dòng họ (ADR-0013) */}
-        {groupSummary && (
-          <button
-            onClick={() => navigate('/family-group')}
-            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
-          >
-            <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-              <Icon name="users" size={26} />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Dòng họ</p>
-              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
-                {groupSummary.family_count} nhánh · {groupSummary.member_count} thành viên
-              </p>
-            </div>
-            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
-          </button>
-        )}
-
-        {/* Ngày này năm xưa */}
-        {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
-
-        {/* Sự kiện sắp tới + Thành viên */}
+        {/* Sự kiện sắp tới + Thành viên — ngay sau banner chào (ChatGPT: "ngày giỗ, sinh nhật, lịch
+            gia đình có tính sắp xảy ra, nên đứng rất cao"), trước cả nhắc giọng nói và thao tác
+            nhanh. Đặt TRƯỚC thẻ "Nhiệm vụ hôm nay" (chỉ hiện dưới `xl`) — hỏi lại ChatGPT sau khi
+            có bản nháp: vì thẻ nhiệm vụ chỉ hiện trên mobile, để nó đứng trước sự kiện sẽ khiến thứ
+            tự ưu tiên khác nhau giữa mobile/desktop; đặt sự kiện trước giữ thứ tự nhất quán ở cả
+            hai, desktop vẫn thấy nhiệm vụ ở panel phải. */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_248px] gap-[26px] items-start">
           <section className="space-y-[26px]">
             <div className="flex items-center justify-between">
@@ -401,6 +288,125 @@ export default function GrandchildHomePage() {
             )}
           </section>
         </div>
+
+        {/* Nhiệm vụ hôm nay của Ông/Bà — bản sao của section cùng tên ở RightPanel (JSX phía dưới),
+            CHỈ hiện dưới breakpoint `xl` (`xl:hidden`) vì RightPanel tự ẩn hoàn toàn dưới `xl`
+            (Layout.tsx: "hidden xl:flex") — trước đây nhắc thuốc Ông/Bà hoàn toàn biến mất, không
+            còn dấu vết gì, trên mọi màn hình hẹp hơn desktop rộng (laptop 13"-14" phổ biến cũng dưới
+            1280px). Bug thật phát hiện khi rà soát theo góp ý ChatGPT ("Ông bà chưa ghi nhận sức khỏe
+            hôm nay" nên luôn thấy được ở Trang chủ, không phải tuỳ độ rộng cửa sổ trình duyệt). */}
+        {pendingTasks.length > 0 && (
+          <Card padding="lg" className="xl:hidden space-y-4">
+            <h2 className="text-lg font-semibold text-ink leading-tight">Nhiệm vụ hôm nay{elderMember ? ` · ${elderMember.name}` : ''}</h2>
+            <div className="space-y-3">
+              {pendingTasks.map(task => (
+                <button
+                  type="button"
+                  key={task.id}
+                  onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
+                  className="w-full flex items-center gap-3 text-left group"
+                >
+                  <span className={`w-[18px] h-[18px] rounded-[4px] flex-shrink-0 border-2 ${task.status === 'missed' ? 'border-danger' : 'border-primary'}`} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">{task.medication_name}</p>
+                    <p className="text-xs font-medium text-ink-soft mt-0.5">
+                      {task.scheduled_time}{task.dosage ? ` · ${task.dosage}` : ''}{task.status === 'missed' && ' · Đã trễ giờ'}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* Nhắc bằng giọng nói hôm nay */}
+        {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
+
+        {/* Thao tác nhanh — 4 ô 203×146, bo 23px, ô icon 56×56 hồng đào bo 10px */}
+        <section className="space-y-[26px]">
+          <h2 className="text-lg font-semibold text-ink leading-tight">Thao tác nhanh</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-[15px]">
+            {QUICK_ACTIONS.map(a => (
+              <button
+                key={a.to}
+                onClick={() => navigate(a.to)}
+                className="group bg-surface rounded-3xl shadow-card min-h-[146px] flex flex-col items-center justify-center gap-[18px] hover-lift cursor-pointer text-center px-2"
+              >
+                <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center transition-colors group-hover:bg-primary group-hover:text-white">
+                  <Icon name={a.icon} size={32} />
+                </span>
+                <span className="text-base font-semibold text-ink leading-tight">{a.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Kỷ niệm mới nhất */}
+        {latestMemory && (
+          <button
+            onClick={() => navigate(`/memories/${latestMemory.id}`)}
+            className="group w-full -mt-3 flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+          >
+            <LazyImage
+              src={latestMemory.cover_photo_url}
+              wrapperClassName="w-[63px] h-[60px] rounded-[8.5px] flex-shrink-0 border border-primary"
+              imgClassName="object-cover"
+              fallback={<div className="w-[63px] h-[60px] rounded-[8.5px] bg-primary-light text-primary flex items-center justify-center"><Icon name="images" size={26} /></div>}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Kỷ niệm mới nhất</p>
+              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">{latestMemory.title}</p>
+              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">
+                {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
+                <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
+              </p>
+            </div>
+            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+          </button>
+        )}
+
+        {/* Ngày này năm xưa — ngay sau kỷ niệm mới nhất (hỏi lại ChatGPT: cùng lớp "cảm xúc/kỷ niệm",
+            nên đứng cạnh kỷ niệm mới nhất thay vì cuối trang cạnh các thẻ tổng hợp/thông tin nền). */}
+        {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
+
+        {/* Kết nối — lời chúc mới nhận (E2, Giai đoạn E) */}
+        {recentGreeting && (
+          <button
+            onClick={() => navigate('/greetings')}
+            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+          >
+            <Avatar src={recentGreeting.sender.avatar_url} name={recentGreeting.sender.name} size="lg" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">
+                Kết nối{unreadGreetingCount > 0 ? ` · ${unreadGreetingCount} lời chúc chưa đọc` : ''}
+              </p>
+              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
+                {recentGreeting.sender.name} vừa gửi lời chúc
+              </p>
+              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">{recentGreeting.content}</p>
+            </div>
+            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+          </button>
+        )}
+
+        {/* Dòng họ (ADR-0013) */}
+        {groupSummary && (
+          <button
+            onClick={() => navigate('/family-group')}
+            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+          >
+            <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+              <Icon name="users" size={26} />
+            </span>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Dòng họ</p>
+              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
+                {groupSummary.family_count} nhánh · {groupSummary.member_count} thành viên
+              </p>
+            </div>
+            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+          </button>
+        )}
       </div>
 
       {/* Panel phải: người thân nổi bật (Ông/Bà), thành tích hôm nay, nhiệm vụ, dung lượng */}
