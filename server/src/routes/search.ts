@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express'
-import { query } from '../config/db'
+import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { getOccurrences } from './calendar'
+import { todayISO, addDaysISO } from '../utils/dateUtils'
 
 // Router gắn vào /v1/families — tìm kiếm toàn cục (Giai đoạn C, mục 7 của
 // docs/project/ui-ux-upgrade-plan.md): gộp kết quả từ kỷ niệm, sự kiện, thành viên,
@@ -21,21 +23,42 @@ router.get('/:fid/search', requireAuth, requireFamilyMember, async (req: Request
   const like = `%${escapeLike(q)}%`
   const fid = req.params.fid
 
+  // Bug thật (2026-09-23): thiếu điều kiện visibility_scope='group' khiến kỷ niệm/sự kiện "cả
+  // dòng họ" (ADR-0011, tạo ở nhánh khác) không bao giờ xuất hiện trong tìm kiếm toàn cục, dù
+  // hiện bình thường ở GET /:fid/memories và GET /:fid/events — khớp đúng pattern đã dùng ở đó.
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [fid])
+  const groupId = familyGroup?.family_group_id ?? null
+
+  // Bug thật (2026-09-23): trước đây đọc thẳng calendar_events.solar_date (ngày neo gốc lúc tạo) —
+  // sự kiện lặp lại nhiều năm (vd sinh nhật tạo từ 2020) luôn hiện ngày 2020 thay vì lần xảy ra
+  // sắp tới/gần nhất. Dùng lại getOccurrences() (đã khai triển đúng recurrence) + cùng logic gộp
+  // "1 lần xảy ra gần nhất mỗi id" như GET /:fid/events/search (calendar.ts) thay vì query riêng.
+  const eventsPromise = (async () => {
+    const today = todayISO()
+    const all = await getOccurrences(fid, req.user!.id, addDaysISO(today, -365), addDaysISO(today, 730), false)
+    const qLower = q.toLowerCase()
+    const matched = all.filter(e => e.title.toLowerCase().includes(qLower))
+    const byId = new Map<string, typeof matched[number]>()
+    for (const e of matched) {
+      const cur = byId.get(e.id)
+      if (!cur) { byId.set(e.id, e); continue }
+      const eFuture = e.days_until >= 0
+      const curFuture = cur.days_until >= 0
+      if (eFuture && !curFuture) byId.set(e.id, e)
+      else if (eFuture === curFuture && Math.abs(e.days_until) < Math.abs(cur.days_until)) byId.set(e.id, e)
+    }
+    return Array.from(byId.values()).sort((a, b) => a.days_until - b.days_until).slice(0, 8)
+  })()
+
   const [memories, events, members, greetings] = await Promise.all([
     query<Record<string, unknown>>(
       `SELECT id, title, DATE_FORMAT(event_date,'%Y-%m-%d') AS event_date, cover_photo_url
-       FROM memories WHERE family_id=? AND (title LIKE ? OR description LIKE ?)
+       FROM memories
+       WHERE (family_id=? OR (visibility_scope='group' AND family_group_id=?)) AND (title LIKE ? OR description LIKE ?)
        ORDER BY event_date DESC LIMIT 8`,
-      [fid, like, like],
+      [fid, groupId, like, like],
     ),
-    // Chỉ sự kiện công khai hoặc do chính người tìm tạo — khớp đúng luật riêng tư
-    // đã áp dụng ở GET /:fid/events (không lộ sự kiện riêng tư của người khác).
-    query<Record<string, unknown>>(
-      `SELECT id, title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date
-       FROM calendar_events WHERE family_id=? AND (is_private=0 OR created_by=?) AND title LIKE ?
-       ORDER BY solar_date DESC LIMIT 8`,
-      [fid, req.user!.id, like],
-    ),
+    eventsPromise,
     query<Record<string, unknown>>(
       `SELECT u.id, u.name, u.avatar_url, fm.role
        FROM family_members fm INNER JOIN users u ON fm.user_id = u.id

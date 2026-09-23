@@ -267,19 +267,23 @@ export default function MemoryDetailPage() {
           <Icon name="chat-circle" size={18} className="text-primary" /> Bình luận <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.comment_count}</span>
         </h2>
 
-        <div className="flex items-start gap-3">
-          <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-          <div className="flex-1 flex gap-2">
-            <input
-              value={commentText}
-              onChange={e => setCommentText(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handlePostComment() }}
-              placeholder="Viết bình luận cho kỷ niệm này..."
-              className="flex-1 rounded-2xl border border-border/70 bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-primary/40 transition-colors"
-            />
-            <Button size="sm" onClick={handlePostComment} loading={posting} disabled={!commentText.trim()}>Gửi</Button>
+        {/* Bình luận chỉ dành cho Con cháu (thả tim vẫn mở cho cả 2 vai) — khớp thiết kế ghi ở
+            tasks/state/current-state.md. Backend cũng gate 403 cho elder, đây chỉ là ẩn UI. */}
+        {user?.role !== 'elder' && (
+          <div className="flex items-start gap-3">
+            <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
+            <div className="flex-1 flex gap-2">
+              <input
+                value={commentText}
+                onChange={e => setCommentText(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handlePostComment() }}
+                placeholder="Viết bình luận cho kỷ niệm này..."
+                className="flex-1 rounded-2xl border border-border/70 bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-primary/40 transition-colors"
+              />
+              <Button size="sm" onClick={handlePostComment} loading={posting} disabled={!commentText.trim()}>Gửi</Button>
+            </div>
           </div>
-        </div>
+        )}
 
         {comments.length === 0 ? (
           <p className="text-sm text-muted italic pl-1">Chưa có bình luận nào — hãy là người đầu tiên!</p>

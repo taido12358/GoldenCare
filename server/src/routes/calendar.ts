@@ -206,9 +206,12 @@ router.get('/:fid/events/search', requireAuth, requireFamilyMember, async (req: 
 // Calendar/Outlook/Apple Calendar. Xem docs/project/ui-ux-upgrade-plan.md mục 5 (P1).
 router.get('/:fid/events/:eid/ics', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const today = todayISO()
-  // Cửa sổ 2 năm tới (khớp cửa sổ đã dùng ở UpcomingEvents "xa") — đủ cho nhu cầu xuất thực tế,
-  // không xuất vô hạn quá khứ/tương lai cho sự kiện lặp lại.
-  const all = await getOccurrences(req.params.fid, req.user!.id, today, addDaysISO(today, 730))
+  // Bug thật (2026-09-23): cửa sổ chỉ "từ hôm nay" làm sự kiện KHÔNG lặp lại đã xảy ra trong
+  // quá khứ (vd đám cưới năm ngoái) hoặc ngày lễ năm trước luôn trả 404, dù nút xuất .ics vẫn
+  // hiện bình thường ở EventDetailPage. Mở rộng lùi 10 năm (chỉ cho route xuất 1 sự kiện theo id
+  // cụ thể — không đụng /calendar.ics tổng hợp vẫn chỉ cần sắp tới) để tìm đúng lần xảy ra đã
+  // chọn, dù trong quá khứ.
+  const all = await getOccurrences(req.params.fid, req.user!.id, addDaysISO(today, -3650), addDaysISO(today, 730))
   const occurrences = all.filter(e => e.id === req.params.eid)
   if (occurrences.length === 0) { res.status(404).json({ success: false, error: 'Không tìm thấy sự kiện' }); return }
 
