@@ -38,4 +38,4 @@ Cập nhật `tasks/state/current-state.md` sau khi verify.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Chờ deploy + verify production.
+**Deploy production thành công** (`master`→`autodeploy`, người dùng đồng ý qua câu hỏi xác nhận). Verify qua Chrome thật (thu hẹp cửa sổ còn 1100px, tài khoản Cháu TEST cross-nhánh): trang Trang chủ vẫn render đúng, không lỗi console, không crash — đúng hành vi mong đợi khi `pendingTasks` rỗng (nhánh test này không có Ông/Bà nào, nên card "Nhiệm vụ hôm nay" đúng ra KHÔNG hiện, không phải bug). **Chưa verify được trực tiếp cảnh "có card hiện ra"** vì tài khoản test hiện có không thuộc gia đình nào có Ông/Bà còn thuốc chưa uống hôm nay (nhánh "Gia đình nhà tôi" có 2 ông bà nhưng tài khoản test không phải thành viên nhánh đó — chưa có family switcher, TASK-021). Logic tái dùng y hệt phần đã VERIFIED trước đó trong `RightPanel` cùng file (cùng state, cùng điều kiện `pendingTasks.length > 0`) nên rủi ro sai lệch thấp, nhưng nên xác nhận thêm lần tới khi có tài khoản/gia đình phù hợp.
