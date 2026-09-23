@@ -222,6 +222,29 @@ Mỗi mục khi bắt đầu làm thật → tạo `tasks/backlog/TASK-XXX.md` t
 | Tính năng mới (video, bình luận, voice message) đụng đến quota lưu trữ đã có luật rõ (Free/Premium/Family+) | Mọi tính năng lưu file mới phải cộng dồn vào `storage_used_bytes` hiện có, không tạo luồng quota riêng |
 | Làm dở dang nhiều tính năng cùng lúc (đã có tiền lệ ở `tasks/active/current-task.md` — step counter chưa build thật) | Theo đúng lộ trình A→D, mỗi mục xong (VERIFIED) mới sang mục kế, không mở nhiều nhánh song song |
 
-## 10. Bước tiếp theo đề xuất
+## 10. Bước tiếp theo đề xuất (LỊCH SỬ — xem mục 11 cho hướng hiện tại)
 
 Bắt đầu **Giai đoạn A, mục 1** (Toast/Snackbar) — nền tảng thấp rủi ro nhất, giá trị cảm nhận rõ ngay, không đụng business logic nhạy cảm. Khi được duyệt, tạo `tasks/backlog/TASK-00X.md` tương ứng rồi triển khai trên branch riêng theo đúng quy tắc git của dự án.
+
+(Đã xong toàn bộ Giai đoạn A→D liệt kê ở mục 0.1 — mục 11 dưới đây là hướng tiếp theo sau khi các tính năng lẻ đã có đủ.)
+
+## 11. Giai đoạn E — Từ "tập hợp tính năng" thành "sản phẩm liền mạch" (2026-09-23)
+
+Theo `/goal` người dùng: "chức năng đang hoàn toàn rời rạc và rất không ổn để đưa ra thực tế". Khác mục 0–10 (từng tính năng riêng lẻ đã đủ, code sạch) — vấn đề ở đây là **cách các tính năng liên kết/dẫn dắt nhau**, không phải thiếu tính năng.
+
+**Đã làm trước khi hỏi AI**: audit code tĩnh (routing/error-handling sạch) + review logic sâu 7 tính năng "chưa verified" → tìm + sửa + verify (dữ liệu thật, dev cục bộ) **4 bug thật**: xuất `.ics` sự kiện quá khứ 404, Ông bà bình luận được dù thiết kế cấm, tìm kiếm/"Ngày này năm xưa" bỏ sót nội dung phạm vi dòng họ, ngày sự kiện lặp lại hiển thị sai trong tìm kiếm. Chi tiết: `tasks/state/current-state.md` mục "Nâng cấp toàn diện web...". Đã merge `master`, chờ xác nhận người dùng để merge `autodeploy`.
+
+**Hỏi ChatGPT** (ngữ cảnh đầy đủ tech stack + tính năng đã có, xem hội thoại "Tóm tắt bối cảnh Golden Memories"): 5 thay đổi ưu tiên, nếu chỉ chọn 3:
+1. **Trang chủ = "Hôm nay của gia đình"** — 1 feed tổng hợp (kỷ niệm mới, ai chưa uống thuốc, lời chúc mới, sự kiện hôm nay...), mỗi card dẫn thẳng vào hành động, không phải dashboard tĩnh rồi tự đi tìm.
+2. **Hồ sơ 1 thành viên = điểm giao của mọi tính năng** — hiện chưa có trang tổng hợp riêng cho 1 người (kỷ niệm có họ, sự kiện quan trọng, lời chúc gửi/nhận, sức khỏe) — đây là "dây nối" giữa Timeline/Lịch/Lời chúc/Sức khỏe mà ChatGPT đánh giá là thay đổi kiến trúc quan trọng nhất.
+3. **Onboarding tạo giá trị thật trong 5 phút** (tạo gia đình → thêm người thân → ngày quan trọng → kỷ niệm đầu tiên → mời người thân) thay vì tour giới thiệu tính năng suông — đã có onboarding tour (TASK-010) nhưng là tour giới thiệu, chưa phải luồng tạo dữ liệu thật.
+4. Điều hướng theo mô hình gia đình (Trang chủ/Gia đình/Kỷ niệm/Lịch/Sức khỏe) thay vì liệt kê tính năng, giữ ngữ cảnh "đang xem ai" xuyên suốt màn hình.
+5. **Đợt "Trust & Reliability"** xuyên toàn app: loading nhất quán, không hiện dữ liệu cũ sau request lỗi, upload có progress, empty state luôn gợi ý hành động tiếp theo, không có màn hình trắng khi API lỗi.
+
+**Hỏi Gemini** (không lấy lại được nội dung đầy đủ do UI không ổn định lúc thao tác, nhưng lần trả lời đầu xác nhận cùng hướng): gọi đúng vấn đề là thiếu 1 "Xương sống Trải nghiệm" (Anchor Experience) — app hiện là "Super-App mini" (nhiều tiện ích rời) thay vì "Không gian gia đình" (Family Space) thống nhất — khớp với ý #1+#2 của ChatGPT.
+
+**Ưu tiên triển khai tiếp theo** (theo đúng mức độ rủi ro tăng dần, mỗi mục 1 branch riêng, verify dữ liệu thật trước khi coi xong):
+- **E1 (tiếp theo ngay)**: Trang Hồ sơ thành viên (web trước, `/family-group` đã có danh sách thành viên → thêm route `/member/:id` tổng hợp kỷ niệm có mặt, sự kiện quan trọng (sinh nhật/ngày giỗ nếu có), lời chúc gửi/nhận, sức khỏe nếu là Ông bà — tái dùng API đã có (`/memories`, `/events`, `/greetings`, `/health`) lọc theo member thay vì viết mới, tránh phình backend).
+- **E2**: Nâng Trang chủ Con cháu thành feed "Hôm nay của gia đình" — gộp các card đang rải rác (kỷ niệm mới, insight gắn kết, on-this-day) + thêm card "Ông bà chưa ghi nhận sức khỏe hôm nay" (đã có API, thiếu UI ở home) + mỗi card link thẳng hành động.
+- **E3**: Đợt Trust & Reliability — audit lại toàn bộ trạng thái loading/error/empty của các trang chính, ưu tiên trang nhiều người dùng nhất (Trang chủ, Kỷ niệm, Lịch).
+- E4 (sau, cần quyết định lớn hơn): đổi cấu trúc điều hướng chính theo mô hình gia đình — ảnh hưởng rộng, để sau khi E1-E3 ổn.
