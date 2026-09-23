@@ -336,14 +336,20 @@ export default function FamilyGroupPage() {
             <div className="grid gap-3.5 stagger-list">
               {members.map(m => (
                 <div key={m.id} className="bg-surface rounded-3xl border border-border/70 p-4 shadow-card flex items-center gap-4 hover-lift">
-                  <Avatar name={m.name} src={m.avatar_url} size="md" ring className="ring-2 ring-primary/10" />
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <p className="font-extrabold text-ink truncate">{m.name}</p>
-                      {m.user_id === user?.id && <span className="text-xs font-bold text-muted">(bạn)</span>}
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/family-group/members/${m.user_id}`)}
+                    className="flex items-center gap-4 flex-1 min-w-0 text-left"
+                  >
+                    <Avatar name={m.name} src={m.avatar_url} size="md" ring className="ring-2 ring-primary/10" />
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-extrabold text-ink truncate">{m.name}</p>
+                        {m.user_id === user?.id && <span className="text-xs font-bold text-muted">(bạn)</span>}
+                      </div>
+                      <Badge color={ROLE_LABELS[m.role]?.color ?? 'gray'}>{ROLE_LABELS[m.role]?.label ?? m.role}</Badge>
                     </div>
-                    <Badge color={ROLE_LABELS[m.role]?.color ?? 'gray'}>{ROLE_LABELS[m.role]?.label ?? m.role}</Badge>
-                  </div>
+                  </button>
                   {isAdmin && m.user_id !== user?.id && (
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {!!m.is_managed && (

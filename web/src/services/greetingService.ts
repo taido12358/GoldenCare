@@ -17,6 +17,15 @@ export interface SentGreeting {
   family_name?: string | null
 }
 
+/** Lời chúc 2 chiều giữa người xem và 1 thành viên khác — dùng cho trang Hồ sơ thành viên. */
+export interface MutualGreeting {
+  id: string; sender_id: string; receiver_id: string
+  sender: { id: string; name: string; avatar_url: string | null }
+  receiver: { id: string; name: string; avatar_url: string | null }
+  content: string; photo_url: string | null; occasion: string | null
+  read_at: string | null; reaction: ReactionType | null; created_at: string
+}
+
 export const greetingService = {
   getTemplates: (occasion?: string, style?: string) =>
     api.get<{ success: boolean; data: { templates: GreetingTemplate[] } }>('/greetings/templates', { params: { occasion, style } }),
@@ -32,4 +41,7 @@ export const greetingService = {
 
   react: (gid: string, reaction: ReactionType) =>
     api.put<{ success: boolean }>(`/greetings/${gid}/react`, { reaction }),
+
+  getMutualGreetings: (fid: string, userId: string, limit = 20) =>
+    api.get<{ success: boolean; data: { greetings: MutualGreeting[] } }>(`/families/${fid}/members/${userId}/greetings`, { params: { limit } }),
 }
