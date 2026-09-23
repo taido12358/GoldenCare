@@ -59,5 +59,9 @@ Cập nhật `tasks/state/current-state.md`.
 
 ## Status
 
-Đã code + build/type-check sạch trên branch `feat/landing-page-and-friendlier-ux`. Chờ merge
-`master` → `autodeploy` cần người dùng đồng ý theo quy tắc dự án.
+**Deploy production thành công** (commit `3031323`, xác nhận qua `autodeploy.log`: "THÀNH CÔNG: đang
+chạy 3031323", người dùng đã đồng ý merge `autodeploy` qua câu hỏi xác nhận). **VERIFIED trên
+production thật** qua Chrome: khách chưa đăng nhập vào `goldenmemories.vn` (đã xoá `localStorage` để
+mô phỏng đúng trạng thái chưa đăng nhập) thấy trang giới thiệu đầy đủ, nút "Đăng nhập" hoạt động; tài
+khoản test đã đăng nhập vào `/` tự điều hướng đúng sang Trang chủ với thứ tự widget mới (banner → sự
+kiện sắp tới + thành viên → nhắc giọng nói → thao tác nhanh → kỷ niệm mới nhất), không lỗi.

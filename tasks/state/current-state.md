@@ -143,9 +143,10 @@ thuyết của dự án, rồi hỏi lại ChatGPT review — tự làm không h
   cuối cùng, áp 2 chỉnh sửa ChatGPT đề xuất (thứ tự Sự kiện/Nhiệm vụ hôm nay; vị trí "Ngày này năm
   xưa"). Không dùng được Gemini lần này (chưa thử, ChatGPT đã đủ cụ thể).
 - **TASK-035** (`web/src/pages/LandingPage.tsx` mới ở route `/`, route `/` tách khỏi `RequireAuth` qua
-  `RootRoute`, sắp lại thứ tự Trang chủ Con cháu) — code xong, `tsc`/`build`/`lint` sạch, đã kiểm bằng
-  Chrome trên `localhost` (dev server). Trên branch `feat/landing-page-and-friendlier-ux`, chưa merge
-  `master`/`autodeploy`. Chi tiết: [`../backlog/TASK-035.md`](../backlog/TASK-035.md).
+  `RootRoute`, sắp lại thứ tự Trang chủ Con cháu) — **VERIFIED trên production thật** (commit
+  `3031323`, người dùng đồng ý merge `autodeploy`). Xác nhận qua Chrome: khách chưa đăng nhập thấy
+  trang giới thiệu ở `/`, tài khoản đã đăng nhập tự điều hướng đúng, thứ tự widget Trang chủ đúng như
+  thiết kế. Chi tiết: [`../backlog/TASK-035.md`](../backlog/TASK-035.md).
 - Không thể copy session đăng nhập thật từ `goldenmemories.vn` sang `localhost` để test luồng đã đăng
   nhập đầy đủ — token trong `localStorage` bị chặn đọc vì lý do bảo mật (đúng hành vi, không tìm cách
   lách). Đổi thứ tự Trang chủ chỉ di chuyển JSX nguyên khối, không đổi logic — rủi ro thấp.
