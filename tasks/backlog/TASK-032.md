@@ -44,6 +44,6 @@ Cập nhật `tasks/state/current-state.md` sau khi verify.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch (đã sửa 1 lỗi rules-of-hooks thật lúc code: khai báo `useState` sau early return `if (loading) return` ở `EventDetailPage.tsx`, dời lên đúng vị trí). Chờ deploy + verify production.
+**VERIFIED trên production thật** (2026-09-23). Deploy xong (commit `5f9d713`). Test tay xoá ảnh (2 ảnh test) ở `MemoryDetailPage.tsx` qua Chrome thật: bấm "Xóa ảnh" hiện đúng `ConfirmModal` trong app (nền mờ, nút "Huỷ"/"Xoá ảnh" đúng style dự án) thay vì dialog gốc trình duyệt — không còn treo tab, xoá thành công cả 2 ảnh test, đã dọn sạch. Chưa test riêng 3 chỗ còn lại (sự kiện ở `CalendarPage.tsx`/`EventDetailPage.tsx`, thuốc ở `MedicationPage.tsx`) qua Chrome thật — cùng 1 pattern/component `ConfirmModal` đã verify nên rủi ro sai lệch thấp, nhưng nên xác nhận thêm nếu có dịp.
 
 **Lưu ý quan trọng cho phiên sau**: lúc phát hiện bug này, tab Chrome đang test bị treo hoàn toàn (không phản hồi bất kỳ thao tác tự động nào) do dialog `confirm()` gốc đang chờ người dùng tự đóng — đã báo người dùng, không cố gắng tương tác thêm với tab đó. Nếu gặp lại tình huống tab Chrome không phản hồi (timeout liên tục ở mọi hành động), nghi ngờ đầu tiên nên là 1 dialog gốc trình duyệt (`confirm`/`alert`/`prompt`) đang chờ — không phải lỗi mạng/server.

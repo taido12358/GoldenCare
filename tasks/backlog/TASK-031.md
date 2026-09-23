@@ -37,4 +37,4 @@ Cập nhật `tasks/state/current-state.md` sau khi verify.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Chờ deploy + verify production.
+**VERIFIED trên production thật** (2026-09-23). Deploy xong (commit `5f9d713`). Test tay thật qua Chrome: tải 2 ảnh cùng lúc vào 1 kỷ niệm thật, thấy đúng "Đang tải 1/2 ảnh..." rồi tự biến mất khi xong, thư viện ảnh cập nhật đúng số lượng. Đã dọn sạch 2 ảnh test sau khi verify (xem TASK-032 — lúc xoá ảnh test phát hiện luôn bug `confirm()` gốc trình duyệt).
