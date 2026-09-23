@@ -248,3 +248,11 @@ Theo `/goal` người dùng: "chức năng đang hoàn toàn rời rạc và r�
 - **E2**: Nâng Trang chủ Con cháu thành feed "Hôm nay của gia đình" — gộp các card đang rải rác (kỷ niệm mới, insight gắn kết, on-this-day) + thêm card "Ông bà chưa ghi nhận sức khỏe hôm nay" (đã có API, thiếu UI ở home) + mỗi card link thẳng hành động.
 - **E3**: Đợt Trust & Reliability — audit lại toàn bộ trạng thái loading/error/empty của các trang chính, ưu tiên trang nhiều người dùng nhất (Trang chủ, Kỷ niệm, Lịch).
 - E4 (sau, cần quyết định lớn hơn): đổi cấu trúc điều hướng chính theo mô hình gia đình — ảnh hưởng rộng, để sau khi E1-E3 ổn.
+
+## 12. Cập nhật tiến độ E1-E3 (2026-09-23, cùng đợt) + hỏi lại Gemini
+
+E1 (TASK-027), E2 (TASK-028/030) và 1 đợt E3 (TASK-031→034: upload progress, dọn `confirm()` gốc trình duyệt ở 4 nơi, vá 2 chỗ cache `currentFamily` cũ còn sót) đã **xong và deploy production** — xem `tasks/state/current-state.md`. Đã hỏi lại ChatGPT: khuyến nghị tạm dừng phát triển tính năng mới ở đây, chuyển sang theo dõi hành vi/phản hồi người dùng thật trước khi làm tiếp (kiểm tra trực tiếp `visit_logs` production xác nhận: chưa có lượt dùng thật nào từ người dùng thật với các tính năng mới — còn quá sớm để có dữ liệu).
+
+**Gemini** (lần đầu lấy được câu trả lời đầy đủ trong phiên, sau nhiều lần UI không ổn định) — hỏi "bước tiếp theo nên là gì để tăng gắn kết", gợi ý 2 ý:
+1. Vòng lặp nhắc nhở chủ động (đẩy notification cho "Ngày này năm xưa"/kỷ niệm tuần này thay vì chỉ hiện thẻ thụ động ở Home) — **CHƯA làm**, xứng đáng cân nhắc riêng (đụng tới hệ thống notification, cần quyết định tần suất/nội dung).
+2. Trang Hồ sơ thành viên (E1) nên có link "Xem tất cả khoảnh khắc do [Tên] đăng" dẫn tới Timeline lọc theo người đăng, thay vì chỉ lưới nhỏ cố định — **CHƯA làm, cố ý để lại cho đợt sau**: đây là tính năng mới (thêm bộ lọc vào `TimelinePage.tsx`), không phải bug fix, đi ngược khuyến nghị "tạm dừng tính năng mới" hiện tại của ChatGPT. Backend đã sẵn sàng (`uploaded_by` param đã thêm ở TASK-027), chỉ còn phần UI Timeline khi được duyệt làm tiếp.
