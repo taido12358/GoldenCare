@@ -41,4 +41,4 @@ Không cần cập nhật tài liệu khác ngoài chính task này + `current-s
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Sửa đúng logic (đối chiếu tay với dữ liệu thật đã thấy lúc verify TASK-027: 1 liều "missed", "Thuốc hôm nay: 0/1 · bỏ lỡ 1" — trước fix hiện nhầm "Đã uống đủ", sau fix đúng ra sẽ hiện "Có liều bị bỏ lỡ"). Chờ deploy + verify trực tiếp qua Chrome.
+**VERIFIED trên production thật** (2026-09-23). Deploy xong (`master`→`autodeploy`, commit `112e408`, xác nhận qua `autodeploy.log` trên VPS: "THÀNH CÔNG: đang chạy 112e408"). Verify qua Chrome thật ở đúng hồ sơ Nguyễn Thanh Nga (1 liều "missed" hôm nay) — "Liều kế tiếp" đổi đúng từ "Đã uống đủ" (sai) sang **"Có liều bị bỏ lỡ"** (đúng). Lưu ý kỹ thuật: lần đầu kiểm tra sau deploy vẫn thấy bản cũ dù đã hard-reload (`Ctrl+Shift+R`) — hoá ra do tab Chrome cũ giữ cache riêng của extension, không phải do deploy chưa xong (đã xác nhận qua SSH log + `curl` kiểm tra hash bundle JS khớp bản mới); mở tab mới hoàn toàn mới thấy đúng bản mới. Ghi lại cho phiên sau: khi verify không thấy thay đổi dù deploy log đã "THÀNH CÔNG", thử tab mới thay vì nghi ngờ deploy sai.
