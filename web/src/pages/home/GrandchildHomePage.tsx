@@ -20,6 +20,7 @@ import { familyService } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
 import { familyGroupService } from '../../services/familyGroupService'
 import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
+import { greetingService, Greeting } from '../../services/greetingService'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -141,6 +142,24 @@ export default function GrandchildHomePage() {
       .catch(() => setGroupSummary(null))
   }, [isElder, groupId])
 
+  // Thẻ "Kết nối" (E2, Giai đoạn E — theo khuyến nghị ChatGPT: Home nên trả lời "hôm nay gia đình
+  // có gì đáng quan tâm", gồm cả lời chúc/tương tác mới, không chỉ kỷ niệm/sự kiện). Tái dùng đúng
+  // API `/greetings/received` đã có (dùng ở GreetingsPage) — không thêm endpoint mới. Không tính
+  // vào `errors`/Promise.allSettled chính vì đây là widget phụ, không nên chặn phần còn lại của
+  // trang nếu lỗi (cùng tinh thần `groupSummary` ngay trên).
+  const [recentGreeting, setRecentGreeting] = useState<Greeting | null>(null)
+  const [unreadGreetingCount, setUnreadGreetingCount] = useState(0)
+  useEffect(() => {
+    if (isElder || !currentFamily) { setRecentGreeting(null); setUnreadGreetingCount(0); return }
+    greetingService.getReceivedGreetings(1, 10)
+      .then(r => {
+        const list = r.data.data.greetings
+        setRecentGreeting(list[0] ?? null)
+        setUnreadGreetingCount(list.filter(g => !g.read_at).length)
+      })
+      .catch(() => { setRecentGreeting(null); setUnreadGreetingCount(0) })
+  }, [isElder, currentFamily])
+
   if (isElder) return null
 
   if (loading) return <PageLoader />
@@ -249,6 +268,26 @@ export default function GrandchildHomePage() {
                 {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
                 <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
               </p>
+            </div>
+            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+          </button>
+        )}
+
+        {/* Kết nối — lời chúc mới nhận (E2, Giai đoạn E) */}
+        {recentGreeting && (
+          <button
+            onClick={() => navigate('/greetings')}
+            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+          >
+            <Avatar src={recentGreeting.sender.avatar_url} name={recentGreeting.sender.name} size="lg" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">
+                Kết nối{unreadGreetingCount > 0 ? ` · ${unreadGreetingCount} lời chúc chưa đọc` : ''}
+              </p>
+              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
+                {recentGreeting.sender.name} vừa gửi lời chúc
+              </p>
+              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">{recentGreeting.content}</p>
             </div>
             <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
           </button>
