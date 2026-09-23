@@ -127,8 +127,10 @@ export default function GroupEldersTodayPage() {
               />
               <Stat
                 icon="clock" label="Liều kế tiếp"
-                value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.total > 0 ? 'Đã uống đủ' : '—')}
-                warn={!!meds.next?.is_overdue}
+                // Bug thật: trước đây không có liều nào "đang chờ" (next=null) luôn hiện "Đã uống đủ" —
+                // kể cả khi có liều đã bị đánh dấu "bỏ lỡ" (missed), sai hoàn toàn ý nghĩa nhãn này.
+                value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.missed > 0 ? 'Có liều bị bỏ lỡ' : (meds.total > 0 ? 'Đã uống đủ' : '—'))}
+                warn={!!meds.next?.is_overdue || (!meds.next && meds.missed > 0)}
               />
               <Stat icon="droplet" label="Uống nước" value={`${elder.water.ml}/${elder.water.goal_ml} ml`} />
               {elder.steps && <Stat icon="footprints" label="Bước chân" value={`${elder.steps.steps.toLocaleString('vi-VN')}/${elder.steps.goal.toLocaleString('vi-VN')}`} />}
