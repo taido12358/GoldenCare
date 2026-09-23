@@ -140,6 +140,11 @@ router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Requ
 router.get('/:fid/memories/on-this-day', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // Ngày LOCAL giờ VN (todayISO) — không dùng CURDATE() của MySQL vì có thể lệch timezone server DB.
   const { year, month, day } = parseISO(todayISO())
+  // Bug thật (2026-09-23): thiếu điều kiện visibility_scope='group' — kỷ niệm "cả dòng họ" tạo ở
+  // nhánh khác (ADR-0011) không bao giờ hiện ở "Ngày này năm xưa", dù hiện bình thường ở Timeline
+  // (GET /:fid/memories đã có điều kiện này). Khớp đúng pattern đó.
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+  const groupId = familyGroup?.family_group_id ?? null
   const memories = await query<Record<string, unknown>>(
     `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
             m.location, m.cover_photo_url, m.family_id, f.name AS family_name,
@@ -147,11 +152,11 @@ router.get('/:fid/memories/on-this-day', requireAuth, requireFamilyMember, async
             (? - YEAR(m.event_date)) AS years_ago
      FROM memories m
      LEFT JOIN families f ON m.family_id = f.id
-     WHERE m.family_id=? AND m.event_date IS NOT NULL
+     WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?)) AND m.event_date IS NOT NULL
        AND MONTH(m.event_date)=? AND DAY(m.event_date)=? AND YEAR(m.event_date)<?
      ORDER BY m.event_date DESC
      LIMIT 10`,
-    [year, req.params.fid, month, day, year]
+    [year, req.params.fid, groupId, month, day, year]
   )
   res.json({ success: true, data: { memories } })
 })
@@ -224,6 +229,9 @@ router.get('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, asy
 
 // POST /v1/families/:fid/memories/:mid/comments
 router.post('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Bug thật (2026-09-23): thiết kế ghi rõ "thả tim cho cả 2 vai, bình luận chỉ Con cháu" nhưng
+  // route này chưa từng gate role — Ông bà gọi API thẳng (hoặc lọt qua UI) vẫn bình luận được.
+  if (req.familyRole === 'elder') { res.status(403).json({ success: false, error: 'Tính năng này dành cho Con cháu' }); return }
   const { content } = req.body as { content?: string }
   if (!content?.trim()) { res.status(400).json({ success: false, error: 'content là bắt buộc' }); return }
 
