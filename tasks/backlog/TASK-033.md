@@ -36,4 +36,4 @@ Cập nhật `tasks/state/current-state.md`.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Chưa verify qua Chrome thật (xem mục Testing — giới hạn dữ liệu test, không phải bỏ sót).
+**Deploy production thành công** (commit `1d9b33e`, xác nhận qua `autodeploy.log`: "THÀNH CÔNG: đang chạy 1d9b33e"). Chưa verify qua Chrome thật (xem mục Testing — giới hạn dữ liệu test, không phải bỏ sót). Không có regression rõ ràng vì thay đổi chỉ thêm 1 nhánh xử lý mới (khi `gid` rỗng), không đụng đường logic cũ khi `gid` đã có sẵn (trường hợp đa số tài khoản hiện tại).
