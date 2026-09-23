@@ -181,6 +181,36 @@ export default function GrandchildHomePage() {
         {/* Nhắc bằng giọng nói hôm nay */}
         {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
 
+        {/* Nhiệm vụ hôm nay của Ông/Bà — bản sao của section cùng tên ở RightPanel (JSX phía dưới),
+            CHỈ hiện dưới breakpoint `xl` (`xl:hidden`) vì RightPanel tự ẩn hoàn toàn dưới `xl`
+            (Layout.tsx: "hidden xl:flex") — trước đây nhắc thuốc Ông/Bà hoàn toàn biến mất, không
+            còn dấu vết gì, trên mọi màn hình hẹp hơn desktop rộng (laptop 13"-14" phổ biến cũng dưới
+            1280px). Bug thật phát hiện khi rà soát theo góp ý ChatGPT ("Ông bà chưa ghi nhận sức khỏe
+            hôm nay" nên luôn thấy được ở Trang chủ, không phải tuỳ độ rộng cửa sổ trình duyệt). */}
+        {pendingTasks.length > 0 && (
+          <Card padding="lg" className="xl:hidden space-y-4">
+            <h2 className="text-lg font-semibold text-ink leading-tight">Nhiệm vụ hôm nay{elderMember ? ` · ${elderMember.name}` : ''}</h2>
+            <div className="space-y-3">
+              {pendingTasks.map(task => (
+                <button
+                  type="button"
+                  key={task.id}
+                  onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
+                  className="w-full flex items-center gap-3 text-left group"
+                >
+                  <span className={`w-[18px] h-[18px] rounded-[4px] flex-shrink-0 border-2 ${task.status === 'missed' ? 'border-danger' : 'border-primary'}`} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">{task.medication_name}</p>
+                    <p className="text-xs font-medium text-ink-soft mt-0.5">
+                      {task.scheduled_time}{task.dosage ? ` · ${task.dosage}` : ''}{task.status === 'missed' && ' · Đã trễ giờ'}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Card>
+        )}
+
         {/* Thao tác nhanh — 4 ô 203×146, bo 23px, ô icon 56×56 hồng đào bo 10px */}
         <section className="space-y-[26px]">
           <h2 className="text-lg font-semibold text-ink leading-tight">Thao tác nhanh</h2>
