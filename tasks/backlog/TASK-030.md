@@ -38,4 +38,6 @@ Cập nhật `tasks/state/current-state.md` sau khi verify.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Chờ deploy + verify production. Đây là mục cuối theo lộ trình ChatGPT đề xuất trước khi tạm dừng phát triển tính năng mới để theo dõi hành vi/phản hồi người dùng thật (xem `current-state.md`).
+**Deploy production thành công** (`master`→`autodeploy`, commit `df3f3ba`, xác nhận qua `autodeploy.log`: "THÀNH CÔNG: đang chạy df3f3ba"). Verify qua Chrome thật: Trang chủ render đúng, không lỗi console, không crash. Tài khoản test hiện có chưa từng nhận lời chúc nào ("Lời chúc qua lại: chưa có" đã thấy lúc verify TASK-027) nên đúng ra card KHÔNG hiện — đúng theo Acceptance Criteria, không phải bug. **Chưa verify được cảnh "có card hiện ra"** vì không có tài khoản test nào đã nhận lời chúc thật (cùng giới hạn như TASK-028 — cần tài khoản/dữ liệu phù hợp hơn cho lượt sau). Logic tái dùng đúng `greetingService.getReceivedGreetings` đã dùng ổn định ở `GreetingsPage.tsx` từ trước nên rủi ro sai lệch thấp.
+
+Đây là mục cuối theo lộ trình ChatGPT đề xuất (Giai đoạn E, E1+E2) — theo đúng khuyến nghị, **tạm dừng phát triển tính năng mới** sau task này, chuyển sang theo dõi hành vi/phản hồi người dùng thật trước khi xây thêm.
