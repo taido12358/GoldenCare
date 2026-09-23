@@ -104,6 +104,19 @@ Theo yêu cầu người dùng ("tách hẳn một trang riêng để xem group 
 - **TASK-026** (mobile: gộp `FamilyGroupScreen.tsx` + `MemberManagementScreen.tsx` cũ, gộp `GRANDCHILD_MENU` thành 1 dòng, không thêm tab mới) — IMPLEMENTED, `tsc`/`eslint` sạch (0 lỗi). Chưa build/test trên thiết bị thật (chung tình trạng RAM máy như các task mobile trước).
 - Không mở rộng xem thành viên cross-nhánh (quyết định rõ trong ADR-0014) — vẫn để dành cho TASK-021 (family switcher).
 
+## Sáng kiến tiếp nối — Nâng cấp toàn diện web theo phản hồi người dùng "rời rạc/không ổn" (2026-09-23)
+
+Theo yêu cầu người dùng (`/goal` — nâng cấp toàn diện, tự động code+deploy liên tục tới khi được bảo dừng). Claude in Chrome chưa kết nối được trong phiên này nên chưa hỏi được ChatGPT/Gemini hay verify qua trình duyệt thật như yêu cầu — làm trước phần audit code tĩnh, sẽ bổ sung phần Chrome khi kết nối được.
+
+- Audit routing/error-handling `web/src` (agent riêng): sạch — 42 trang đều có route, không orphan, mọi `catch` đều có toast lỗi + rollback đúng cách.
+- Review logic sâu 7 tính năng "IMPLEMENTED chưa verified" (agent riêng, đọc code backend+frontend thật): **4 bug thật** — đã sửa, `tsc`/`build`/`lint` sạch, merge vào `master` (commit `8344d74`→`680a2c6`), **CHƯA merge `autodeploy`** (chờ xác nhận người dùng đúng theo `rules/devops/README.md` mục 4 "Chắc chắn không có lỗi"):
+  1. Xuất `.ics` 1 sự kiện 404 với sự kiện quá khứ/ngày lễ năm trước dù nút vẫn hiện (`calendar.ts`).
+  2. Ông bà bình luận được kỷ niệm dù thiết kế ghi "bình luận chỉ Con cháu" — thiếu gate role backend (`memory.ts`).
+  3. Tìm kiếm toàn cục + "Ngày này năm xưa" bỏ sót nội dung phạm vi `group` (cả dòng họ, ADR-0011) — thiếu điều kiện đã dùng ở nơi khác (`search.ts`, `memory.ts`).
+  4. Kết quả sự kiện lặp lại trong tìm kiếm hiện ngày neo gốc (vd năm tạo) thay vì lần sắp tới/gần nhất (`search.ts`).
+- Không tìm thấy lỗ hổng rò rỉ dữ liệu chéo gia đình ở 7 tính năng đã review — mọi route đều lọc đúng `family_id`/`user_id`.
+- Chưa test 4 fix trên với dữ liệu thật/trình duyệt — cần Chrome hoặc người dùng tự xác nhận trước khi coi VERIFIED.
+
 ## Known Issues
 
 Không có issue mở nào được ghi nhận chính thức tại thời điểm khởi tạo hệ thống tài liệu này (2026-08-22). Nếu phát hiện bug khi làm việc, ghi vào `logs/incidents/` hoặc tạo task mới tại `tasks/backlog/`.
