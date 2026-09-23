@@ -59,6 +59,7 @@ const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
 const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
 const TransactionHistoryPage = lazy(() => import('./pages/subscription/TransactionHistoryPage'))
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
+const LandingPage = lazy(() => import('./pages/LandingPage'))
 
 function RequireAuth() {
   const { isAuthenticated } = useAuthStore()
@@ -96,8 +97,15 @@ function AppLayout() {
   )
 }
 
-function HomeRedirect() {
-  const { user } = useAuthStore()
+// `/` phải phục vụ cả khách chưa đăng nhập (trang giới thiệu công khai — trước đây không tồn tại,
+// khách bị đá thẳng sang /login vì "/" nằm trong cây route yêu cầu RequireAuth) lẫn người đã đăng
+// nhập (về thẳng trang chủ đúng vai trò). Đặt NGOÀI RequireAuth để LandingPage tải được không cần
+// token; tự điều hướng tiếp nếu đã đăng nhập, giữ đúng luồng cũ (chưa có gia đình → /create-family).
+function RootRoute() {
+  const { isAuthenticated, user } = useAuthStore()
+  const { currentFamily } = useFamilyStore()
+  if (!isAuthenticated) return <LandingPage />
+  if (!currentFamily) return <Navigate to="/create-family" replace />
   return <Navigate to={user?.role === 'elder' ? '/elder-home' : '/home'} replace />
 }
 
@@ -142,6 +150,9 @@ export default function App() {
       <GlobalSearchModal />
       <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
         <Routes>
+          {/* Trang giới thiệu công khai / cổng vào theo trạng thái đăng nhập */}
+          <Route path="/" element={<RootRoute />} />
+
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/otp" element={<OTPPage />} />
@@ -160,7 +171,6 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route element={<RequireFamily />}>
               <Route element={<AppLayout />}>
-                <Route path="/" element={<HomeRedirect />} />
                 <Route element={<RequireNotElder />}>
                   <Route path="/home" element={<GrandchildHomePage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />

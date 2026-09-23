@@ -131,6 +131,25 @@ Theo yêu cầu người dùng (`/goal` — nâng cấp toàn diện, tự độ
 - **TASK-033 + TASK-034** (rà soát chủ động toàn bộ chỗ đọc `family_group_id`, tìm thêm 2 chỗ còn sót lớp bug "cache `currentFamily` cũ thiếu field" đã vá 2 lần trước ở `FamilyGroupPage.tsx`/`GroupEldersTodayPage.tsx`): `CreateFamilyBranchPage.tsx` báo nhầm "không có quyền tạo nhánh" cho đúng Trưởng họ; thẻ "Dòng họ" ở `GrandchildHomePage.tsx` âm thầm biến mất (bug thật đặc biệt: **comment cũ trong code đã hứa "tự làm mới" nhưng code thực tế chưa từng làm** — dấu hiệu code tự mâu thuẫn với chú thích của chính nó, đáng tin cậy để tìm bug thật). Đã sửa cả 2, deploy production thành công (`5a1d156`), verify không crash qua Chrome. Chưa verify được đúng kịch bản lỗi (cần tài khoản có cache từ trước 2026-09-22) — cùng pattern đã verify ở nơi khác nên rủi ro thấp. Chi tiết: [`../backlog/TASK-033.md`](../backlog/TASK-033.md), [`../backlog/TASK-034.md`](../backlog/TASK-034.md).
 - **Khuyến nghị hiện tại**: E1 (Hồ sơ thành viên), E2 (Trang chủ "Hôm nay của gia đình"), và E3 (Trust & Reliability — upload progress, dọn `confirm()` gốc trình duyệt ở 4 nơi, vá nốt 2 chỗ cache cũ còn sót) đã xong và deploy production, tổng cộng 8 task (TASK-027→034) trong 1 phiên. Tạm dừng vòng lặp tính năng mới ở đây, chờ phản hồi người dùng thật trước khi tiếp tục E4 (đổi cấu trúc điều hướng theo mô hình gia đình, rủi ro cao hơn, cần quyết định kỹ hơn).
 
+## `/goal` mới — trang giới thiệu công khai + dùng từ thân thiện + sắp lại Trang chủ (2026-09-23, đợt riêng)
+
+Người dùng gửi `/goal` mới (thay goal cũ đã hoàn thành ở trên): dùng ChatGPT qua Claude in Chrome hỏi
+cách dùng từ thân thiện hơn, sửa thứ tự Trang chủ, thêm trang giới thiệu công khai dùng tài liệu lý
+thuyết của dự án, rồi hỏi lại ChatGPT review — tự làm không hỏi ý kiến, dừng khi xong.
+
+- **Đã hỏi ChatGPT 3 vòng qua Claude in Chrome**: (1) checklist dùng từ thân thiện tiếng Việt cho cả
+  người trẻ/người lớn tuổi (giọng điệu, từ ngữ, nhãn nút, thông báo lỗi), (2) thứ tự ưu tiên widget
+  Trang chủ Con cháu, (3) cấu trúc trang giới thiệu công khai — rồi hỏi lại lần 4 để review kết quả
+  cuối cùng, áp 2 chỉnh sửa ChatGPT đề xuất (thứ tự Sự kiện/Nhiệm vụ hôm nay; vị trí "Ngày này năm
+  xưa"). Không dùng được Gemini lần này (chưa thử, ChatGPT đã đủ cụ thể).
+- **TASK-035** (`web/src/pages/LandingPage.tsx` mới ở route `/`, route `/` tách khỏi `RequireAuth` qua
+  `RootRoute`, sắp lại thứ tự Trang chủ Con cháu) — code xong, `tsc`/`build`/`lint` sạch, đã kiểm bằng
+  Chrome trên `localhost` (dev server). Trên branch `feat/landing-page-and-friendlier-ux`, chưa merge
+  `master`/`autodeploy`. Chi tiết: [`../backlog/TASK-035.md`](../backlog/TASK-035.md).
+- Không thể copy session đăng nhập thật từ `goldenmemories.vn` sang `localhost` để test luồng đã đăng
+  nhập đầy đủ — token trong `localStorage` bị chặn đọc vì lý do bảo mật (đúng hành vi, không tìm cách
+  lách). Đổi thứ tự Trang chủ chỉ di chuyển JSX nguyên khối, không đổi logic — rủi ro thấp.
+
 ## Known Issues
 
 Không có issue mở nào được ghi nhận chính thức tại thời điểm khởi tạo hệ thống tài liệu này (2026-08-22). Nếu phát hiện bug khi làm việc, ghi vào `logs/incidents/` hoặc tạo task mới tại `tasks/backlog/`.
