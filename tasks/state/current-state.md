@@ -115,7 +115,8 @@ Theo yêu cầu người dùng (`/goal` — nâng cấp toàn diện, tự độ
   3. Tìm kiếm toàn cục + "Ngày này năm xưa" bỏ sót nội dung phạm vi `group` (cả dòng họ, ADR-0011) — thiếu điều kiện đã dùng ở nơi khác (`search.ts`, `memory.ts`).
   4. Kết quả sự kiện lặp lại trong tìm kiếm hiện ngày neo gốc (vd năm tạo) thay vì lần sắp tới/gần nhất (`search.ts`).
 - Không tìm thấy lỗ hổng rò rỉ dữ liệu chéo gia đình ở 7 tính năng đã review — mọi route đều lọc đúng `family_id`/`user_id`.
-- Chưa test 4 fix trên với dữ liệu thật/trình duyệt — cần Chrome hoặc người dùng tự xác nhận trước khi coi VERIFIED.
+- **4 fix trên đã VERIFIED bằng dữ liệu thật** (Chrome vẫn chưa kết nối được nên dùng Docker MySQL cục bộ thay thế): dựng `db/` (Docker, volume cũ đã có sẵn — nhắc: volume này đang chứa ~55K user/~3.7K family rác từ phiên fuzz-test trước, không phải seed chuẩn 4 user/2 family của `db/README.md`), chạy `npm run migrate` (28 migration sạch), chạy server thật (`ts-node-dev`), đăng nhập THẬT qua flow Email OTP (gắn tạm email test vào 2 user seed có sẵn `u-tuan-001`/`u-ba-001`, đọc mã OTP từ bảng `email_otp_codes` vì `EMAIL_PROVIDER=smtp` cục bộ không có console log — **lưu ý: request OTP có gọi SMTP thật, nhưng gửi tới địa chỉ giả `test-tuan@example.com` nên không tới ai thật**), gọi API thật bằng `curl` với JWT thật nhận từ login (không tự ký JWT giả — bị chặn đúng, đã tôn trọng). Kết quả: cả 4 bug tái hiện đúng trước fix và biến mất đúng sau fix, không có regression (grandchild vẫn bình luận được bình thường). Đã dọn sạch dữ liệu test + tắt server/Docker sau khi xong, revert `email` của 2 user seed về NULL.
+- Vẫn cần merge `autodeploy` + xác nhận trên `https://goldenmemories.vn` thật (qua Chrome khi kết nối được, hoặc người dùng tự xác nhận) trước khi coi 4 fix này VERIFIED trên production — mới chỉ VERIFIED trên dev cục bộ.
 
 ## Known Issues
 
