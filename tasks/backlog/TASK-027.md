@@ -36,12 +36,16 @@ Không phụ thuộc task nào khác. Không có migration mới (tái dùng sch
 
 ## Testing
 
-Môi trường dev cục bộ (Docker MySQL + server local) không ổn định trong phiên này (lỗi 503 không rõ nguyên nhân khi gọi `/auth/email/request`, nghi ngờ hạ tầng SMTP cục bộ — chưa kịp điều tra sâu do ưu tiên thời gian) — **chưa verify được qua trình duyệt cục bộ**. Theo đúng tiền lệ đã có của dự án khi local không lên được (xem log session sức khỏe cross-nhánh 2026-09-22), sẽ verify trực tiếp qua Chrome trên production sau khi deploy.
+Môi trường dev cục bộ (Docker MySQL + server local) không ổn định trong phiên này (lỗi 503 không rõ nguyên nhân khi gọi `/auth/email/request`, nghi ngờ hạ tầng SMTP cục bộ — chưa kịp điều tra sâu do ưu tiên thời gian) — không verify được qua trình duyệt cục bộ. Theo đúng tiền lệ đã có của dự án khi local không lên được (xem log session sức khỏe cross-nhánh 2026-09-22), đã verify trực tiếp qua Chrome trên production sau khi deploy — xem mục Status.
 
 ## Documentation
 
-Cập nhật `tasks/state/current-state.md` sau khi deploy + verify.
+Đã cập nhật `tasks/state/current-state.md`.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Chưa test với dữ liệu thật/trình duyệt (xem mục Testing). Chờ deploy + verify production.
+**VERIFIED trên production thật** (2026-09-23). Deploy xong (`master`→`autodeploy`, người dùng đã đồng ý qua câu hỏi xác nhận), xác nhận qua Chrome thật (tài khoản Cháu TEST cross-nhánh, xem hồ sơ thành viên Nguyễn Thanh Nga cùng nhánh):
+- Bấm thẻ thành viên ở `/family-group` → vào đúng `/family-group/members/:userId`, hiện đủ: thông tin cơ bản (avatar, tên, vai trò), sức khỏe hôm nay (thuốc/nước đúng dữ liệu thật), "Lời chúc qua lại" (empty state đúng vì 2 người chưa từng nhắn), "Kỷ niệm đã đăng" hiện đúng 1 kỷ niệm thật do người này tạo (endpoint `uploaded_by` lọc đúng).
+- Nút "Gửi lời chúc" → điều hướng `/greetings/send?to=<uid>` và **tự chọn sẵn đúng người nhận** (xác nhận qua text "Lời chúc sẽ được gửi tới 1 người: Nguyễn Thanh Nga").
+- Bấm thẻ kỷ niệm trong "Kỷ niệm đã đăng" → điều hướng đúng vào `MemoryDetailPage` của đúng kỷ niệm đó.
+- **Phát hiện 1 bug nhỏ đã có từ trước, không phải do task này gây ra** (tái dùng nguyên logic hiển thị `Stat` từ `ElderCarePage.tsx`/`GroupEldersTodayPage.tsx`): khi 1 liều thuốc bị đánh dấu "bỏ lỡ" (không phải "đã uống"), dòng "Liều kế tiếp" hiện nhầm thành "Đã uống đủ" thay vì phản ánh đúng có liều bị bỏ lỡ — do điều kiện chỉ dựa vào `meds.next` rỗng, không phân biệt "đã uống hết" với "còn liều bị bỏ lỡ không có liều nào đang chờ". Xuất hiện ở cả 3 trang dùng chung logic này. Chưa sửa trong task này (ngoài phạm vi, ảnh hưởng thấp — chỉ hiện sai 1 dòng phụ, không sai số liệu chính "0/1 liều đã uống · bỏ lỡ 1" ở trên) — nên tạo task riêng nếu ưu tiên sửa.
