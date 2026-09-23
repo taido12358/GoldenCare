@@ -6,6 +6,7 @@ import { Badge } from '../../components/Badge'
 import { Input } from '../../components/Input'
 import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import {
@@ -54,6 +55,8 @@ export default function EventDetailPage() {
   // rõ ràng nào cho biết sự kiện không tồn tại/không xem được. Thêm cờ notFound để hiện đúng trạng
   // thái thay vì màn hình trống khó hiểu.
   const [notFound, setNotFound] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!currentFamily || isHoliday) { setLoading(false); return }
@@ -159,13 +162,16 @@ export default function EventDetailPage() {
       toast.error(getFriendlyErrorMessage(err, 'Không xoá được người cần mời'))
     }
   }
-  const handleDelete = async () => {
-    if (!confirm('Xoá sự kiện này?')) return
+  // Bug thật: trước đây dùng `confirm()` gốc trình duyệt — cùng lớp lỗi đã sửa ở
+  // MemoryDetailPage.tsx/CalendarPage.tsx (không đồng bộ ConfirmModal, chặn hoàn toàn trình duyệt).
+  const doDelete = async () => {
+    setDeleting(true)
     try {
       await calendarService.deleteEvent(fid, id)
       navigate('/calendar')
     } catch (err: unknown) {
       toast.error(getFriendlyErrorMessage(err, 'Không xoá được sự kiện'))
+      setDeleting(false)
     }
   }
 
@@ -294,9 +300,20 @@ export default function EventDetailPage() {
             </Card>
           </div>
 
-          <Button variant="danger" onClick={handleDelete}>Xoá sự kiện</Button>
+          <Button variant="danger" onClick={() => setPendingDelete(true)}>Xoá sự kiện</Button>
         </>
       )}
+
+      <ConfirmModal
+        open={pendingDelete}
+        title="Xoá sự kiện"
+        message="Xoá sự kiện này? Không thể hoàn tác."
+        confirmLabel="Xoá sự kiện"
+        danger
+        loading={deleting}
+        onConfirm={doDelete}
+        onCancel={() => setPendingDelete(false)}
+      />
     </div>
   )
 }

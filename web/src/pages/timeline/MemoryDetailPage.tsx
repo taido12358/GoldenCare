@@ -6,6 +6,7 @@ import { memoryService, MemoryDetail, MemoryComment, Photo } from '../../service
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
 import { Modal } from '../../components/Modal'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
@@ -161,14 +162,25 @@ export default function MemoryDetailPage() {
     else toast.error(`Đã tải lên ${successCount}/${total} ảnh. ${failedNames.length} ảnh lỗi: ${failedNames.join(', ')}`)
   }
 
-  const handleDelete = async (photoId: string) => {
-    if (!currentFamily || !id || !confirm('Xoá ảnh này?')) return
+  // Bug thật: trước đây dùng `confirm()` gốc trình duyệt — không đồng bộ giao diện với mọi xác nhận
+  // xoá khác trong app (đều dùng `ConfirmModal`, xem FamilyGroupPage.tsx/ElderCarePage.tsx...), và
+  // dialog gốc trình duyệt chặn hoàn toàn tương tác cho tới khi người dùng tự đóng — phát hiện khi
+  // test tay qua Chrome, dialog `confirm()` làm trình duyệt không phản hồi được thao tác tự động
+  // nào khác nữa. Đổi sang `ConfirmModal` như mọi hành động xoá khác trong app.
+  const [pendingDeletePhotoId, setPendingDeletePhotoId] = useState<string | null>(null)
+  const [deletingPhoto, setDeletingPhoto] = useState(false)
+  const handleDelete = async () => {
+    if (!currentFamily || !id || !pendingDeletePhotoId) return
+    setDeletingPhoto(true)
     try {
-      await memoryService.deletePhoto(currentFamily.id, id, photoId)
-      setMemory(prev => prev ? { ...prev, photos: prev.photos.filter(p => p.id !== photoId) } : prev)
+      await memoryService.deletePhoto(currentFamily.id, id, pendingDeletePhotoId)
+      setMemory(prev => prev ? { ...prev, photos: prev.photos.filter(p => p.id !== pendingDeletePhotoId) } : prev)
       setViewPhoto(null)
+      setPendingDeletePhotoId(null)
     } catch {
       toast.error('Không thể xoá ảnh. Vui lòng thử lại.')
+    } finally {
+      setDeletingPhoto(false)
     }
   }
 
@@ -342,10 +354,10 @@ export default function MemoryDetailPage() {
               <span className="flex items-center gap-1.5">
                 <Icon name="user" size={14} /> Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
               </span>
-              <Button 
-                variant="danger" 
-                size="sm" 
-                onClick={() => handleDelete(viewPhoto.id)}
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setPendingDeletePhotoId(viewPhoto.id)}
               >
                 Xóa ảnh
               </Button>
@@ -353,6 +365,17 @@ export default function MemoryDetailPage() {
           </div>
         )}
       </Modal>
+
+      <ConfirmModal
+        open={pendingDeletePhotoId !== null}
+        title="Xoá ảnh"
+        message="Xoá ảnh này khỏi kỷ niệm? Không thể hoàn tác."
+        confirmLabel="Xoá ảnh"
+        danger
+        loading={deletingPhoto}
+        onConfirm={handleDelete}
+        onCancel={() => setPendingDeletePhotoId(null)}
+      />
     </div>
   )
 }

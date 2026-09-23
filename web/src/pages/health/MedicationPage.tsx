@@ -10,6 +10,7 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import { Button } from '../../components/Button'
 import { Input, Textarea } from '../../components/Input'
 import { Modal } from '../../components/Modal'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { Badge } from '../../components/Badge'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
@@ -163,9 +164,18 @@ export default function MedicationPage() {
     }
   }
 
-  const handleDelete = async (id: string) => {
+  // Bug thật: trước đây dùng `confirm()` gốc trình duyệt — cùng lớp lỗi đã sửa ở
+  // MemoryDetailPage.tsx/CalendarPage.tsx/EventDetailPage.tsx (không đồng bộ ConfirmModal, chặn
+  // hoàn toàn trình duyệt cho tới khi tự đóng).
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+  const handleDelete = (id: string) => {
     if (!isOwnSchedule || busy === id) return
-    if (!confirm('Xoá thuốc này?')) return
+    setPendingDeleteId(id)
+  }
+  const doDelete = async () => {
+    const id = pendingDeleteId
+    if (!id) return
+    setPendingDeleteId(null)
     setBusy(id)
     const prevMeds = meds
     setMeds(prev => prev.filter(m => m.id !== id))
@@ -466,6 +476,16 @@ export default function MedicationPage() {
           </div>
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={pendingDeleteId !== null}
+        title="Xoá thuốc"
+        message="Xoá lịch thuốc này? Không thể hoàn tác."
+        confirmLabel="Xoá thuốc"
+        danger
+        onConfirm={doDelete}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   )
 }

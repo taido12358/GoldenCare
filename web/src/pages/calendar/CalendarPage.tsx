@@ -12,6 +12,7 @@ import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { Icon, IconName } from '../../components/Icon'
 import { EVENT_TYPES } from '../../config/constants'
 import { solarToLunar } from '../../utils/lunarCalendar'
@@ -87,13 +88,23 @@ export default function CalendarPage() {
       .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
   }, [currentFamily, range.start, range.end])
 
-  const handleDelete = async (id: string) => {
-    if (!currentFamily || !confirm('Xoá sự kiện này?')) return
+  // Bug thật: trước đây dùng `confirm()` gốc trình duyệt — không đồng bộ với mọi xác nhận xoá khác
+  // trong app (đều dùng `ConfirmModal`), và chặn hoàn toàn tương tác trình duyệt cho tới khi tự đóng
+  // — phát hiện khi test tay qua Chrome ở MemoryDetailPage.tsx (cùng lớp lỗi), sửa luôn ở đây.
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const handleDelete = (id: string) => setPendingDeleteId(id)
+  const doDelete = async () => {
+    if (!currentFamily || !pendingDeleteId) return
+    setDeleting(true)
     try {
-      await calendarService.deleteEvent(currentFamily.id, id)
-      setEvents(prev => prev.filter(e => e.id !== id))
+      await calendarService.deleteEvent(currentFamily.id, pendingDeleteId)
+      setEvents(prev => prev.filter(e => e.id !== pendingDeleteId))
+      setPendingDeleteId(null)
     } catch (err: unknown) {
       toast.error(getFriendlyErrorMessage(err, 'Không xoá được sự kiện'))
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -419,6 +430,17 @@ export default function CalendarPage() {
           )}
         </>
       )}
+
+      <ConfirmModal
+        open={pendingDeleteId !== null}
+        title="Xoá sự kiện"
+        message="Xoá sự kiện này? Không thể hoàn tác."
+        confirmLabel="Xoá sự kiện"
+        danger
+        loading={deleting}
+        onConfirm={doDelete}
+        onCancel={() => setPendingDeleteId(null)}
+      />
     </div>
   )
 }
