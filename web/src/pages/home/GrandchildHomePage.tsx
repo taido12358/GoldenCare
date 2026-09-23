@@ -38,7 +38,7 @@ function formatBytes(bytes: number) {
 export default function GrandchildHomePage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const { currentFamily, members, setMembers } = useFamilyStore()
+  const { currentFamily, members, setMembers, setCurrentFamily } = useFamilyStore()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [sub, setSub] = useState<Subscription | null>(null)
   const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
@@ -129,12 +129,26 @@ export default function GrandchildHomePage() {
 
   const pendingTasks = todayTasks.filter(t => t.status === 'pending' || t.status === 'missed')
 
-  // Widget nhỏ "Dòng họ" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ (luôn đúng sau ADR-0011,
-  // vẫn tự kiểm tra vì cache currentFamily cũ có thể thiếu field, cùng lý do đã vá ở FamilyGroupPage.tsx).
+  // Widget nhỏ "Dòng họ" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ (luôn đúng sau ADR-0011).
   // Tách riêng khỏi Promise.allSettled ở trên — không phải widget bắt buộc, không nên chặn phần còn
   // lại của trang chủ nếu lỗi.
   const [groupSummary, setGroupSummary] = useState<{ family_count: number; member_count: number } | null>(null)
-  const groupId = currentFamily?.family_group_id
+  const [groupId, setGroupId] = useState(currentFamily?.family_group_id)
+  // Bug thật: comment cũ ở đây từng ghi "tự kiểm tra vì cache cũ có thể thiếu field, cùng lý do đã
+  // vá ở FamilyGroupPage.tsx" nhưng code KHÔNG hề tự làm mới — cache `currentFamily` từ TRƯỚC
+  // ADR-0011 thiếu `family_group_id` sẽ làm thẻ "Dòng họ" âm thầm biến mất khỏi Trang chủ (không
+  // lỗi, không thông báo), đúng kiểu "rời rạc" mà không ai biết vì sao. Thêm đúng phần tự làm mới
+  // đã hứa, cùng pattern với `CreateFamilyBranchPage.tsx`.
+  useEffect(() => {
+    if (groupId || !currentFamily) return
+    familyService.getDetail(currentFamily.id)
+      .then(r => {
+        setCurrentFamily({ ...currentFamily, ...r.data.data.family })
+        setGroupId(r.data.data.family.family_group_id)
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => {
     if (isElder || !groupId) { setGroupSummary(null); return }
     familyGroupService.getDetail(groupId)
