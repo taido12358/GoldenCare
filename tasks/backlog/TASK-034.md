@@ -36,4 +36,4 @@ Cập nhật `tasks/state/current-state.md`.
 
 ## Status
 
-**IMPLEMENTED** — `tsc`/`build`/`lint` sạch. Chờ deploy.
+**Deploy production thành công** (commit `5a1d156`, xác nhận qua `autodeploy.log`: "THÀNH CÔNG: đang chạy 5a1d156"). Chưa verify qua Chrome thật (cùng giới hạn TASK-033 — cần tài khoản cache cũ).
