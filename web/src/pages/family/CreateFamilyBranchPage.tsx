@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { familyGroupService } from '../../services/familyGroupService'
+import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
@@ -16,14 +17,29 @@ import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 // dựa vào việc ẩn link điều hướng + server tự chặn hành động thật).
 export default function CreateFamilyBranchPage() {
   const navigate = useNavigate()
-  const { currentFamily } = useFamilyStore()
-  const gid = currentFamily?.family_group_id
+  const { currentFamily, setCurrentFamily } = useFamilyStore()
+  const [gid, setGid] = useState(currentFamily?.family_group_id)
 
   const [checking, setChecking] = useState(true)
   const [allowed, setAllowed] = useState(false)
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // Bug thật (cùng lớp lỗi đã vá ở FamilyGroupPage.tsx/GroupEldersTodayPage.tsx): cache
+  // `currentFamily` (persist, zustand) từ TRƯỚC khi ADR-0011 deploy thiếu field `family_group_id` —
+  // trang này trước đây không tự làm mới, nên Trưởng họ thật vẫn bị báo nhầm "Bạn không có quyền
+  // tạo nhánh mới" chỉ vì cache cũ thiếu field, không phải vì thật sự thiếu quyền.
+  useEffect(() => {
+    if (gid || !currentFamily) { return }
+    familyService.getDetail(currentFamily.id)
+      .then(r => {
+        setCurrentFamily({ ...currentFamily, ...r.data.data.family })
+        setGid(r.data.data.family.family_group_id)
+      })
+      .catch(() => setChecking(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!gid) { setChecking(false); return }
