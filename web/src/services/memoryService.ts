@@ -38,6 +38,11 @@ export const memoryService = {
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
       `/families/${fid}/memories`, { params: { page, limit, month, sort } }),
 
+  /** Kỷ niệm do 1 thành viên cụ thể đăng — dùng cho trang Hồ sơ thành viên. */
+  getMemoriesByUploader: (fid: string, uploaderId: string, limit = 12) =>
+    api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
+      `/families/${fid}/memories`, { params: { limit, uploaded_by: uploaderId } }),
+
   createMemory: (fid: string, data: { title: string; event_date: string; description?: string; visibility_scope?: 'family' | 'group' }) =>
     api.post<{ success: boolean; data: { memory: Memory } }>(`/families/${fid}/memories`, data),
 

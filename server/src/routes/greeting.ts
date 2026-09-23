@@ -84,6 +84,35 @@ greetingRouter.put('/:gid/react', requireAuth, async (req: Request, res: Respons
   res.json({ success: true, data: { message: 'Đã phản hồi' } })
 })
 
+// GET /v1/families/:fid/members/:uid/greetings — lời chúc 2 chiều giữa người gọi và :uid, dùng cho
+// trang Hồ sơ thành viên (điểm giao giữa các tính năng — TASK Hồ sơ thành viên). Cùng cách kiểm tra
+// quyền với GET /:fid/members/:uid/today (today.ts): người gọi + :uid đều phải là thành viên :fid.
+familyGreetingRouter.get('/:fid/members/:uid/greetings', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const { fid, uid } = req.params
+  const target = await queryOne('SELECT user_id FROM family_members WHERE family_id=? AND user_id=?', [fid, uid])
+  if (!target) { res.status(404).json({ success: false, error: 'Không tìm thấy thành viên trong gia đình này' }); return }
+
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
+  const greetings = await query(
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
+            g.sender_id, g.receiver_id,
+            JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender,
+            JSON_OBJECT('id', r.id, 'name', r.name, 'avatar_url', r.avatar_url) AS receiver
+     FROM greetings g
+     INNER JOIN users s ON g.sender_id = s.id
+     INNER JOIN users r ON g.receiver_id = r.id
+     WHERE g.family_id=? AND ((g.sender_id=? AND g.receiver_id=?) OR (g.sender_id=? AND g.receiver_id=?))
+     ORDER BY g.created_at DESC LIMIT ${limit}`,
+    [fid, req.user!.id, uid, uid, req.user!.id]
+  )
+  const parsed = greetings.map((g: Record<string, unknown>) => ({
+    ...g,
+    sender: typeof g.sender === 'string' ? JSON.parse(g.sender) : g.sender,
+    receiver: typeof g.receiver === 'string' ? JSON.parse(g.receiver) : g.receiver,
+  }))
+  res.json({ success: true, data: { greetings: parsed } })
+})
+
 // POST /v1/families/:fid/greetings
 familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const { receiver_id, content, occasion, photo_url } = req.body as {

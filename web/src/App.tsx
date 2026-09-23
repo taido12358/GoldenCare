@@ -43,6 +43,7 @@ const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
 const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
 const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
 const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
+const MemberProfilePage = lazy(() => import('./pages/family/MemberProfilePage'))
 const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
 const CreateFamilyBranchPage = lazy(() => import('./pages/family/CreateFamilyBranchPage'))
 const GroupStatsPage = lazy(() => import('./pages/family/GroupStatsPage'))
@@ -199,6 +200,7 @@ export default function App() {
 
                 {/* Dòng họ (ADR-0014: gộp Dòng họ + Thành viên, đưa ra ngoài /settings) */}
                 <Route path="/family-group" element={<FamilyGroupPage />} />
+                <Route path="/family-group/members/:userId" element={<MemberProfilePage />} />
                 <Route path="/family-group/add-elder" element={<AddElderPage />} />
                 <Route path="/family-group/create-branch" element={<CreateFamilyBranchPage />} />
                 <Route path="/family-group/elders-today" element={<GroupEldersTodayPage />} />

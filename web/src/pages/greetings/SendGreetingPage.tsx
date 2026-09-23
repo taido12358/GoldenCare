@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { Textarea, Select } from '../../components/Input'
@@ -13,6 +13,7 @@ import { GREETING_OCCASIONS, GREETING_STYLES } from '../../config/constants'
 
 export default function SendGreetingPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { currentFamily, members, setMembers } = useFamilyStore()
   const me = useAuthStore(s => s.user)
 
@@ -46,6 +47,15 @@ export default function SendGreetingPage() {
   // Người nhận khả dụng = mọi thành viên trừ chính mình
   const recipients = members.filter(m => m.user_id !== me?.id)
   const allSelected = recipients.length > 0 && selected.length === recipients.length
+
+  // Đến từ trang Hồ sơ thành viên (nút "Gửi lời chúc" ở đó) — chọn sẵn đúng người này, con cháu chỉ
+  // cần viết nội dung thay vì phải tick lại từ danh sách. Chỉ áp dụng lần đầu (selected rỗng) để
+  // không ghi đè lựa chọn người dùng đã tự đổi.
+  useEffect(() => {
+    const to = searchParams.get('to')
+    if (to && selected.length === 0 && recipients.some(m => m.user_id === to)) setSelected([to])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, members])
 
   const toggle = (uid: string) =>
     setSelected(prev => prev.includes(uid) ? prev.filter(x => x !== uid) : [...prev, uid])
