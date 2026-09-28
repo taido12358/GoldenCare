@@ -54,7 +54,7 @@ Hai file ở **thư mục gốc** (không nằm trong `android/` — `android/ap
 | File | Dùng cho | `API_BASE_URL` hiện tại |
 |---|---|---|
 | `.env` | build **debug** (`npm run android`) | `https://api.taido.fun/v1` (server prod; muốn backend local: đổi về `http://localhost:3000/v1` + `adb reverse tcp:3000 tcp:3000`) |
-| `.env.production` | build **release** | `https://api.taido.fun/v1` |
+| `.env.production` | build **release** | `https://api.goldenmemories.vn/v1` |
 
 > Giá trị `.env` được "nướng" vào lúc **build native** — đổi file xong phải chạy lại `npm run android` (reload Metro không đủ; nếu vẫn dính cache: `cd android && .\gradlew clean`).
 
@@ -111,7 +111,7 @@ npm run preview           # xem bản build
 npm run lint
 ```
 
-**Tính năng đã có:** đăng nhập 3 cách (SĐT+OTP · **email OTP/magic link** · **Google**), tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê** (chi tiết bên dưới), **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE — tự tính tuổi từ ngày sinh lưu trong hồ sơ, thuốc), **đổi ảnh đại diện thật** (nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc ngay trang BMI), gói cước & thanh toán, cài đặt.
+**Tính năng đã có:** đăng nhập 3 cách (SĐT+OTP · **email OTP/magic link** · **Google**), tạo/tham gia gia đình, trang chủ Con cháu/Ông bà, dòng thời gian kỷ niệm, **lịch Âm với 3 chế độ xem Tuần/Tháng/Năm + thống kê** (chi tiết bên dưới), **hộp thư lời chúc (đã nhận / đã gửi, gửi nhiều người + "Cả gia đình", xem trạng thái ông bà thả tim)**, sức khỏe (bước chân, nước, BMI/TDEE — tự tính tuổi từ ngày sinh lưu trong hồ sơ, thuốc), **đổi ảnh đại diện thật** (nén client + upload presigned, chỉnh ở trang Hồ sơ hoặc ngay trang BMI), gói cước & thanh toán, cài đặt, **bình luận + thả tim kỷ niệm**, **tìm kiếm toàn cục** (⌘K), **mô hình dòng họ 2 cấp** (Dòng họ → Gia đình nhỏ, phạm vi nội dung `family`/`group`), **xem sức khỏe cross-nhánh trong dòng họ**, **trang Hồ sơ thành viên**, thống kê dòng họ, **trang giới thiệu công khai** (`/`), dark mode (chỉ Con cháu).
 
 Component dùng chung: `PageHeader` · `EmptyState` · `Card` · `Button` · `Input` · `Badge` · `Avatar` · `LazyImage` · `Modal` · `Spinner` · `Layout`.
 
@@ -136,14 +136,15 @@ npm run build && npm start # production
 - **DB:** MySQL 8 (dev: local — Windows dùng Laragon được; prod: MySQL trên VPS).
 - **Object storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`); dev/prod hiện dùng `local` (`server/uploads`, serve qua `/static`).
 - **SMS/OTP:** ESMS.vn / Twilio; dev dùng `console` → **OTP in ra terminal server**.
-- **Đăng nhập** — 3 phương thức song song: SĐT+OTP · **OTP qua email** (`EMAIL_PROVIDER=smtp` + `SMTP_*` trong `.env`, Gmail dùng App Password; dev để `console` → in mã ra terminal) · **Google** (`GOOGLE_CLIENT_ID`). Email gửi từ **server**, app/web chỉ gọi API.
-- **Payment:** MoMo; dev dùng `mock` (tự xác nhận).
-- **TTS:** Supertonic qua HTTP (`TTS_PROVIDER=http`); dev mặc định `none` → chỉ hiện văn bản. Xem [`supertonic/`](supertonic/README.md).
+- **Đăng nhập** — 3 phương thức song song: SĐT+OTP · **OTP qua email** (`EMAIL_PROVIDER=smtp` + `SMTP_*` trong `.env`, Gmail dùng App Password 16 ký tự; dev để `console` → in mã ra terminal) · **Google** (`GOOGLE_CLIENT_ID`). Email gửi từ **server**, app/web chỉ gọi API.
+- **Payment:** MoMo; dev dùng `mock` (tự xác nhận, `PAYMENTS_ENABLED=0` mặc định ở production).
+- **TTS:** Supertonic qua HTTP (`TTS_PROVIDER=http`); dev/production mặc định `none` → chỉ hiện văn bản. Xem [`supertonic/`](supertonic/README.md).
 - **Cron:** 23:00 cập nhật `widget_state`; **08:00 soạn câu nhắc giọng nói** mỗi gia đình.
+- **Admin portal** — `https://adminexe.goldenmemories.vn`: tài khoản cố định riêng (không nằm trong bảng `users`), xác thực bằng `ADMIN_LOGIN_EMAIL` + `ADMIN_PASSWORD_HASH` + `ADMIN_JWT_SECRET` trong `.env`; xem thống kê + khoá/mở tài khoản.
 
-> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp migration mới. Hiện có **001→006**: 002 (sự kiện lặp, phân loại, việc cần làm, người mời, nhắc giọng nói) · 003 (`birth_date` — tự tính tuổi cho BMI/TDEE) · 004 (`google_id`/`email`, `phone` nullable — đăng nhập Google) · 005 (UNIQUE `greeting_templates`) · 006 (`email_otp_codes` — OTP qua email). Idempotent — chạy lại nhiều lần an toàn.
+> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp migration mới. Hiện có **001→028**: 002 (calendar features) · 003 (`birth_date`) · 004 (Google auth) · 005–006 (greeting unique / email OTP) · 007–011 (analytics, OCR đơn thuốc, thuốc) · 012–019 (security hardening, notifications, comments, subscription, perf indexes, OTP rate-limit) · 020 (admin tách riêng) · 021–025 (elder pairing, vòng chăm sóc, Web Push, audio, trợ lý) · 026–028 (family groups 2 cấp, visibility scope, health share scope). Idempotent — chạy lại nhiều lần an toàn.
 
-> 🌐 **Hạ tầng production: VPS Nhân Hòa + `goldenmemories.vn`** (mini PC đã bỏ — [ADR-0006](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)). VPS đã được cấp nhưng **chưa deploy app** — trạng thái thật xem `server/STATUS.md` (thư mục cục bộ ngoài repo). Hướng dẫn deploy cũ ở [`taido/deploy/`](taido/deploy/) viết cho mini PC/LAN (`taido.fun`, PM2) — **lỗi thời một phần**, chỉ tham khảo phần Docker/PM2/`.env`. Lưu ý server: Node ≥17 ưu tiên IPv6 khi kết nối SMTP — đã ép `ipv4first` trong `server/src/index.ts` (phòng máy chủ không có route IPv6).
+> 🌐 **Production đang LIVE:** `https://goldenmemories.vn` (web) · `https://api.goldenmemories.vn` (API) · `https://adminexe.goldenmemories.vn` (admin). Hạ tầng: **VPS Nhân Hòa** + **Cloudflare Tunnel** — Docker Compose (`docker-compose.cloudflared.yml`), autodeploy tự động kéo nhánh `autodeploy` mỗi 2 phút ([ADR-0006](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)). Trạng thái thật xem `server/STATUS.md` (thư mục cục bộ ngoài repo). Hướng dẫn deploy cũ ở [`taido/deploy/`](taido/deploy/) — **lỗi thời**, chỉ tham khảo phần Docker/`.env`. Lưu ý server: Node ≥17 ưu tiên IPv6 khi kết nối SMTP — đã ép `ipv4first` trong `server/src/index.ts`.
 
 ### Tính năng Lịch & Sự kiện (theo `Commad.md`)
 1. **Sự kiện lặp lại** — ngày / tuần / tháng (kể cả "Chủ nhật đầu tiên mỗi tháng") / năm Dương / **năm Âm lịch**.
