@@ -63,7 +63,7 @@ const LandingPage = lazy(() => import('./pages/LandingPage'))
 
 function RequireAuth() {
   const { isAuthenticated } = useAuthStore()
-  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (!isAuthenticated) return <Navigate to="/" replace />
   return <Outlet />
 }
 
