@@ -43,6 +43,22 @@ subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
 // Trước đây route này không có rate limit lẫn chống ghi trùng — nếu client (web/app) gửi lại
 // request do timeout mạng trong khi server đã xử lý xong request đầu, mỗi lần gửi lại tạo thêm
 // 1 dòng transactions 'success' + reset lại expires_at, gây lệch sổ sách thanh toán thật.
+// Thứ tự các gói — dùng để so sánh upgrade/downgrade/renewal khi tính expires_at
+const PLAN_ORDER_LIST = ['free', 'basic', 'premium', 'family_plus']
+
+// Tính expires_at mới sau khi thanh toán:
+// - Upgrade/renewal (gói mới >= gói hiện tại): cộng 30 ngày vào expires_at hiện tại (nếu còn hạn) thay vì reset — người dùng không mất thời gian đã mua.
+// - Downgrade (gói mới < gói hiện tại): reset về now + 30 ngày — 30 ngày mới, không cộng thời gian gói cũ.
+async function calcExpiresAt(family_id: string, newPlan: string): Promise<Date> {
+  const cur = await queryOne<{ plan: string; expires_at: Date | null }>(
+    'SELECT plan, expires_at FROM subscriptions WHERE family_id=?', [family_id],
+  )
+  const isUpgradeOrRenewal = PLAN_ORDER_LIST.indexOf(newPlan) >= PLAN_ORDER_LIST.indexOf(cur?.plan ?? 'free')
+  const curExpires = cur?.expires_at ? new Date(cur.expires_at) : null
+  const base = isUpgradeOrRenewal && curExpires && curExpires > new Date() ? curExpires : new Date()
+  return new Date(base.getTime() + 30 * 86400_000)
+}
+
 const checkoutLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   max: 10,
@@ -65,6 +81,20 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
   if (!member) { res.status(403).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
   if (member.role === 'elder') {
     res.status(403).json({ success: false, error: 'Chỉ con cháu mới có thể nâng cấp gói' }); return
+  }
+
+  // Chặn hạ cấp khi số thành viên vượt giới hạn gói mới
+  const memberCountRow = await queryOne<{ n: number }>(
+    'SELECT COUNT(*) n FROM family_members WHERE family_id=?', [family_id],
+  )
+  const memberCount = memberCountRow?.n ?? 0
+  if (memberCount > meta.maxMembers) {
+    const diff = memberCount - meta.maxMembers
+    res.status(400).json({
+      success: false,
+      error: `Gia đình bạn có ${memberCount} thành viên, gói ${meta.name} chỉ cho phép ${meta.maxMembers}. Vui lòng xóa bớt ${diff} thành viên trước.`,
+    })
+    return
   }
 
   // Bản ra mắt miễn phí: thanh toán tắt (PAYMENTS_ENABLED, config/features.ts) — chặn TRƯỚC mọi xử lý.
@@ -133,7 +163,7 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
 
   // ── Mock: xác nhận thành công ngay (chỉ dev/test) ───────────────────────────
   const txId      = uuid()
-  const expiresAt = new Date(Date.now() + 30 * 86400000)
+  const expiresAt = await calcExpiresAt(family_id, plan)
 
   await query(
     'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
@@ -162,7 +192,7 @@ subscriptionRouter.post('/payos/webhook', async (req: Request, res: Response): P
       if (tx) {
         const m = PLAN_META[tx.plan]
         if (m) {
-          const expiresAt = new Date(Date.now() + 30 * 86400000)
+          const expiresAt = await calcExpiresAt(tx.family_id, tx.plan)
           await query("UPDATE transactions SET status='success', completed_at=NOW() WHERE id=?", [tx.id])
           await query(
             'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',

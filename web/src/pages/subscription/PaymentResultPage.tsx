@@ -7,6 +7,8 @@ import type { PlanId } from '../../config/constants'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { subscriptionService } from '../../services/subscriptionService'
 
+const SUPPORT_EMAIL = 'learncode12358@gmail.com'
+
 const POLL_INTERVAL_MS  = 2000
 const POLL_MAX_ATTEMPTS = 15 // 30s tổng
 
@@ -41,6 +43,7 @@ export default function PaymentResultPage() {
     'success'
 
   const [status, setStatus] = useState<ResultStatus>(initialStatus)
+  const [rechecking, setRechecking] = useState(false)
 
   useEffect(() => {
     if (status !== 'waiting' || !currentFamily) return
@@ -75,6 +78,16 @@ export default function PaymentResultPage() {
     }
   }, [status])
 
+  const handleRecheck = async () => {
+    if (!currentFamily || rechecking) return
+    setRechecking(true)
+    try {
+      const res = await subscriptionService.getCurrentSubscription(currentFamily.id)
+      if (res.data.data.plan === planId) setStatus('success')
+    } catch { /* ignore */ }
+    finally { setRechecking(false) }
+  }
+
   const isSuccess = status === 'success'
   const isWaiting = status === 'waiting'
   const isTimeout = status === 'timeout'
@@ -89,12 +102,15 @@ export default function PaymentResultPage() {
         {/* Icon */}
         <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-md ${
           isSuccess ? 'bg-success-light text-success animate-pop-in' :
-          isWaiting || isTimeout ? 'bg-warm-50 text-primary' :
+          isWaiting  ? 'bg-warm-50 text-primary' :
+          isTimeout  ? 'bg-warning-light text-warning' :
           'bg-danger-light text-danger'
         }`}>
           {isWaiting
             ? <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-            : <Icon name={isSuccess ? 'check' : 'x'} size={36} strokeWidth={2.5} />
+            : isTimeout
+              ? <Icon name="clock" size={36} strokeWidth={2} />
+              : <Icon name={isSuccess ? 'check' : 'x'} size={36} strokeWidth={2.5} />
           }
         </div>
 
@@ -142,9 +158,22 @@ export default function PaymentResultPage() {
             {isFailed && (
               <Button variant="outline" onClick={() => navigate(-1)} className="w-full">Thử lại</Button>
             )}
+            {isTimeout && (
+              <Button variant="outline" onClick={handleRecheck} loading={rechecking} className="w-full">
+                <Icon name="refresh" size={15} /> Kiểm tra lại
+              </Button>
+            )}
             <Button variant="ghost" onClick={() => navigate('/subscription/history')} className="w-full">
               Lịch sử giao dịch
             </Button>
+            {isTimeout && (
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Giao dịch ${transactionId ?? ''} chưa cập nhật`}
+                className="text-xs font-semibold text-muted text-center underline hover:text-ink-soft"
+              >
+                Đã thanh toán nhưng chưa cập nhật? Liên hệ hỗ trợ
+              </a>
+            )}
           </div>
         )}
       </div>
