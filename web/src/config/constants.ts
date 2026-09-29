@@ -47,10 +47,7 @@ export type PlanId = keyof typeof PLANS
 
 // Thanh toán
 export const PAYMENT_METHODS = [
-  { id: 'momo', label: 'MoMo', icon: '💜' },
-  { id: 'zalopay', label: 'ZaloPay', icon: '💙' },
-  { id: 'vnpay', label: 'VNPay', icon: '🟥' },
-  { id: 'bank_transfer', label: 'Chuyển khoản', icon: '🏦' },
+  { id: 'payos', label: 'Chuyển khoản MB Bank (QR)', icon: '🏦' },
 ] as const
 
 // Giới hạn
