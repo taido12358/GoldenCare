@@ -103,14 +103,14 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
     const txId      = uuid()
     await query(
       'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, gateway_tx_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [txId, family_id, plan, 1_000, 'payos', 'pending', String(orderCode)]
+      [txId, family_id, plan, 2_000, 'payos', 'pending', String(orderCode)]
     )
     try {
       const returnUrl = process.env.PAYOS_RETURN_URL || 'https://goldenmemories.vn/subscription/result'
       const cancelUrl = process.env.PAYOS_CANCEL_URL || 'https://goldenmemories.vn/subscription/result?cancel=true'
       const link = await createPaymentLink({
         orderCode,
-        amount: 1_000, // TEST — revert to meta.price sau khi test xong
+        amount: 2_000, // TEST — revert to meta.price sau khi test xong
         description: `Nang cap ${meta.name}`.slice(0, 25),
         returnUrl,
         cancelUrl,
