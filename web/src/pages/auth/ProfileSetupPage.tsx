@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
+import { SetupStepper } from '../../components/SetupStepper'
 import { authService } from '../../services/authService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { ROLES } from '../../config/constants'
@@ -30,18 +31,20 @@ export default function ProfileSetupPage() {
     }
   }
 
+  const ROLE_DESCRIPTIONS: Record<string, string> = {
+    grandchild: 'Tôi muốn thiết lập app và quan tâm ông bà, cha mẹ từ xa',
+    elder: 'Tôi muốn xem ảnh, nhận lời chúc từ con cháu mỗi ngày',
+  }
+
   return (
     <AuthSplitLayout
       eyebrow="Một chút về bạn"
       headline="Để người thân dễ dàng nhận ra bạn trong gia đình."
     >
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 rounded-3xl bg-success-light flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-success/5 animate-pulse-subtle">
-          👤
-        </div>
-        <h1 className="text-2xl font-extrabold text-ink tracking-tight">Thiết lập hồ sơ</h1>
-        <p className="text-sm font-semibold text-muted mt-2">Thông tin này giúp các thành viên nhận ra bạn</p>
-      </div>
+      <SetupStepper currentStep={2} />
+
+      <h1 className="text-2xl font-extrabold text-ink tracking-tight mb-1">Bạn là ai trong gia đình?</h1>
+      <p className="text-sm font-medium text-ink-soft mb-7">Thông tin này giúp chúng tôi hiển thị đúng giao diện cho bạn</p>
 
       <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
@@ -69,14 +72,16 @@ export default function ProfileSetupPage() {
                 >
                   <span className="text-4xl filter drop-shadow-sm mb-1">{r.icon}</span>
                   <span className="text-sm font-bold">{r.label}</span>
-                  <span className="text-xs font-medium text-muted mt-1 leading-normal">{r.description}</span>
+                  <span className="text-xs font-medium text-muted mt-1 leading-normal">
+                    {ROLE_DESCRIPTIONS[r.id] ?? r.description}
+                  </span>
                 </button>
               ))}
             </div>
           </div>
 
           <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
-            Hoàn tất & Tiếp tục
+            Tiếp tục →
           </Button>
         </form>
       </div>

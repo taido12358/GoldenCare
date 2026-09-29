@@ -8,6 +8,7 @@ import { PageLoader } from '../../components/Spinner'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
 import { OnboardingTour, hasSeenOnboardingTour } from '../../components/OnboardingTour'
+import { GettingStartedChecklist, hasGettingStartedDismissed } from '../../components/GettingStartedChecklist'
 import { Icon, IconName } from '../../components/Icon'
 import { Avatar } from '../../components/Avatar'
 import { TopBar } from '../../components/TopBar'
@@ -44,6 +45,7 @@ export default function GrandchildHomePage() {
   const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
   const [loading, setLoading] = useState(true)
   const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour())
+  const [showChecklist] = useState(() => !hasGettingStartedDismissed())
   const [elderHealth, setElderHealth] = useState<HealthRecord | null>(null)
   // Bug thật: trước đây Promise.all([...]).catch(() => {}) nuốt im lặng lỗi của CẢ 4 API — nếu 1 API lỗi
   // (mạng chập chờn/500), trang vẫn render bình thường với dữ liệu rỗng/mặc định (vd "Gia đình (0)" dù
@@ -210,6 +212,16 @@ export default function GrandchildHomePage() {
             <span className="capitalize">{today}</span>
           </p>
         </div>
+
+        {/* Checklist "3 việc đầu tiên" — chỉ hiện khi gia đình mới (chưa có đủ thành viên/kỷ
+            niệm/sự kiện) và chưa bấm "Bỏ qua". Tự ẩn khi cả 3 mục hoàn thành. */}
+        {showChecklist && (
+          <GettingStartedChecklist
+            hasMembers={members.length > 1}
+            hasMemory={latestMemory !== null}
+            hasEvent={events.length > 0}
+          />
+        )}
 
         {/* Sự kiện sắp tới + Thành viên — ngay sau banner chào (ChatGPT: "ngày giỗ, sinh nhật, lịch
             gia đình có tính sắp xảy ra, nên đứng rất cao"), trước cả nhắc giọng nói và thao tác
