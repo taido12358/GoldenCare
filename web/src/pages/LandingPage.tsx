@@ -1,18 +1,11 @@
 import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from '../components/Icon'
-import { Logo } from '../components/Logo'
 import { Button } from '../components/Button'
 import { APP_NAME, APP_TAGLINE } from '../config/constants'
+import { PublicHeader, PublicFooter, PublicCtaSection } from '../components/public/PublicLayout'
+import { PhoneMockup } from '../components/public/PhoneMockup'
 
 // ─── DATA ────────────────────────────────────────────────────────────────────
-
-const NAV_LINKS = [
-  { label: 'Trang chủ', href: '/' },
-  { label: 'Cách hoạt động', href: '/how-it-works' },
-  { label: 'Về chúng tôi', href: '/about' },
-  { label: 'Bảng giá', href: '/pricing' },
-  { label: 'Hỗ trợ', href: '/support' },
-]
 
 const STATS = [
   { value: '10.000+', label: 'Gia đình tin dùng' },
@@ -138,108 +131,12 @@ const TESTIMONIALS = [
   },
 ]
 
-// ─── PHONE MOCKUP ────────────────────────────────────────────────────────────
-
-function PhoneMockup() {
-  return (
-    <div className="relative mx-auto w-fit">
-      <div className="w-[200px] md:w-[240px] h-[400px] md:h-[480px] rounded-[36px] border-[8px] border-ink/10 bg-surface shadow-lg overflow-hidden">
-        <div className="h-full flex flex-col bg-gradient-to-b from-warm-100 to-surface">
-          <div className="bg-primary h-14 flex items-center justify-center gap-2">
-            <Logo sizeClass="w-7 h-7" boxClass="text-xs" />
-            <span className="text-white text-xs font-semibold">{APP_NAME}</span>
-          </div>
-          <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-hidden">
-            <div className="bg-surface rounded-2xl p-3 shadow-card">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
-                  <Icon name="calendar-heart" size={14} className="text-primary" />
-                </div>
-                <div className="h-2 w-1/2 bg-warm-100 rounded" />
-              </div>
-              <div className="h-2 w-3/4 bg-warm-100 rounded" />
-            </div>
-            <div className="bg-primary/10 rounded-2xl p-3 flex items-center justify-center" style={{ height: 80 }}>
-              <Icon name="images" size={28} className="text-primary/50" />
-            </div>
-            <div className="bg-surface rounded-2xl p-3 shadow-card">
-              <div className="h-2 w-2/3 bg-warm-100 rounded mb-2" />
-              <div className="h-2 w-1/2 bg-warm-100 rounded mb-2" />
-              <div className="h-2 w-3/4 bg-warm-100 rounded" />
-            </div>
-            <div className="bg-surface rounded-2xl p-3 shadow-card flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-secondary-light flex items-center justify-center flex-shrink-0">
-                <Icon name="heart-pulse" size={14} className="text-secondary" />
-              </div>
-              <div className="flex-1">
-                <div className="h-2 w-full bg-warm-100 rounded mb-1.5" />
-                <div className="h-2 w-2/3 bg-warm-100 rounded" />
-              </div>
-            </div>
-          </div>
-          {/* Bottom tab bar */}
-          <div className="h-12 border-t border-border/40 flex items-center justify-around px-2">
-            {(['home', 'calendar', 'images', 'heart-pulse', 'settings'] as IconName[]).map((ic, i) => (
-              <div key={ic} className={`flex flex-col items-center gap-0.5 ${i === 0 ? 'text-primary' : 'text-ink-faint'}`}>
-                <Icon name={ic} size={16} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      {/* Glow beneath phone */}
-      <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-28 h-6 bg-primary/20 blur-xl rounded-full" />
-    </div>
-  )
-}
-
 // ─── SECTIONS ────────────────────────────────────────────────────────────────
-
-function LandingHeader({ onNavigate }: { onNavigate: (href: string) => void }) {
-  return (
-    <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur border-b border-border/60">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-4">
-        <button
-          onClick={() => onNavigate('/')}
-          className="flex items-center gap-2.5 flex-shrink-0"
-        >
-          <Logo sizeClass="w-9 h-9" boxClass="text-sm" />
-          <p className="font-display font-bold text-ink text-lg tracking-tight">{APP_NAME}</p>
-        </button>
-
-        <nav className="hidden lg:flex items-center gap-6">
-          {NAV_LINKS.map(link => (
-            <button
-              key={link.href}
-              onClick={() => onNavigate(link.href)}
-              className="text-sm font-medium text-ink-soft hover:text-primary transition-colors"
-            >
-              {link.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => onNavigate('/login')}
-            className="hidden sm:block text-sm font-semibold text-primary hover:text-primary-dark transition-colors"
-          >
-            Đăng nhập
-          </button>
-          <Button size="sm" onClick={() => onNavigate('/login')}>
-            Bắt đầu miễn phí
-          </Button>
-        </div>
-      </div>
-    </header>
-  )
-}
 
 function HeroSection({ onNavigate }: { onNavigate: (href: string) => void }) {
   return (
     <section className="bg-warm-50 overflow-hidden">
       <div className="max-w-6xl mx-auto px-5 md:px-8 pt-14 md:pt-20 pb-14 md:pb-0 flex flex-col md:flex-row items-center gap-10 md:gap-16">
-        {/* Text side */}
         <div className="flex-1 text-center md:text-left animate-fade-in md:pb-20">
           <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-5 tracking-wide uppercase">
             {APP_TAGLINE}
@@ -265,8 +162,6 @@ function HeroSection({ onNavigate }: { onNavigate: (href: string) => void }) {
             Miễn phí · Không cần thẻ tín dụng · Tạo ngay trong 1 phút
           </p>
         </div>
-
-        {/* Phone side — float up on desktop */}
         <div className="flex-shrink-0 md:translate-y-6">
           <PhoneMockup />
         </div>
@@ -449,74 +344,6 @@ function TestimonialsSection() {
   )
 }
 
-function CtaSection({ onNavigate }: { onNavigate: (href: string) => void }) {
-  return (
-    <section className="bg-figma-gradient">
-      <div className="max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-24 text-center text-white">
-        <h2 className="font-display text-2xl md:text-[36px] font-bold tracking-tight">
-          Bắt đầu {APP_NAME} hôm nay
-        </h2>
-        <p className="mt-3 text-sm md:text-base text-white/80 font-medium">
-          Miễn phí, chỉ mất một phút để tạo gia đình đầu tiên.
-        </p>
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Button size="lg" variant="dark" onClick={() => onNavigate('/login')}>
-            Bắt đầu miễn phí
-          </Button>
-          <button
-            onClick={() => onNavigate('/login')}
-            className="flex items-center gap-2 px-7 py-3.5 rounded-[16px] border border-white/40 text-white text-base font-semibold hover:bg-white/10 transition-colors"
-          >
-            <Icon name="device-mobile-camera" size={18} />
-            Tải ứng dụng
-          </button>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function LandingFooter({ onNavigate }: { onNavigate: (href: string) => void }) {
-  const footerLinks = [
-    { label: 'Bảng giá', href: '/pricing' },
-    { label: 'Về chúng tôi', href: '/about' },
-    { label: 'Cách hoạt động', href: '/how-it-works' },
-    { label: 'Hỗ trợ', href: '/support' },
-    { label: 'Chính sách bảo mật', href: '/privacy' },
-    { label: 'Điều khoản sử dụng', href: '/terms' },
-  ]
-
-  return (
-    <footer className="border-t border-border/60 bg-surface">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 py-10">
-        <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-8">
-          <div className="flex items-center gap-2.5">
-            <Logo sizeClass="w-9 h-9" boxClass="text-sm" />
-            <div>
-              <p className="font-display font-bold text-ink text-base">{APP_NAME}</p>
-              <p className="text-xs text-ink-faint">{APP_TAGLINE}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            {footerLinks.map(link => (
-              <button
-                key={link.href}
-                onClick={() => onNavigate(link.href)}
-                className="text-xs font-medium text-ink-faint hover:text-primary transition-colors"
-              >
-                {link.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="mt-8 pt-6 border-t border-border/60 text-center text-xs text-ink-faint">
-          © {new Date().getFullYear()} {APP_NAME}. Tất cả quyền được bảo lưu.
-        </div>
-      </div>
-    </footer>
-  )
-}
-
 // ─── PAGE ────────────────────────────────────────────────────────────────────
 
 export default function LandingPage() {
@@ -525,7 +352,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-surface">
-      <LandingHeader onNavigate={go} />
+      <PublicHeader />
       <main>
         <HeroSection onNavigate={go} />
         <StatsSection />
@@ -540,9 +367,9 @@ export default function LandingPage() {
         ))}
         <BenefitsSection />
         <TestimonialsSection />
-        <CtaSection onNavigate={go} />
+        <PublicCtaSection />
       </main>
-      <LandingFooter onNavigate={go} />
+      <PublicFooter />
     </div>
   )
 }
