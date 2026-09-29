@@ -66,8 +66,8 @@ export default function PlansPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
-        {Object.values(PLANS).map(plan => {
+      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 ${currentPlanId === 'free' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+        {Object.values(PLANS).filter(plan => currentPlanId === 'free' || plan.id !== 'free').map(plan => {
           const isCurrent = currentPlanId === plan.id
           const isPopular = plan.id === 'premium'
           
