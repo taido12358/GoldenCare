@@ -50,9 +50,12 @@ const GroupStatsPage = lazy(() => import('./pages/family/GroupStatsPage'))
 const StoryPage = lazy(() => import('./pages/timeline/StoryPage'))
 const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'))
 const PairPage = lazy(() => import('./pages/auth/PairPage'))
-const PrivacyPolicyPage = lazy(() => import('./pages/settings/PrivacyPolicyPage'))
-const TermsPage = lazy(() => import('./pages/settings/TermsPage'))
-const SupportPage = lazy(() => import('./pages/settings/SupportPage'))
+const PublicPrivacyPage = lazy(() => import('./pages/public/PublicPrivacyPage'))
+const PublicTermsPage = lazy(() => import('./pages/public/PublicTermsPage'))
+const PublicSupportPage = lazy(() => import('./pages/public/PublicSupportPage'))
+const HowItWorksPage = lazy(() => import('./pages/public/HowItWorksPage'))
+const AboutPage = lazy(() => import('./pages/public/AboutPage'))
+const PricingPage = lazy(() => import('./pages/public/PricingPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
 const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
@@ -163,9 +166,12 @@ export default function App() {
           <Route path="/create-family" element={<CreateFamilyPage />} />
           <Route path="/join-family" element={<JoinFamilyPage />} />
           <Route path="/subscription/result" element={<PaymentResultPage />} />
-          <Route path="/privacy" element={<Suspense fallback={<PageLoader />}><PrivacyPolicyPage /></Suspense>} />
-          <Route path="/terms" element={<TermsPage />} />
-          <Route path="/support" element={<SupportPage />} />
+          <Route path="/privacy" element={<PublicPrivacyPage />} />
+          <Route path="/terms" element={<PublicTermsPage />} />
+          <Route path="/support" element={<PublicSupportPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
 
           {/* Protected */}
           <Route element={<RequireAuth />}>
