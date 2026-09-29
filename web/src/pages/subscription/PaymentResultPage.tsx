@@ -17,13 +17,22 @@ export default function PaymentResultPage() {
   const location    = useLocation()
   const { currentFamily } = useFamilyStore()
 
-  const state         = location.state as { transactionId?: string; plan?: string; isPending?: boolean } | null
-  const searchParams  = new URLSearchParams(location.search)
+  const state        = location.state as { transactionId?: string; plan?: string; isPending?: boolean } | null
+  const searchParams = new URLSearchParams(location.search)
+
+  // PayOS redirect về returnUrl là hard redirect — location.state bị mất.
+  // Recover từ sessionStorage được lưu trước khi mở tab PayOS.
+  const sessionPending = (() => {
+    try { return JSON.parse(sessionStorage.getItem('payos_pending') ?? 'null') as { transactionId: string; plan: string } | null }
+    catch { return null }
+  })()
+
   const cancelled     = searchParams.get('cancel') === 'true'
-  const planId        = (state?.plan ?? searchParams.get('plan') ?? 'premium') as PlanId
+  const planId        = (state?.plan ?? sessionPending?.plan ?? searchParams.get('plan') ?? 'premium') as PlanId
   const plan          = PLANS[planId] ?? PLANS.premium
-  const transactionId = state?.transactionId
-  const isPending     = state?.isPending === true
+  const transactionId = state?.transactionId ?? sessionPending?.transactionId
+  // isPending: true khi navigate từ PaymentPage (state) HOẶC khi PayOS redirect về tab mới (sessionPending, chưa cancel)
+  const isPending     = state?.isPending === true || (!state?.transactionId && !!sessionPending && !cancelled)
 
   const initialStatus: ResultStatus =
     cancelled        ? 'failed'  :
@@ -59,6 +68,12 @@ export default function PaymentResultPage() {
 
     return () => clearInterval(timer)
   }, [status, currentFamily, planId])
+
+  useEffect(() => {
+    if (status === 'success' || status === 'failed') {
+      try { sessionStorage.removeItem('payos_pending') } catch {}
+    }
+  }, [status])
 
   const isSuccess = status === 'success'
   const isWaiting = status === 'waiting'
