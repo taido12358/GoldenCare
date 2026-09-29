@@ -14,9 +14,10 @@ export const subscriptionRouter = Router()
 // tiền thật). Đổi giá/dung lượng gói PHẢI sửa đồng thời cả 2 nơi.
 // Export để services/subscriptionExpiry.ts tái sử dụng đúng dung lượng gói free khi downgrade.
 export const PLAN_META: Record<string, { storage: number; price: number; name: string; maxMembers: number }> = {
-  free:        { storage: 2  * 1024 ** 3, price: 129_000, name: 'Basic',    maxMembers: 3 },
-  premium:     { storage: 10 * 1024 ** 3, price: 179_000, name: 'Premium',  maxMembers: 6 },
-  family_plus: { storage: 50 * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 12 },
+  free:        { storage: 500 * 1024 ** 2, price: 0,       name: 'Miễn phí', maxMembers: 1  },
+  basic:       { storage: 2   * 1024 ** 3, price: 129_000, name: 'Basic',    maxMembers: 3  },
+  premium:     { storage: 10  * 1024 ** 3, price: 179_000, name: 'Premium',  maxMembers: 6  },
+  family_plus: { storage: 50  * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 12 },
 }
 
 // GET /v1/subscriptions/plans
@@ -56,6 +57,7 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
 
   const meta = PLAN_META[plan]
   if (!meta) { res.status(400).json({ success: false, error: 'Gói không hợp lệ' }); return }
+  if (plan === 'free') { res.status(400).json({ success: false, error: 'Gói Miễn phí không cần thanh toán' }); return }
 
   const member = await queryOne<{ role: 'admin' | 'member' | 'elder' }>(
     'SELECT role FROM family_members WHERE family_id=? AND user_id=?', [family_id, req.user!.id]

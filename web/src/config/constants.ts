@@ -16,12 +16,23 @@ export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
 export const PLANS = {
   free: {
     id: 'free',
+    label: 'Miễn phí',
+    price: 0,
+    storageGb: 0.5,
+    storageBytes: 500 * 1024 ** 2,
+    maxMembers: 1,
+    description: 'Trải nghiệm cơ bản, miễn phí mãi mãi',
+    features: ['500 MB lưu trữ', '1 thành viên', 'BMI & nhắc thuốc cơ bản', 'Tối đa 3 sự kiện/tháng'],
+  },
+  basic: {
+    id: 'basic',
     label: 'BASIC',
     price: 129_000,
     storageGb: 2,
     storageBytes: 2 * 1024 ** 3,
-    description: 'Người dùng mới, gia đình nhỏ dùng thử',
-    features: ['2 GB lưu trữ', 'Tối đa 3 thành viên'],
+    maxMembers: 3,
+    description: 'Gia đình nhỏ, lưu trữ ảnh vĩnh viễn',
+    features: ['2 GB lưu trữ', 'Tối đa 3 thành viên', 'Chỉ số sức khỏe cơ bản', 'Tối đa 10 sự kiện/tháng'],
   },
   premium: {
     id: 'premium',
@@ -29,8 +40,9 @@ export const PLANS = {
     price: 179_000,
     storageGb: 10,
     storageBytes: 10 * 1024 ** 3,
-    description: 'Phù hợp với gia đình hạt nhân hoặc gia đình có 1–2 con cháu sử dụng thường xuyên',
-    features: ['10 GB lưu trữ', 'Tối đa 6 thành viên'],
+    maxMembers: 6,
+    description: 'Gia đình hạt nhân, sự kiện không giới hạn',
+    features: ['10 GB lưu trữ', 'Tối đa 6 thành viên', 'Sức khỏe nâng cao & cảnh báo', 'Sự kiện không giới hạn'],
   },
   family_plus: {
     id: 'family_plus',
@@ -38,8 +50,9 @@ export const PLANS = {
     price: 249_000,
     storageGb: 50,
     storageBytes: 50 * 1024 ** 3,
-    description: 'Phù hợp với gia đình nhiều thế hệ, có nhu cầu lưu giữ nhiều ảnh/video và quản lý lịch chung',
-    features: ['50 GB lưu trữ', 'Tối đa 12 thành viên'],
+    maxMembers: 12,
+    description: 'Đại gia đình nhiều thế hệ',
+    features: ['50 GB lưu trữ', 'Tối đa 12 thành viên', 'Đầy đủ tính năng sức khỏe', 'Sự kiện không giới hạn'],
   },
 } as const
 

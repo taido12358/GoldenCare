@@ -9,6 +9,8 @@ import { BarChart, LineChart, Ring } from '../../components/Charts'
 import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 import { palette } from '../../config/theme'
+import { useCurrentPlan } from '../../hooks/usePlanGate'
+import { UpgradePrompt } from '../../components/UpgradePrompt'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -18,6 +20,7 @@ export default function HealthDashboardPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const today = ymd(new Date())
+  const plan = useCurrentPlan()
 
   const [todayRec, setTodayRec] = useState<HealthRecord | null>(null)
   const [history, setHistory] = useState<HealthRecord[]>([])
@@ -109,25 +112,33 @@ export default function HealthDashboardPage() {
             </Card>
           </button>
 
-          <button onClick={() => navigate('/health/steps')} className="text-left active:scale-[0.98] transition-transform">
-            <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
-              <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><Icon name="footprints" size={22} className="text-primary" /></Ring>
-              <div className="min-w-0">
-                <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
-                <p className="text-sm font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
-              </div>
-            </Card>
-          </button>
+          {plan === 'free' ? (
+            <UpgradePrompt feature="Theo dõi bước chân" minPlan="basic" compact />
+          ) : (
+            <button onClick={() => navigate('/health/steps')} className="text-left active:scale-[0.98] transition-transform">
+              <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
+                <Ring value={steps} max={stepGoal} color={palette.primary.DEFAULT} size={68}><Icon name="footprints" size={22} className="text-primary" /></Ring>
+                <div className="min-w-0">
+                  <p className="text-2xl font-black text-ink leading-none">{steps.toLocaleString('vi-VN')}</p>
+                  <p className="text-sm font-bold text-muted mt-1">/ {stepGoal.toLocaleString('vi-VN')} bước</p>
+                </div>
+              </Card>
+            </button>
+          )}
 
-          <button onClick={() => navigate('/health/water')} className="text-left active:scale-[0.98] transition-transform">
-            <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
-              <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><Icon name="droplet" size={22} className="text-info" /></Ring>
-              <div className="min-w-0">
-                <p className="text-2xl font-black text-ink leading-none">{water}</p>
-                <p className="text-sm font-bold text-muted mt-1">/ {waterGoal} ml</p>
-              </div>
-            </Card>
-          </button>
+          {plan === 'free' ? (
+            <UpgradePrompt feature="Theo dõi nước uống" minPlan="basic" compact />
+          ) : (
+            <button onClick={() => navigate('/health/water')} className="text-left active:scale-[0.98] transition-transform">
+              <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
+                <Ring value={water} max={waterGoal} color={palette.info.DEFAULT} size={68}><Icon name="droplet" size={22} className="text-info" /></Ring>
+                <div className="min-w-0">
+                  <p className="text-2xl font-black text-ink leading-none">{water}</p>
+                  <p className="text-sm font-bold text-muted mt-1">/ {waterGoal} ml</p>
+                </div>
+              </Card>
+            </button>
+          )}
 
           <button onClick={() => navigate('/health/bmi')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-surface border border-border/60 p-5 flex flex-col justify-center h-full">
@@ -143,33 +154,35 @@ export default function HealthDashboardPage() {
       </div>
 
       {/* ── 7 ngày qua ── */}
-      <div>
-        <p className="eyebrow mb-3">7 ngày qua</p>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card padding="lg" className="bg-surface border border-border/60">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="footprints" size={16} /> Bước chân</p>
-                <p className="text-xs font-bold text-muted mt-0.5">TB {avgSteps.toLocaleString('vi-VN')} bước/ngày</p>
+      {plan !== 'free' && (
+        <div>
+          <p className="eyebrow mb-3">7 ngày qua</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Card padding="lg" className="bg-surface border border-border/60">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="footprints" size={16} /> Bước chân</p>
+                  <p className="text-xs font-bold text-muted mt-0.5">TB {avgSteps.toLocaleString('vi-VN')} bước/ngày</p>
+                </div>
+                {streak > 0 && (
+                  <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-xs font-extrabold">
+                    <Icon name="flame" size={14} /> {streak} ngày đạt mục tiêu
+                  </span>
+                )}
               </div>
-              {streak > 0 && (
-                <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-xs font-extrabold">
-                  <Icon name="flame" size={14} /> {streak} ngày đạt mục tiêu
-                </span>
-              )}
-            </div>
-            <BarChart data={stepsBars} goal={stepGoal} unit="bước" color="bg-primary" />
-          </Card>
+              <BarChart data={stepsBars} goal={stepGoal} unit="bước" color="bg-primary" />
+            </Card>
 
-          <Card padding="lg" className="bg-surface border border-border/60">
-            <div className="flex items-center justify-between mb-4">
-              <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="droplet" size={16} /> Nước uống</p>
-              <p className="text-xs font-bold text-muted">TB {Math.round(last7.reduce((s, d) => s + d.water, 0) / 7)} ml/ngày</p>
-            </div>
-            <BarChart data={waterBars} goal={waterGoal} unit="ml" color="bg-info" />
-          </Card>
+            <Card padding="lg" className="bg-surface border border-border/60">
+              <div className="flex items-center justify-between mb-4">
+                <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="droplet" size={16} /> Nước uống</p>
+                <p className="text-xs font-bold text-muted">TB {Math.round(last7.reduce((s, d) => s + d.water, 0) / 7)} ml/ngày</p>
+              </div>
+              <BarChart data={waterBars} goal={waterGoal} unit="ml" color="bg-info" />
+            </Card>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Xu hướng cân nặng ── */}
       {weightPoints.length >= 2 && (
@@ -188,7 +201,7 @@ export default function HealthDashboardPage() {
               )}
             </div>
             <LineChart data={weightPoints} />
-            <div className="flex justify-between text-[10px] font-bold text-muted mt-1">
+            <div className="flex justify-between text-xs font-bold text-muted mt-1">
               <span>{weightPoints[0].label}</span>
               <span>{weightPoints[weightPoints.length - 1].label}</span>
             </div>

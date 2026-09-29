@@ -10,6 +10,8 @@ import { BarChart, Ring } from '../../components/Charts'
 import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 import { palette } from '../../config/theme'
+import { usePlanGate } from '../../hooks/usePlanGate'
+import { UpgradePrompt } from '../../components/UpgradePrompt'
 
 // Ước lượng phổ biến của app fitness (Google Fit/Apple Health dùng công thức tương tự) —
 // KHÔNG có cảm biến chuyển động thật, suy ra từ số bước để hiển thị "cảm giác" đủ dữ liệu
@@ -24,6 +26,7 @@ function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.
 
 export default function StepsPage() {
   const { user } = useAuthStore()
+  const hasAccess = usePlanGate('basic')
   const today = ymd(new Date())
   const [record, setRecord] = useState<HealthRecord | null>(null)
   const [history, setHistory] = useState<HealthRecord[]>([])
@@ -80,6 +83,13 @@ export default function StepsPage() {
   const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
   const daysReached = days.filter(d => d.value >= chartGoal && d.value > 0).length
   const curSteps = record?.steps ?? 0
+
+  if (!hasAccess) return (
+    <div className="page-container max-w-xl animate-fade-in">
+      <PageHeader icon={<Icon name="footprints" size={22} />} title="Bước chân hôm nay" subtitle="Đếm bước chân để rèn luyện tim mạch và tăng cường sức dẻo dai" backTo="/health" backLabel="Quay lại Sức khỏe" />
+      <div className="mt-6"><UpgradePrompt feature="Theo dõi bước chân" minPlan="basic" /></div>
+    </div>
+  )
 
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">

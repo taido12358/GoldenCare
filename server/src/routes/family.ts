@@ -81,7 +81,7 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 // 1 gia đình gói Basic qua API thật — cả 5 đều thành công (tổng 6 thành viên, vượt xa mức 3 quảng cáo).
 export async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boolean> {
   const sub = await queryOne<{ plan: string }>('SELECT plan FROM subscriptions WHERE family_id=?', [familyId])
-  const maxMembers = PLAN_META[sub?.plan ?? 'free']?.maxMembers ?? PLAN_META.free.maxMembers
+  const maxMembers = PLAN_META[sub?.plan ?? 'basic']?.maxMembers ?? PLAN_META.basic.maxMembers
   const countRow = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [familyId])
   if ((countRow?.n ?? 0) >= maxMembers) {
     res.status(400).json({ success: false, error: `Gia đình đã đạt tối đa ${maxMembers} thành viên theo gói hiện tại. Hãy nâng cấp gói để mời thêm.` })

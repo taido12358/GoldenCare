@@ -7,7 +7,10 @@ import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, EventType, Recurrence, EventCategory } from '../../services/calendarService'
-import { EVENT_TYPES } from '../../config/constants'
+import { EVENT_TYPES, PLANS } from '../../config/constants'
+import type { PlanId } from '../../config/constants'
+import { useCurrentPlan } from '../../hooks/usePlanGate'
+import { UpgradePrompt } from '../../components/UpgradePrompt'
 import { palette } from '../../config/theme'
 import { isoToLunar, lunarToISO } from '../../utils/lunarCalendar'
 
@@ -20,9 +23,14 @@ const RECURRENCE_OPTIONS: { value: Recurrence; label: string }[] = [
   { value: 'lunar_yearly', label: 'Hằng năm (Âm lịch)' },
 ]
 
+const EVENT_MONTH_LIMITS: Partial<Record<PlanId, number>> = { free: 3, basic: 10 }
+
 export default function AddEventPage() {
   const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
+  const currentPlan = useCurrentPlan()
+  const monthLimit = EVENT_MONTH_LIMITS[currentPlan]
+  const [monthEventCount, setMonthEventCount] = useState<number | null>(null)
   const [title, setTitle] = useState('')
   const [eventType, setEventType] = useState<EventType>('birthday')
   // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
@@ -54,6 +62,16 @@ export default function AddEventPage() {
     calendarService.getCategories(currentFamily.id)
       .then(r => setCategories(r.data.data.categories)).catch(() => {})
   }, [currentFamily])
+
+  // Đếm số sự kiện đã tạo trong tháng này nếu gói có giới hạn
+  useEffect(() => {
+    if (!currentFamily || monthLimit === undefined) return
+    const now = new Date()
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    calendarService.getEventsByMonth(currentFamily.id, month)
+      .then(r => setMonthEventCount(r.data.data.events.length))
+      .catch(() => {})
+  }, [currentFamily, monthLimit])
 
   // Tự chuyển đổi Âm ↔ Dương khi nhập.
   const onSolarChange = (iso: string) => {
@@ -141,6 +159,8 @@ export default function AddEventPage() {
     ...categories.map(c => ({ value: c.id, label: `${c.icon} ${c.name}` })),
   ]
 
+  const atEventLimit = monthLimit !== undefined && monthEventCount !== null && monthEventCount >= monthLimit
+
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
@@ -150,6 +170,16 @@ export default function AddEventPage() {
         backTo="/calendar"
         backLabel="Quay lại Lịch"
       />
+
+      {atEventLimit && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3">
+          <Icon name="warning" size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
+          <p className="text-sm font-semibold text-amber-800 flex-1">
+            Đã đạt {monthLimit} sự kiện/tháng (gói {PLANS[currentPlan]?.label}).{' '}
+            <button onClick={() => navigate('/subscription')} className="underline">Nâng cấp gói</button> để tạo thêm.
+          </p>
+        </div>
+      )}
 
       <Card padding="lg" className="bg-surface">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -278,7 +308,7 @@ export default function AddEventPage() {
 
           <div className="flex gap-4 pt-4">
             <Button type="button" variant="outline" onClick={() => navigate(-1)} className="flex-1">Hủy bỏ</Button>
-            <Button type="submit" loading={loading} className="flex-1">Lưu sự kiện</Button>
+            <Button type="submit" loading={loading} disabled={atEventLimit} className="flex-1">Lưu sự kiện</Button>
           </div>
         </form>
       </Card>

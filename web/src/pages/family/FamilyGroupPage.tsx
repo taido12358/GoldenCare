@@ -203,6 +203,9 @@ export default function FamilyGroupPage() {
     ? (Object.values(PLANS).find(p => p.id === group.subscription_plan)?.label ?? group.subscription_plan.toUpperCase())
     : null
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const familyPlan = (currentFamily?.subscription_plan ?? 'free') as keyof typeof PLANS
+  const maxMembers = PLANS[familyPlan]?.maxMembers ?? PLANS.basic.maxMembers
+  const atMemberLimit = members.length >= maxMembers
   const copyCode = () => {
     navigator.clipboard.writeText(currentFamily?.invite_code ?? '')
     setCopied(true)
@@ -314,16 +317,29 @@ export default function FamilyGroupPage() {
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">Mã mời tham gia nhánh</p>
                     <p className="text-3xl font-extrabold tracking-[0.2em]">{currentFamily?.invite_code ?? '------'}</p>
-                    <p className="text-xs font-medium text-white/70 mt-2">Gửi mã này cho người thân để họ tham gia gia đình</p>
+                    <p className="text-xs font-medium text-white/70 mt-2">
+                      Thành viên: {members.length}/{maxMembers} · {atMemberLimit ? 'Đã đủ thành viên' : 'Gửi mã này cho người thân'}
+                    </p>
                   </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Button onClick={copyCode} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
-                      <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Đã sao chép' : 'Sao chép mã'}
-                    </Button>
-                    <Button onClick={() => setShowRegenerateConfirm(true)} disabled={regenerating} loading={regenerating} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
-                      Tạo mã mới
-                    </Button>
-                    <Button onClick={() => navigate('/family-group/add-elder')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                  <div className="flex gap-2 flex-shrink-0 flex-wrap">
+                    {atMemberLimit ? (
+                      <button
+                        onClick={() => navigate('/subscription')}
+                        className="text-xs font-bold bg-white/20 text-white border border-white/40 rounded-xl px-4 py-2"
+                      >
+                        Nâng cấp để mời thêm
+                      </button>
+                    ) : (
+                      <>
+                        <Button onClick={copyCode} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
+                          <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Đã sao chép' : 'Sao chép mã'}
+                        </Button>
+                        <Button onClick={() => setShowRegenerateConfirm(true)} disabled={regenerating} loading={regenerating} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
+                          Tạo mã mới
+                        </Button>
+                      </>
+                    )}
+                    <Button onClick={() => navigate('/family-group/add-elder')} disabled={atMemberLimit} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
                       <Icon name="user-plus" size={16} /> Thêm ông bà
                     </Button>
                   </div>

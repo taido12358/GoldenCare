@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Card } from '../../components/Card'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
@@ -7,10 +7,12 @@ import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService } from '../../services/memoryService'
+import { subscriptionService } from '../../services/subscriptionService'
 
 export default function CreateMemoryPage() {
   const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
+  const [storageFull, setStorageFull] = useState(false)
   const [title, setTitle] = useState('')
   // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
   const [date, setDate] = useState(() => {
@@ -24,6 +26,16 @@ export default function CreateMemoryPage() {
   const [scope, setScope] = useState<'family' | 'group'>('family')
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!currentFamily) return
+    subscriptionService.getCurrentSubscription(currentFamily.id)
+      .then(r => {
+        const s = r.data.data
+        if (s.storage_limit_bytes > 0 && s.storage_used_bytes >= s.storage_limit_bytes) setStorageFull(true)
+      })
+      .catch(() => {})
+  }, [currentFamily])
 
   const validate = () => {
     const e: Record<string, string> = {}
@@ -60,6 +72,16 @@ export default function CreateMemoryPage() {
         backTo="/memories"
         backLabel="Quay lại Dòng thời gian"
       />
+
+      {storageFull && (
+        <div className="rounded-2xl bg-danger-light border border-danger/30 px-4 py-3 flex items-start gap-3">
+          <Icon name="warning" size={18} className="text-danger flex-shrink-0 mt-0.5" />
+          <p className="text-sm font-semibold text-danger flex-1">
+            Đã đầy dung lượng lưu trữ. Bạn vẫn có thể tạo kỷ niệm nhưng không thể tải ảnh lên.{' '}
+            <button onClick={() => navigate('/subscription')} className="underline">Nâng cấp gói</button> để có thêm dung lượng.
+          </p>
+        </div>
+      )}
 
       <Card padding="lg" className="bg-surface">
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">

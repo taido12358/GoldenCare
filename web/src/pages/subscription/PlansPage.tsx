@@ -44,12 +44,7 @@ export default function PlansPage() {
   if (loading) return <PageLoader />
 
   const currentPlanId = sub?.plan ?? 'free'
-  // Bug thật: banner trước đây hiện thẳng currentPlanId.toUpperCase() — plan ID nội bộ 'free' lại
-  // ánh xạ ra tên hiển thị "BASIC" (129.000đ/tháng, xem PLANS.free.label), KHÔNG phải gói miễn phí
-  // thật. Banner từng nói "Gói hiện tại: FREE" ngay cạnh thẻ gói ghi "BASIC — Đang hoạt động" —
-  // người dùng không biết mình có đang trả tiền hay không. Dùng đúng label đã map sẵn, khớp với
-  // tên hiển thị trên lưới thẻ gói bên dưới.
-  const currentPlanLabel = Object.values(PLANS).find(p => p.id === currentPlanId)?.label ?? currentPlanId.toUpperCase()
+  const currentPlanLabel = PLANS[currentPlanId as keyof typeof PLANS]?.label ?? currentPlanId.toUpperCase()
 
   return (
     <div className="page-container animate-fade-in space-y-6">
@@ -71,7 +66,7 @@ export default function PlansPage() {
         }
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
         {Object.values(PLANS).map(plan => {
           const isCurrent = currentPlanId === plan.id
           const isPopular = plan.id === 'premium'

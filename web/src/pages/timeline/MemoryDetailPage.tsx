@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams, useLocation } from 'react-router-dom'
+import { useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, MemoryDetail, MemoryComment, Photo } from '../../services/memoryService'
@@ -18,14 +18,17 @@ import { LIMITS } from '../../config/constants'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
 import { MemoryAudioSection } from '../../components/MemoryAudioSection'
+import { subscriptionService } from '../../services/subscriptionService'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
+  const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
   const { user } = useAuthStore()
   const [memory, setMemory] = useState<MemoryDetail | null>(null)
   const [loading, setLoading] = useState(true)
+  const [storageFull, setStorageFull] = useState(false)
   const [viewPhoto, setViewPhoto] = useState<Photo | null>(null)
   const [uploading, setUploading] = useState(false)
   // Trước đây chỉ có spinner boolean, không cho biết đang tải ảnh nào/còn bao nhiêu — với nhiều
@@ -43,6 +46,12 @@ export default function MemoryDetailPage() {
       .then(r => setMemory(r.data.data.memory))
       .catch(() => {})
       .finally(() => setLoading(false))
+    subscriptionService.getCurrentSubscription(currentFamily.id)
+      .then(r => {
+        const s = r.data.data
+        if (s.storage_limit_bytes > 0 && s.storage_used_bytes >= s.storage_limit_bytes) setStorageFull(true)
+      })
+      .catch(() => {})
     memoryService.getComments(currentFamily.id, id)
       .then(r => setComments(r.data.data.comments))
       .catch(() => {})
@@ -249,9 +258,18 @@ export default function MemoryDetailPage() {
           {uploadProgress && (
             <p className="text-xs font-semibold text-ink-soft whitespace-nowrap">Đang tải {uploadProgress.current}/{uploadProgress.total} ảnh...</p>
           )}
-          <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
-            <Icon name="plus" size={15} /> Tải ảnh lên
-          </Button>
+          {storageFull ? (
+            <button
+              className="text-xs font-semibold text-danger border border-danger/30 bg-danger-light rounded-xl px-3 py-1.5"
+              onClick={() => navigate('/subscription')}
+            >
+              Hết dung lượng — Nâng cấp
+            </button>
+          ) : (
+            <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
+              <Icon name="plus" size={15} /> Tải ảnh lên
+            </Button>
+          )}
           <input
             ref={fileRef}
             type="file"

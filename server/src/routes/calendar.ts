@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
+import { PLAN_META } from './subscription'
 import { expandOccurrences, Recurrence, RecurringEvent } from '../utils/recurrence'
 import { holidaysInRange } from '../utils/holidays'
 import { todayISO, addDaysISO, daysBetween } from '../utils/dateUtils'
@@ -343,6 +344,24 @@ function validateRecurrenceFields(b: EventBody): string | null {
 
 // POST /v1/families/:fid/events
 router.post('/:fid/events', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Giới hạn số sự kiện/tháng theo gói (EXE201): free=3, basic=10, premium/family_plus=không giới hạn
+  const EVENT_LIMITS: Record<string, number> = { free: 3, basic: 10 }
+  const sub = await queryOne<{ plan: string }>('SELECT plan FROM subscriptions WHERE family_id=?', [req.params.fid])
+  const plan = sub?.plan ?? 'free'
+  const monthLimit = EVENT_LIMITS[plan]
+  if (monthLimit !== undefined) {
+    const startOfMonth = new Date(); startOfMonth.setDate(1); startOfMonth.setHours(0, 0, 0, 0)
+    const countRow = await queryOne<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM calendar_events WHERE family_id=? AND created_at>=?',
+      [req.params.fid, startOfMonth]
+    )
+    if ((countRow?.n ?? 0) >= monthLimit) {
+      const planName = PLAN_META[plan]?.name ?? plan
+      res.status(403).json({ success: false, error: `Gói ${planName} chỉ tạo tối đa ${monthLimit} sự kiện/tháng. Nâng cấp gói để tạo thêm.` })
+      return
+    }
+  }
+
   const b = req.body as EventBody
   if (!b.title) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
   const invalidLunar = validateLunarDate(b)

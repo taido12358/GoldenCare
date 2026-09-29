@@ -9,6 +9,8 @@ import { BarChart, Ring } from '../../components/Charts'
 import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 import { palette } from '../../config/theme'
+import { usePlanGate } from '../../hooks/usePlanGate'
+import { UpgradePrompt } from '../../components/UpgradePrompt'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -16,6 +18,7 @@ function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.
 
 export default function WaterTrackerPage() {
   const { user } = useAuthStore()
+  const hasAccess = usePlanGate('basic')
   const today = ymd(new Date())
   const [intake, setIntake] = useState(0)
   const [goal, setGoal] = useState<number>(HEALTH_DEFAULTS.waterGoalMl)
@@ -78,6 +81,13 @@ export default function WaterTrackerPage() {
 
   const glasses = Math.round(intake / HEALTH_DEFAULTS.waterPortionMl)
   const goalGlasses = Math.round(goal / HEALTH_DEFAULTS.waterPortionMl)
+
+  if (!hasAccess) return (
+    <div className="page-container max-w-xl animate-fade-in">
+      <PageHeader icon={<Icon name="droplet" size={22} />} title="Nước uống hôm nay" subtitle="Uống đủ nước để duy trì sức khoẻ và năng lượng mỗi ngày" backTo="/health" backLabel="Quay lại Sức khỏe" />
+      <div className="mt-6"><UpgradePrompt feature="Theo dõi nước uống" minPlan="basic" /></div>
+    </div>
+  )
 
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">

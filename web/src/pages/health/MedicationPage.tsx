@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { healthService, Medication, TodayMedLog, AdherenceResult } from '../../services/healthService'
+import { useCurrentPlan } from '../../hooks/usePlanGate'
 import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl } from '../../services/uploadService'
@@ -42,6 +43,7 @@ function normalizeReminderTimes(raw: string): string[] {
 export default function MedicationPage() {
   const { user } = useAuthStore()
   const { members, currentFamily } = useFamilyStore()
+  const plan = useCurrentPlan()
   const [searchParams] = useSearchParams()
   const [meds, setMeds] = useState<Medication[]>([])
   const [loading, setLoading] = useState(true)
@@ -189,6 +191,8 @@ export default function MedicationPage() {
     }
   }
 
+  const atMedLimit = plan === 'free' && meds.length >= 1
+
   return (
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
@@ -198,11 +202,21 @@ export default function MedicationPage() {
         backTo="/health"
         backLabel="Quay lại Sức khỏe"
         actions={
-          <Button size="sm" onClick={() => setShowAdd(true)}>
+          <Button size="sm" onClick={() => setShowAdd(true)} disabled={atMedLimit}>
             <span>+</span> Thêm lịch uống thuốc
           </Button>
         }
       />
+
+      {atMedLimit && (
+        <div className="rounded-2xl bg-warning-light border border-warning/30 px-4 py-3 flex items-start gap-3">
+          <Icon name="lock" size={18} className="text-warning flex-shrink-0 mt-0.5" />
+          <p className="text-sm font-semibold text-warning-dark flex-1">
+            Gói Miễn phí chỉ cho phép 1 lịch uống thuốc.{' '}
+            <button onClick={() => window.location.href = '/subscription'} className="underline font-bold">Nâng cấp lên BASIC</button> để thêm không giới hạn.
+          </p>
+        </div>
+      )}
 
       {/* Member selector */}
       {members.length > 1 && (
@@ -339,7 +353,7 @@ export default function MedicationPage() {
           icon={<Icon name="pill" size={36} />}
           title="Chưa có lịch uống thuốc nào"
           message="Hãy lên lịch để hệ thống tự động nhắc nhở uống thuốc đúng giờ."
-          action={<Button onClick={() => setShowAdd(true)} size="sm">Thêm lịch thuốc đầu tiên</Button>}
+          action={<Button onClick={() => setShowAdd(true)} size="sm" disabled={atMedLimit}>Thêm lịch thuốc đầu tiên</Button>}
         />
       ) : (
         <div className="grid gap-4">
