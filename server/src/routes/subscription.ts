@@ -4,6 +4,7 @@ import { query, queryOne } from '../config/db'
 import { PAYMENTS_ENABLED } from '../config/features'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
+import { createPaymentLink, verifyWebhookData } from '../services/payosService'
 
 // ── /v1/subscriptions ────────────────────────────────────────────────────────
 export const subscriptionRouter = Router()
@@ -82,16 +83,9 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
     res.status(503).json({ success: false, error: 'Thanh toán tạm thời không khả dụng. Vui lòng thử lại sau.' })
     return
   }
-  // Chỉ 'mock' được tự xác nhận thành công ngay (dev/test). Mọi cổng thật khác phải được xác nhận
-  // qua webhook/callback riêng của cổng đó — chưa triển khai ở đây (xem PAYMENT_PROVIDER trong docs).
-  if (provider !== 'mock') {
-    res.status(501).json({ success: false, error: 'Cổng thanh toán này chưa được hỗ trợ' })
-    return
-  }
-
-  // Chống ghi trùng: nếu đã có giao dịch 'success' cho ĐÚNG gia đình + gói này trong
-  // CHECKOUT_IDEMPOTENCY_WINDOW_SEC giây gần nhất, coi đây là request gửi lại (client retry do
-  // timeout) — trả về giao dịch đã có thay vì tạo thêm 1 dòng transactions + reset expires_at lần nữa.
+  // Chống ghi trùng: nếu đã có giao dịch 'success' gần đây cho gia đình + gói này → trả về tx cũ
+  // (áp dụng cho cả mock và payos — webhook payos có thể khiến tx thành 'success' trước khi client
+  // gửi request thứ hai do mạng chậm).
   const recentTx = await queryOne<{ id: string }>(
     `SELECT id FROM transactions
      WHERE family_id=? AND plan=? AND status='success' AND completed_at >= (NOW() - INTERVAL ? SECOND)
@@ -103,6 +97,39 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
     return
   }
 
+  // ── PayOS: tạo pending transaction → gọi PayOS API → trả checkoutUrl ────────
+  if (provider === 'payos') {
+    const orderCode = Date.now()
+    const txId      = uuid()
+    await query(
+      'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, gateway_tx_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [txId, family_id, plan, meta.price, 'payos', 'pending', String(orderCode)]
+    )
+    try {
+      const returnUrl = process.env.PAYOS_RETURN_URL || 'https://goldenmemories.vn/subscription/result'
+      const cancelUrl = process.env.PAYOS_CANCEL_URL || 'https://goldenmemories.vn/subscription/result?cancel=true'
+      const link = await createPaymentLink({
+        orderCode,
+        amount: meta.price,
+        description: `Nang cap ${meta.name}`.slice(0, 25),
+        returnUrl,
+        cancelUrl,
+      })
+      res.json({ success: true, data: { transaction_id: txId, payment_url: link.checkoutUrl, expires_in_seconds: 900 } })
+    } catch (err) {
+      await query("UPDATE transactions SET status='failed' WHERE id=?", [txId])
+      throw err
+    }
+    return
+  }
+
+  // ── Cổng khác chưa hỗ trợ ───────────────────────────────────────────────────
+  if (provider !== 'mock') {
+    res.status(501).json({ success: false, error: 'Cổng thanh toán này chưa được hỗ trợ' })
+    return
+  }
+
+  // ── Mock: xác nhận thành công ngay (chỉ dev/test) ───────────────────────────
   const txId      = uuid()
   const expiresAt = new Date(Date.now() + 30 * 86400000)
 
@@ -117,6 +144,39 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
   await query('UPDATE families SET subscription_plan=? WHERE id=?', [plan, family_id])
 
   res.json({ success: true, data: { transaction_id: txId, payment_url: 'mock', expires_in_seconds: 1800 } })
+})
+
+// POST /v1/subscriptions/payos/webhook — PUBLIC (không cần auth, PayOS gọi trực tiếp)
+subscriptionRouter.post('/payos/webhook', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const data = verifyWebhookData(req.body as object)
+    const orderCode = String(data.orderCode)
+
+    if (data.code === '00' || data.status === 'PAID') {
+      const tx = await queryOne<{ id: string; family_id: string; plan: string }>(
+        "SELECT id, family_id, plan FROM transactions WHERE gateway_tx_id=? AND status='pending'",
+        [orderCode]
+      )
+      if (tx) {
+        const m = PLAN_META[tx.plan]
+        if (m) {
+          const expiresAt = new Date(Date.now() + 30 * 86400000)
+          await query("UPDATE transactions SET status='success', completed_at=NOW() WHERE id=?", [tx.id])
+          await query(
+            'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',
+            [tx.plan, m.storage, expiresAt, tx.family_id]
+          )
+          await query('UPDATE families SET subscription_plan=? WHERE id=?', [tx.plan, tx.family_id])
+        }
+      }
+    } else if (data.status === 'CANCELLED') {
+      await query("UPDATE transactions SET status='failed' WHERE gateway_tx_id=? AND status='pending'", [orderCode])
+    }
+
+    res.json({ error: 0 })
+  } catch (_e) {
+    res.json({ error: -1, message: 'Invalid signature' })
+  }
 })
 
 // ── /v1/families/:fid — subscription & transactions ──────────────────────────

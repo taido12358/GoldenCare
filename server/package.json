@@ -16,6 +16,7 @@
     "seed:prod": "node dist/scripts/seed.js"
   },
   "dependencies": {
+    "@payos/node": "^1.0.10",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",

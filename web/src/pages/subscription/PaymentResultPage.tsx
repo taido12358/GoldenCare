@@ -1,16 +1,69 @@
+import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
+import { useFamilyStore } from '../../store/useFamilyStore'
+import { subscriptionService } from '../../services/subscriptionService'
+
+const POLL_INTERVAL_MS  = 2000
+const POLL_MAX_ATTEMPTS = 15 // 30s tổng
+
+type ResultStatus = 'waiting' | 'success' | 'failed' | 'timeout'
 
 export default function PaymentResultPage() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const state = location.state as { transactionId?: string; plan?: string } | null
-  const planId = (state?.plan ?? 'premium') as PlanId
-  const plan = PLANS[planId] ?? PLANS.premium
-  const success = !!state?.transactionId
+  const navigate    = useNavigate()
+  const location    = useLocation()
+  const { currentFamily } = useFamilyStore()
+
+  const state         = location.state as { transactionId?: string; plan?: string; isPending?: boolean } | null
+  const searchParams  = new URLSearchParams(location.search)
+  const cancelled     = searchParams.get('cancel') === 'true'
+  const planId        = (state?.plan ?? searchParams.get('plan') ?? 'premium') as PlanId
+  const plan          = PLANS[planId] ?? PLANS.premium
+  const transactionId = state?.transactionId
+  const isPending     = state?.isPending === true
+
+  const initialStatus: ResultStatus =
+    cancelled        ? 'failed'  :
+    !transactionId   ? 'failed'  :
+    isPending        ? 'waiting' :
+    'success'
+
+  const [status, setStatus] = useState<ResultStatus>(initialStatus)
+
+  useEffect(() => {
+    if (status !== 'waiting' || !currentFamily) return
+
+    let attempts = 0
+    const timer = setInterval(() => {
+      attempts++
+      subscriptionService.getCurrentSubscription(currentFamily.id)
+        .then(res => {
+          if (res.data.data.plan === planId) {
+            clearInterval(timer)
+            setStatus('success')
+          } else if (attempts >= POLL_MAX_ATTEMPTS) {
+            clearInterval(timer)
+            setStatus('timeout')
+          }
+        })
+        .catch(() => {
+          if (attempts >= POLL_MAX_ATTEMPTS) {
+            clearInterval(timer)
+            setStatus('timeout')
+          }
+        })
+    }, POLL_INTERVAL_MS)
+
+    return () => clearInterval(timer)
+  }, [status, currentFamily, planId])
+
+  const isSuccess = status === 'success'
+  const isWaiting = status === 'waiting'
+  const isTimeout = status === 'timeout'
+  const isFailed  = status === 'failed'
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
@@ -18,21 +71,67 @@ export default function PaymentResultPage() {
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-float-slow -z-10" style={{ animationDelay: '2s' }} />
 
       <div className="w-full max-w-sm text-center bg-surface/80 backdrop-blur-md rounded-3xl shadow-lg border border-white/20 p-8 animate-scale-in">
-        <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-md ${success ? 'bg-success-light text-success animate-pop-in' : 'bg-danger-light text-danger'}`}>
-          <Icon name={success ? 'check' : 'x'} size={36} strokeWidth={2.5} />
+        {/* Icon */}
+        <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-md ${
+          isSuccess ? 'bg-success-light text-success animate-pop-in' :
+          isWaiting || isTimeout ? 'bg-warm-50 text-primary' :
+          'bg-danger-light text-danger'
+        }`}>
+          {isWaiting
+            ? <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            : <Icon name={isSuccess ? 'check' : 'x'} size={36} strokeWidth={2.5} />
+          }
         </div>
-        <h1 className="text-2xl font-extrabold text-ink tracking-tight mb-2">{success ? 'Thanh toán thành công!' : 'Thanh toán thất bại'}</h1>
-        {success ? (
-          <p className="text-sm font-medium text-muted mb-6">Gói <strong className="text-ink">{plan.label}</strong> đã được kích hoạt cho gia đình bạn.</p>
-        ) : (
-          <p className="text-sm font-medium text-muted mb-6">Giao dịch không thành công. Vui lòng thử lại.</p>
+
+        {/* Tiêu đề */}
+        <h1 className="text-2xl font-extrabold text-ink tracking-tight mb-2">
+          {isSuccess ? 'Thanh toán thành công!'
+            : isWaiting ? 'Đang chờ xác nhận...'
+            : isTimeout ? 'Đang xử lý'
+            : 'Thanh toán thất bại'}
+        </h1>
+
+        {/* Mô tả */}
+        {isSuccess && (
+          <p className="text-sm font-medium text-muted mb-6">
+            Gói <strong className="text-ink">{plan.label}</strong> đã được kích hoạt cho gia đình bạn.
+          </p>
         )}
-        {state?.transactionId && <p className="text-xs font-semibold text-ink-faint mb-4 bg-warm-50 rounded-xl py-2">Mã giao dịch: {state.transactionId}</p>}
-        <div className="flex flex-col gap-3">
-          <Button onClick={() => navigate('/home')} size="lg" className="w-full">Về trang chủ</Button>
-          {!success && <Button variant="outline" onClick={() => navigate(-1)} className="w-full">Thử lại</Button>}
-          <Button variant="ghost" onClick={() => navigate('/subscription/history')} className="w-full">Lịch sử giao dịch</Button>
-        </div>
+        {isWaiting && (
+          <p className="text-sm font-medium text-muted mb-6">
+            Vui lòng hoàn tất thanh toán trong cửa sổ vừa mở. Trang này tự cập nhật sau khi xác nhận.
+          </p>
+        )}
+        {isTimeout && (
+          <p className="text-sm font-medium text-muted mb-6">
+            Giao dịch đang được xử lý. Nếu bạn đã thanh toán, gói sẽ kích hoạt trong vài phút. Kiểm tra lịch sử giao dịch nếu cần.
+          </p>
+        )}
+        {isFailed && (
+          <p className="text-sm font-medium text-muted mb-6">
+            Giao dịch không thành công. Vui lòng thử lại.
+          </p>
+        )}
+
+        {/* Mã giao dịch */}
+        {transactionId && !isWaiting && (
+          <p className="text-xs font-semibold text-ink-faint mb-4 bg-warm-50 rounded-xl py-2">
+            Mã giao dịch: {transactionId}
+          </p>
+        )}
+
+        {/* Nút */}
+        {!isWaiting && (
+          <div className="flex flex-col gap-3">
+            <Button onClick={() => navigate('/home')} size="lg" className="w-full">Về trang chủ</Button>
+            {isFailed && (
+              <Button variant="outline" onClick={() => navigate(-1)} className="w-full">Thử lại</Button>
+            )}
+            <Button variant="ghost" onClick={() => navigate('/subscription/history')} className="w-full">
+              Lịch sử giao dịch
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

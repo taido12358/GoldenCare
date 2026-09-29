@@ -366,6 +366,11 @@ const server = app.listen(PORT, async () => {
     if (process.env.PAYMENT_PROVIDER === 'mock') {
       logger.warn('🚨 PAYMENT_PROVIDER=mock trên production — thanh toán thật KHÔNG hoạt động (route /subscriptions/checkout đã tự chặn), cần nối cổng thanh toán thật trước khi tính phí người dùng.')
     }
+    if (process.env.PAYMENT_PROVIDER === 'payos') {
+      if (!process.env.PAYOS_CLIENT_ID || !process.env.PAYOS_API_KEY || !process.env.PAYOS_CHECKSUM_KEY) {
+        logger.warn('🚨 PAYMENT_PROVIDER=payos nhưng thiếu PAYOS_CLIENT_ID/PAYOS_API_KEY/PAYOS_CHECKSUM_KEY — checkout PayOS sẽ lỗi.')
+      }
+    }
     // CORS_ALLOWED_ORIGINS rỗng → cors({origin: true}) phản chiếu MỌI origin (xem app.use(cors(...))
     // phía trên) — mặc định hợp lý cho dev, nhưng production nên chỉ whitelist domain web thật.
     if (allowedOrigins.length === 0) {

@@ -34,7 +34,7 @@ export default function PaymentPage() {
       if (payment_url && payment_url !== 'mock') {
         window.open(payment_url, '_blank')
       }
-      navigate('/subscription/result', { state: { transactionId: transaction_id, plan: planId } })
+      navigate('/subscription/result', { state: { transactionId: transaction_id, plan: planId, isPending: payment_url !== 'mock' } })
     } catch (err) {
       const message = getFriendlyErrorMessage(err, 'Không thể tạo giao dịch. Vui lòng thử lại.')
       setError(message)
