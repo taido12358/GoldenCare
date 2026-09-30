@@ -72,6 +72,7 @@ import PaymentResultScreen from '../screens/subscription/PaymentResultScreen';
 import TransactionHistoryScreen from '../screens/subscription/TransactionHistoryScreen';
 import TransactionDetailScreen from '../screens/subscription/TransactionDetailScreen';
 import type {PaymentTransaction} from '../services/subscriptionService';
+import type {UserRole} from '../services/authService';
 
 // Settings screens
 import ProfileScreen from '../screens/settings/ProfileScreen';
@@ -106,7 +107,7 @@ export type AuthStackParamList = {
   OTPVerify: {phone: string; expiresInSeconds?: number};
   EmailInput: undefined;
   EmailOTPVerify: {email: string; expiresInSeconds?: number};
-  CompleteProfile: {role: 'grandchild' | 'elder'; fontSize: string};
+  CompleteProfile: {role: UserRole; fontSize: string};
   CreateFamily: {pendingAvatar?: PickedPhoto} | undefined;
   JoinFamily: {pendingAvatar?: PickedPhoto} | undefined;
   NotificationPermission: {permission: 'notification'};

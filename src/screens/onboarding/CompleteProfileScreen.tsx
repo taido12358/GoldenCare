@@ -18,7 +18,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing, Radius} from '../../theme/spacing';
 import Button from '../../components/Button';
 import FadeInView from '../../components/FadeInView';
-import {authService} from '../../services/authService';
+import {authService, type UserRole} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import Icon from '../../components/Icon';
 import {pickFromLibrary, takePhoto, type PickedPhoto} from '../../services/photoService';
@@ -26,7 +26,7 @@ import {toast} from '../../store/useToastStore';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface CompleteProfileParams {
-  role: 'grandchild' | 'elder';
+  role: UserRole;
   fontSize: 'normal' | 'large' | 'x-large';
 }
 
@@ -131,7 +131,8 @@ export default function CompleteProfileScreen() {
           font_size: updatedUser.font_size,
         });
 
-        if (role === 'grandchild') {
+        // Con cháu và Bố mẹ là người thiết lập gia đình; Ông bà thường vào gia đình có sẵn.
+        if (role !== 'elder') {
           navigation.navigate('CreateFamily', {pendingAvatar: pendingAvatar ?? undefined});
         } else {
           navigation.navigate('JoinFamily', {pendingAvatar: pendingAvatar ?? undefined});

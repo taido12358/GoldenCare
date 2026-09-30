@@ -15,20 +15,35 @@ import Card from '../../components/Card';
 import Logo from '../../components/Logo';
 import FadeInView from '../../components/FadeInView';
 import PressScale from '../../components/PressScale';
+import type {UserRole} from '../../services/authService';
+
+// Mô tả theo việc người dùng sẽ làm — bố mẹ vừa là con của ông bà vừa là bố mẹ của cháu, trước đây
+// không biết chọn "Con cháu" hay "Ông bà".
+const ROLE_OPTIONS: {
+  role: UserRole;
+  icon: string;
+  title: string;
+  description: string;
+  fontSize: 'normal' | 'large' | 'x-large';
+  recommended?: boolean;
+}[] = [
+  {role: 'grandchild', icon: '👨‍💼', title: 'TÔI LÀ CON CHÁU', description: 'Thiết lập app, quan tâm\nông bà, cha mẹ từ xa', fontSize: 'normal', recommended: true},
+  {role: 'parent', icon: '👨‍👩‍👧', title: 'TÔI LÀ BỐ MẸ', description: 'Chăm lo cho bố mẹ mình,\ngiữ kết nối với con cháu', fontSize: 'large'},
+  {role: 'elder', icon: '👴', title: 'TÔI LÀ ÔNG BÀ', description: 'Đơn giản, dễ dùng, chữ to —\nxem ảnh, nhận lời chúc', fontSize: 'x-large'},
+];
 
 export default function RoleSelectionScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
-  const [selectedRole, setSelectedRole] = useState<
-    'grandchild' | 'elder' | null
-  >(null);
+  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
 
   const handleContinue = () => {
-    if (!selectedRole) {
+    const option = ROLE_OPTIONS.find(o => o.role === selectedRole);
+    if (!option) {
       return;
     }
     navigation.navigate('CompleteProfile', {
-      role: selectedRole,
-      fontSize: selectedRole === 'elder' ? 'x-large' : 'normal',
+      role: option.role,
+      fontSize: option.fontSize,
     });
   };
 
@@ -45,74 +60,35 @@ export default function RoleSelectionScreen() {
           <Text style={styles.brandName}>Golden Memories!</Text>
           <Text style={styles.subtitle}>Bạn là ai trong gia đình?</Text>
 
-          <PressScale onPress={() => setSelectedRole('grandchild')} style={styles.cardWrapper}>
-            <Card
-              style={[
-                styles.roleCard,
-                selectedRole === 'grandchild' && styles.roleCardSelected,
-                isElder && styles.roleCardLarge,
-              ]}>
-              {selectedRole === 'grandchild' && (
-                <View style={styles.checkBadge}><Text style={styles.checkBadgeText}>✓</Text></View>
-              )}
-              <View style={styles.recommendedBadge}><Text style={styles.recommendedText}>Khuyên dùng</Text></View>
-              <Text
+          {ROLE_OPTIONS.map(option => (
+            <PressScale
+              key={option.role}
+              onPress={() => setSelectedRole(option.role)}
+              style={styles.cardWrapper}>
+              <Card
                 style={[
-                  styles.roleIcon,
-                  isElder && styles.roleIconLarge,
+                  styles.roleCard,
+                  selectedRole === option.role && styles.roleCardSelected,
+                  isElder && styles.roleCardLarge,
                 ]}>
-                👨‍💼
-              </Text>
-              <Text
-                style={[
-                  styles.roleTitle,
-                  isElder && styles.roleTitleLarge,
-                ]}>
-                TÔI LÀ CON CHÁU
-              </Text>
-              <Text
-                style={[
-                  styles.roleDescription,
-                  isElder && styles.roleDescriptionLarge,
-                ]}>
-                Người thiết lập & quản lý{'\n'}cho Ông Bà
-              </Text>
-            </Card>
-          </PressScale>
-
-          <PressScale onPress={() => setSelectedRole('elder')} style={styles.cardWrapper}>
-            <Card
-              style={[
-                styles.roleCard,
-                selectedRole === 'elder' && styles.roleCardSelected,
-                isElder && styles.roleCardLarge,
-              ]}>
-              {selectedRole === 'elder' && (
-                <View style={styles.checkBadge}><Text style={styles.checkBadgeText}>✓</Text></View>
-              )}
-              <Text
-                style={[
-                  styles.roleIcon,
-                  isElder && styles.roleIconLarge,
-                ]}>
-                👴
-              </Text>
-              <Text
-                style={[
-                  styles.roleTitle,
-                  isElder && styles.roleTitleLarge,
-                ]}>
-                TÔI LÀ ÔNG BÀ
-              </Text>
-              <Text
-                style={[
-                  styles.roleDescription,
-                  isElder && styles.roleDescriptionLarge,
-                ]}>
-                Người dùng — Đơn giản,{'\n'}dễ dùng, chữ to
-              </Text>
-            </Card>
-          </PressScale>
+                {selectedRole === option.role && (
+                  <View style={styles.checkBadge}><Text style={styles.checkBadgeText}>✓</Text></View>
+                )}
+                {option.recommended && (
+                  <View style={styles.recommendedBadge}><Text style={styles.recommendedText}>Khuyên dùng</Text></View>
+                )}
+                <Text style={[styles.roleIcon, isElder && styles.roleIconLarge]}>
+                  {option.icon}
+                </Text>
+                <Text style={[styles.roleTitle, isElder && styles.roleTitleLarge]}>
+                  {option.title}
+                </Text>
+                <Text style={[styles.roleDescription, isElder && styles.roleDescriptionLarge]}>
+                  {option.description}
+                </Text>
+              </Card>
+            </PressScale>
+          ))}
 
           <View style={styles.buttonContainer}>
             <Button

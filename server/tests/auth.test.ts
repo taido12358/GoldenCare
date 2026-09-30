@@ -279,6 +279,66 @@ test('email/request: chưa gửi gần đây → 200, tạo mã mới', async ()
   }
 })
 
+// ── PUT /profile — vai trò Bố mẹ (parent) ─────────────────────────────────────
+
+function profileDb(userId: string, currentRole: string, inFamily: boolean): Handler {
+  return sql => {
+    if (sql.includes('SELECT is_locked FROM users')) return [{ is_locked: 0 }]
+    if (sql.includes('FROM family_members WHERE user_id=?')) return inFamily ? [{ id: 'fm-1' }] : []
+    if (sql.includes('SELECT role FROM users WHERE id=?')) return [{ role: currentRole }]
+    if (sql.includes('FROM users WHERE id=?')) return [{ id: userId, phone: null, name: 'T', role: currentRole, avatar_url: null, font_size: 'large', birth_date: null, google_id: null, email: 't@test.vn', is_locked: 0, is_managed: 0, share_health: 1, health_consent_at: null, health_share_scope: 'family' }]
+    return []
+  }
+}
+
+async function putProfile(base: string, userId: string, body: object): Promise<{ status: number; json: Record<string, unknown> }> {
+  const token = jwt.sign({ id: userId, phone: null, role: 'grandchild' }, JWT_SECRET, { expiresIn: 60 })
+  const res = await fetch(base + '/profile', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body),
+  })
+  return { status: res.status, json: await res.json() as Record<string, unknown> }
+}
+
+test('profile: con cháu đã vào gia đình → đổi sang Bố mẹ được (quyền như nhau)', async () => {
+  const { server, base, dbCalls } = await makeServer(profileDb('u-role-1', 'grandchild', true))
+  try {
+    const r = await putProfile(base, 'u-role-1', { role: 'parent' })
+    assert.equal(r.status, 200)
+    const update = dbCalls.find(c => c.sql.startsWith('UPDATE users SET name='))
+    assert.ok(update?.params.includes('parent'), 'phải ghi role=parent')
+  } finally {
+    server.close()
+  }
+})
+
+test('profile: Bố mẹ đã vào gia đình → tự đổi sang Ông bà bị chặn', async () => {
+  const { server, base } = await makeServer(profileDb('u-role-2', 'parent', true))
+  try {
+    assert.equal((await putProfile(base, 'u-role-2', { role: 'elder' })).status, 400)
+  } finally {
+    server.close()
+  }
+})
+
+test('profile: Ông bà đã vào gia đình → tự đổi sang Bố mẹ bị chặn (không mở khoá thanh toán)', async () => {
+  const { server, base } = await makeServer(profileDb('u-role-3', 'elder', true))
+  try {
+    assert.equal((await putProfile(base, 'u-role-3', { role: 'parent' })).status, 400)
+  } finally {
+    server.close()
+  }
+})
+
+test('profile: chưa vào gia đình → chọn Bố mẹ được; vai trò lạ → 400', async () => {
+  const { server, base } = await makeServer(profileDb('u-role-4', 'grandchild', false))
+  try {
+    assert.equal((await putProfile(base, 'u-role-4', { role: 'parent' })).status, 200)
+    assert.equal((await putProfile(base, 'u-role-4', { role: 'boss' })).status, 400)
+  } finally {
+    server.close()
+  }
+})
+
 test('GET /auth/config trả đúng cờ tính năng', async () => {
   const { server, base } = await makeServer(() => [])
   try {

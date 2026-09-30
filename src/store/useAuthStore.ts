@@ -1,6 +1,7 @@
 import {create} from 'zustand';
 import {createJSONStorage, persist} from 'zustand/middleware';
 import {zustandStorage} from './storage';
+import type {UserRole} from '../services/authService';
 
 interface User {
   id: string;
@@ -9,7 +10,7 @@ interface User {
   email?: string | null;
   avatar_url?: string | null;
   birth_date?: string | null;
-  role: 'grandchild' | 'elder' | null;
+  role: UserRole | null;
   font_size: 'normal' | 'large' | 'x-large';
   // Chia sẻ sức khỏe (ADR-0010/0012) — mỗi người tự bật/tắt cho CHÍNH MÌNH, không phụ thuộc role.
   share_health?: boolean;

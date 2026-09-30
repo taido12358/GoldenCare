@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import type {UserRole} from './authService';
 
 export interface GreetingTemplate {
   id: number;
@@ -30,7 +31,7 @@ export interface SentGreeting {
     id: string;
     name: string;
     avatar_url: string | null;
-    role: 'grandchild' | 'elder';
+    role: UserRole;
   };
   content: string;
   photo_url: string | null;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
+import type { UserRole } from '../../services/authService'
 import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl } from '../../services/uploadService'
@@ -13,7 +14,10 @@ import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
-import { FONT_SIZES } from '../../config/constants'
+import { FONT_SIZES, ROLES } from '../../config/constants'
+
+// Con cháu ↔ Bố mẹ đổi được bất cứ lúc nào (quyền như nhau); Ông bà thì không tự đổi được.
+const CAREGIVER_ROLES: UserRole[] = ['grandchild', 'parent']
 
 function ymdToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -25,6 +29,7 @@ export default function ProfilePage() {
   const [name, setName] = useState(user?.name ?? '')
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'x-large'>(user?.font_size ?? 'normal')
+  const [role, setRole] = useState<UserRole | null>(user?.role ?? null)
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -44,11 +49,11 @@ export default function ProfilePage() {
     // thay đổi" không thấy phản hồi gì và không biết vì sao. `error` đã có sẵn UI hiển thị (dùng
     // cho lỗi server thật ở catch bên dưới), chỉ là nhánh này chưa set nó.
     if (!name.trim()) { setError('Vui lòng nhập họ và tên'); return }
-    if (!user?.role) return
+    if (!user?.role || !role) return
     setError('')
     setLoading(true)
     try {
-      const res = await authService.updateProfile({ name: name.trim(), role: user.role, font_size: fontSize, birth_date: birthDate || null })
+      const res = await authService.updateProfile({ name: name.trim(), role, font_size: fontSize, birth_date: birthDate || null })
       setUser(res.data.data.user)
       setSaved(true)
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
@@ -118,7 +123,24 @@ export default function ProfilePage() {
           </div>
           <div>
             <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Vai trò</label>
-            <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.role === 'elder' ? '👵 Ông bà' : '🧑 Con cháu'}</p>
+            {role && CAREGIVER_ROLES.includes(role) ? (
+              <div className="grid grid-cols-2 gap-1 bg-warm-50 rounded-2xl p-1 border border-border/60" role="radiogroup" aria-label="Vai trò">
+                {CAREGIVER_ROLES.map(r => (
+                  <button
+                    key={r}
+                    type="button"
+                    role="radio"
+                    aria-checked={role === r}
+                    onClick={() => setRole(r)}
+                    className={`py-2 rounded-xl text-sm font-bold transition-colors ${role === r ? 'bg-surface text-primary shadow-sm' : 'text-ink-soft hover:text-ink'}`}
+                  >
+                    {ROLES[r].label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{ROLES[role ?? 'grandchild'].icon} {ROLES[role ?? 'grandchild'].label}</p>
+            )}
           </div>
         </div>
 

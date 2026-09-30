@@ -95,8 +95,13 @@ export const BEA = {
 // Vai trò
 export const ROLES = {
   grandchild: { id: 'grandchild', label: 'Con cháu', icon: '👨‍💼', description: 'Người thiết lập và quản lý gia đình' },
+  parent: { id: 'parent', label: 'Bố mẹ', icon: '👨‍👩‍👧', description: 'Chăm lo cho bố mẹ mình, giữ kết nối với con cháu' },
   elder: { id: 'elder', label: 'Ông bà', icon: '👴', description: 'Người dùng 55+ — giao diện tối giản' },
 } as const
+
+export function roleLabel(role: string | null | undefined): string {
+  return role && role in ROLES ? ROLES[role as keyof typeof ROLES].label : ''
+}
 
 // Loại sự kiện Âm lịch
 // `icon` (emoji) giữ lại cho NỘI DUNG người dùng chọn/hiển thị trong form; `iconName` là icon giao diện

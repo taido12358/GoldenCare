@@ -8,7 +8,8 @@ import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon, IconName } from '../../components/Icon'
-import { REACTIONS } from '../../config/constants'
+import { REACTIONS, roleLabel } from '../../config/constants'
+import type { UserRole } from '../../services/authService'
 
 type Tab = 'received' | 'sent'
 
@@ -272,11 +273,17 @@ function StatusPill({ reaction, readAt, isElderHeart }: { reaction: ReactionType
   return <span className={`${base} bg-warm-100 text-muted border border-border/60`}><Icon name="clock" size={12} /> Chưa xem</span>
 }
 
-function RoleBadge({ role }: { role: 'grandchild' | 'elder' }) {
-  return role === 'elder' ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-[11px] font-bold flex-shrink-0">Ông bà</span>
-  ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">Con cháu</span>
+const ROLE_BADGE_STYLE: Record<UserRole, string> = {
+  elder: 'bg-secondary-light text-secondary-dark border-secondary/20',
+  parent: 'bg-warm-50 text-ink-soft border-border',
+  grandchild: 'bg-primary-light text-primary border-primary/10',
+}
+
+function RoleBadge({ role }: { role: UserRole }) {
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold flex-shrink-0 ${ROLE_BADGE_STYLE[role] ?? ROLE_BADGE_STYLE.grandchild}`}>
+      {roleLabel(role) || 'Con cháu'}
+    </span>
   )
 }
 

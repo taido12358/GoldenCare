@@ -102,7 +102,7 @@ export default function AdminUsersPage() {
                     {u.phone && <p>{u.phone}</p>}
                     {u.email && <p className="truncate max-w-[200px]">{u.email}</p>}
                   </td>
-                  <td className="py-3 pr-3"><Badge color={u.role === 'elder' ? 'yellow' : 'blue'}>{u.role === 'elder' ? 'Ông bà' : 'Con cháu'}</Badge></td>
+                  <td className="py-3 pr-3"><Badge color={u.role === 'elder' ? 'yellow' : u.role === 'parent' ? 'purple' : 'blue'}>{u.role === 'elder' ? 'Ông bà' : u.role === 'parent' ? 'Bố mẹ' : 'Con cháu'}</Badge></td>
                   <td className="py-3 pr-3 font-semibold text-ink-soft">{u.family_count}</td>
                   <td className="py-3 pr-3 text-xs font-medium text-ink-soft">{u.last_active_at ?? '—'}</td>
                   <td className="py-3">

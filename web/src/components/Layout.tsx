@@ -9,6 +9,7 @@ import { NotificationBell } from './NotificationBell'
 import { Icon, IconName } from './Icon'
 import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
+import { ROLES } from '../config/constants'
 
 interface NavItem { to: string; icon: IconName; label: string; roles?: string[] }
 
@@ -54,7 +55,7 @@ export function Layout({ children }: LayoutProps) {
     navigate('/login')
   }
 
-  const roleLabel = user?.role === 'elder' ? 'Ông bà' : 'Con cháu'
+  const roleLabel = ROLES[user?.role ?? 'grandchild'].label
 
   const renderNav = (onNavigate?: () => void) => (
     <nav className="flex-1 overflow-y-auto pt-10 pl-[18px] space-y-[30px]" aria-label="Điều hướng chính">
