@@ -403,10 +403,13 @@ router.put('/me/health-sharing', requireAuth, async (req: Request, res: Response
   res.json({ success: true, data: { share_health: share, health_consent_at: at.toISOString(), health_share_scope: row?.health_share_scope ?? 'family' } })
 })
 
-const VALID_ROLES = ['grandchild', 'elder']
+const VALID_ROLES = ['grandchild', 'parent', 'elder']
+// Con cháu và Bố mẹ có quyền như nhau (mọi kiểm tra quyền chỉ so với 'elder') — đổi qua lại giữa 2
+// vai trò này không mở khoá gì thêm nên được phép cả sau khi đã vào gia đình.
+const CAREGIVER_ROLES = ['grandchild', 'parent']
 
 // PUT /v1/auth/profile
-// `role` (grandchild/elder) quyết định toàn bộ giao diện tối giản + ẩn thanh toán cho Ông bà — trước
+// `role` (grandchild/parent/elder) quyết định toàn bộ giao diện tối giản + ẩn thanh toán cho Ông bà — trước
 // đây route này cho tự đổi `role` bất cứ lúc nào không giới hạn, đủ để 1 tài khoản elder tự đặt
 // role='grandchild' để mở khoá menu thanh toán rồi đổi lại. `role` giờ chỉ đổi được TRƯỚC KHI tham
 // gia gia đình nào (đúng luồng onboarding thật: chọn "Tôi là Ông/Bà" ở CompleteProfile) — sau khi đã
@@ -423,8 +426,10 @@ router.put('/profile', requireAuth, async (req: Request, res: Response): Promise
     if (!VALID_ROLES.includes(role)) { res.status(400).json({ success: false, error: 'role không hợp lệ' }); return }
     const alreadyInFamily = await queryOne('SELECT id FROM family_members WHERE user_id=? LIMIT 1', [req.user!.id])
     if (alreadyInFamily) {
-      const current = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
-      if (current?.role !== role) {
+      const current = await queryOne<{ role: string | null }>('SELECT role FROM users WHERE id=?', [req.user!.id])
+      const currentRole = current?.role ?? 'grandchild'
+      const caregiverSwap = CAREGIVER_ROLES.includes(currentRole) && CAREGIVER_ROLES.includes(role)
+      if (currentRole !== role && !caregiverSwap) {
         res.status(400).json({ success: false, error: 'Không thể tự đổi vai trò sau khi đã tham gia gia đình' }); return
       }
     }

@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS users (
   email           VARCHAR(255)  NULL,
   google_id       VARCHAR(255)  NULL UNIQUE,
   avatar_url      VARCHAR(500)  NULL,
-  role            ENUM('grandchild','elder') NOT NULL DEFAULT 'grandchild',
+  role            ENUM('grandchild','parent','elder') NOT NULL DEFAULT 'grandchild',
   font_size       ENUM('normal','large','x-large') NOT NULL DEFAULT 'normal',
   birth_date      DATE          NULL,
   push_token      VARCHAR(500)  NULL,

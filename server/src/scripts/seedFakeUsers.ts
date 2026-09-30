@@ -46,9 +46,13 @@ function randomName(gender: 'nam' | 'nu'): string {
   return `${ho} ${dem} ${ten}`
 }
 
-function randomBirthDate(role: 'elder' | 'grandchild'): string {
+type FakeRole = 'grandchild' | 'parent' | 'elder'
+
+function randomBirthDate(role: FakeRole): string {
   const now = new Date()
-  const age = role === 'elder' ? 65 + Math.floor(Math.random() * 20) : 18 + Math.floor(Math.random() * 40)
+  const age = role === 'elder' ? 65 + Math.floor(Math.random() * 20)
+    : role === 'parent' ? 40 + Math.floor(Math.random() * 20)
+    : 18 + Math.floor(Math.random() * 22)
   const year = now.getFullYear() - age
   const month = 1 + Math.floor(Math.random() * 12)
   const day = 1 + Math.floor(Math.random() * 28)
@@ -75,10 +79,11 @@ async function seedFakeUsers(batchSize: number) {
   console.log(`🌱 Lô #${state.batch}: đang tạo ${batchSize} user giả lập...`)
 
   const familyId = `fam-fake-${state.batch}`
-  const users: { id: string; phone: string; name: string; role: 'grandchild' | 'elder' }[] = []
+  const users: { id: string; phone: string; name: string; role: FakeRole }[] = []
 
   for (let i = 0; i < batchSize; i++) {
-    const role: 'grandchild' | 'elder' = Math.random() < 0.3 ? 'elder' : 'grandchild'
+    const r = Math.random()
+    const role: FakeRole = r < 0.3 ? 'elder' : r < 0.5 ? 'parent' : 'grandchild'
     const gender: 'nam' | 'nu' = Math.random() < 0.5 ? 'nam' : 'nu'
     const phoneSeq = state.nextPhoneSeq++
     const phone = `09${String(20000000 + phoneSeq).padStart(8, '0')}`
@@ -93,7 +98,7 @@ async function seedFakeUsers(batchSize: number) {
   for (const u of users) {
     await conn.query(
       `INSERT INTO users (id, phone, name, role, font_size, birth_date) VALUES (?, ?, ?, ?, ?, ?)`,
-      [u.id, u.phone, u.name, u.role, u.role === 'elder' ? 'large' : 'normal', randomBirthDate(u.role)],
+      [u.id, u.phone, u.name, u.role, u.role === 'grandchild' ? 'normal' : 'large', randomBirthDate(u.role)],
     )
   }
 

@@ -1,5 +1,8 @@
 import apiClient from './apiClient';
 
+/** Vai trò người dùng. 'parent' (Bố mẹ) có quyền giống 'grandchild' — chỉ 'elder' bị giới hạn. */
+export type UserRole = 'grandchild' | 'parent' | 'elder';
+
 export interface RequestOtpResponse {
   expires_in_seconds: number;
   message: string;
@@ -16,7 +19,7 @@ export interface VerifyOtpResponse {
     email?: string | null;
     avatar_url?: string | null;
     birth_date?: string | null;
-    role: 'grandchild' | 'elder' | null;
+    role: UserRole | null;
     font_size?: 'normal' | 'large' | 'x-large';
   };
 }
@@ -29,7 +32,7 @@ export interface ProfileResponse {
     email: string | null;
     avatar_url: string | null;
     birth_date: string | null;
-    role: 'grandchild' | 'elder';
+    role: UserRole;
     font_size: 'normal' | 'large' | 'x-large';
   };
 }
@@ -66,7 +69,7 @@ export const authService = {
 
   updateProfile: (data: {
     name: string;
-    role: 'grandchild' | 'elder';
+    role: UserRole;
     font_size: string;
     avatar_url?: string;
     birth_date?: string | null;

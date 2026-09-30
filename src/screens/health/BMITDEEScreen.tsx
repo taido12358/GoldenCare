@@ -155,7 +155,7 @@ export default function BMITDEEScreen() {
           try {
             const pr = await authService.updateProfile({
               name: user.name ?? '',
-              role: (user.role ?? 'grandchild') as 'grandchild' | 'elder',
+              role: user.role ?? 'grandchild',
               font_size: user.font_size,
               birth_date: birthDate,
             });

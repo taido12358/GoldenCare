@@ -14,7 +14,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
-import {authService} from '../../services/authService';
+import {authService, type UserRole} from '../../services/authService';
 import {pickFromLibrary, takePhoto, uploadAvatar} from '../../services/photoService';
 import {logger} from '../../utils/logger';
 import {calcAge} from '../../utils/age';
@@ -27,6 +27,10 @@ import Icon from '../../components/Icon';
 import ScreenHeader from '../../components/ScreenHeader';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
+const ROLE_LABELS: Record<UserRole, string> = {grandchild: 'Con cháu', parent: 'Bố mẹ', elder: 'Ông bà'};
+// Con cháu ↔ Bố mẹ đổi được bất cứ lúc nào (quyền như nhau); Ông bà thì không tự đổi được.
+const CAREGIVER_ROLES: UserRole[] = ['grandchild', 'parent'];
+
 export default function ProfileScreen() {
   const user = useAuthStore(s => s.user);
   const setUser = useAuthStore(s => s.setUser);
@@ -37,6 +41,7 @@ export default function ProfileScreen() {
     user?.avatar_url ?? null,
   );
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '');
+  const [role, setRole] = useState<UserRole | null>(user?.role ?? null);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
@@ -104,7 +109,7 @@ export default function ProfileScreen() {
       toast.error('Tên hiển thị phải có ít nhất 2 ký tự');
       return;
     }
-    if (!user?.role) {
+    if (!user || !role) {
       return;
     }
 
@@ -112,7 +117,7 @@ export default function ProfileScreen() {
     try {
       const pr = await authService.updateProfile({
         name: name.trim(),
-        role: user.role,
+        role,
         font_size: user.font_size,
         birth_date: birthDate || null,
       });
@@ -124,14 +129,10 @@ export default function ProfileScreen() {
     } finally {
       setSaving(false);
     }
-  }, [name, birthDate, user?.role, user?.font_size, setUser]);
+  }, [name, birthDate, role, user, setUser]);
 
-  const roleLabel =
-    user?.role === 'grandchild'
-      ? 'Con cháu'
-      : user?.role === 'elder'
-      ? 'Ông bà'
-      : '';
+  const roleLabel = role ? ROLE_LABELS[role] : '';
+  const canSwitchRole = !!role && CAREGIVER_ROLES.includes(role);
 
   return (
     <KeyboardAvoidingView
@@ -204,18 +205,35 @@ export default function ProfileScreen() {
         <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
           Vai trò
         </Text>
-        <View style={styles.disabledInputContainer}>
-          <TextInput
-            style={[
-              styles.input,
-              styles.disabledInput,
-              isElder && styles.elderInput,
-            ]}
-            value={roleLabel}
-            editable={false}
-          />
-          <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} style={styles.lockIcon} />
-        </View>
+        {canSwitchRole ? (
+          <View style={styles.roleToggle} accessibilityRole="radiogroup">
+            {CAREGIVER_ROLES.map(r => (
+              <TouchableOpacity
+                key={r}
+                style={[styles.roleOption, role === r && styles.roleOptionActive]}
+                onPress={() => setRole(r)}
+                accessibilityRole="radio"
+                accessibilityState={{checked: role === r}}>
+                <Text style={[styles.roleOptionText, role === r && styles.roleOptionTextActive]}>
+                  {ROLE_LABELS[r]}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.disabledInputContainer}>
+            <TextInput
+              style={[
+                styles.input,
+                styles.disabledInput,
+                isElder && styles.elderInput,
+              ]}
+              value={roleLabel}
+              editable={false}
+            />
+            <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} style={styles.lockIcon} />
+          </View>
+        )}
 
         <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
           Ngày sinh (YYYY-MM-DD)
@@ -321,6 +339,32 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: Spacing.md,
     top: Spacing.md,
+  },
+  roleToggle: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    padding: 4,
+    backgroundColor: Colors.white,
+  },
+  roleOption: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  roleOptionActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  roleOptionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  roleOptionTextActive: {
+    color: Colors.primary,
+    fontWeight: '700',
   },
   birthHint: {
     fontSize: 12,

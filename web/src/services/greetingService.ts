@@ -1,4 +1,5 @@
 import api from './api'
+import type { UserRole } from './authService'
 
 export interface GreetingTemplate { id: number; occasion: string; style: 'formal' | 'warm' | 'humorous' | 'poetry'; content: string }
 export type ReactionType = 'heart' | 'smile' | 'thanks'
@@ -11,7 +12,7 @@ export interface Greeting {
 }
 
 export interface SentGreeting {
-  id: string; receiver: { id: string; name: string; avatar_url: string | null; role: 'grandchild' | 'elder' }
+  id: string; receiver: { id: string; name: string; avatar_url: string | null; role: UserRole }
   content: string; photo_url: string | null; occasion: string | null
   read_at: string | null; reaction: ReactionType | null; created_at: string
   family_name?: string | null

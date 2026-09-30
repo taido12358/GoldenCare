@@ -1,10 +1,13 @@
 import api from './api'
 
+/** Vai trò người dùng. 'parent' (Bố mẹ) có quyền giống 'grandchild' — chỉ 'elder' bị giới hạn. */
+export type UserRole = 'grandchild' | 'parent' | 'elder'
+
 export interface User {
   id: string; name: string | null; phone: string | null
   email?: string | null; avatar_url?: string | null
   birth_date?: string | null
-  role: 'grandchild' | 'elder' | null
+  role: UserRole | null
   font_size: 'normal' | 'large' | 'x-large'
   /** Tài khoản ông bà do con cháu tạo hộ (ghép QR) — ADR-0010 */
   is_managed?: boolean
@@ -69,7 +72,7 @@ export const authService = {
       '/auth/me/health-sharing', scope ? { share, scope } : { share },
     ),
 
-  updateProfile: (data: { name: string; role: 'grandchild' | 'elder'; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
+  updateProfile: (data: { name: string; role: UserRole; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
 
   /** Xoá (ẩn danh) tài khoản của chính mình — server yêu cầu xác nhận 'DELETE'. */
