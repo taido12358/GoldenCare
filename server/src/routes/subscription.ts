@@ -148,7 +148,23 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
         returnUrl,
         cancelUrl,
       })
-      res.json({ success: true, data: { transaction_id: txId, payment_url: link.checkoutUrl, expires_in_seconds: 900 } })
+      // payos: dữ liệu VietQR để web hiện mã QR ngay trên trang thay vì mở tab PayOS.
+      res.json({
+        success: true,
+        data: {
+          transaction_id: txId,
+          payment_url: link.checkoutUrl,
+          expires_in_seconds: 900,
+          payos: {
+            qr_code: link.qrCode,
+            checkout_url: link.checkoutUrl,
+            account_number: link.accountNumber,
+            account_name: link.accountName,
+            amount: link.amount,
+            description: link.description,
+          },
+        },
+      })
     } catch (err) {
       await query("UPDATE transactions SET status='failed' WHERE id=?", [txId])
       throw err
@@ -277,4 +293,16 @@ familySubRouter.get('/:fid/transactions', requireAuth, requireFamilyMember, asyn
   if (blockElder(req, res)) return
   const transactions = await query('SELECT * FROM transactions WHERE family_id=? ORDER BY created_at DESC', [req.params.fid])
   res.json({ success: true, data: { transactions } })
+})
+
+// GET /v1/families/:fid/transactions/:txid — trạng thái 1 giao dịch, web dùng để chờ thanh toán QR.
+// Theo dõi theo giao dịch thay vì so plan hiện tại: gia hạn đúng gói đang dùng thì plan đã trùng
+// sẵn, so plan sẽ báo "thành công" trước khi người dùng trả tiền.
+familySubRouter.get('/:fid/transactions/:txid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  if (blockElder(req, res)) return
+  const tx = await queryOne<{ id: string; plan: string; status: string }>(
+    'SELECT id, plan, status FROM transactions WHERE id=? AND family_id=?', [req.params.txid, req.params.fid],
+  )
+  if (!tx) { res.status(404).json({ success: false, error: 'Không tìm thấy giao dịch' }); return }
+  res.json({ success: true, data: { transaction: tx } })
 })
