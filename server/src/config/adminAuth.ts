@@ -17,6 +17,12 @@ import jwt from 'jsonwebtoken'
 export const ADMIN_AUDIENCE = 'admin'
 export const ADMIN_ISSUER = 'goldenmemories-admin'
 
+// Blacklist jti của token đã logout — in-memory, đủ vì single-instance và TTL token ngắn (≤60 phút).
+// Không cần persist: sau restart tất cả token cũ đều expire tự nhiên theo TTL.
+const revokedJtis = new Set<string>()
+export function revokeAdminJti(jti: string): void { revokedJtis.add(jti) }
+export function isAdminJtiRevoked(jti: string): boolean { return revokedJtis.has(jti) }
+
 const SCRYPT_N = 16384
 const SCRYPT_R = 8
 const SCRYPT_P = 1
@@ -83,7 +89,7 @@ export async function verifyAdminCredentials(email: string, password: string): P
   return emailOk && passOk
 }
 
-export interface AdminTokenPayload { email: string; sub: string; aud: string; iss: string; exp: number }
+export interface AdminTokenPayload { email: string; sub: string; aud: string; iss: string; exp: number; jti?: string }
 
 export function signAdminToken(): { token: string; expiresInSec: number } | null {
   const cfg = getAdminConfig()
@@ -100,7 +106,7 @@ export function signAdminToken(): { token: string; expiresInSec: number } | null
   return { token, expiresInSec }
 }
 
-/** Trả payload nếu token là token ADMIN hợp lệ (đúng secret, aud, iss, chưa hết hạn), ngược lại null. */
+/** Trả payload nếu token là token ADMIN hợp lệ (đúng secret, aud, iss, chưa hết hạn, chưa bị revoke), ngược lại null. */
 export function verifyAdminToken(token: string): AdminTokenPayload | null {
   const cfg = getAdminConfig()
   if (!cfg) return null
@@ -108,7 +114,9 @@ export function verifyAdminToken(token: string): AdminTokenPayload | null {
     const payload = jwt.verify(token, cfg.jwtSecret, {
       algorithms: ['HS256'], audience: ADMIN_AUDIENCE, issuer: ADMIN_ISSUER,
     }) as AdminTokenPayload
-    return payload.email === cfg.email ? payload : null
+    if (payload.email !== cfg.email) return null
+    if (payload.jti && isAdminJtiRevoked(payload.jti)) return null
+    return payload
   } catch {
     return null
   }

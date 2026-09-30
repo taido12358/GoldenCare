@@ -23,6 +23,7 @@ export async function enqueueCreateMemory(params: {
   title: string;
   eventDate: string;
   description?: string;
+  visibilityScope?: 'family' | 'group';
   photos: PickedPhoto[];
 }): Promise<void> {
   const persisted = await persistPickedPhotos(params.photos);
@@ -33,6 +34,7 @@ export async function enqueueCreateMemory(params: {
     title: params.title,
     eventDate: params.eventDate,
     description: params.description,
+    visibilityScope: params.visibilityScope,
     photos: persisted,
     status: 'pending',
     retryCount: 0,
@@ -103,6 +105,7 @@ async function processItem(item: QueueItem): Promise<void> {
           title: item.title,
           event_date: item.eventDate,
           description: item.description,
+          visibility_scope: item.visibilityScope,
         });
         const createdId = res.data?.data?.memory?.id;
         if (!createdId) {throw new Error('Không thể tạo kỷ niệm');}

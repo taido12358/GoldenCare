@@ -7,12 +7,13 @@ import { todayISO, addDaysISO } from '../utils/dateUtils'
 
 const router = Router()
 
-/** Cùng 1 gia đình (hoặc chính mình) — dùng chung ranh giới với health.ts. */
+/** Cùng 1 gia đình (hoặc chính mình) và userB đang bật share_health — đồng bộ với health.ts. */
 async function sameFamily(userA: string, userB: string): Promise<boolean> {
   if (userA === userB) return true
   const row = await queryOne(
     `SELECT 1 FROM family_members a INNER JOIN family_members b ON a.family_id = b.family_id
-     WHERE a.user_id=? AND b.user_id=? LIMIT 1`,
+     INNER JOIN users u ON u.id = b.user_id
+     WHERE a.user_id=? AND b.user_id=? AND u.share_health=1 LIMIT 1`,
     [userA, userB],
   )
   return !!row

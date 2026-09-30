@@ -113,36 +113,44 @@ export default function TimelinePage() {
         />
       ) : (
         <>
-          {/* Lọc theo tháng + sắp xếp theo thời gian */}
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <input
-              type="month"
-              value={month}
-              onChange={e => changeMonth(e.target.value)}
-              aria-label="Lọc kỷ niệm theo tháng"
-              className="px-3.5 py-2 rounded-xl text-sm font-bold text-ink-soft bg-warm-50 border border-border/60 cursor-pointer"
-            />
-            {month && (
-              <button type="button" onClick={() => changeMonth('')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
-                Xem tất cả
-              </button>
-            )}
-            <span className="text-sm font-bold text-ink-soft">Sắp xếp:</span>
-            <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl border border-border/60">
-              <button
-                type="button"
-                onClick={() => changeSort('newest')}
-                className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${sort === 'newest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
-              >
-                Mới nhất
-              </button>
-              <button
-                type="button"
-                onClick={() => changeSort('oldest')}
-                className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${sort === 'oldest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
-              >
-                Cũ nhất
-              </button>
+          {/* Lọc theo tháng + sắp xếp theo thời gian.
+              Trước đây input type="month" nằm chung 1 hàng flex-wrap với nhãn "Sắp xếp:" + 2 nút —
+              trên màn hình 390px, ô chọn tháng gốc của trình duyệt bị bóp lại rất nhỏ, hiển thị vỡ
+              (QA mobile). Tách 2 hàng riêng (xếp dọc trên mobile) + cho ô chọn tháng đủ chiều rộng
+              tối thiểu để trình duyệt vẽ đúng, không bị bóp. */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                type="month"
+                value={month}
+                onChange={e => changeMonth(e.target.value)}
+                aria-label="Lọc kỷ niệm theo tháng"
+                className="w-full sm:w-auto min-w-[168px] px-3.5 py-2 rounded-xl text-sm font-bold text-ink-soft bg-warm-50 border border-border/60 cursor-pointer"
+              />
+              {month && (
+                <button type="button" onClick={() => changeMonth('')} className="text-sm font-bold text-primary hover:text-primary-dark transition-colors">
+                  Xem tất cả
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-bold text-ink-soft">Sắp xếp:</span>
+              <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl border border-border/60">
+                <button
+                  type="button"
+                  onClick={() => changeSort('newest')}
+                  className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${sort === 'newest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+                >
+                  Mới nhất
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeSort('oldest')}
+                  className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${sort === 'oldest' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
+                >
+                  Cũ nhất
+                </button>
+              </div>
             </div>
           </div>
 

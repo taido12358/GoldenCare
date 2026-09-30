@@ -1,4 +1,4 @@
-import { query } from '../config/db'
+import { query, pool } from '../config/db'
 import { PLAN_META } from '../routes/subscription'
 import { createNotification } from '../utils/notify'
 
@@ -18,18 +18,28 @@ export async function downgradeExpiredSubscriptions(): Promise<number> {
 
   const freeStorage = PLAN_META.free.storage
   // families TRƯỚC subscriptions — điều kiện dựa vào s.plan<>'free' nên phải chạy khi subscriptions
-  // chưa bị đổi. pool.execute() (prepared statement) không tự nới mảng thành IN(?,?,?) như pool.query(),
-  // nên dùng lại đúng điều kiện thời gian thay vì truyền danh sách family_id đã gom ở JS.
-  await query(
-    `UPDATE families f INNER JOIN subscriptions s ON f.id=s.family_id
-     SET f.subscription_plan='free'
-     WHERE s.plan<>'free' AND s.expires_at IS NOT NULL AND s.expires_at < NOW()`,
-  )
-  await query(
-    `UPDATE subscriptions SET plan='free', storage_limit_bytes=?, expires_at=NULL
-     WHERE plan<>'free' AND expires_at IS NOT NULL AND expires_at < NOW()`,
-    [freeStorage],
-  )
+  // chưa bị đổi. Dùng transaction để 2 UPDATE là atomic: nếu một trong hai fail, cả hai được rollback
+  // tránh state không nhất quán (families downgrade nhưng subscriptions vẫn còn gói cũ hoặc ngược lại).
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    await conn.execute(
+      `UPDATE families f INNER JOIN subscriptions s ON f.id=s.family_id
+       SET f.subscription_plan='free'
+       WHERE s.plan<>'free' AND s.expires_at IS NOT NULL AND s.expires_at < NOW()`,
+    )
+    await conn.execute(
+      `UPDATE subscriptions SET plan='free', storage_limit_bytes=?, expires_at=NULL
+       WHERE plan<>'free' AND expires_at IS NOT NULL AND expires_at < NOW()`,
+      [freeStorage],
+    )
+    await conn.commit()
+  } catch (err) {
+    await conn.rollback()
+    throw err
+  } finally {
+    conn.release()
+  }
 
   // Chỉ báo admin (người quản lý gói) — Ông bà không bao giờ được thấy thông báo thanh toán/dung
   // lượng (rule bất biến #2), và 'member' thường không phải người trả phí/gia hạn. Lọc thêm

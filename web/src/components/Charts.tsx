@@ -21,7 +21,9 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140 
       <div className="relative flex items-end gap-1.5" style={{ height }}>
         {goal && goal > 0 && (
           <div className="absolute left-0 right-0 border-t-2 border-dashed border-amber-300 z-10" style={{ bottom: `${Math.min((goal / max) * 100, 100)}%` }}>
-            <span className="absolute -top-4 right-0 text-[10px] font-bold text-amber-500">🎯 {fmt(goal)}</span>
+            {/* text-xs (rem) thay vì text-[10px] (px cố định) — nhãn trục cần co giãn theo cỡ chữ
+                người dùng chọn (data-font-scale ở :root, xem index.css), px cố định thì không. */}
+            <span className="absolute -top-4 right-0 text-xs font-bold text-amber-500">🎯 {fmt(goal)}</span>
           </div>
         )}
         {data.map((d, i) => {
@@ -48,7 +50,7 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140 
       </div>
       <div className="flex gap-1.5 mt-1.5">
         {data.map((d, i) => (
-          <div key={i} className={`flex-1 text-center text-[10px] font-bold ${d.highlight ? 'text-primary' : 'text-muted'}`}>{d.label}</div>
+          <div key={i} className={`flex-1 text-center text-xs font-bold ${d.highlight ? 'text-primary' : 'text-muted'}`}>{d.label}</div>
         ))}
       </div>
     </div>

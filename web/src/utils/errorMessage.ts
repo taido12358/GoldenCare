@@ -26,3 +26,14 @@ export function getFriendlyErrorMessage(
   if (status && status >= 500) return 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.'
   return fallback
 }
+
+/**
+ * Số giây còn phải chờ khi bị chặn 429 (rate limit) — server trả kèm `retry_after_seconds` trong
+ * body lỗi (xem `server/src/middleware/rateLimit.ts`). Dùng để hiển thị đồng hồ đếm ngược thay vì
+ * chỉ một dòng lỗi tĩnh khiến người dùng bấm gửi lại liên tục vô ích trong lúc vẫn còn bị chặn.
+ */
+export function getRetryAfterSeconds(err: unknown): number | null {
+  const axiosErr = err as AxiosError<{ retry_after_seconds?: number }>
+  const seconds = axiosErr?.response?.data?.retry_after_seconds
+  return typeof seconds === 'number' && seconds > 0 ? seconds : null
+}

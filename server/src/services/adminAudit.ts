@@ -6,7 +6,7 @@ import { logger } from '../utils/logger'
  * chứa mật khẩu hay token. Lỗi ghi log không được làm hỏng request → nuốt lỗi, chỉ log cảnh báo.
  */
 export type AdminAuditEvent =
-  | 'login_ok' | 'login_failed' | 'login_blocked'
+  | 'login_ok' | 'login_failed' | 'login_blocked' | 'logout'
   | 'user_lock' | 'user_unlock'
 
 export function auditAdmin(event: AdminAuditEvent, ip: string, detail?: string): void {

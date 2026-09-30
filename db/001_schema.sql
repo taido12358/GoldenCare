@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS family_groups (
   id                     VARCHAR(36)   NOT NULL PRIMARY KEY,
   name                   VARCHAR(100)  NOT NULL,
   invite_code            VARCHAR(20)   NOT NULL UNIQUE,
-  subscription_plan      ENUM('free','premium','family_plus') NOT NULL DEFAULT 'free',
+  subscription_plan      ENUM('free','basic','premium','family_plus') NOT NULL DEFAULT 'free',
   storage_quota_bytes    BIGINT        NOT NULL DEFAULT 1073741824,
   subscription_owner_id  VARCHAR(36)   NULL,
   created_at             TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS families (
   id                VARCHAR(36)   NOT NULL PRIMARY KEY,
   name              VARCHAR(100)  NOT NULL,
   invite_code       VARCHAR(20)   NOT NULL UNIQUE,
-  subscription_plan ENUM('free','premium','family_plus') NOT NULL DEFAULT 'free',
+  subscription_plan ENUM('free','basic','premium','family_plus') NOT NULL DEFAULT 'free',
   created_by        VARCHAR(36)   NOT NULL,
   family_group_id   VARCHAR(36)   NOT NULL,
   status            ENUM('active','archived') NOT NULL DEFAULT 'active',
@@ -347,7 +347,7 @@ CREATE TABLE IF NOT EXISTS prescription_scans (
 CREATE TABLE IF NOT EXISTS subscriptions (
   id                  VARCHAR(36)   NOT NULL PRIMARY KEY,
   family_id           VARCHAR(36)   NOT NULL UNIQUE,
-  plan                ENUM('free','premium','family_plus') NOT NULL DEFAULT 'free',
+  plan                ENUM('free','basic','premium','family_plus') NOT NULL DEFAULT 'free',
   storage_used_bytes  BIGINT        NOT NULL DEFAULT 0,
   storage_limit_bytes BIGINT        NOT NULL DEFAULT 1073741824,
   expires_at          TIMESTAMP     NULL,
@@ -359,13 +359,14 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 CREATE TABLE IF NOT EXISTS transactions (
   id              VARCHAR(36)   NOT NULL PRIMARY KEY,
   family_id       VARCHAR(36)   NOT NULL,
-  plan            ENUM('free','premium','family_plus') NOT NULL,
+  plan            ENUM('free','basic','premium','family_plus') NOT NULL,
   amount_vnd      INT           NOT NULL,
   payment_method  VARCHAR(50)   NULL,
   gateway_tx_id   VARCHAR(200)  NULL,
   status          ENUM('pending','success','failed','refunded') NOT NULL DEFAULT 'pending',
   completed_at    TIMESTAMP     NULL,
   created_at      TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tx_gateway_id (gateway_tx_id),
   FOREIGN KEY (family_id) REFERENCES families(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

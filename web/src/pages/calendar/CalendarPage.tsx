@@ -4,6 +4,7 @@ import {
   addMonths, addWeeks, addYears, eachDayOfInterval, endOfMonth, endOfWeek,
   format, getYear, isSameMonth, isToday, startOfMonth, startOfWeek,
 } from 'date-fns'
+import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent, EventType } from '../../services/calendarService'
 import { Button } from '../../components/Button'
@@ -48,6 +49,10 @@ const fmtKey = (d: Date) => format(d, 'yyyy-MM-dd')
 
 export default function CalendarPage() {
   const navigate = useNavigate()
+  // Ông bà (role: elder) cũng vào được trang này qua menu "Lịch" — QA phản hồi cụm nút đầu trang
+  // (Tìm/Sắp tới/Thêm sự kiện + Âm-Dương + Tuần/Tháng/Năm) quá dày, dễ bấm nhầm với người lớn
+  // tuổi. Với elder: nới khoảng cách + phóng to nút, không bớt chức năng.
+  const isElder = useAuthStore(s => s.user?.role === 'elder')
   const { currentFamily } = useFamilyStore()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -183,40 +188,42 @@ export default function CalendarPage() {
         subtitle="Quản lý ngày giỗ, lễ tết và nhắc nhở gia đình"
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => navigate('/calendar/search')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
+            <Button variant="outline" size={isElder ? 'md' : 'sm'} onClick={() => navigate('/calendar/search')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
               <Icon name="search" size={14} /> Tìm
             </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate('/calendar/upcoming')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
+            <Button variant="outline" size={isElder ? 'md' : 'sm'} onClick={() => navigate('/calendar/upcoming')} className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
               Sắp tới
             </Button>
-            <Button size="sm" onClick={() => navigate('/calendar/add')} className="!bg-white !text-secondary-dark hover:!brightness-100 hover:!bg-white">
+            <Button size={isElder ? 'md' : 'sm'} onClick={() => navigate('/calendar/add')} className="!bg-white !text-secondary-dark hover:!brightness-100 hover:!bg-white">
               <span>+</span> Thêm sự kiện
             </Button>
           </>
         }
       />
 
-      {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem */}
-      <div className="bg-surface rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <button onClick={() => step(-1)} aria-label="Trước" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform]">‹</button>
-          <p className="font-extrabold text-ink capitalize text-base sm:text-lg tracking-tight min-w-[10rem] text-center">{periodLabel}</p>
-          <button onClick={() => step(1)} aria-label="Sau" className="w-10 h-10 rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center text-xl font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform]">›</button>
-          <button onClick={() => { setSelectedKey(null); setAnchor(new Date()) }} className="ml-1 px-3 h-10 rounded-xl text-sm font-bold text-primary hover:bg-primary-light active:scale-95 transition-[background-color,transform]">
+      {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem.
+          Với ông bà (elder): xếp thành 2 hàng riêng biệt + nút to hơn, đỡ dày đặc/dễ bấm nhầm
+          (QA phản hồi: "6-7 nút nhỏ sát nhau ở đầu trang"). */}
+      <div className={`bg-surface rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex gap-3 ${isElder ? 'flex-col' : 'flex-col sm:flex-row sm:items-center justify-between'}`}>
+        <div className={`flex items-center gap-2 ${isElder ? 'justify-center' : ''}`}>
+          <button onClick={() => step(-1)} aria-label="Trước" className={`rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform] ${isElder ? 'w-12 h-12 text-2xl' : 'w-10 h-10 text-xl'}`}>‹</button>
+          <p className={`font-extrabold text-ink capitalize tracking-tight text-center ${isElder ? 'text-lg min-w-[11rem]' : 'text-base sm:text-lg min-w-[10rem]'}`}>{periodLabel}</p>
+          <button onClick={() => step(1)} aria-label="Sau" className={`rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform] ${isElder ? 'w-12 h-12 text-2xl' : 'w-10 h-10 text-xl'}`}>›</button>
+          <button onClick={() => { setSelectedKey(null); setAnchor(new Date()) }} className={`rounded-xl font-bold text-primary hover:bg-primary-light active:scale-95 transition-[background-color,transform] ${isElder ? 'ml-1 px-4 h-12 text-base' : 'ml-1 px-3 h-10 text-sm'}`}>
             Hôm nay
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className={`flex flex-wrap items-center gap-2 ${isElder ? 'justify-center' : 'self-start sm:self-auto'}`}>
           {/* Chuyển Âm / Dương lịch (mặc định Âm) */}
           <div className="flex bg-warm-100 rounded-2xl p-1">
             {([['lunar', 'moon', 'Âm'], ['solar', 'sun', 'Dương']] as [CalMode, IconName, string][]).map(([m, icon, label]) => (
               <button
                 key={m}
                 onClick={() => setCalMode(m)}
-                className={`px-3.5 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] inline-flex items-center gap-1.5 ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`rounded-xl font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] inline-flex items-center gap-1.5 ${isElder ? 'px-4 py-3 text-base' : 'px-3.5 py-2 text-sm'} ${calMode === m ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
-                <Icon name={icon} size={14} /> {label}
+                <Icon name={icon} size={isElder ? 16 : 14} /> {label}
               </button>
             ))}
           </div>
@@ -226,7 +233,7 @@ export default function CalendarPage() {
               <button
                 key={v}
                 onClick={() => { setSelectedKey(null); setView(v) }}
-                className={`px-4 py-2 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${view === v ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`rounded-xl font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${isElder ? 'px-5 py-3 text-base' : 'px-4 py-2 text-sm'} ${view === v ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
               >
                 {label}
               </button>

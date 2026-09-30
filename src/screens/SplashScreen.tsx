@@ -93,11 +93,11 @@ export default function SplashScreen() {
         });
       }
     } else {
-      // Chưa đăng nhập → vào luồng Auth tại màn nhập số điện thoại.
+      // Chưa đăng nhập → vào luồng Auth tại màn nhập email (SMS chưa có provider production).
       navigation.reset({
         index: 0,
         routes: [
-          {name: 'Auth', state: {index: 0, routes: [{name: 'PhoneInput'}]}},
+          {name: 'Auth', state: {index: 0, routes: [{name: 'EmailInput'}]}},
         ],
       });
     }

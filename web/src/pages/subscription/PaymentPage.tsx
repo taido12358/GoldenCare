@@ -32,7 +32,7 @@ export default function PaymentPage() {
       const res = await subscriptionService.checkout({ family_id: currentFamily.id, plan: planId, payment_method: method })
       const { payment_url, transaction_id } = res.data.data
       if (payment_url && payment_url !== 'mock') {
-        try { sessionStorage.setItem('payos_pending', JSON.stringify({ transactionId: transaction_id, plan: planId })) } catch {}
+        try { sessionStorage.setItem('payos_pending', JSON.stringify({ transactionId: transaction_id, plan: planId })) } catch { /* sessionStorage bị chặn (private mode) — bỏ qua */ }
         window.open(payment_url, '_blank')
       }
       navigate('/subscription/result', { state: { transactionId: transaction_id, plan: planId, isPending: payment_url !== 'mock' } })

@@ -4,11 +4,13 @@ let _payos: InstanceType<typeof PayOS> | null = null
 
 function getPayOS(): InstanceType<typeof PayOS> {
   if (!_payos) {
-    _payos = new PayOS(
-      process.env.PAYOS_CLIENT_ID ?? '',
-      process.env.PAYOS_API_KEY ?? '',
-      process.env.PAYOS_CHECKSUM_KEY ?? '',
-    )
+    const clientId    = process.env.PAYOS_CLIENT_ID    ?? ''
+    const apiKey      = process.env.PAYOS_API_KEY      ?? ''
+    const checksumKey = process.env.PAYOS_CHECKSUM_KEY ?? ''
+    if (!clientId || !apiKey || !checksumKey) {
+      throw new Error('PayOS credentials chưa được cấu hình (PAYOS_CLIENT_ID, PAYOS_API_KEY, PAYOS_CHECKSUM_KEY).')
+    }
+    _payos = new PayOS(clientId, apiKey, checksumKey)
   }
   return _payos
 }

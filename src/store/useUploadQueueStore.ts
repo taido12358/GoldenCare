@@ -29,6 +29,7 @@ export interface CreateMemoryQueueItem extends QueueItemBase {
   title: string;
   eventDate: string;
   description?: string;
+  visibilityScope?: 'family' | 'group';
   serverMemoryId?: string;
 }
 

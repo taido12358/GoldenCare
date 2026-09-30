@@ -87,15 +87,12 @@ export default function CreateMemoryScreen() {
       // gửi lên khi có mạng trở lại (uploadQueueService.flushQueue, xem useNetworkStatus).
       const online = await checkIsOnline();
       if (!online) {
-        // Hàng đợi offline chưa lưu visibility_scope (uploadQueueService — thay đổi schema hàng đợi
-        // ngoài phạm vi TASK-016) — kỷ niệm tạo lúc mất mạng luôn ở phạm vi 'family' mặc định, kể cả
-        // khi người dùng đã chọn "Cả dòng họ". Chấp nhận được vì đây là trường hợp hiếm (mất mạng
-        // ĐÚNG lúc tạo nội dung chung cả họ) — người dùng vẫn có thể sửa lại phạm vi sau khi có mạng.
         await enqueueCreateMemory({
           familyId,
           title: title.trim(),
           eventDate: toYMD(eventDate),
           description: description.trim() || undefined,
+          visibilityScope,
           photos: selectedPhotos,
         });
         toast.success('Đã lưu — sẽ tự động gửi khi có mạng.');

@@ -46,7 +46,15 @@ export function validateProductionEnv(): void {
   }
 
   if (!process.env.REFRESH_TOKEN_SECRET) {
-    logger.warn('⚠️  REFRESH_TOKEN_SECRET chưa đặt — refresh token đang ký bằng secret dẫn xuất từ JWT_SECRET. Nên đặt secret riêng.')
+    problems.push('REFRESH_TOKEN_SECRET chưa đặt — refresh token phải ký bằng secret riêng, tách khỏi JWT_SECRET.')
+  } else if (process.env.REFRESH_TOKEN_SECRET === process.env.JWT_SECRET) {
+    problems.push('REFRESH_TOKEN_SECRET phải KHÁC JWT_SECRET — lộ một key không được kéo theo key còn lại.')
+  }
+
+  if (process.env.PAYMENT_PROVIDER === 'payos') {
+    if (!process.env.PAYOS_CLIENT_ID)    problems.push('PAYOS_CLIENT_ID chưa đặt (cần khi PAYMENT_PROVIDER=payos).')
+    if (!process.env.PAYOS_API_KEY)      problems.push('PAYOS_API_KEY chưa đặt (cần khi PAYMENT_PROVIDER=payos).')
+    if (!process.env.PAYOS_CHECKSUM_KEY) problems.push('PAYOS_CHECKSUM_KEY chưa đặt — attacker có thể giả mạo webhook thanh toán.')
   }
 
   if (problems.length > 0) {

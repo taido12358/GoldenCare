@@ -313,7 +313,15 @@ router.put('/medications/:id', requireAuth, async (req: Request, res: Response):
 // DELETE /v1/health/medications/:id
 router.delete('/medications/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
   if (!(await loadMedicationForAccess(req, res))) return
+  const med = await queryOne<{ photo_url: string | null }>('SELECT photo_url FROM medications WHERE id=?', [req.params.id])
   await query('DELETE FROM medications WHERE id=?', [req.params.id])
+  if (med?.photo_url) {
+    try {
+      const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
+      const fileName = path.basename(new URL(med.photo_url).pathname)
+      if (fileName) fs.unlink(path.join(uploadsDir, fileName), () => {})
+    } catch { /* photo_url không phải URL hợp lệ hoặc file không tồn tại */ }
+  }
   res.json({ success: true, data: { message: 'Đã xoá thuốc' } })
 })
 

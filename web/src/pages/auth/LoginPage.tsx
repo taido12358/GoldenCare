@@ -6,7 +6,7 @@ import { GoogleSignInButton } from '../../components/GoogleSignInButton'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
-import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { getFriendlyErrorMessage, getRetryAfterSeconds } from '../../utils/errorMessage'
 
 const hasGoogleAuth = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -33,9 +33,18 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [googleError, setGoogleError] = useState('')
   const [error, setError] = useState('')
+  // Đếm ngược khi bị chặn rate-limit (429) — trước đây chỉ hiện 1 dòng lỗi tĩnh, nút "Gửi mã"
+  // vẫn bấm được ngay nên người dùng bấm lại liên tục vô ích trong lúc còn bị chặn (QA phản hồi).
+  const [cooldown, setCooldown] = useState(0)
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000)
+    return () => clearTimeout(t)
+  }, [cooldown])
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (cooldown > 0) return
     const cleaned = phone.replace(/\D/g, '')
     if (cleaned.length < 9 || cleaned.length > 11) { setError('Số điện thoại không hợp lệ'); return }
     setError('')
@@ -47,6 +56,8 @@ export default function LoginPage() {
       // Đọc thông điệp thật từ server (vd 429 rate-limit) thay vì chuỗi cứng — trước đây
       // luôn hiện "Không thể gửi OTP..." kể cả khi lỗi là do gửi quá nhiều lần.
       setError(getFriendlyErrorMessage(err, 'Không thể gửi OTP. Vui lòng thử lại.'))
+      const retryAfter = getRetryAfterSeconds(err)
+      if (retryAfter) setCooldown(retryAfter)
     } finally {
       setLoading(false)
     }
@@ -54,6 +65,7 @@ export default function LoginPage() {
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (cooldown > 0) return
     const cleaned = email.trim().toLowerCase()
     if (!EMAIL_RE.test(cleaned)) { setError('Email không hợp lệ'); return }
     setError('')
@@ -63,6 +75,8 @@ export default function LoginPage() {
       navigate('/email-otp', { state: { email: cleaned } })
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể gửi email. Vui lòng thử lại.'))
+      const retryAfter = getRetryAfterSeconds(err)
+      if (retryAfter) setCooldown(retryAfter)
     } finally {
       setLoading(false)
     }
@@ -81,7 +95,9 @@ export default function LoginPage() {
     }
   }
 
-  const switchMethod = (m: Method) => { setMethod(m); setError('') }
+  // Đổi phương thức: SĐT và Email dùng 2 rate-limit riêng ở server, cooldown của bên này
+  // không áp dụng cho bên kia.
+  const switchMethod = (m: Method) => { setMethod(m); setError(''); setCooldown(0) }
 
   return (
     <AuthSplitLayout
@@ -127,8 +143,8 @@ export default function LoginPage() {
             autoFocus
             uiSize="lg"
           />
-          <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
-            Gửi mã xác thực OTP
+          <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full mt-2">
+            {cooldown > 0 ? `Thử lại sau ${cooldown} giây` : 'Gửi mã xác thực OTP'}
           </Button>
         </form>
       ) : (
@@ -144,8 +160,8 @@ export default function LoginPage() {
             autoFocus
             uiSize="lg"
           />
-          <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
-            Gửi mã qua email
+          <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full mt-2">
+            {cooldown > 0 ? `Thử lại sau ${cooldown} giây` : 'Gửi mã qua email'}
           </Button>
         </form>
       )}

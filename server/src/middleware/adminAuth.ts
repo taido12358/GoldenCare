@@ -18,5 +18,6 @@ export function requireAdminToken(req: Request, res: Response, next: NextFunctio
     return
   }
   req.admin = { email: payload.email }
+  req.adminJti = payload.jti
   next()
 }

@@ -10,7 +10,8 @@ function run(env: Record<string, string | undefined>): number | null {
   let code: number | null = null
   process.exit = ((c?: number) => { code = c ?? 0; throw new Error('exit') }) as typeof process.exit
   for (const k of ['ALLOW_DEV_OTP', 'PUBLIC_BASE_URL', 'CORS_ALLOWED_ORIGINS', 'DB_PASSWORD', 'EMAIL_PROVIDER', 'SMTP_HOST', 'SMTP_USER', 'GOOGLE_CLIENT_ID',
-  'JWT_SECRET', 'REFRESH_TOKEN_SECRET', 'ADMIN_LOGIN_EMAIL', 'ADMIN_PASSWORD_HASH', 'ADMIN_JWT_SECRET', 'ADMIN_ORIGIN']) delete process.env[k]
+  'JWT_SECRET', 'REFRESH_TOKEN_SECRET', 'ADMIN_LOGIN_EMAIL', 'ADMIN_PASSWORD_HASH', 'ADMIN_JWT_SECRET', 'ADMIN_ORIGIN',
+  'PAYMENT_PROVIDER', 'PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY']) delete process.env[k]
   for (const [k, v] of Object.entries(env)) { if (v === undefined) delete process.env[k]; else process.env[k] = v }
   try {
     const { validateProductionEnv } = require('../src/config/env') as EnvMod
@@ -29,6 +30,7 @@ const GOOD = {
   NODE_ENV: 'production', PUBLIC_BASE_URL: 'https://api.example.vn', CORS_ALLOWED_ORIGINS: 'https://app.example.vn',
   DB_PASSWORD: 'x', GOOGLE_CLIENT_ID: 'abc',
   JWT_SECRET: 'user-secret-user-secret-user-secret-0003',
+  REFRESH_TOKEN_SECRET: 'refresh-secret-refresh-secret-refresh-00001',
   ADMIN_LOGIN_EMAIL: 'admin@example.vn',
   ADMIN_PASSWORD_HASH: 'scrypt:16384:8:1:' + '00'.repeat(16) + ':' + '11'.repeat(64),
   ADMIN_JWT_SECRET: 'admin-secret-admin-secret-admin-secret-7777',
@@ -66,4 +68,26 @@ test('ADMIN_ORIGIN thiếu / không https / có dấu / ở cuối → thoát 1'
 })
 test('ngoài production không kiểm tra gì', () => {
   assert.equal(run({ NODE_ENV: 'development' }), null)
+})
+
+// ── REFRESH_TOKEN_SECRET ────────────────────────────────────────────────────────
+test('REFRESH_TOKEN_SECRET chưa đặt → thoát 1 (BUG-003)', () => {
+  assert.equal(run({ ...GOOD, REFRESH_TOKEN_SECRET: undefined }), 1)
+})
+test('REFRESH_TOKEN_SECRET trùng JWT_SECRET → thoát 1 (BUG-003)', () => {
+  assert.equal(run({ ...GOOD, REFRESH_TOKEN_SECRET: GOOD.JWT_SECRET }), 1)
+})
+test('REFRESH_TOKEN_SECRET hợp lệ (khác JWT_SECRET) → không thoát', () => {
+  assert.equal(run({ ...GOOD, REFRESH_TOKEN_SECRET: 'another-unique-refresh-secret-0001' }), null)
+})
+
+// ── PayOS credentials khi PAYMENT_PROVIDER=payos ──────────────────────────────
+test('PAYMENT_PROVIDER=payos thiếu PAYOS_CHECKSUM_KEY → thoát 1 (BUG-010)', () => {
+  assert.equal(run({ ...GOOD, PAYMENT_PROVIDER: 'payos', PAYOS_CLIENT_ID: 'cid', PAYOS_API_KEY: 'key', PAYOS_CHECKSUM_KEY: undefined }), 1)
+})
+test('PAYMENT_PROVIDER=payos đủ cả 3 keys → không thoát', () => {
+  assert.equal(run({ ...GOOD, PAYMENT_PROVIDER: 'payos', PAYOS_CLIENT_ID: 'cid', PAYOS_API_KEY: 'key', PAYOS_CHECKSUM_KEY: 'sum' }), null)
+})
+test('PAYMENT_PROVIDER không set (không dùng payos) → không kiểm tra PayOS keys', () => {
+  assert.equal(run({ ...GOOD }), null) // không có PAYMENT_PROVIDER → không check PayOS
 })

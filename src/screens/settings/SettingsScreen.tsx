@@ -159,7 +159,7 @@ export default function SettingsScreen() {
           rootNav?.reset({
             index: 0,
             routes: [
-              {name: 'Auth', state: {index: 0, routes: [{name: 'PhoneInput'}]}},
+              {name: 'Auth', state: {index: 0, routes: [{name: 'EmailInput'}]}},
             ],
           });
         },
