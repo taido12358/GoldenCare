@@ -33,9 +33,25 @@ export interface WebhookData {
   code: string
 }
 
-export async function createPaymentLink(params: CreateLinkParams): Promise<{ checkoutUrl: string }> {
+export interface PaymentLink {
+  checkoutUrl: string
+  qrCode: string
+  accountNumber: string
+  accountName: string
+  amount: number
+  description: string
+}
+
+export async function createPaymentLink(params: CreateLinkParams): Promise<PaymentLink> {
   const res = await getPayOS().createPaymentLink(params)
-  return { checkoutUrl: res.checkoutUrl }
+  return {
+    checkoutUrl: res.checkoutUrl,
+    qrCode: res.qrCode,
+    accountNumber: res.accountNumber,
+    accountName: res.accountName,
+    amount: res.amount,
+    description: res.description,
+  }
 }
 
 export function verifyWebhookData(body: object): WebhookData {

@@ -30,12 +30,13 @@ export default function PaymentPage() {
     setLoading(true)
     try {
       const res = await subscriptionService.checkout({ family_id: currentFamily.id, plan: planId, payment_method: method })
-      const { payment_url, transaction_id } = res.data.data
-      if (payment_url && payment_url !== 'mock') {
-        try { sessionStorage.setItem('payos_pending', JSON.stringify({ transactionId: transaction_id, plan: planId })) } catch { /* sessionStorage bị chặn (private mode) — bỏ qua */ }
-        window.open(payment_url, '_blank')
+      const { payment_url, transaction_id, payos } = res.data.data
+      const isPending = !!payment_url && payment_url !== 'mock'
+      if (isPending) {
+        // Lưu lại để tải lại trang / quay về từ trang PayOS vẫn hiện được QR và tiếp tục chờ.
+        try { sessionStorage.setItem('payos_pending', JSON.stringify({ transactionId: transaction_id, plan: planId, payos, paymentUrl: payment_url })) } catch { /* sessionStorage bị chặn (private mode) — bỏ qua */ }
       }
-      navigate('/subscription/result', { state: { transactionId: transaction_id, plan: planId, isPending: payment_url !== 'mock' } })
+      navigate('/subscription/result', { state: { transactionId: transaction_id, plan: planId, isPending, payos, paymentUrl: payment_url } })
     } catch (err) {
       const message = getFriendlyErrorMessage(err, 'Không thể tạo giao dịch. Vui lòng thử lại.')
       setError(message)

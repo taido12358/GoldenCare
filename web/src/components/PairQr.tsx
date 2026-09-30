@@ -5,13 +5,14 @@ interface PairQrProps {
   /** Nội dung mã hoá (link ghép ông bà). Sinh QR ngay trong trình duyệt — link KHÔNG gửi cho dịch vụ bên thứ ba. */
   value: string
   size?: number
+  label?: string
 }
 
 /**
  * Mã QR dạng SVG. Nền trắng + module đen là bắt buộc để điện thoại quét được ổn định (không dùng màu
  * thương hiệu); dùng class `fill-*` của Tailwind thay vì hex cứng.
  */
-export function PairQr({ value, size = 224 }: PairQrProps) {
+export function PairQr({ value, size = 224, label = 'Mã QR đăng nhập cho ông bà' }: PairQrProps) {
   const { count, path } = useMemo(() => {
     const qr = qrcode(0, 'M')
     qr.addData(value)
@@ -34,7 +35,7 @@ export function PairQr({ value, size = 224 }: PairQrProps) {
       width={size}
       height={size}
       role="img"
-      aria-label="Mã QR đăng nhập cho ông bà"
+      aria-label={label}
       shapeRendering="crispEdges"
       className="rounded-2xl bg-white"
     >

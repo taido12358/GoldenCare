@@ -165,7 +165,10 @@ before(async () => {
     id: authId, filename: authId, loaded: true,
     exports: {
       requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
-      requireFamilyMember: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+      requireFamilyMember: (req: express.Request, _res: unknown, next: () => void) => {
+        req.familyRole = (req.headers['x-test-role'] as 'admin' | 'member' | 'elder' | undefined) ?? 'admin'
+        next()
+      },
     },
   } as unknown as NodeModule
 
@@ -203,6 +206,11 @@ before(async () => {
     if (sql.includes('FROM transactions WHERE gateway_tx_id=?')) {
       return [{ id: 'tx-webhook-001', family_id: 'fam-webhook-001', plan: 'basic' }]
     }
+    if (sql.includes('FROM transactions WHERE id=? AND family_id=?')) {
+      return params[0] === 'tx-webhook-001' && params[1] === 'fam-webhook-001'
+        ? [{ id: 'tx-webhook-001', plan: 'basic', status: 'pending' }]
+        : []
+    }
     // SELECT current expiry để calcExpiresAt tính ngày gia hạn
     if (sql.includes('FROM subscriptions') && sql.includes('expires_at')) {
       return [{ expires_at: null }]
@@ -218,11 +226,12 @@ before(async () => {
   // Load subscription route fresh với các mock trên
   const subId = require.resolve(path.join(__dirname, '../src/routes/subscription'))
   delete require.cache[subId]
-  const { subscriptionRouter } = require(path.join(__dirname, '../src/routes/subscription')) as typeof import('../src/routes/subscription')
+  const { subscriptionRouter, familySubRouter } = require(path.join(__dirname, '../src/routes/subscription')) as typeof import('../src/routes/subscription')
 
   const app = express()
   app.use(express.json())
   app.use('/v1/subscriptions', subscriptionRouter)
+  app.use('/v1/families', familySubRouter)
 
   await new Promise<void>(resolve => {
     webhookServer = app.listen(0, '127.0.0.1', resolve)
@@ -307,4 +316,28 @@ test('webhook CANCELLED → không dùng transaction, chỉ UPDATE transactions.
   assert.equal(webhookConnCalls.length, 0, 'CANCELLED không cần transaction')
   const cancelUpdate = webhookQueryCalls.find(c => c.sql.includes("status='failed'"))
   assert.ok(cancelUpdate, 'phải UPDATE transactions status → failed khi CANCELLED')
+})
+
+// ── GET /families/:fid/transactions/:txid (web chờ thanh toán QR) ─────────────
+
+async function getTx(fid: string, txid: string, role?: string): Promise<{ status: number; json: Record<string, unknown> }> {
+  const familiesBase = webhookBase.replace('/v1/subscriptions', '/v1/families')
+  const res = await fetch(`${familiesBase}/${fid}/transactions/${txid}`, { headers: role ? { 'x-test-role': role } : {} })
+  return { status: res.status, json: await res.json() as Record<string, unknown> }
+}
+
+test('trạng thái giao dịch: đúng gia đình → 200 kèm status', async () => {
+  const r = await getTx('fam-webhook-001', 'tx-webhook-001')
+  assert.equal(r.status, 200)
+  assert.deepEqual((r.json.data as { transaction: unknown }).transaction, { id: 'tx-webhook-001', plan: 'basic', status: 'pending' })
+})
+
+test('trạng thái giao dịch: giao dịch của gia đình khác → 404', async () => {
+  const r = await getTx('fam-khac', 'tx-webhook-001')
+  assert.equal(r.status, 404)
+})
+
+test('trạng thái giao dịch: ông bà (elder) → 403, không lộ thông tin thanh toán', async () => {
+  const r = await getTx('fam-webhook-001', 'tx-webhook-001', 'elder')
+  assert.equal(r.status, 403)
 })
