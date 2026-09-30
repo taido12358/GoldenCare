@@ -18,7 +18,9 @@ export default function EmailOTPPage() {
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [cooldown, setCooldown] = useState(0)
+  // Thư vừa được gửi ở bước trước — đếm ngược ngay, tránh bấm "Gửi lại" dồn dập (thư trùng lặp
+  // gửi liên tiếp làm Gmail xếp vào Spam).
+  const [cooldown, setCooldown] = useState<number>(LIMITS.otpResendCooldownSec)
   const [isResending, setIsResending] = useState(false)
   const refs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -66,8 +68,8 @@ export default function EmailOTPPage() {
     setIsResending(true)
     setError('')
     try {
-      const res = await authService.requestEmailOtp(email)
-      setCooldown(res.data.data.expires_in_seconds || LIMITS.otpResendCooldownSec)
+      await authService.requestEmailOtp(email)
+      setCooldown(LIMITS.otpResendCooldownSec)
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể gửi lại email. Vui lòng thử lại.'))
       // Xem ghi chú tương tự ở OTPPage.tsx (bản SĐT) — đặt cooldown thật khi bị 429.
