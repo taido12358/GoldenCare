@@ -253,6 +253,32 @@ test('OTP email verify: user bị khoá → 403', async () => {
   }
 })
 
+test('email/request: vừa gửi trong 60 giây → 429 kèm retry_after_seconds, không gửi thư mới', async () => {
+  const { server, base, dbCalls } = await makeServer(sql => {
+    if (sql.includes('FROM email_otp_codes WHERE email=? AND created_at >')) return [{ wait: 42 }]
+    return []
+  })
+  try {
+    const r = await api(base, '/email/request', { body: { email: 'a@test.vn' } })
+    assert.equal(r.status, 429)
+    assert.equal(r.json.retry_after_seconds, 42)
+    assert.ok(!dbCalls.some(c => c.sql.includes('INSERT INTO email_otp_codes')), 'không được tạo mã mới')
+  } finally {
+    server.close()
+  }
+})
+
+test('email/request: chưa gửi gần đây → 200, tạo mã mới', async () => {
+  const { server, base, dbCalls } = await makeServer(() => [])
+  try {
+    const r = await api(base, '/email/request', { body: { email: 'b@test.vn' } })
+    assert.equal(r.status, 200)
+    assert.ok(dbCalls.some(c => c.sql.includes('INSERT INTO email_otp_codes')), 'phải tạo mã mới')
+  } finally {
+    server.close()
+  }
+})
+
 test('GET /auth/config trả đúng cờ tính năng', async () => {
   const { server, base } = await makeServer(() => [])
   try {

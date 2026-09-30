@@ -8,6 +8,7 @@
  *   SMTP_USER=you@gmail.com
  *   SMTP_PASS=app-password       # Gmail: dùng App Password, KHÔNG phải mật khẩu thường
  *   SMTP_FROM="Golden Memories <you@gmail.com>"   # tùy chọn, mặc định = SMTP_USER
+ *   SMTP_REPLY_TO=support@example.com              # tùy chọn, địa chỉ nhận thư trả lời
  *   WEB_BASE_URL=http://localhost:5175            # gốc link magic link trỏ về web app
  *
  * Ở chế độ console (dev), nội dung email (gồm mã OTP + link) in ra terminal server,
@@ -39,21 +40,25 @@ export function isEmailEnabled(): boolean {
   return false
 }
 
+// Liên kết chỉ xuất hiện 1 lần (nút) và không dùng chữ "Đăng nhập ngay" — nút đăng nhập + link lặp
+// lại dạng thô là mẫu hình thư lừa đảo mà bộ lọc spam của Gmail hay chặn.
 function renderHtml(code: string, magicLink: string): string {
-  return `
+  return `<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+<body style="margin:0;background:#ffffff;">
   <div style="font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #2B2118;">
     <h1 style="font-size: 22px; color: #C2410C; margin: 0 0 8px;">Golden Memories</h1>
-    <p style="font-size: 15px; color: #57493B; margin: 0 0 20px;">Mã đăng nhập của bạn đây. Mã có hiệu lực trong <b>10 phút</b>.</p>
+    <p style="font-size: 15px; color: #57493B; margin: 0 0 20px;">Mã đăng nhập của bạn. Mã có hiệu lực trong <b>10 phút</b> và chỉ dùng được một lần.</p>
     <div style="background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 20px;">
       <div style="font-size: 34px; font-weight: 800; letter-spacing: 10px; color: #C2410C;">${code}</div>
     </div>
-    <p style="font-size: 15px; color: #57493B; margin: 0 0 12px;">Hoặc bấm nút bên dưới để đăng nhập ngay:</p>
+    <p style="font-size: 15px; color: #57493B; margin: 0 0 12px;">Hoặc mở liên kết sau trên thiết bị bạn đang đăng nhập:</p>
     <p style="text-align: center; margin: 0 0 24px;">
-      <a href="${magicLink}" style="display: inline-block; background: #C2410C; color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 12px 28px; border-radius: 999px;">Đăng nhập ngay</a>
+      <a href="${magicLink}" style="display: inline-block; background: #C2410C; color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 12px 28px; border-radius: 999px;">Mở Golden Memories</a>
     </p>
-    <p style="font-size: 12px; color: #A08B78; margin: 0; word-break: break-all;">Nếu nút không hoạt động, sao chép liên kết này vào trình duyệt:<br>${magicLink}</p>
-    <p style="font-size: 12px; color: #A08B78; margin: 16px 0 0;">Nếu bạn không yêu cầu email này, hãy bỏ qua nó.</p>
-  </div>`
+    <p style="font-size: 12px; color: #A08B78; margin: 0;">Nếu bạn không yêu cầu mã này, hãy bỏ qua email — tài khoản của bạn vẫn an toàn.</p>
+  </div>
+</body></html>`
 }
 
 /**
@@ -66,12 +71,13 @@ export async function sendOtpEmail(email: string, code: string, magicLink: strin
     logger.debug(`Email OTP cho ${email} — mã: ${code}, link: ${magicLink}`)
     return
   }
-  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@goldenmemories.app'
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@goldenmemories.vn'
   await getTransporter().sendMail({
     from,
     to: email,
-    subject: `Golden Memories — Mã đăng nhập: ${code}`,
-    text: `Mã đăng nhập của bạn: ${code} (hiệu lực 10 phút).\nHoặc đăng nhập bằng link: ${magicLink}`,
+    replyTo: process.env.SMTP_REPLY_TO || undefined,
+    subject: `Mã đăng nhập Golden Memories: ${code}`,
+    text: `Mã đăng nhập Golden Memories của bạn: ${code}\nMã có hiệu lực 10 phút và chỉ dùng được một lần.\n\nHoặc mở liên kết: ${magicLink}\n\nNếu bạn không yêu cầu mã này, hãy bỏ qua email.`,
     html: renderHtml(code, magicLink),
   })
 }

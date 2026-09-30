@@ -218,6 +218,18 @@ router.post('/email/request', emailRequestLimiter, async (req: Request, res: Res
   if (!email || !EMAIL_RE.test(email)) { res.status(400).json({ success: false, error: 'Email không hợp lệ' }); return }
   if (!isEmailEnabled()) { res.status(500).json({ success: false, error: 'Server chưa cấu hình gửi email' }); return }
 
+  // Tối thiểu 60 giây giữa 2 lần gửi cho cùng 1 email — gửi dồn các thư giống hệt nhau làm bộ
+  // lọc spam hạ uy tín người gửi. Trả retry_after_seconds để web hiện đồng hồ đếm ngược.
+  const recent = await queryOne<{ wait: number }>(
+    'SELECT 60 - TIMESTAMPDIFF(SECOND, created_at, NOW()) AS wait FROM email_otp_codes WHERE email=? AND created_at > NOW() - INTERVAL 60 SECOND ORDER BY created_at DESC LIMIT 1',
+    [email],
+  )
+  if (recent) {
+    const retry_after_seconds = Math.max(1, Number(recent.wait))
+    res.status(429).json({ success: false, error: `Vui lòng đợi ${retry_after_seconds} giây trước khi gửi lại.`, retry_after_seconds })
+    return
+  }
+
   // Vô hiệu hoá mọi mã/link cũ chưa dùng của email này trước khi phát mã mới (cùng lý do như OTP SĐT).
   await query('UPDATE email_otp_codes SET used=1 WHERE email=? AND used=0', [email])
   const code      = String(randomInt(100000, 1000000)) // CSPRNG thay vì Math.random()
