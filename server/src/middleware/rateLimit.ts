@@ -21,15 +21,16 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000).unref()
 
-function hit(key: string, windowMs: number, max: number): boolean {
+function hit(key: string, windowMs: number, max: number): { ok: boolean; resetAt: number } {
   const now = Date.now()
   const existing = buckets.get(key)
   if (!existing || existing.resetAt < now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs })
-    return true
+    const resetAt = now + windowMs
+    buckets.set(key, { count: 1, resetAt })
+    return { ok: true, resetAt }
   }
   existing.count += 1
-  return existing.count <= max
+  return { ok: existing.count <= max, resetAt: existing.resetAt }
 }
 
 interface RateLimitOptions {
@@ -45,18 +46,23 @@ export function rateLimit(opts: RateLimitOptions) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown'
     const routeKey = `${req.baseUrl}${req.path}`
-    const okByIp = hit(`ip:${ip}:${routeKey}`, opts.windowMs, opts.max)
+    const byIp = hit(`ip:${ip}:${routeKey}`, opts.windowMs, opts.max)
 
-    let okByBodyKey = true
+    let byBodyKey = { ok: true, resetAt: 0 }
     if (opts.bodyKeyField) {
       const raw = (req.body as Record<string, unknown> | undefined)?.[opts.bodyKeyField]
       if (typeof raw === 'string' && raw) {
-        okByBodyKey = hit(`key:${routeKey}:${raw.toLowerCase()}`, opts.windowMs, opts.max)
+        byBodyKey = hit(`key:${routeKey}:${raw.toLowerCase()}`, opts.windowMs, opts.max)
       }
     }
 
-    if (!okByIp || !okByBodyKey) {
-      res.status(429).json({ success: false, error: message })
+    if (!byIp.ok || !byBodyKey.ok) {
+      // Trả kèm số giây còn phải chờ — trước đây chỉ có thông điệp tĩnh, web không biết khi nào
+      // mới thử lại được nên nút "Gửi lại mã" bấm được ngay (chỉ để lại lỗi 429 lặp lại vô ích),
+      // không có đồng hồ đếm ngược như luồng cooldown gửi-thành-công.
+      const resetAt = Math.max(!byIp.ok ? byIp.resetAt : 0, !byBodyKey.ok ? byBodyKey.resetAt : 0)
+      const retry_after_seconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+      res.status(429).json({ success: false, error: message, retry_after_seconds })
       return
     }
     next()

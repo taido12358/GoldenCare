@@ -5,7 +5,7 @@ import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
 import { LIMITS } from '../../config/constants'
-import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { getFriendlyErrorMessage, getRetryAfterSeconds } from '../../utils/errorMessage'
 
 const OTP_LENGTH = LIMITS.otpLengthDigits
 
@@ -73,6 +73,10 @@ export default function OTPPage() {
       setCooldown(res.data.data.expires_in_seconds || LIMITS.otpResendCooldownSec)
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể gửi lại OTP. Vui lòng thử lại.'))
+      // Bị chặn rate-limit (429): đặt cooldown = số giây thật server còn chặn, tái dùng đúng UI
+      // đếm ngược sẵn có — trước đây nút "Gửi lại mã" bấm lại được ngay dù vẫn còn bị chặn.
+      const retryAfter = getRetryAfterSeconds(err)
+      if (retryAfter) setCooldown(retryAfter)
     } finally {
       setIsResending(false)
     }

@@ -242,6 +242,11 @@ export default function BMIPage() {
         <Card padding="lg" className="bg-surface space-y-6 animate-slide-up">
           <div className="text-center space-y-2">
             <p className="text-xs font-bold text-muted uppercase tracking-wider">Chỉ số BMI của bạn</p>
+            {/* Giải thích thuật ngữ "BMI" ngay tại chỗ — QA phản hồi hiện số "25.2" không kèm
+                giải thích khiến người lớn tuổi không hiểu ý nghĩa con số. */}
+            <p className="text-xs font-medium text-muted -mt-1">
+              BMI (chỉ số khối cơ thể) = cân nặng so với chiều cao, giúp đánh giá bạn đang gầy, vừa hay thừa cân
+            </p>
             <p className={`text-6xl font-black ${bmiColor} leading-none`}>
               {result.bmi.toFixed(1)}
             </p>
@@ -274,7 +279,7 @@ export default function BMIPage() {
               <div className="flex-1 bg-warning" title="Thừa cân 25–30" />
               <div className="flex-1 bg-danger" title="Béo phì > 30" />
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-muted uppercase tracking-wide">
+            <div className="flex justify-between text-xs font-bold text-muted uppercase tracking-wide">
               <span>Thiếu</span>
               <span>Bình thường</span>
               <span>Thừa cân</span>
@@ -307,7 +312,7 @@ export default function BMIPage() {
             )}
           </div>
           <LineChart data={weightPoints} />
-          <div className="flex justify-between text-[10px] font-bold text-muted mt-1">
+          <div className="flex justify-between text-xs font-bold text-muted mt-1">
             <span>{weightPoints[0].label}</span>
             <span>{weightPoints[weightPoints.length - 1].label} · {weightPoints[weightPoints.length - 1].value}kg</span>
           </div>

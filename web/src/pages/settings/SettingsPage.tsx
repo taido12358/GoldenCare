@@ -51,6 +51,12 @@ export default function SettingsPage() {
   }
   const deleteItem: SettingItem = { label: 'Xoá tài khoản', icon: 'x', action: () => { setDeleteError(''); setConfirmDelete(true) }, danger: true }
 
+  // "Đăng xuất" tách khỏi "Xoá tài khoản" (section + section riêng, không còn `danger`/màu đỏ):
+  // trước đây 2 nút cùng tông đỏ, nằm sát nhau trong 1 khối — dễ bấm nhầm, đặc biệt với người
+  // già tay run. Đăng xuất là hành động có thể hoàn tác (đăng nhập lại được), không nên trông
+  // "nguy hiểm" như xoá tài khoản (không thể hoàn tác).
+  const logoutItem: SettingItem = { label: 'Đăng xuất', icon: 'logout', action: handleLogout }
+
   // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán/dung lượng
   // (gói đăng ký, lịch sử giao dịch) hay quản lý thành viên — chỉ hồ sơ cá nhân.
   const isElder = user?.role === 'elder'
@@ -65,10 +71,11 @@ export default function SettingsPage() {
         },
         {
           title: 'Ứng dụng',
-          items: [
-            { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
-            deleteItem,
-          ],
+          items: [logoutItem],
+        },
+        {
+          title: 'Vùng nguy hiểm',
+          items: [deleteItem],
         },
       ]
     : [
@@ -97,9 +104,12 @@ export default function SettingsPage() {
             { label: 'Chính sách bảo mật', icon: 'shield', to: '/privacy' },
             { label: 'Điều khoản sử dụng', icon: 'shield', to: '/terms' },
             { label: 'Hỗ trợ', icon: 'user', to: '/support' },
-            { label: 'Đăng xuất', icon: 'logout', action: handleLogout, danger: true },
-            deleteItem,
+            logoutItem,
           ],
+        },
+        {
+          title: 'Vùng nguy hiểm',
+          items: [deleteItem],
         },
       ]
 

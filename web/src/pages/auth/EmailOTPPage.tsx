@@ -5,7 +5,7 @@ import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
 import { LIMITS } from '../../config/constants'
-import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { getFriendlyErrorMessage, getRetryAfterSeconds } from '../../utils/errorMessage'
 
 const OTP_LENGTH = LIMITS.otpLengthDigits
 
@@ -70,6 +70,9 @@ export default function EmailOTPPage() {
       setCooldown(res.data.data.expires_in_seconds || LIMITS.otpResendCooldownSec)
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể gửi lại email. Vui lòng thử lại.'))
+      // Xem ghi chú tương tự ở OTPPage.tsx (bản SĐT) — đặt cooldown thật khi bị 429.
+      const retryAfter = getRetryAfterSeconds(err)
+      if (retryAfter) setCooldown(retryAfter)
     } finally {
       setIsResending(false)
     }
