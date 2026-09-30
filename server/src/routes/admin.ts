@@ -3,7 +3,7 @@ import { query, queryOne } from '../config/db'
 import { invalidateLockCache } from '../middleware/auth'
 import { requireAdminToken } from '../middleware/adminAuth'
 import { rateLimit } from '../middleware/rateLimit'
-import { signAdminToken, verifyAdminCredentials, getAdminConfig } from '../config/adminAuth'
+import { signAdminToken, verifyAdminCredentials, getAdminConfig, revokeAdminJti } from '../config/adminAuth'
 import { checkLoginAllowed, recordLoginFailure, recordLoginSuccess } from '../services/adminLoginGuard'
 import { auditAdmin } from '../services/adminAudit'
 import { todayISO, addDaysISO, vnMidnightUTC } from '../utils/dateUtils'
@@ -52,6 +52,14 @@ router.use(requireAdminToken)
 // GET /v1/admin/auth/me — xác nhận phiên admin còn hiệu lực (web admin dùng khi tải trang).
 router.get('/auth/me', (req: Request, res: Response): void => {
   res.json({ success: true, data: { admin: { email: req.admin!.email } } })
+})
+
+// POST /v1/admin/auth/logout — revoke token hiện tại ngay lập tức (không cần đợi hết TTL).
+router.post('/auth/logout', (req: Request, res: Response): void => {
+  const jti = req.adminJti
+  if (jti) revokeAdminJti(jti)
+  auditAdmin('logout', req.ip || 'unknown')
+  res.json({ success: true, data: { message: 'Đã đăng xuất' } })
 })
 
 interface CountRow { n: number }
@@ -187,17 +195,23 @@ router.patch('/users/:id', async (req: Request, res: Response): Promise<void> =>
   res.json({ success: true, data: { user } })
 })
 
-// GET /v1/admin/families — danh sách gia đình + gói + dung lượng
+// GET /v1/admin/families?page=&limit= — danh sách gia đình + gói + dung lượng, có pagination.
 // Sau migration 029: free = 0đ/500MB, basic = 129k/2GB, premium = 179k/10GB, family_plus = 249k/50GB.
 // expires_at NULL = chưa từng thanh toán (gói free), expires_at có giá trị = đã/đang trả phí.
-router.get('/families', async (_req: Request, res: Response): Promise<void> => {
-  const families = await query(
-    `SELECT f.id, f.name, DATE_FORMAT(f.created_at,'%Y-%m-%d') AS created_at,
-            (SELECT COUNT(*) FROM family_members fm WHERE fm.family_id=f.id) AS member_count,
-            s.plan, s.storage_used_bytes, s.storage_limit_bytes, s.expires_at
-     FROM families f LEFT JOIN subscriptions s ON s.family_id=f.id
-     ORDER BY f.created_at DESC LIMIT 200`)
-  res.json({ success: true, data: { families } })
+router.get('/families', async (req: Request, res: Response): Promise<void> => {
+  const page  = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
+  const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '50'), 10) || 50))
+  const offset = (page - 1) * limit
+  const [families, totalRow] = await Promise.all([
+    query(
+      `SELECT f.id, f.name, DATE_FORMAT(f.created_at,'%Y-%m-%d') AS created_at,
+              (SELECT COUNT(*) FROM family_members fm WHERE fm.family_id=f.id) AS member_count,
+              s.plan, s.storage_used_bytes, s.storage_limit_bytes, s.expires_at
+       FROM families f LEFT JOIN subscriptions s ON s.family_id=f.id
+       ORDER BY f.created_at DESC LIMIT ${limit} OFFSET ${offset}`),
+    queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM families'),
+  ])
+  res.json({ success: true, data: { families, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
 })
 
 export default router

@@ -14,11 +14,14 @@ notificationRouter.get('/', requireAuth, async (req: Request, res: Response): Pr
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
 
-  const notifications = await query<Record<string, unknown>>(
-    `SELECT id, family_id, type, title, body, data, is_read, created_at
-     FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
-    [req.user!.id],
-  )
+  const [notifications, totalRow] = await Promise.all([
+    query<Record<string, unknown>>(
+      `SELECT id, family_id, type, title, body, data, is_read, created_at
+       FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+      [req.user!.id],
+    ),
+    queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM notifications WHERE user_id=?', [req.user!.id]),
+  ])
   const parsed = notifications.map(n => ({
     ...n,
     data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
@@ -30,7 +33,7 @@ notificationRouter.get('/', requireAuth, async (req: Request, res: Response): Pr
   )
   res.json({
     success: true,
-    data: { notifications: parsed, unread_count: unreadRow?.unread ?? 0, pagination: { page, limit } },
+    data: { notifications: parsed, unread_count: unreadRow?.unread ?? 0, pagination: { page, limit, total: totalRow?.total ?? 0 } },
   })
 })
 

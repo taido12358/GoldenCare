@@ -74,7 +74,7 @@ export default function PaymentResultPage() {
 
   useEffect(() => {
     if (status === 'success' || status === 'failed') {
-      try { sessionStorage.removeItem('payos_pending') } catch {}
+      try { sessionStorage.removeItem('payos_pending') } catch { /* sessionStorage bị chặn (private mode) — bỏ qua */ }
     }
   }, [status])
 

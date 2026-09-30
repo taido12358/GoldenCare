@@ -17,6 +17,7 @@ export interface VerifyOtpResponse {
     avatar_url?: string | null;
     birth_date?: string | null;
     role: 'grandchild' | 'elder' | null;
+    font_size?: 'normal' | 'large' | 'x-large';
   };
 }
 

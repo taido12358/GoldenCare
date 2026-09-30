@@ -30,19 +30,22 @@ greetingRouter.get('/received', requireAuth, async (req: Request, res: Response)
   // family_name: nhánh mà lời chúc thuộc về — hữu ích khi người nhận thuộc nhiều nhánh (ADR-0013),
   // hiện tại luôn trùng nhánh đang xem vì gửi vẫn giới hạn cùng nhánh (POST /:fid/greetings), nhưng
   // gắn sẵn để hiển thị nhất quán, không cần đổi gì khi TASK-021 (family switcher) làm sau.
-  const greetings = await query(
-    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, f.name AS family_name,
-            JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender
-     FROM greetings g INNER JOIN users s ON g.sender_id = s.id LEFT JOIN families f ON g.family_id = f.id
-     WHERE g.receiver_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
-    [req.user!.id]
-  )
+  const [greetings, totalRow] = await Promise.all([
+    query(
+      `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, f.name AS family_name,
+              JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender
+       FROM greetings g INNER JOIN users s ON g.sender_id = s.id LEFT JOIN families f ON g.family_id = f.id
+       WHERE g.receiver_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+      [req.user!.id]
+    ),
+    queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM greetings WHERE receiver_id=?', [req.user!.id]),
+  ])
   // JSON_OBJECT trả về string trong mysql2 — parse ra object
   const parsed = greetings.map((g: Record<string, unknown>) => ({
     ...g,
     sender: typeof g.sender === 'string' ? JSON.parse(g.sender) : g.sender,
   }))
-  res.json({ success: true, data: { greetings: parsed } })
+  res.json({ success: true, data: { greetings: parsed, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
 })
 
 // GET /v1/greetings/sent — lời chúc do mình gửi, kèm người nhận (có role) + trạng thái phản hồi
@@ -51,18 +54,21 @@ greetingRouter.get('/sent', requireAuth, async (req: Request, res: Response): Pr
   const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
   const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
   const offset = (page - 1) * limit
-  const greetings = await query(
-    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, f.name AS family_name,
-            JSON_OBJECT('id', r.id, 'name', r.name, 'avatar_url', r.avatar_url, 'role', r.role) AS receiver
-     FROM greetings g INNER JOIN users r ON g.receiver_id = r.id LEFT JOIN families f ON g.family_id = f.id
-     WHERE g.sender_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
-    [req.user!.id]
-  )
+  const [greetings, totalRow] = await Promise.all([
+    query(
+      `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, f.name AS family_name,
+              JSON_OBJECT('id', r.id, 'name', r.name, 'avatar_url', r.avatar_url, 'role', r.role) AS receiver
+       FROM greetings g INNER JOIN users r ON g.receiver_id = r.id LEFT JOIN families f ON g.family_id = f.id
+       WHERE g.sender_id=? ORDER BY g.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+      [req.user!.id]
+    ),
+    queryOne<{ total: number }>('SELECT COUNT(*) AS total FROM greetings WHERE sender_id=?', [req.user!.id]),
+  ])
   const parsed = greetings.map((g: Record<string, unknown>) => ({
     ...g,
     receiver: typeof g.receiver === 'string' ? JSON.parse(g.receiver) : g.receiver,
   }))
-  res.json({ success: true, data: { greetings: parsed } })
+  res.json({ success: true, data: { greetings: parsed, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
 })
 
 const VALID_GREETING_REACTIONS = ['heart', 'smile', 'thanks']

@@ -8,6 +8,8 @@ declare global {
       groupRole?: 'group_admin' | 'group_elder' | 'group_member' | null
       /** Admin hệ thống đã xác thực bằng token aud="admin" — gán bởi requireAdminToken (chỉ /v1/admin/*). */
       admin?: { email: string }
+      /** jti của admin token hiện tại — dùng để revoke khi logout. */
+      adminJti?: string
     }
   }
 }

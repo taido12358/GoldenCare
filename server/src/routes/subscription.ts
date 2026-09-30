@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
-import { query, queryOne } from '../config/db'
+import type { ResultSetHeader } from 'mysql2'
+import { query, queryOne, pool } from '../config/db'
 import { PAYMENTS_ENABLED } from '../config/features'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
@@ -131,7 +132,7 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
 
   // ── PayOS: tạo pending transaction → gọi PayOS API → trả checkoutUrl ────────
   if (provider === 'payos') {
-    const orderCode = Date.now()
+    const orderCode = Date.now() * 1000 + Math.floor(Math.random() * 999)
     const txId      = uuid()
     await query(
       'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, gateway_tx_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -165,15 +166,25 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
   const txId      = uuid()
   const expiresAt = await calcExpiresAt(family_id, plan)
 
-  await query(
-    'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
-    [txId, family_id, plan, meta.price, method, 'success']
-  )
-  await query(
-    'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',
-    [plan, meta.storage, expiresAt, family_id]
-  )
-  await query('UPDATE families SET subscription_plan=? WHERE id=?', [plan, family_id])
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    await conn.execute(
+      'INSERT INTO transactions (id, family_id, plan, amount_vnd, payment_method, status, completed_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
+      [txId, family_id, plan, meta.price, method, 'success']
+    )
+    await conn.execute(
+      'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',
+      [plan, meta.storage, expiresAt, family_id]
+    )
+    await conn.execute('UPDATE families SET subscription_plan=? WHERE id=?', [plan, family_id])
+    await conn.commit()
+  } catch (err) {
+    await conn.rollback()
+    throw err
+  } finally {
+    conn.release()
+  }
 
   res.json({ success: true, data: { transaction_id: txId, payment_url: 'mock', expires_in_seconds: 1800 } })
 })
@@ -193,12 +204,30 @@ subscriptionRouter.post('/payos/webhook', async (req: Request, res: Response): P
         const m = PLAN_META[tx.plan]
         if (m) {
           const expiresAt = await calcExpiresAt(tx.family_id, tx.plan)
-          await query("UPDATE transactions SET status='success', completed_at=NOW() WHERE id=?", [tx.id])
-          await query(
-            'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',
-            [tx.plan, m.storage, expiresAt, tx.family_id]
-          )
-          await query('UPDATE families SET subscription_plan=? WHERE id=?', [tx.plan, tx.family_id])
+          const conn = await pool.getConnection()
+          try {
+            await conn.beginTransaction()
+            // Điều kiện status='pending' + khoá hàng: webhook trùng (PayOS retry song song) chờ tới khi
+            // request đầu commit rồi thấy 0 dòng → bỏ qua, không gia hạn thêm 30 ngày lần nữa.
+            const [claim] = await conn.execute<ResultSetHeader>(
+              "UPDATE transactions SET status='success', completed_at=NOW() WHERE id=? AND status='pending'", [tx.id])
+            if (claim.affectedRows !== 1) {
+              await conn.rollback()
+              res.json({ error: 0 })
+              return
+            }
+            await conn.execute(
+              'UPDATE subscriptions SET plan=?, storage_limit_bytes=?, expires_at=? WHERE family_id=?',
+              [tx.plan, m.storage, expiresAt, tx.family_id]
+            )
+            await conn.execute('UPDATE families SET subscription_plan=? WHERE id=?', [tx.plan, tx.family_id])
+            await conn.commit()
+          } catch (err) {
+            await conn.rollback()
+            throw err
+          } finally {
+            conn.release()
+          }
         }
       }
     } else if (data.status === 'CANCELLED') {

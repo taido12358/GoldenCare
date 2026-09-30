@@ -110,9 +110,7 @@ export default function EmailInputScreen() {
               />
             </View>
 
-            <TouchableOpacity onPress={() => navigation.navigate('PhoneInput')}>
-              <Text style={styles.altLink}>Dùng số điện thoại thay thế</Text>
-            </TouchableOpacity>
+            {/* Link SĐT ẩn cho đến khi SMS provider production được cài đặt */}
           </FadeInView>
         </ScrollView>
       </KeyboardAvoidingView>
