@@ -2,6 +2,9 @@ import api from './api'
 
 export interface Memory {
   id: string; title: string; event_date: string; cover_photo_url: string; photo_count: number; created_by: { id: string; name: string }
+  comment_count: number
+  reaction_count: number
+  user_reaction: 'heart' | 'smile' | 'wow' | null
   /** Gia đình nhỏ đã tạo — có thể khác :fid đang xem nếu visibility_scope='group' (nội dung chung dòng họ, ADR-0011). */
   family_id?: string
   /** Tên nhánh đã tạo (ADR-0013) — dùng để gắn badge khi khác nhánh đang xem. */

@@ -76,6 +76,9 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
     `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date, m.location, m.cover_photo_url, m.created_at,
             m.family_id, m.visibility_scope, f.name AS family_name,
             (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
+            (SELECT COUNT(*) FROM memory_comments WHERE memory_id = m.id) AS comment_count,
+            (SELECT COUNT(*) FROM memory_reactions WHERE memory_id = m.id) AS reaction_count,
+            (SELECT reaction FROM memory_reactions WHERE memory_id = m.id AND user_id = ?) AS user_reaction,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m
      LEFT JOIN users u ON m.created_by = u.id
@@ -83,7 +86,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
      ${where}
      ORDER BY m.event_date ${sortDir}, m.created_at ${sortDir}
      LIMIT ${limitNum} OFFSET ${offset}`,
-    params
+    [req.user!.id, ...params]
   )
   const countRows = await query<{ total: number }>(`SELECT COUNT(*) AS total FROM memories m ${where}`, params)
   const total = countRows[0]?.total ?? 0
