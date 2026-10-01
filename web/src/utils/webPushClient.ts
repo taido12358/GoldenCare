@@ -48,7 +48,8 @@ export async function getPushState(): Promise<PushState> {
   if (!(await fetchPublicKey()).enabled) return 'server-off'
   if (Notification.permission === 'denied') return 'denied'
   const reg = await getRegistration()
-  if (!reg) return 'unsupported'
+  // Service worker chưa đăng ký → vẫn có thể bật (enablePush sẽ đăng ký tự động)
+  if (!reg) return 'off'
   const sub = await reg.pushManager.getSubscription()
   return sub && Notification.permission === 'granted' ? 'on' : 'off'
 }
@@ -57,8 +58,16 @@ export async function getPushState(): Promise<PushState> {
 export async function enablePush(): Promise<PushState> {
   const { enabled, key } = await fetchPublicKey()
   if (!enabled || !key) return 'server-off'
-  const reg = await getRegistration()
-  if (!reg) return 'unsupported'
+  // Tự đăng ký service worker nếu chưa có — sw.js phải có trong public/ (bỏ qua ở dev server)
+  let reg = await getRegistration()
+  if (!reg) {
+    try {
+      reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      await navigator.serviceWorker.ready
+    } catch {
+      return 'unsupported'
+    }
+  }
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off'
   const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
