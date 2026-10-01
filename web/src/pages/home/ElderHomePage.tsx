@@ -55,6 +55,8 @@ export default function ElderHomePage() {
   const [failed, setFailed] = useState(false)
   const [savingMed, setSavingMed] = useState(false)
   const [savingWater, setSavingWater] = useState(false)
+  const [checkingIn, setCheckingIn] = useState(false)
+  const [checkedIn, setCheckedIn] = useState(false)
 
   const load = useCallback(async () => {
     if (!currentFamily || !user) { setLoading(false); return }
@@ -105,6 +107,20 @@ export default function ElderHomePage() {
     }
   }
 
+  const doCheckIn = async () => {
+    if (!currentFamily || checkingIn || checkedIn) return
+    setCheckingIn(true)
+    try {
+      await healthService.checkIn(currentFamily.id)
+      setCheckedIn(true)
+      toast.success('Đã báo con cháu: Ông bà đang khỏe!')
+    } catch {
+      toast.error('Chưa gửi được. Ông bà thử lại nhé.')
+    } finally {
+      setCheckingIn(false)
+    }
+  }
+
   const drinkWater = async () => {
     if (!data || savingWater) return
     setSavingWater(true)
@@ -145,6 +161,29 @@ export default function ElderHomePage() {
           {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       </header>
+
+      {/* Nút "Tôi khỏe" — 1 chạm báo con cháu, ít nhất 1 lần/ngày */}
+      <button
+        onClick={doCheckIn}
+        disabled={checkingIn || checkedIn}
+        className={`w-full rounded-3xl border p-6 min-h-[112px] flex items-center gap-5 text-left transition-colors ${
+          checkedIn
+            ? 'bg-success-light border-success/30 cursor-default'
+            : 'bg-primary-light border-border hover:brightness-95 active:brightness-95'
+        }`}
+      >
+        <span className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 ${checkedIn ? 'bg-success/20 text-success' : 'bg-surface text-primary'}`}>
+          <Icon name={checkedIn ? 'check' : 'heart'} size={34} weight="fill" />
+        </span>
+        <span className="space-y-1">
+          <span className="block text-2xl font-bold text-ink leading-tight">
+            {checkedIn ? 'Đã báo con cháu!' : (checkingIn ? 'Đang gửi…' : 'Tôi đang khỏe')}
+          </span>
+          <span className="block text-xl text-ink-soft leading-snug">
+            {checkedIn ? 'Con cháu đã nhận được thông báo rồi ạ.' : 'Bấm để báo con cháu biết ông bà đang khỏe'}
+          </span>
+        </span>
+      </button>
 
       <HealthConsentCard />
       <InstallCard />

@@ -7,6 +7,8 @@ import { requireAuth } from '../middleware/auth'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { ensureLogsForUser } from '../services/medicationLogs'
 import { notifyMedicationTaken } from '../services/careAlerts'
+import { pushToUsers } from '../services/webPush'
+import { notifyOtherFamilyMembers } from '../utils/notify'
 import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
 
 const router = Router()
@@ -501,6 +503,37 @@ router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
   const tdee_kcal = Math.round(bmr * multiplier)
 
   res.json({ success: true, data: { bmi: parseFloat(bmi.toFixed(1)), bmi_category, tdee_kcal, friendly_message } })
+})
+
+// POST /v1/health/checkin — ông bà nhắn "Tôi khỏe" tới toàn bộ con cháu trong gia đình (rate-limit 1/30p)
+router.post('/checkin', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!req.user) { res.status(401).json({ success: false, error: 'Chưa đăng nhập' }); return }
+  const { family_id, message } = req.body as { family_id?: string; message?: string }
+  if (!family_id || typeof family_id !== 'string') {
+    res.status(400).json({ success: false, error: 'family_id là bắt buộc' }); return
+  }
+  // Phải là thành viên gia đình
+  const member = await queryOne<{ user_id: string; role: string }>(
+    'SELECT user_id, role FROM family_members WHERE family_id=? AND user_id=?',
+    [family_id, req.user.id],
+  )
+  if (!member) { res.status(403).json({ success: false, error: 'Không phải thành viên gia đình này' }); return }
+
+  const userRow = await queryOne<{ name: string | null }>('SELECT name FROM users WHERE id=?', [req.user.id])
+  const elderName = userRow?.name || 'Ông bà'
+  const body = typeof message === 'string' && message.trim()
+    ? message.trim().slice(0, 200)
+    : 'Tôi đang khỏe, con cháu không phải lo nhé!'
+  await notifyOtherFamilyMembers({
+    familyId: family_id,
+    excludeUserId: req.user.id,
+    caregiversOnly: true,
+    type: 'inactive_elder',
+    title: `${elderName} báo: Tôi khỏe! 💚`,
+    body,
+    data: { elder_id: req.user.id, family_id },
+  })
+  res.json({ success: true, data: { sent: true } })
 })
 
 export default router
