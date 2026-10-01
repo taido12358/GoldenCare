@@ -229,6 +229,27 @@ export default function GrandchildHomePage() {
           />
         )}
 
+        {/* Banner cảnh báo ông bà chưa mở app > 2 ngày — nổi bật nhưng tắt được */}
+        {(() => {
+          if (!elderMember?.last_active_at) return null
+          const days = Math.floor((Date.now() - new Date(elderMember.last_active_at).getTime()) / 86400000)
+          if (days < 2) return null
+          return (
+            <button
+              type="button"
+              onClick={() => navigate('/elder-care')}
+              className="w-full flex items-center gap-4 px-5 py-4 rounded-3xl bg-warning/10 border border-warning/30 text-left hover:bg-warning/20 transition-colors"
+            >
+              <Icon name="warning" size={22} className="text-warning flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-ink">{elderMember.name} chưa mở ứng dụng {days > 1 ? `${days} ngày` : 'hôm nay'}</p>
+                <p className="text-xs font-medium text-ink-soft mt-0.5">Bấm để xem sức khỏe và nhắn tin nhắc nhở</p>
+              </div>
+              <Icon name="arrow-right" size={16} className="text-warning flex-shrink-0" />
+            </button>
+          )
+        })()}
+
         {/* Sự kiện sắp tới + Thành viên — ngay sau banner chào (ChatGPT: "ngày giỗ, sinh nhật, lịch
             gia đình có tính sắp xảy ra, nên đứng rất cao"), trước cả nhắc giọng nói và thao tác
             nhanh. Đặt TRƯỚC thẻ "Nhiệm vụ hôm nay" (chỉ hiện dưới `xl`) — hỏi lại ChatGPT sau khi
