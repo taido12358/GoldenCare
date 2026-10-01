@@ -11,6 +11,8 @@ import { PageHeader } from '../../components/PageHeader'
 import { PageLoader } from '../../components/Spinner'
 import { familyService, type FamilyMember } from '../../services/familyService'
 import { healthService, type TodayData } from '../../services/healthService'
+import { calendarService, type CalendarEvent } from '../../services/calendarService'
+import { EVENT_TYPES } from '../../config/constants'
 import { useFamilyStore } from '../../store/useFamilyStore'
 
 interface ElderView { member: FamilyMember; today: TodayData | null; sharingOff: boolean; failed: boolean }
@@ -46,6 +48,7 @@ export default function ElderCarePage() {
   const [elders, setElders] = useState<ElderView[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([])
 
   const load = useCallback(async () => {
     if (!currentFamily) { setLoading(false); return }
@@ -70,6 +73,14 @@ export default function ElderCarePage() {
   }, [currentFamily])
 
   useEffect(() => { void load() }, [load])
+
+  // Sự kiện gia đình sắp tới — kết nối Luồng 2 (Kỷ niệm/Lịch) vào trang Chăm sóc
+  useEffect(() => {
+    if (!currentFamily) return
+    calendarService.getUpcomingEvents(currentFamily.id, 30)
+      .then(r => setUpcomingEvents(r.data.data.events.slice(0, 3)))
+      .catch(() => {})
+  }, [currentFamily])
 
   if (loading) return <PageLoader />
   if (error) {
@@ -97,6 +108,33 @@ export default function ElderCarePage() {
           message="Thêm ông bà để cùng theo dõi việc uống thuốc và nhận nhắc khi cần."
           action={<Button onClick={() => navigate('/family-group/add-elder')}>Thêm ông bà</Button>}
         />
+      )}
+
+      {/* Sự kiện gia đình sắp tới — Luồng 2 (Lịch/Kỷ niệm) kết nối với trang Chăm sóc */}
+      {upcomingEvents.length > 0 && (
+        <Card padding="lg" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-bold text-ink">Sự kiện gia đình sắp tới</h2>
+            <button onClick={() => navigate('/calendar')} className="text-xs font-semibold text-primary hover:text-primary-dark">Xem lịch →</button>
+          </div>
+          {upcomingEvents.map(ev => {
+            const et = EVENT_TYPES[ev.event_type]
+            return (
+              <div key={ev.id} className="flex items-center gap-3">
+                <span className="w-8 h-8 rounded-lg bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+                  <Icon name={et?.iconName ?? 'calendar'} size={16} />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{ev.title}</p>
+                  <p className="text-xs font-medium text-ink-soft">{et?.label}</p>
+                </div>
+                <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
+                  {ev.days_until === 0 ? 'Hôm nay' : `${ev.days_until} ngày`}
+                </Badge>
+              </div>
+            )
+          })}
+        </Card>
       )}
 
       {elders.map(({ member, today, sharingOff, failed }) => {
