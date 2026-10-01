@@ -589,12 +589,14 @@ function statusWhen(at: string | null): string {
   const d = new Date(at)
   const now = new Date()
   const diffMs = now.getTime() - d.getTime()
-  const diffH = diffMs / 3600000
-  if (diffH < 24 && d.getDate() === now.getDate()) {
+  const diffDays = Math.floor(diffMs / 86400000)
+  if (diffDays === 0 && d.getDate() === now.getDate()) {
     return `lúc ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} hôm nay`
   }
-  const diffDays = Math.floor(diffMs / 86400000)
-  return diffDays === 1 ? 'hôm qua' : `${diffDays} ngày trước`
+  if (diffDays <= 1) return 'hôm qua'
+  if (diffDays <= 6) return `${diffDays} ngày trước`
+  // >= 7 ngày — đổi sang cảnh báo chưa cập nhật
+  return `chưa cập nhật ${diffDays} ngày`
 }
 
 // Family Dashboard widget — tổng hợp trạng thái gia đình trong 1 thẻ
@@ -627,10 +629,12 @@ function FamilyDashboardWidget({ dashboard, onNavigate }: { dashboard: import('.
           <p className="text-xs font-semibold text-ink-soft mb-1">Thuốc hôm nay</p>
           {med.total > 0 ? (
             <div className="space-y-1">
-              <div className="flex items-baseline gap-1.5">
-                <span className={`text-base font-bold ${med.pending > 0 ? 'text-warning' : 'text-success'}`}>{med.taken}/{med.total}</span>
-                <span className="text-xs text-ink-soft">liều đã uống</span>
-              </div>
+              <p className={`text-sm font-bold ${med.pending > 0 ? 'text-warning' : 'text-success'}`}>
+                {med.taken}/{med.total} liều đã xác nhận
+              </p>
+              {med.pending > 0 && (
+                <p className="text-xs text-ink-soft">⏳ {med.pending} chưa xác nhận</p>
+              )}
               {medPct !== null && (
                 <div className="h-1.5 bg-border/40 rounded-full overflow-hidden"><div className="h-full bg-success rounded-full" style={{ width: `${medPct}%` }} /></div>
               )}
