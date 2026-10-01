@@ -299,7 +299,7 @@ router.get('/:fid/dashboard', requireAuth, async (req: Request, res: Response): 
   if (!memberRow) { res.status(403).json({ success: false, error: 'Không phải thành viên' }); return }
 
   const elder = await queryOne<{ user_id: string; name: string; last_active_at: string | null; health_status: string | null; health_status_at: string | null }>(
-    `SELECT fm.user_id, u.name, fm.last_active_at, u.health_status, u.health_status_at
+    `SELECT fm.user_id, u.name, u.last_active_at, u.health_status, u.health_status_at
      FROM family_members fm LEFT JOIN users u ON fm.user_id=u.id
      WHERE fm.family_id=? AND fm.role='elder' LIMIT 1`,
     [fid],
