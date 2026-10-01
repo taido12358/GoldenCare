@@ -10,6 +10,13 @@ import { EmptyState } from '../../components/EmptyState'
 import { familyService, type PairingLink } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import type { IconName } from '../../components/Icon'
+
+const NEXT_STEPS: { icon: IconName; label: string; desc: string; to: string }[] = [
+  { icon: 'bandaids', label: 'Thêm lịch nhắc thuốc', desc: 'Để ông bà không bao giờ quên liều quan trọng', to: '/health/medications' },
+  { icon: 'calendar', label: 'Thêm ngày giỗ, sinh nhật', desc: 'Nhắc trước 3 ngày theo cả lịch Âm và Dương', to: '/calendar/add' },
+  { icon: 'heart-pulse', label: 'Xem sức khỏe hôm nay', desc: 'Theo dõi uống nước, bước chân và liều thuốc', to: '/elder-care' },
+]
 
 /** "Thêm ông bà": con cháu tạo hộ tài khoản (tên + SĐT liên hệ), nhận link/QR để ông bà mở 1 lần trên máy của họ. */
 export default function AddElderPage() {
@@ -71,6 +78,29 @@ export default function AddElderPage() {
             </div>
           </div>
           <PairingShare url={result.pairing.url} expiresAt={result.pairing.expires_at} elderName={result.name} />
+
+          {/* Bước tiếp theo — liên kết Luồng Chăm sóc ngay sau khi thêm ông bà */}
+          <div className="border-t border-border pt-4 space-y-3">
+            <p className="text-sm font-semibold text-ink">Trong khi chờ ông bà quét mã, bạn có thể chuẩn bị sẵn:</p>
+            {NEXT_STEPS.map(s => (
+              <button
+                key={s.to}
+                type="button"
+                onClick={() => navigate(s.to)}
+                className="w-full flex items-center gap-3 text-left p-3 rounded-2xl bg-primary-light/40 hover:bg-primary-light transition-colors"
+              >
+                <span className="w-9 h-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center flex-shrink-0">
+                  <Icon name={s.icon} size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-ink">{s.label}</p>
+                  <p className="text-xs font-medium text-ink-soft">{s.desc}</p>
+                </div>
+                <Icon name="arrow-right" size={14} className="text-primary flex-shrink-0" />
+              </button>
+            ))}
+          </div>
+
           <Button onClick={() => navigate('/family-group')} variant="dark" size="lg" className="w-full">Xong</Button>
         </Card>
       ) : (

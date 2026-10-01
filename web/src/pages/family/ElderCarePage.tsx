@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Avatar } from '../../components/Avatar'
 import { Badge } from '../../components/Badge'
@@ -120,18 +120,31 @@ export default function ElderCarePage() {
 
             {today && meds && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {meds.total === 0 ? (
+                  <Link
+                    to={`/health/medications?user_id=${member.user_id}`}
+                    className="flex items-center gap-3 rounded-2xl bg-warning/10 border border-warning/30 px-4 py-3 hover:bg-warning/20 transition-colors col-span-full"
+                  >
+                    <Icon name="bandaids" size={22} className="text-warning flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-ink-soft">Thuốc hôm nay</p>
+                      <p className="text-sm font-bold text-warning">Chưa có lịch nhắc thuốc — Thêm ngay →</p>
+                    </div>
+                  </Link>
+                ) : (
                 <Stat
                   icon="pill" label="Thuốc hôm nay"
-                  value={meds.total === 0 ? 'Chưa có lịch thuốc' : `${meds.taken}/${meds.total} liều đã uống${meds.missed > 0 ? ` · bỏ lỡ ${meds.missed}` : ''}`}
+                  value={`${meds.taken}/${meds.total} liều đã uống${meds.missed > 0 ? ` · bỏ lỡ ${meds.missed}` : ''}`}
                   warn={meds.missed > 0}
                 />
+                )}
+                {meds.total > 0 && (
                 <Stat
                   icon="clock" label="Liều kế tiếp"
-                  // Bug thật: trước đây không có liều nào "đang chờ" (next=null) luôn hiện "Đã uống đủ" —
-                  // kể cả khi có liều đã bị đánh dấu "bỏ lỡ" (missed), sai hoàn toàn ý nghĩa nhãn này.
-                  value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.missed > 0 ? 'Có liều bị bỏ lỡ' : (meds.total > 0 ? 'Đã uống đủ' : '—'))}
+                  value={meds.next ? `${meds.next.scheduled_time} · ${meds.next.medication_name}${meds.next.is_overdue ? ' (quá giờ)' : ''}` : (meds.missed > 0 ? 'Có liều bị bỏ lỡ' : 'Đã uống đủ')}
                   warn={!!meds.next?.is_overdue || (!meds.next && meds.missed > 0)}
                 />
+                )}
                 <Stat icon="droplet" label="Uống nước" value={`${today.water.ml}/${today.water.goal_ml} ml`} />
                 {today.steps && <Stat icon="footprints" label="Bước chân" value={`${today.steps.steps.toLocaleString('vi-VN')}/${today.steps.goal.toLocaleString('vi-VN')}`} />}
               </div>
@@ -145,6 +158,7 @@ export default function ElderCarePage() {
               ) : (
                 <p className="flex-1 text-sm font-medium text-ink-soft self-center">Chưa có số điện thoại của {member.name}.</p>
               )}
+              <Button variant="outline" className="flex-1" onClick={() => navigate(`/health/medications?user_id=${member.user_id}`)}><Icon name="bandaids" size={16} /> Quản lý thuốc</Button>
               <Button variant="outline" className="flex-1" onClick={() => navigate('/greetings')}><Icon name="mail-heart" size={16} /> Gửi lời chúc</Button>
             </div>
           </Card>

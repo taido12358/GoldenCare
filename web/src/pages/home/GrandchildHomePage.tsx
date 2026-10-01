@@ -120,13 +120,17 @@ export default function GrandchildHomePage() {
   // nút tích hoàn thành trực tiếp ở đây — phát hiện vi phạm đúng luật này khi test thật qua UI,
   // đã bỏ nút, chỉ còn xem để nhắc bằng lời/điện thoại.
   const [todayTasks, setTodayTasks] = useState<TodayMedLog[]>([])
+  const [hasMedication, setHasMedication] = useState(false)
   useEffect(() => {
-    if (isElder || !elderUserId) { setTodayTasks([]); return }
+    if (isElder || !elderUserId) { setTodayTasks([]); setHasMedication(false); return }
     const d = new Date()
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     healthService.getMedicationsToday(elderUserId, today)
       .then(r => setTodayTasks(r.data.data.logs))
       .catch(() => setTodayTasks([]))
+    healthService.getMedications(elderUserId)
+      .then(r => setHasMedication(r.data.data.medications.length > 0))
+      .catch(() => setHasMedication(false))
   }, [isElder, elderUserId])
 
   const pendingTasks = todayTasks.filter(t => t.status === 'pending' || t.status === 'missed')
@@ -220,6 +224,8 @@ export default function GrandchildHomePage() {
             hasMembers={members.length > 1}
             hasMemory={latestMemory !== null}
             hasEvent={events.length > 0}
+            hasElder={elderMember !== null}
+            hasMedication={hasMedication}
           />
         )}
 

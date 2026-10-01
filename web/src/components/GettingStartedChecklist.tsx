@@ -5,6 +5,8 @@ interface ChecklistState {
   hasMembers: boolean   // true khi đã có ≥2 thành viên (không tính chính mình)
   hasMemory: boolean    // true khi đã có ít nhất 1 kỷ niệm
   hasEvent: boolean     // true khi đã có ít nhất 1 sự kiện sắp tới
+  hasElder?: boolean    // true khi gia đình có ít nhất 1 thành viên vai Ông bà
+  hasMedication?: boolean // true khi ông/bà đã có ít nhất 1 lịch nhắc thuốc
 }
 
 const DISMISS_KEY = 'getting_started_dismissed_v1'
@@ -21,9 +23,11 @@ export function hasGettingStartedDismissed(): boolean {
  * Mỗi mục tick theo dữ liệu thật từ API (không cần thao tác thêm), có nút CTA
  * dẫn thẳng đến đúng tính năng.
  */
-export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent }: ChecklistState) {
+export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent, hasElder, hasMedication }: ChecklistState) {
   const navigate = useNavigate()
-  const allDone = hasMembers && hasMemory && hasEvent
+  // Bước 4 (chăm sóc) chỉ tính vào allDone khi gia đình có ông bà — nếu không có thì bỏ qua
+  const careRequired = hasElder === true
+  const allDone = hasMembers && hasMemory && hasEvent && (!careRequired || hasMedication)
 
   if (allDone) return null
 
@@ -33,7 +37,7 @@ export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent }: Che
     window.location.reload()
   }
 
-  const items = [
+  const baseItems = [
     {
       done: hasMembers,
       icon: 'user-plus' as const,
@@ -59,6 +63,16 @@ export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent }: Che
       onCta: () => navigate('/calendar/add'),
     },
   ]
+  // Bước 4 chỉ hiện khi gia đình có thành viên ông bà — liên kết Luồng Chăm sóc vào hành trình người mới
+  const careItem = careRequired ? [{
+    done: hasMedication ?? false,
+    icon: 'bandaids' as const,
+    title: 'Thêm lịch nhắc thuốc cho ông/bà',
+    desc: 'Nhắc giờ uống thuốc mỗi ngày — không bao giờ bỏ lỡ liều quan trọng',
+    cta: 'Thiết lập ngay',
+    onCta: () => navigate('/health/medications'),
+  }] : []
+  const items = [...baseItems, ...careItem]
 
   const doneCount = items.filter(i => i.done).length
 
@@ -67,10 +81,10 @@ export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent }: Che
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-ink leading-tight">
-            🚀 Bắt đầu với 3 bước đầu tiên
+            🚀 Bắt đầu với {items.length} bước đầu tiên
           </h2>
           <p className="text-xs font-medium text-ink-soft mt-1">
-            {doneCount}/3 hoàn thành
+            {doneCount}/{items.length} hoàn thành
           </p>
         </div>
         <button
@@ -86,7 +100,7 @@ export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent }: Che
       <div className="h-1.5 bg-primary/20 rounded-full overflow-hidden">
         <div
           className="h-full bg-primary rounded-full transition-all duration-500"
-          style={{ width: `${(doneCount / 3) * 100}%` }}
+          style={{ width: `${(doneCount / items.length) * 100}%` }}
         />
       </div>
 
