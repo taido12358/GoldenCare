@@ -288,4 +288,51 @@ async function _getFamilyWithStorage(fid: string) {
   )
 }
 
+// GET /v1/families/:fid/dashboard — Family Dashboard: tổng hợp trạng thái gia đình
+// Trả về: trạng thái sức khỏe ông bà, thời gian hoạt động cuối, thuốc hôm nay, sự kiện 7 ngày tới
+router.get('/:fid/dashboard', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const fid = req.params.fid
+  const memberRow = await queryOne<{ role: string }>(
+    'SELECT role FROM family_members WHERE family_id=? AND user_id=?',
+    [fid, req.user!.id],
+  )
+  if (!memberRow) { res.status(403).json({ success: false, error: 'Không phải thành viên' }); return }
+
+  const elder = await queryOne<{ user_id: string; name: string; last_active_at: string | null; health_status: string | null; health_status_at: string | null }>(
+    `SELECT fm.user_id, u.name, fm.last_active_at, u.health_status, u.health_status_at
+     FROM family_members fm LEFT JOIN users u ON fm.user_id=u.id
+     WHERE fm.family_id=? AND fm.role='elder' LIMIT 1`,
+    [fid],
+  )
+
+  let medicationToday: { total: number; taken: number; pending: number } = { total: 0, taken: 0, pending: 0 }
+  if (elder) {
+    const today = new Date().toISOString().slice(0, 10)
+    const medRows = await query<{ status: string; cnt: number }>(
+      'SELECT status, COUNT(*) AS cnt FROM medication_logs WHERE user_id=? AND log_date=? GROUP BY status',
+      [elder.user_id, today],
+    )
+    const sm = Object.fromEntries((medRows as Array<{ status: string; cnt: number }>).map(r => [r.status, Number(r.cnt)]))
+    medicationToday = { total: Object.values(sm).reduce((a, b) => a + b, 0), taken: sm['taken'] ?? 0, pending: sm['pending'] ?? 0 }
+  }
+
+  const upcomingEvent = await queryOne<{ title: string; solar_date: string; days_until: number }>(
+    `SELECT title, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, DATEDIFF(solar_date, CURDATE()) AS days_until
+     FROM family_events WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+     ORDER BY solar_date ASC LIMIT 1`,
+    [fid],
+  )
+
+  res.json({
+    success: true,
+    data: {
+      elder: elder
+        ? { user_id: elder.user_id, name: elder.name, last_active_at: elder.last_active_at, health_status: elder.health_status as 'healthy'|'tired'|'call_me'|null, health_status_at: elder.health_status_at }
+        : null,
+      medication_today: medicationToday,
+      upcoming_event: upcomingEvent ?? null,
+    },
+  })
+})
+
 export default router

@@ -76,7 +76,7 @@ export const healthService = {
   calculateBMI: (data: { weight_kg: number; height_cm: number; age: number; activity_level: string; gender: 'male' | 'female' }) =>
     api.post<{ success: boolean; data: BMIResult }>('/health/calculate', data),
 
-  /** Ông bà nhắn "Tôi khỏe" — gửi push notification + thông báo ứng dụng tới con cháu */
-  checkIn: (familyId: string, message?: string) =>
-    api.post<{ success: boolean; data: { sent: boolean } }>('/health/checkin', { family_id: familyId, message }),
+  /** Ông bà báo trạng thái — gửi push notification + thông báo ứng dụng tới con cháu */
+  checkIn: (familyId: string, message?: string, status: 'healthy'|'tired'|'call_me' = 'healthy') =>
+    api.post<{ success: boolean; data: { sent: boolean; health_status: string } }>('/health/checkin', { family_id: familyId, message, status }),
 }

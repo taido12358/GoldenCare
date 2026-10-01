@@ -33,6 +33,10 @@ export const familyService = {
   /** Chỉ admin gọi được — nhắc "cháu nào lâu chưa gửi lời chúc/ghé thăm". */
   getEngagementInsight: (fid: string) =>
     api.get<{ success: boolean; data: { members: EngagementMember[] } }>(`/families/${fid}/engagement-insight`),
+
+  /** Family Dashboard — trạng thái ông bà (sức khỏe, thời gian hoạt động, thuốc hôm nay, sự kiện 7 ngày tới). */
+  getDashboard: (fid: string) =>
+    api.get<{ success: boolean; data: FamilyDashboard }>(`/families/${fid}/dashboard`),
 }
 
 export interface EngagementMember {
@@ -42,4 +46,10 @@ export interface EngagementMember {
   days_since_active: number | null
   days_since_greeting: number | null
   needs_attention: boolean
+}
+
+export interface FamilyDashboard {
+  elder: { user_id: string; name: string; last_active_at: string | null; health_status: 'healthy'|'tired'|'call_me'|null; health_status_at: string | null } | null
+  medication_today: { total: number; taken: number; pending: number }
+  upcoming_event: { title: string; solar_date: string; days_until: number } | null
 }

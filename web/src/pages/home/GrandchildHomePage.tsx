@@ -17,7 +17,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
-import { familyService } from '../../services/familyService'
+import { familyService, FamilyDashboard } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
 import { familyGroupService } from '../../services/familyGroupService'
 import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
@@ -135,6 +135,15 @@ export default function GrandchildHomePage() {
 
   const pendingTasks = todayTasks.filter(t => t.status === 'pending' || t.status === 'missed')
 
+  // Family Dashboard — trạng thái ông bà + thuốc hôm nay + sự kiện 7 ngày
+  const [dashboard, setDashboard] = useState<FamilyDashboard | null>(null)
+  useEffect(() => {
+    if (isElder || !currentFamily) return
+    familyService.getDashboard(currentFamily.id)
+      .then(r => setDashboard(r.data.data))
+      .catch(() => {})
+  }, [isElder, currentFamily])
+
   // Widget nhỏ "Dòng họ" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ (luôn đúng sau ADR-0011).
   // Tách riêng khỏi Promise.allSettled ở trên — không phải widget bắt buộc, không nên chặn phần còn
   // lại của trang chủ nếu lỗi.
@@ -216,6 +225,11 @@ export default function GrandchildHomePage() {
             <span className="capitalize">{today}</span>
           </p>
         </div>
+
+        {/* Family Dashboard — chỉ hiện khi có ông bà */}
+        {dashboard?.elder && (
+          <FamilyDashboardWidget dashboard={dashboard} onNavigate={navigate} />
+        )}
 
         {/* Checklist "3 việc đầu tiên" — chỉ hiện khi gia đình mới (chưa có đủ thành viên/kỷ
             niệm/sự kiện) và chưa bấm "Bỏ qua". Tự ẩn khi cả 3 mục hoàn thành. */}
@@ -565,6 +579,57 @@ function WidgetError({ message, onRetry }: { message: string; onRetry: () => voi
       </p>
       <Button variant="outline" size="sm" onClick={onRetry}>Thử lại</Button>
     </Card>
+  )
+}
+
+// Family Dashboard widget — tổng hợp trạng thái gia đình trong 1 thẻ
+function FamilyDashboardWidget({ dashboard, onNavigate }: { dashboard: import('../../services/familyService').FamilyDashboard; onNavigate: (to: string) => void }) {
+  const { elder, medication_today: med, upcoming_event: evt } = dashboard
+  const statusMap = { healthy: { label: 'Đang khỏe', icon: 'heart' as const, cls: 'text-success bg-success/10' }, tired: { label: 'Hơi mệt', icon: 'warning' as const, cls: 'text-warning bg-warning/10' }, call_me: { label: 'Muốn được gọi', icon: 'phone' as const, cls: 'text-danger bg-danger/10' } }
+  const status = elder?.health_status ? statusMap[elder.health_status] : null
+  const medPct = med.total > 0 ? Math.round((med.taken / med.total) * 100) : null
+
+  return (
+    <button type="button" onClick={() => onNavigate('/elder-care')} className="w-full text-left bg-surface border border-border rounded-3xl shadow-card px-5 py-4 space-y-3 hover:brightness-[0.97] transition-all">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold uppercase tracking-widest text-ink-soft">Gia đình hôm nay</span>
+        <span className="text-xs font-semibold text-primary">Xem chi tiết →</span>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className={`rounded-2xl p-2.5 flex-shrink-0 ${status ? status.cls : 'text-ink-faint bg-border/30'}`}>
+          <Icon name={status ? status.icon : 'user'} size={20} weight="fill" />
+        </span>
+        <div className="flex-1 min-w-0">
+          <p className="text-base font-bold text-ink truncate">{elder?.name}</p>
+          <p className="text-sm text-ink-soft">{status ? status.label : 'Chưa báo trạng thái hôm nay'}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 pt-1 border-t border-border">
+        <div>
+          <p className="text-xs font-semibold text-ink-soft mb-1">Thuốc hôm nay</p>
+          {med.total > 0 ? (
+            <div className="space-y-1">
+              <div className="flex items-baseline gap-1.5">
+                <span className={`text-base font-bold ${med.pending > 0 ? 'text-warning' : 'text-success'}`}>{med.taken}/{med.total}</span>
+                <span className="text-xs text-ink-soft">liều đã uống</span>
+              </div>
+              {medPct !== null && (
+                <div className="h-1.5 bg-border/40 rounded-full overflow-hidden"><div className="h-full bg-success rounded-full" style={{ width: `${medPct}%` }} /></div>
+              )}
+            </div>
+          ) : <p className="text-sm text-ink-faint">Chưa có lịch thuốc</p>}
+        </div>
+        <div>
+          <p className="text-xs font-semibold text-ink-soft mb-1">Sự kiện sắp tới</p>
+          {evt ? (
+            <div>
+              <p className="text-sm font-bold text-ink truncate">{evt.title}</p>
+              <p className="text-xs text-ink-soft">{evt.days_until === 0 ? 'Hôm nay!' : `${evt.days_until} ngày nữa`}</p>
+            </div>
+          ) : <p className="text-sm text-ink-faint">Không có sự kiện</p>}
+        </div>
+      </div>
+    </button>
   )
 }
 

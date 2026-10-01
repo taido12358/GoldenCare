@@ -505,14 +505,16 @@ router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
   res.json({ success: true, data: { bmi: parseFloat(bmi.toFixed(1)), bmi_category, tdee_kcal, friendly_message } })
 })
 
-// POST /v1/health/checkin — ông bà nhắn "Tôi khỏe" tới toàn bộ con cháu trong gia đình (rate-limit 1/30p)
+// POST /v1/health/checkin — ông bà báo trạng thái sức khỏe tới con cháu (rate-limit 1/30p)
+// status: 'healthy' (mặc định) | 'tired' | 'call_me'
 router.post('/checkin', requireAuth, async (req: Request, res: Response): Promise<void> => {
   if (!req.user) { res.status(401).json({ success: false, error: 'Chưa đăng nhập' }); return }
-  const { family_id, message } = req.body as { family_id?: string; message?: string }
+  const { family_id, message, status } = req.body as { family_id?: string; message?: string; status?: string }
   if (!family_id || typeof family_id !== 'string') {
     res.status(400).json({ success: false, error: 'family_id là bắt buộc' }); return
   }
-  // Phải là thành viên gia đình
+  const healthStatus = ['healthy','tired','call_me'].includes(status ?? '') ? status as 'healthy'|'tired'|'call_me' : 'healthy'
+
   const member = await queryOne<{ user_id: string; role: string }>(
     'SELECT user_id, role FROM family_members WHERE family_id=? AND user_id=?',
     [family_id, req.user.id],
@@ -521,19 +523,30 @@ router.post('/checkin', requireAuth, async (req: Request, res: Response): Promis
 
   const userRow = await queryOne<{ name: string | null }>('SELECT name FROM users WHERE id=?', [req.user.id])
   const elderName = userRow?.name || 'Ông bà'
-  const body = typeof message === 'string' && message.trim()
-    ? message.trim().slice(0, 200)
+
+  // Lưu trạng thái sức khỏe vào users (hiển thị Family Dashboard)
+  await query('UPDATE users SET health_status=?, health_status_at=NOW() WHERE id=?', [healthStatus, req.user.id])
+
+  const statusLabel = healthStatus === 'tired' ? 'hơi mệt' : healthStatus === 'call_me' ? 'muốn được gọi lại' : 'khỏe'
+  const defaultBody = healthStatus === 'call_me'
+    ? `${elderName} muốn con cháu gọi lại!`
+    : healthStatus === 'tired'
+    ? `${elderName} báo: Tôi hơi mệt — có thể vào hỏi thăm nhé.`
     : 'Tôi đang khỏe, con cháu không phải lo nhé!'
+  const body = typeof message === 'string' && message.trim() ? message.trim().slice(0, 200) : defaultBody
+
+  const statusIcon = healthStatus === 'call_me' ? '📞' : healthStatus === 'tired' ? '🤒' : '💚'
   await notifyOtherFamilyMembers({
     familyId: family_id,
     excludeUserId: req.user.id,
     caregiversOnly: true,
     type: 'inactive_elder',
-    title: `${elderName} báo: Tôi khỏe! 💚`,
+    title: `${elderName} báo: Tôi ${statusLabel} ${statusIcon}`,
     body,
-    data: { elder_id: req.user.id, family_id },
+    data: { elder_id: req.user.id, family_id, health_status: healthStatus },
   })
-  res.json({ success: true, data: { sent: true } })
+  res.json({ success: true, data: { sent: true, health_status: healthStatus } })
 })
+
 
 export default router

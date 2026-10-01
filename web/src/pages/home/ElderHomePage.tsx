@@ -56,7 +56,7 @@ export default function ElderHomePage() {
   const [savingMed, setSavingMed] = useState(false)
   const [savingWater, setSavingWater] = useState(false)
   const [checkingIn, setCheckingIn] = useState(false)
-  const [checkedIn, setCheckedIn] = useState(false)
+  const [checkedInStatus, setCheckedInStatus] = useState<'healthy'|'tired'|'call_me'|null>(null)
 
   const load = useCallback(async () => {
     if (!currentFamily || !user) { setLoading(false); return }
@@ -107,13 +107,14 @@ export default function ElderHomePage() {
     }
   }
 
-  const doCheckIn = async () => {
-    if (!currentFamily || checkingIn || checkedIn) return
+  const doCheckIn = async (status: 'healthy'|'tired'|'call_me') => {
+    if (!currentFamily || checkingIn) return
     setCheckingIn(true)
     try {
-      await healthService.checkIn(currentFamily.id)
-      setCheckedIn(true)
-      toast.success('Đã báo con cháu: Ông bà đang khỏe!')
+      await healthService.checkIn(currentFamily.id, undefined, status)
+      setCheckedInStatus(status)
+      const msg = status === 'call_me' ? 'Đã báo con cháu: Ông bà muốn được gọi!' : status === 'tired' ? 'Đã báo con cháu: Ông bà hơi mệt.' : 'Đã báo con cháu: Ông bà đang khỏe!'
+      toast.success(msg)
     } catch {
       toast.error('Chưa gửi được. Ông bà thử lại nhé.')
     } finally {
@@ -162,28 +163,45 @@ export default function ElderHomePage() {
         </p>
       </header>
 
-      {/* Nút "Tôi khỏe" — 1 chạm báo con cháu, ít nhất 1 lần/ngày */}
-      <button
-        onClick={doCheckIn}
-        disabled={checkingIn || checkedIn}
-        className={`w-full rounded-3xl border p-6 min-h-[112px] flex items-center gap-5 text-left transition-colors ${
-          checkedIn
-            ? 'bg-success-light border-success/30 cursor-default'
-            : 'bg-primary-light border-border hover:brightness-95 active:brightness-95'
-        }`}
-      >
-        <span className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 ${checkedIn ? 'bg-success/20 text-success' : 'bg-surface text-primary'}`}>
-          <Icon name={checkedIn ? 'check' : 'heart'} size={34} weight="fill" />
-        </span>
-        <span className="space-y-1">
-          <span className="block text-2xl font-bold text-ink leading-tight">
-            {checkedIn ? 'Đã báo con cháu!' : (checkingIn ? 'Đang gửi…' : 'Tôi đang khỏe')}
+      {/* 3-state check-in — báo trạng thái sức khỏe cho con cháu */}
+      {checkedInStatus ? (
+        <div className={`w-full rounded-3xl border p-6 flex items-center gap-5 ${checkedInStatus === 'call_me' ? 'bg-danger-light border-danger/30' : checkedInStatus === 'tired' ? 'bg-warning/10 border-warning/30' : 'bg-success-light border-success/30'}`}>
+          <span className={`w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 ${checkedInStatus === 'call_me' ? 'bg-danger/20 text-danger' : checkedInStatus === 'tired' ? 'bg-warning/20 text-warning' : 'bg-success/20 text-success'}`}>
+            <Icon name={checkedInStatus === 'call_me' ? 'phone' : checkedInStatus === 'tired' ? 'warning' : 'check'} size={34} weight="fill" />
           </span>
-          <span className="block text-xl text-ink-soft leading-snug">
-            {checkedIn ? 'Con cháu đã nhận được thông báo rồi ạ.' : 'Bấm để báo con cháu biết ông bà đang khỏe'}
+          <span className="space-y-1">
+            <span className="block text-2xl font-bold text-ink leading-tight">
+              {checkedInStatus === 'call_me' ? 'Đã báo: Muốn được gọi lại' : checkedInStatus === 'tired' ? 'Đã báo: Tôi hơi mệt' : 'Đã báo: Tôi đang khỏe!'}
+            </span>
+            <span className="block text-xl text-ink-soft">Con cháu đã nhận được thông báo rồi ạ.</span>
           </span>
-        </span>
-      </button>
+          <button type="button" onClick={() => setCheckedInStatus(null)} className="ml-auto text-sm text-muted hover:text-ink-soft flex-shrink-0">Đổi</button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-xl font-semibold text-ink-soft px-1">Hôm nay ông bà thế nào?</p>
+          <div className="grid grid-cols-3 gap-3">
+            <button onClick={() => doCheckIn('healthy')} disabled={checkingIn} className="rounded-3xl border bg-success-light border-success/30 p-4 flex flex-col items-center gap-2 text-center active:brightness-95 disabled:opacity-60">
+              <span className="w-12 h-12 rounded-2xl bg-success/20 text-success flex items-center justify-center">
+                <Icon name="heart" size={26} weight="fill" />
+              </span>
+              <span className="text-lg font-bold text-ink leading-tight">Tôi khỏe</span>
+            </button>
+            <button onClick={() => doCheckIn('tired')} disabled={checkingIn} className="rounded-3xl border bg-warning/10 border-warning/30 p-4 flex flex-col items-center gap-2 text-center active:brightness-95 disabled:opacity-60">
+              <span className="w-12 h-12 rounded-2xl bg-warning/20 text-warning flex items-center justify-center">
+                <Icon name="warning" size={26} weight="fill" />
+              </span>
+              <span className="text-lg font-bold text-ink leading-tight">Hơi mệt</span>
+            </button>
+            <button onClick={() => doCheckIn('call_me')} disabled={checkingIn} className="rounded-3xl border bg-danger-light border-danger/30 p-4 flex flex-col items-center gap-2 text-center active:brightness-95 disabled:opacity-60">
+              <span className="w-12 h-12 rounded-2xl bg-danger/20 text-danger flex items-center justify-center">
+                <Icon name="phone" size={26} weight="fill" />
+              </span>
+              <span className="text-lg font-bold text-ink leading-tight">Gọi cho tôi</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <HealthConsentCard />
       <InstallCard />
