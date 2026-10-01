@@ -318,7 +318,7 @@ router.get('/:fid/dashboard', requireAuth, async (req: Request, res: Response): 
 
   const upcomingEvent = await queryOne<{ title: string; solar_date: string; days_until: number }>(
     `SELECT title, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, DATEDIFF(solar_date, CURDATE()) AS days_until
-     FROM family_events WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+     FROM calendar_events WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
      ORDER BY solar_date ASC LIMIT 1`,
     [fid],
   )
