@@ -87,13 +87,22 @@ export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent, hasEl
             {doneCount}/{items.length} hoàn thành
           </p>
         </div>
-        <button
-          type="button"
-          onClick={dismiss}
-          className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors flex-shrink-0 mt-0.5"
-        >
-          Bỏ qua
-        </button>
+        <div className="flex items-center gap-3 flex-shrink-0 mt-0.5">
+          <button
+            type="button"
+            onClick={() => navigate('/getting-started')}
+            className="text-xs font-bold text-primary hover:text-primary-dark transition-colors"
+          >
+            Wizard →
+          </button>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors"
+          >
+            Ẩn
+          </button>
+        </div>
       </div>
 
       {/* Progress bar */}
