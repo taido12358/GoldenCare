@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, Memory, MemorySort } from '../../services/memoryService'
+import { useAuthStore } from '../../store/useAuthStore'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
@@ -30,6 +31,7 @@ function CoverPlaceholder() {
 export default function TimelinePage() {
   const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
+  const { user } = useAuthStore()
   const [memories, setMemories] = useState<Memory[]>([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
@@ -78,6 +80,32 @@ export default function TimelinePage() {
     if (next === month) return
     setPage(1)
     setMonth(next)
+  }
+
+  // Thả tim trực tiếp từ thẻ timeline — không cần mở trang chi tiết kỷ niệm
+  const handleToggleHeart = async (e: React.MouseEvent, memory: Memory) => {
+    e.stopPropagation() // không navigate vào memory detail
+    if (!currentFamily || user?.role === 'elder') return
+    const wasReacted = memory.user_reaction === 'heart'
+    // Cập nhật lạc quan — revert nếu API lỗi
+    setMemories(prev => prev.map(m =>
+      m.id !== memory.id ? m : {
+        ...m,
+        user_reaction: wasReacted ? null : 'heart',
+        reaction_count: m.reaction_count + (wasReacted ? -1 : 1),
+      }
+    ))
+    try {
+      await memoryService.toggleReaction(currentFamily.id, memory.id, 'heart')
+    } catch {
+      setMemories(prev => prev.map(m =>
+        m.id !== memory.id ? m : {
+          ...m,
+          user_reaction: memory.user_reaction,
+          reaction_count: memory.reaction_count,
+        }
+      ))
+    }
   }
 
   if (loading) return <PageLoader />
@@ -196,7 +224,25 @@ export default function TimelinePage() {
                   </div>
                   <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-warm-100">
                     <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
-                    <span className="text-ink-soft inline-flex items-center gap-1"><Icon name="edit" size={12} /> {m.created_by.name}</span>
+                    <div className="flex items-center gap-3">
+                      {/* Nút thả tim trực tiếp trên card — ông bà chỉ xem không tương tác */}
+                      {user?.role !== 'elder' && (
+                        <button
+                          type="button"
+                          onClick={e => handleToggleHeart(e, m)}
+                          className={`inline-flex items-center gap-1 transition-colors ${m.user_reaction === 'heart' ? 'text-red-500' : 'text-muted hover:text-red-400'}`}
+                          aria-label={m.user_reaction === 'heart' ? 'Bỏ tim' : 'Thả tim'}
+                        >
+                          <Icon name="heart" size={13} weight={m.user_reaction === 'heart' ? 'fill' : 'regular'} />
+                          {m.reaction_count > 0 && <span>{m.reaction_count}</span>}
+                        </button>
+                      )}
+                      {m.comment_count > 0 && (
+                        <span className="inline-flex items-center gap-1 text-ink-soft">
+                          <Icon name="chat-circle" size={12} />{m.comment_count}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </Card>
