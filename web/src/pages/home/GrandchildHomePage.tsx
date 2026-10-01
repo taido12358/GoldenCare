@@ -582,11 +582,27 @@ function WidgetError({ message, onRetry }: { message: string; onRetry: () => voi
   )
 }
 
+// Hiển thị thời gian báo cáo sức khỏe: "lúc 08:30 hôm nay" / "hôm qua" / "X ngày trước"
+// — theo ChatGPT P0 review: "Bà báo khỏe lúc 08:30 hôm qua" chính xác hơn "Bà đang khỏe"
+function statusWhen(at: string | null): string {
+  if (!at) return ''
+  const d = new Date(at)
+  const now = new Date()
+  const diffMs = now.getTime() - d.getTime()
+  const diffH = diffMs / 3600000
+  if (diffH < 24 && d.getDate() === now.getDate()) {
+    return `lúc ${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} hôm nay`
+  }
+  const diffDays = Math.floor(diffMs / 86400000)
+  return diffDays === 1 ? 'hôm qua' : `${diffDays} ngày trước`
+}
+
 // Family Dashboard widget — tổng hợp trạng thái gia đình trong 1 thẻ
 function FamilyDashboardWidget({ dashboard, onNavigate }: { dashboard: import('../../services/familyService').FamilyDashboard; onNavigate: (to: string) => void }) {
   const { elder, medication_today: med, upcoming_event: evt } = dashboard
-  const statusMap = { healthy: { label: 'Đang khỏe', icon: 'heart' as const, cls: 'text-success bg-success/10' }, tired: { label: 'Hơi mệt', icon: 'warning' as const, cls: 'text-warning bg-warning/10' }, call_me: { label: 'Muốn được gọi', icon: 'phone' as const, cls: 'text-danger bg-danger/10' } }
+  const statusMap = { healthy: { label: 'Báo khỏe', icon: 'heart' as const, cls: 'text-success bg-success/10' }, tired: { label: 'Báo hơi mệt', icon: 'warning' as const, cls: 'text-warning bg-warning/10' }, call_me: { label: 'Muốn được gọi', icon: 'phone' as const, cls: 'text-danger bg-danger/10' } }
   const status = elder?.health_status ? statusMap[elder.health_status] : null
+  const when = statusWhen(elder?.health_status_at ?? null)
   const medPct = med.total > 0 ? Math.round((med.taken / med.total) * 100) : null
 
   return (
@@ -601,7 +617,9 @@ function FamilyDashboardWidget({ dashboard, onNavigate }: { dashboard: import('.
         </span>
         <div className="flex-1 min-w-0">
           <p className="text-base font-bold text-ink truncate">{elder?.name}</p>
-          <p className="text-sm text-ink-soft">{status ? status.label : 'Chưa báo trạng thái hôm nay'}</p>
+          <p className="text-sm text-ink-soft">
+            {status ? `${status.label}${when ? ` — ${when}` : ''}` : 'Chưa báo trạng thái hôm nay'}
+          </p>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 pt-1 border-t border-border">
