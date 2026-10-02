@@ -105,7 +105,7 @@ export default function PricingPage() {
               <Icon name="wallet" size={13} className="text-primary" />
               <span className="text-xs font-semibold text-ink">Gói dịch vụ</span>
             </div>
-            <h1 className="font-display text-3xl md:text-[48px] font-bold text-ink tracking-tight leading-tight">
+            <h1 className="font-display text-3xl md:text-[62px] font-bold text-ink tracking-tight leading-tight">
               Bảng giá Golden Memories
               <span className="block text-primary">Lựa chọn gói phù hợp với bạn</span>
             </h1>

@@ -64,8 +64,37 @@ export default function PublicSupportPage() {
     <div className="min-h-screen bg-surface">
       <PublicHeader />
       <main>
+        {/* Hero */}
+        <section className="bg-surface pt-[100px] pb-14 border-b border-border/40">
+          <div className="max-w-4xl mx-auto px-5 md:px-8 text-center">
+            <div className="inline-flex items-center gap-2 bg-primary-light rounded-full px-4 py-1.5 mb-6">
+              <Icon name="chat-circle" size={13} className="text-primary" />
+              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Hỗ trợ</span>
+            </div>
+            <h1 className="font-display text-4xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-5">
+              Trung tâm <span className="text-primary">hỗ trợ</span>
+            </h1>
+            <p className="text-base md:text-lg text-ink-soft font-medium max-w-lg mx-auto leading-relaxed mb-10">
+              Chúng tôi luôn sẵn sàng giúp bạn — tìm câu trả lời hoặc liên hệ trực tiếp với đội ngũ hỗ trợ.
+            </p>
+            {/* Stats */}
+            <div className="flex flex-wrap items-center justify-center gap-6">
+              {[
+                { value: '200+', label: 'Bài hướng dẫn' },
+                { value: '< 2h', label: 'Phản hồi trung bình' },
+                { value: '98%', label: 'Hài lòng' },
+              ].map(s => (
+                <div key={s.label} className="flex flex-col items-center gap-1">
+                  <span className="font-display text-2xl md:text-[22px] font-bold text-primary">{s.value}</span>
+                  <span className="text-xs text-ink-faint font-medium">{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* FAQ Section */}
-        <section className="bg-warm-50 pt-[100px] pb-16 md:pb-20">
+        <section className="bg-warm-50 py-16 md:py-20">
           <div className="max-w-3xl mx-auto px-5 md:px-8">
             <div className="text-center mb-12">
               <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-6 shadow-sm">

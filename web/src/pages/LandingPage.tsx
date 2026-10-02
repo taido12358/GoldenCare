@@ -274,11 +274,12 @@ function FeaturePhonesSection() {
     <section className="py-16 md:py-24 bg-surface border-t border-border/40">
       <div className="max-w-6xl mx-auto px-5 md:px-8">
         <div className="text-center mb-14">
-          <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-3">
-            Tính năng
-          </p>
-          <h2 className="font-display text-2xl md:text-[36px] font-bold text-ink tracking-tight">
-            Tất cả những gì gia đình bạn cần
+          <div className="inline-flex items-center gap-2 bg-primary-light rounded-full px-4 py-1.5 mb-5">
+            <Icon name="sparkle" size={13} className="text-primary" />
+            <span className="text-xs font-semibold text-primary uppercase tracking-wider">Một không gian cho những điều quan trọng</span>
+          </div>
+          <h2 className="font-display text-2xl md:text-[42px] font-bold text-ink tracking-tight">
+            Bốn điều Golden Memories làm cho gia đình mình
           </h2>
           <p className="mt-3 text-sm md:text-base text-ink-soft max-w-xl mx-auto leading-relaxed">
             Từ lưu giữ kỷ niệm đến chăm sóc sức khỏe ông bà — tất cả trong một ứng dụng
@@ -307,6 +308,14 @@ function UserTypesSection() {
   return (
     <section className="py-16 md:py-24 bg-warm-50">
       <div className="max-w-5xl mx-auto px-5 md:px-8">
+        <div className="text-center mb-12">
+          <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight">
+            Dành cho mọi thế hệ trong nhà
+          </h2>
+          <p className="mt-4 text-base md:text-lg text-ink-soft font-medium max-w-lg mx-auto leading-relaxed">
+            Giao diện thích nghi — hiện đại cho giới trẻ, đơn giản cho ông bà.
+          </p>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {USER_TYPES.map(ut => (
             <div
@@ -441,8 +450,8 @@ function CtaSection({ onCtaClick }: { onCtaClick: () => void }) {
         <div className="absolute -bottom-24 -left-12 w-96 h-96 rounded-full bg-white/10" />
       </div>
       <div className="relative max-w-3xl mx-auto px-5 md:px-8 py-20 md:py-28 text-center text-white">
-        <h2 className="font-display text-2xl md:text-[40px] font-bold tracking-tight">
-          Bắt đầu {APP_NAME} hôm nay
+        <h2 className="font-display text-2xl md:text-[52px] font-bold tracking-tight leading-tight">
+          Bắt đầu giữ những kỷ niệm<br className="hidden md:block" /> cho gia đình mình hôm nay
         </h2>
         <p className="mt-3 text-sm md:text-[17px] text-white/80 leading-relaxed">
           Miễn phí, chỉ mất một phút để tạo gia đình đầu tiên.
