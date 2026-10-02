@@ -7,34 +7,75 @@ const SECTIONS = [
   {
     id: 'collect',
     title: '1. Thông tin thu thập',
-    content: `${APP_NAME} thu thập email hoặc tài khoản Google dùng để đăng nhập, tên, ảnh do bạn tải lên, và dữ liệu sức khỏe tự nhập (bước chân, thuốc, cân nặng). Chúng tôi không thu thập dữ liệu vị trí.`,
+    items: [
+      { label: 'Thông tin tài khoản:', desc: 'Họ và tên đầy đủ, địa chỉ email, số điện thoại và ảnh đại diện khi bạn đăng ký.' },
+      { label: 'Nội dung gia đình:', desc: 'Ảnh, video, ghi chú, sự kiện và những câu chuyện mà bạn tự nguyện tải lên để chia sẻ với thành viên trong gia đình.' },
+      { label: 'Thông tin thiết bị:', desc: 'Loại thiết bị, hệ điều hành, địa chỉ IP và thông tin trình duyệt để đảm bảo hiệu suất và bảo mật.' },
+      { label: 'Dữ liệu sử dụng:', desc: 'Cách bạn tương tác với ứng dụng, các tính năng được sử dụng thường xuyên để chúng tôi cải thiện dịch vụ.' },
+    ],
+    note: 'Chúng tôi chỉ thu thập những thông tin thực sự cần thiết để vận hành dịch vụ. Chúng tôi không bao giờ bán thông tin của bạn cho bên thứ ba với mục đích thương mại.',
   },
   {
     id: 'purpose',
-    title: '2. Mục đích sử dụng',
-    content: 'Dữ liệu được dùng để cung cấp tính năng ứng dụng (lưu kỷ niệm, gửi lời chúc, nhắc thuốc) và cải thiện trải nghiệm người dùng. Chúng tôi không bán dữ liệu cho bên thứ ba.',
+    title: '2. Cách sử dụng',
+    items: [
+      { label: 'Cá nhân hóa trải nghiệm:', desc: 'Hiển thị nội dung phù hợp, gợi ý kỷ niệm theo ngày đặc biệt và tạo album tự động theo chủ đề.' },
+      { label: 'Cải thiện dịch vụ:', desc: 'Phân tích cách người dùng sử dụng ứng dụng để phát triển tính năng mới và khắc phục lỗi.' },
+      { label: 'Giao tiếp với bạn:', desc: 'Gửi thông báo về tính năng mới, cập nhật bảo mật và phản hồi yêu cầu hỗ trợ.' },
+    ],
+    note: null,
   },
   {
-    id: 'storage',
-    title: '3. Lưu trữ & bảo mật',
-    content: 'Dữ liệu và ảnh được lưu trên máy chủ do chúng tôi quản lý và được sao lưu định kỳ. Kết nối sử dụng HTTPS. Phiên đăng nhập dùng token có thời hạn.',
+    id: 'photos',
+    title: '3. Ảnh & nội dung gia đình',
+    items: [
+      { label: 'Quyền sở hữu:', desc: 'Bạn giữ toàn quyền sở hữu đối với tất cả nội dung bạn tạo ra hoặc tải lên. Golden Memories không có bất kỳ quyền nào đối với nội dung cá nhân và gia đình của bạn.' },
+      { label: 'Giấy phép hạn chế:', desc: 'Bằng việc tải nội dung lên, bạn cấp cho chúng tôi quyền lưu trữ và hiển thị nội dung đó trong phạm vi dịch vụ, chỉ phục vụ cho mục đích cung cấp dịch vụ cho bạn.' },
+      { label: 'Bảo vệ riêng tư:', desc: 'Chỉ thành viên trong Family Group của bạn mới có thể xem nội dung. Chúng tôi không công khai, không đề xuất cho người lạ và không dùng ảnh của bạn cho bất kỳ mục đích nào khác.' },
+    ],
+    note: null,
   },
   {
-    id: 'rights',
-    title: '4. Quyền của bạn',
-    content: 'Bạn có quyền xem, sửa, tải xuống hoặc yêu cầu xoá dữ liệu cá nhân bất kỳ lúc nào, bằng cách xoá tài khoản trong Cài đặt hoặc liên hệ trang Hỗ trợ.',
+    id: 'access',
+    title: '4. Quyền truy cập',
+    items: [
+      { label: 'Xem dữ liệu:', desc: 'Bạn có thể xem toàn bộ dữ liệu của mình trong ứng dụng bất kỳ lúc nào.' },
+      { label: 'Sửa dữ liệu:', desc: 'Bạn có quyền chỉnh sửa thông tin cá nhân, ảnh đại diện và nội dung đã đăng tải.' },
+      { label: 'Xuất dữ liệu:', desc: 'Bạn có quyền xuất toàn bộ nội dung của mình bất kỳ lúc nào. Chúng tôi cam kết cung cấp công cụ xuất dữ liệu dưới định dạng phổ biến.' },
+    ],
+    note: null,
   },
   {
-    id: 'sharing',
-    title: '5. Chia sẻ trong gia đình',
-    content: 'Kỷ niệm và lời chúc được chia sẻ với tất cả thành viên cùng nhóm gia đình. Dữ liệu sức khỏe của Ông bà có thể được xem bởi Con cháu cùng nhóm.',
+    id: 'delete',
+    title: '5. Xóa dữ liệu',
+    items: [
+      { label: 'Xóa tài khoản:', desc: 'Bạn có thể xóa tài khoản bất cứ lúc nào bằng cách liên hệ với chúng tôi. Sau khi xóa, toàn bộ dữ liệu của bạn sẽ bị xóa vĩnh viễn khỏi hệ thống trong vòng 30 ngày.' },
+      { label: 'Nguyên tắc bất biến:', desc: 'Ảnh đã lưu KHÔNG BAO GIỜ bị xóa khi thay đổi gói dịch vụ. Hủy gói chỉ khóa tải ảnh mới — ảnh cũ luôn an toàn.' },
+    ],
+    note: null,
+  },
+  {
+    id: 'security',
+    title: '6. Bảo mật',
+    items: [
+      { label: 'Mã hóa:', desc: 'Tất cả kết nối sử dụng HTTPS/TLS. Dữ liệu được mã hóa khi lưu trữ và truyền tải.' },
+      { label: 'Sao lưu:', desc: 'Dữ liệu được sao lưu tự động hàng ngày trên máy chủ tại Việt Nam.' },
+      { label: 'Phiên đăng nhập:', desc: 'Sử dụng token xác thực có thời hạn, tự động hết hiệu lực để bảo vệ tài khoản.' },
+    ],
+    note: null,
   },
   {
     id: 'contact',
-    title: '6. Liên hệ',
-    content: SUPPORT_EMAIL
-      ? `Mọi câu hỏi về bảo mật, liên hệ: ${SUPPORT_EMAIL}`
-      : 'Mọi câu hỏi về bảo mật, vui lòng dùng trang Hỗ trợ trong ứng dụng.',
+    title: '7. Liên hệ',
+    items: [
+      {
+        label: 'Thắc mắc về bảo mật:',
+        desc: SUPPORT_EMAIL
+          ? `Liên hệ trực tiếp: ${SUPPORT_EMAIL}`
+          : 'Vui lòng sử dụng trang Hỗ trợ trong ứng dụng hoặc liên hệ đội ngũ hỗ trợ.',
+      },
+    ],
+    note: null,
   },
 ]
 
@@ -52,19 +93,20 @@ export default function PublicPrivacyPage() {
       <PublicHeader />
       <main>
         {/* Hero */}
-        <section className="bg-warm-50 py-12 md:py-16 border-b border-border/60">
+        <section className="bg-surface pt-[100px] pb-12 border-b border-border/40">
           <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="flex items-center gap-4">
-              <span className="w-12 h-12 rounded-xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-                <Icon name="shield" size={24} />
-              </span>
-              <div>
-                <h1 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight">
-                  Chính sách bảo mật
-                </h1>
-                <p className="text-sm text-ink-faint mt-1">Cập nhật lần cuối: 24/06/2026</p>
-              </div>
+            <div className="flex items-center gap-2 mb-5">
+              <Icon name="shield" size={13} className="text-primary" />
+              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Pháp lý</span>
+              <span className="mx-2 text-border">·</span>
+              <span className="text-xs text-ink-faint">Cập nhật lần cuối: 29 tháng 9, 2026</span>
             </div>
+            <h1 className="font-display text-3xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-5">
+              Chính sách <span className="text-primary">bảo mật</span>
+            </h1>
+            <p className="text-base md:text-[18px] text-ink-soft font-medium leading-relaxed max-w-2xl">
+              Tại {APP_NAME}, chúng tôi hiểu rằng những kỷ niệm gia đình là vô giá và không thể thay thế. Chính sách này giải thích rõ ràng cách chúng tôi thu thập, sử dụng và bảo vệ thông tin cá nhân của bạn, với cam kết về sự riêng tư và tin cậy tuyệt đối.
+            </p>
           </div>
         </section>
 
@@ -72,35 +114,51 @@ export default function PublicPrivacyPage() {
         <section className="py-10 md:py-16">
           <div className="max-w-5xl mx-auto px-5 md:px-8">
             <div className="flex flex-col md:flex-row gap-8 md:gap-12">
-              {/* Sidebar */}
-              <aside className="md:w-52 flex-shrink-0">
+              {/* Sidebar TOC */}
+              <aside className="md:w-56 flex-shrink-0">
                 <nav className="md:sticky md:top-24 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
-                  {SECTIONS.map(s => (
+                  <p className="hidden md:block text-[10px] font-bold text-ink-faint uppercase tracking-widest mb-2 px-3">Nội dung</p>
+                  {SECTIONS.map((s, i) => (
                     <button
                       key={s.id}
                       onClick={() => scrollTo(s.id)}
-                      className={`text-left text-xs font-semibold px-3 py-2 rounded-xl whitespace-nowrap md:whitespace-normal transition-colors flex-shrink-0 md:flex-shrink ${
+                      className={`text-left text-xs font-semibold px-3 py-2.5 rounded-xl whitespace-nowrap md:whitespace-normal transition-colors flex-shrink-0 md:flex-shrink flex items-center gap-2 ${
                         activeId === s.id
                           ? 'bg-primary/10 text-primary'
                           : 'text-ink-soft hover:text-primary hover:bg-primary/5'
                       }`}
                     >
-                      {s.title}
+                      <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${activeId === s.id ? 'bg-primary text-white' : 'bg-warm-50 text-ink-faint'}`}>{i+1}</span>
+                      <span className="hidden md:inline">{s.title.replace(/^\d+\. /, '')}</span>
                     </button>
                   ))}
                 </nav>
               </aside>
 
               {/* Main content */}
-              <div className="flex-1 flex flex-col gap-8">
-                {SECTIONS.map(s => (
-                  <div
-                    key={s.id}
-                    id={`section-${s.id}`}
-                    className="scroll-mt-24"
-                  >
-                    <h2 className="font-display text-base font-bold text-ink mb-3">{s.title}</h2>
-                    <p className="text-sm text-ink-soft font-medium leading-relaxed">{s.content}</p>
+              <div className="flex-1 flex flex-col gap-10">
+                {SECTIONS.map((s, idx) => (
+                  <div key={s.id} id={`section-${s.id}`} className="scroll-mt-24">
+                    <div className="flex items-center gap-3 mb-4">
+                      <span className="text-xs font-bold text-primary/60">{String(idx+1).padStart(2,'0')} —</span>
+                      <h2 className="font-display text-xl md:text-[26px] font-bold text-ink">{s.title.replace(/^\d+\. /, '')}</h2>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      {s.items.map((item, j) => (
+                        <div key={j} className="flex flex-col gap-1">
+                          {item.label && (
+                            <span className="text-sm font-bold text-ink">{item.label}</span>
+                          )}
+                          <p className="text-sm md:text-[17px] text-ink-soft font-medium leading-relaxed">{item.desc}</p>
+                        </div>
+                      ))}
+                      {s.note && (
+                        <div className="flex items-start gap-3 bg-warm-50 rounded-xl p-4 mt-2">
+                          <span className="text-base flex-shrink-0">💡</span>
+                          <p className="text-sm md:text-[16px] text-ink-soft font-medium leading-relaxed">{s.note}</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
