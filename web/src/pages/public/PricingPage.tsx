@@ -6,17 +6,6 @@ import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout
 import { PLANS } from '../../config/constants'
 
 const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
-  free: [
-    { text: '500 MB lưu trữ đám mây', included: true },
-    { text: '1 thành viên', included: true },
-    { text: 'Dòng thời gian kỷ niệm', included: true },
-    { text: 'Lịch Âm cơ bản', included: true },
-    { text: 'BMI & nhắc 1 thuốc/ngày', included: true },
-    { text: 'Tối đa 3 sự kiện/tháng', included: true },
-    { text: 'Lưu ảnh vĩnh viễn', included: false },
-    { text: 'Sức khỏe nâng cao', included: false },
-    { text: 'Sự kiện không giới hạn', included: false },
-  ],
   basic: [
     { text: '2 GB lưu trữ đám mây', included: true },
     { text: 'Tối đa 3 thành viên', included: true },
@@ -52,43 +41,16 @@ const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
   ],
 }
 
-const FAQ_ITEMS = [
-  {
-    q: 'Gói miễn phí có gì?',
-    a: 'Gói miễn phí cho 1 thành viên với 500 MB lưu trữ, đủ để trải nghiệm dòng thời gian kỷ niệm, lịch Âm cơ bản và nhắc thuốc. Muốn mời thêm người thân và lưu ảnh vĩnh viễn, nâng lên gói BASIC.',
-  },
-  {
-    q: 'Tôi có thể nâng/hạ gói bất kỳ lúc nào không?',
-    a: 'Được. Nâng gói có hiệu lực ngay lập tức. Hạ gói có hiệu lực từ chu kỳ thanh toán tiếp theo. Ảnh đã lưu không bị xoá khi hạ gói — chỉ khoá tải lên mới.',
-  },
-  {
-    q: 'Thanh toán như thế nào?',
-    a: 'Hiện hỗ trợ chuyển khoản ngân hàng qua QR code (MB Bank). Bạn sẽ nhận QR tức thì sau khi chọn gói trong ứng dụng.',
-  },
-  {
-    q: 'Có hỗ trợ hoàn tiền không?',
-    a: 'Trong vòng 7 ngày đầu nếu chưa dùng dung lượng vượt gói miễn phí, chúng tôi sẽ hoàn tiền 100%. Liên hệ hỗ trợ để yêu cầu.',
-  },
-  {
-    q: 'Ảnh của tôi có bị xoá nếu tôi hủy gói không?',
-    a: 'Không bao giờ. Đây là nguyên tắc bất biến của Golden Memories. Hủy gói chỉ khoá tải lên ảnh mới — ảnh cũ luôn an toàn.',
-  },
-  {
-    q: 'Sự khác biệt giữa BASIC và PREMIUM là gì?',
-    a: 'BASIC phù hợp gia đình nhỏ (tối đa 3 người) với 2 GB và 10 sự kiện/tháng. PREMIUM mở rộng lên 6 người, 10 GB, sự kiện không giới hạn, cảnh báo sức khỏe tự động và không quảng cáo.',
-  },
-]
-
 function formatPrice(price: number) {
   return price === 0 ? 'Miễn phí' : new Intl.NumberFormat('vi-VN').format(price) + 'đ'
 }
 
 export default function PricingPage() {
   const navigate = useNavigate()
-  const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [formData, setFormData] = useState({ name: '', email: '', subject: 'Bảng giá', message: '' })
+  const [submitted, setSubmitted] = useState(false)
 
   const plans: { key: keyof typeof PLANS; name: string; popular: boolean; cta: string; featureIcon: IconName }[] = [
-    { key: 'free',        name: PLANS.free.label,        popular: false, cta: 'Bắt đầu miễn phí', featureIcon: 'shield'  },
     { key: 'basic',       name: PLANS.basic.label,       popular: false, cta: 'Chọn Basic',        featureIcon: 'star'    },
     { key: 'premium',     name: PLANS.premium.label,     popular: true,  cta: 'Chọn Premium',      featureIcon: 'crown'   },
     { key: 'family_plus', name: PLANS.family_plus.label, popular: false, cta: 'Chọn Family+',      featureIcon: 'users'   },
@@ -117,8 +79,8 @@ export default function PricingPage() {
 
         {/* Pricing cards */}
         <section className="py-12 md:py-16 bg-surface">
-          <div className="max-w-6xl mx-auto px-5 md:px-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+          <div className="max-w-5xl mx-auto px-5 md:px-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-start">
               {plans.map(plan => {
                 const planData = PLANS[plan.key]
                 const features = PLAN_FEATURES[plan.key] ?? []
@@ -187,58 +149,83 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section className="py-12 md:py-20 bg-warm-50">
+        {/* Contact form */}
+        <section className="py-14 md:py-20 bg-surface">
           <div className="max-w-2xl mx-auto px-5 md:px-8">
             <div className="text-center mb-10">
-              <p className="text-primary text-xs font-semibold uppercase tracking-widest mb-3">FAQ</p>
-              <h2 className="font-display text-2xl md:text-[28px] font-bold text-ink tracking-tight">
-                Câu hỏi thường gặp
+              <h2 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight">
+                Chúng tôi có thể giúp gì cho bạn?
               </h2>
+              <p className="mt-3 text-sm md:text-base text-ink-soft font-medium leading-relaxed">
+                Gửi câu hỏi hoặc vấn đề bạn đang gặp phải. Đội ngũ Golden Memories<br className="hidden md:block" /> sẽ tiếp nhận và hỗ trợ bạn.
+              </p>
             </div>
-            <div className="flex flex-col gap-3">
-              {FAQ_ITEMS.map((item, i) => (
-                <div key={i} className="bg-surface rounded-2xl shadow-card overflow-hidden">
-                  <button
-                    className="w-full flex items-center justify-between px-5 py-4 text-left gap-3"
-                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  >
-                    <span className="text-sm font-semibold text-ink">{item.q}</span>
-                    <Icon
-                      name="caret-down"
-                      size={18}
-                      className={`text-ink-faint flex-shrink-0 transition-transform duration-200 ${openFaq === i ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                  {openFaq === i && (
-                    <div className="px-5 pb-4 border-t border-border/40">
-                      <p className="text-sm text-ink-soft font-medium leading-relaxed pt-3">{item.a}</p>
-                    </div>
-                  )}
+            {submitted ? (
+              <div className="text-center py-10">
+                <div className="w-16 h-16 bg-primary-light rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Icon name="check" size={28} className="text-primary" />
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="bg-primary relative overflow-hidden">
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
-            <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-white/5" />
-          </div>
-          <div className="relative max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-20 text-center text-white">
-            <h2 className="font-display text-2xl md:text-[32px] font-bold tracking-tight">
-              Bắt đầu với gói miễn phí ngay hôm nay
-            </h2>
-            <p className="mt-3 text-sm text-white/80 font-medium">
-              Không cần thẻ tín dụng. Nâng cấp bất kỳ lúc nào khi cần.
-            </p>
-            <div className="mt-8">
-              <Button size="lg" variant="dark" onClick={() => navigate('/login')}>
-                Tạo tài khoản miễn phí
-              </Button>
-            </div>
+                <p className="text-lg font-semibold text-ink mb-2">Đã gửi thành công!</p>
+                <p className="text-sm text-ink-soft">Chúng tôi sẽ phản hồi trong vòng 2 giờ.</p>
+              </div>
+            ) : (
+              <form
+                className="flex flex-col gap-5"
+                onSubmit={e => { e.preventDefault(); setSubmitted(true) }}
+              >
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-ink">Họ và tên</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={e => setFormData(d => ({ ...d, name: e.target.value }))}
+                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                    placeholder="Nguyễn Văn A"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-ink">Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={e => setFormData(d => ({ ...d, email: e.target.value }))}
+                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                    placeholder="email@example.com"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-ink">Chủ đề</label>
+                  <input
+                    type="text"
+                    value={formData.subject}
+                    onChange={e => setFormData(d => ({ ...d, subject: e.target.value }))}
+                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-sm font-medium text-ink">Nội dung cần hỗ trợ</label>
+                  <textarea
+                    required
+                    rows={5}
+                    value={formData.message}
+                    onChange={e => setFormData(d => ({ ...d, message: e.target.value }))}
+                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all resize-none"
+                    placeholder="Mô tả câu hỏi hoặc vấn đề của bạn..."
+                  />
+                </div>
+                <Button type="submit" size="lg" className="w-full">
+                  Gửi yêu cầu hỗ trợ
+                </Button>
+                <p className="text-center text-xs text-ink-faint">
+                  Hoặc email:{' '}
+                  <a href="mailto:golden.memories.vn68@gmail.com" className="text-primary font-semibold hover:underline">
+                    golden.memories.vn68@gmail.com
+                  </a>
+                </p>
+              </form>
+            )}
           </div>
         </section>
       </main>
