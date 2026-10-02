@@ -34,11 +34,13 @@ const HOW_IT_WORKS = [
   },
 ]
 
-const FEATURE_PHONES: { label: string; icon: IconName }[] = [
-  { label: 'Widget màn hình', icon: 'layout' },
-  { label: 'Dòng thời gian', icon: 'images' },
-  { label: 'Lịch âm thông minh', icon: 'moon' },
-  { label: 'Lời chúc & Sức khỏe', icon: 'heart-pulse' },
+type PhoneScreen = 'default' | 'register' | 'invite' | 'memories' | 'connect' | 'story' | 'greeting'
+
+const FEATURE_PHONES: { label: string; icon: IconName; screen: PhoneScreen }[] = [
+  { label: 'Widget màn hình', icon: 'layout', screen: 'connect' },
+  { label: 'Dòng thời gian', icon: 'images', screen: 'memories' },
+  { label: 'Lịch âm thông minh', icon: 'moon', screen: 'connect' },
+  { label: 'Lời chúc & Sức khỏe', icon: 'heart-pulse', screen: 'greeting' },
 ]
 
 const USER_TYPES = [
@@ -77,6 +79,7 @@ interface FeatureShowcase {
   bullets: { icon: IconName; text: string }[]
   flip: boolean
   bgClass: string
+  screen: PhoneScreen
 }
 
 const FEATURE_SHOWCASES: FeatureShowcase[] = [
@@ -91,6 +94,7 @@ const FEATURE_SHOWCASES: FeatureShowcase[] = [
     ],
     flip: false,
     bgClass: 'bg-surface',
+    screen: 'memories' as PhoneScreen,
   },
   {
     tag: 'Lịch',
@@ -103,6 +107,7 @@ const FEATURE_SHOWCASES: FeatureShowcase[] = [
     ],
     flip: true,
     bgClass: 'bg-warm-50',
+    screen: 'connect' as PhoneScreen,
   },
   {
     tag: 'Sức khỏe',
@@ -115,6 +120,7 @@ const FEATURE_SHOWCASES: FeatureShowcase[] = [
     ],
     flip: false,
     bgClass: 'bg-surface',
+    screen: 'greeting' as PhoneScreen,
   },
 ]
 
@@ -182,13 +188,13 @@ function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
           <div className="flex items-end gap-3">
             {/* Side phone (smaller) */}
             <div className="opacity-60 scale-[0.82] origin-bottom mb-[-12px] hidden sm:block">
-              <PhoneMockup />
+              <PhoneMockup screen="connect" />
             </div>
             {/* Main phone */}
-            <PhoneMockup />
+            <PhoneMockup screen="memories" />
             {/* Side phone (smaller) */}
             <div className="opacity-60 scale-[0.82] origin-bottom mb-[-12px] hidden sm:block">
-              <PhoneMockup />
+              <PhoneMockup screen="greeting" />
             </div>
           </div>
           {/* Floating reminder badge */}
@@ -283,7 +289,7 @@ function FeaturePhonesSection() {
           {FEATURE_PHONES.map(feat => (
             <div key={feat.label} className="flex flex-col items-center gap-4 w-[160px] md:w-[200px]">
               <div className="w-full">
-                <PhoneMockup />
+                <PhoneMockup screen={feat.screen} />
               </div>
               <div className="flex items-center gap-2 px-4 py-2 bg-surface rounded-full shadow-card border border-border/40">
                 <Icon name={feat.icon} size={13} className="text-primary" />
@@ -369,7 +375,7 @@ function FeatureShowcaseSection({
 
   const phoneContent = (
     <div className="flex-shrink-0 flex items-center justify-center">
-      <PhoneMockup />
+      <PhoneMockup screen={feature.screen} />
     </div>
   )
 

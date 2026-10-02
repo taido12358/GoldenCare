@@ -1,6 +1,6 @@
 import { Icon, IconName } from '../Icon'
 
-type PhoneScreen = 'default' | 'register' | 'invite' | 'memories' | 'connect' | 'story'
+type PhoneScreen = 'default' | 'register' | 'invite' | 'memories' | 'connect' | 'story' | 'greeting'
 
 function PhoneShell({ children }: { children: React.ReactNode }) {
   return (
@@ -379,6 +379,89 @@ function DefaultScreen() {
   )
 }
 
+// Screen 6: Greeting / Health care
+function GreetingScreen() {
+  return (
+    <PhoneShell>
+      <AppHeader title="Golden Memories" subtitle="Lời chúc & Sức khỏe 💌" />
+      <div className="flex-1 overflow-hidden bg-surface flex flex-col gap-0">
+        {/* Greeting card */}
+        <div className="px-3 pt-3 pb-2">
+          <div className="bg-warm-50 rounded-2xl p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                <span className="text-white text-[8px] font-bold">H</span>
+              </div>
+              <div>
+                <p className="text-[8px] font-semibold text-ink">Chị Hà gửi lúc 9:00</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl p-2.5">
+              <p className="text-[9px] font-semibold text-ink leading-tight">🌸 Chúc Ông Bà buổi sáng vui vẻ!</p>
+              <p className="text-[8px] text-ink-soft mt-1">Hôm nay trời đẹp lắm Ông Bà ơi, nhớ uống thuốc nhé! ❤️</p>
+            </div>
+            <div className="flex items-center gap-3 mt-2">
+              <button className="flex items-center gap-1 text-[7px] text-primary font-semibold">
+                <Icon name="heart" size={9} weight="fill" className="text-primary" /> Thích (3)
+              </button>
+              <button className="text-[7px] text-ink-faint font-medium">Trả lời</button>
+            </div>
+          </div>
+        </div>
+        {/* AI greeting suggestion */}
+        <div className="px-3 pb-2">
+          <p className="text-[7px] text-ink-faint font-medium mb-1.5">Gợi ý lời chúc AI</p>
+          <div className="flex gap-1.5">
+            {['🎂 Sinh nhật', '🌕 Trung thu', '🏮 Tết'].map(s => (
+              <div key={s} className="bg-primary/10 rounded-lg px-2 py-1 text-[7px] text-primary font-semibold">{s}</div>
+            ))}
+          </div>
+        </div>
+        {/* Health tracking */}
+        <div className="px-3 pb-2 border-t border-border/20 pt-2">
+          <p className="text-[8px] font-semibold text-ink-soft mb-2">Sức khỏe hôm nay</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="bg-warm-50 rounded-xl p-2">
+              <div className="flex items-center gap-1 mb-1">
+                <Icon name="footprints" size={9} className="text-primary" />
+                <p className="text-[7px] text-ink-faint">Bước chân</p>
+              </div>
+              <p className="text-[13px] font-bold text-ink leading-none">8,432</p>
+              <div className="w-full h-1 bg-border/30 rounded-full mt-1">
+                <div className="h-full w-4/5 bg-primary rounded-full" />
+              </div>
+            </div>
+            <div className="bg-warm-50 rounded-xl p-2">
+              <div className="flex items-center gap-1 mb-1">
+                <Icon name="pill" size={9} className="text-secondary" />
+                <p className="text-[7px] text-ink-faint">Thuốc sáng</p>
+              </div>
+              <p className="text-[10px] font-semibold text-success">✓ Đã uống</p>
+              <p className="text-[7px] text-ink-faint mt-0.5">8:00 sáng</p>
+            </div>
+            <div className="bg-warm-50 rounded-xl p-2">
+              <div className="flex items-center gap-1 mb-1">
+                <Icon name="droplet" size={9} className="text-primary" />
+                <p className="text-[7px] text-ink-faint">Nước uống</p>
+              </div>
+              <p className="text-[13px] font-bold text-ink leading-none">1.5<span className="text-[7px] text-ink-faint">L</span></p>
+            </div>
+            <div className="bg-warm-50 rounded-xl p-2">
+              <div className="flex items-center gap-1 mb-1">
+                <Icon name="heart-pulse" size={9} className="text-danger" />
+                <p className="text-[7px] text-ink-faint">Huyết áp</p>
+              </div>
+              <p className="text-[10px] font-bold text-ink leading-none">120/80</p>
+              <p className="text-[6px] text-success mt-0.5">↓ Tốt</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <BottomNav active={3} />
+    </PhoneShell>
+  )
+}
+
 export function PhoneMockup({ screen = 'default' }: { screen?: PhoneScreen }) {
   switch (screen) {
     case 'register': return <RegisterScreen />
@@ -386,6 +469,7 @@ export function PhoneMockup({ screen = 'default' }: { screen?: PhoneScreen }) {
     case 'memories': return <MemoriesScreen />
     case 'connect': return <ConnectScreen />
     case 'story': return <StoryScreen />
+    case 'greeting': return <GreetingScreen />
     default: return <DefaultScreen />
   }
 }

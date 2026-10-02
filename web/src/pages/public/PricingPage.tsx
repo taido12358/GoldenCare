@@ -99,14 +99,18 @@ export default function PricingPage() {
       <PublicHeader />
       <main>
         {/* Hero */}
-        <section className="bg-warm-50 py-16 md:py-20">
-          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center">
-            <p className="text-primary text-xs font-semibold uppercase tracking-widest mb-3">Bảng giá</p>
-            <h1 className="font-display text-3xl md:text-[40px] font-bold text-ink tracking-tight">
-              Lựa chọn gói phù hợp
+        <section className="bg-warm-50 pt-[100px] pb-16 md:pb-20 relative overflow-hidden">
+          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center relative z-10">
+            <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-7 shadow-sm">
+              <Icon name="wallet" size={13} className="text-primary" />
+              <span className="text-xs font-semibold text-ink">Gói dịch vụ</span>
+            </div>
+            <h1 className="font-display text-3xl md:text-[48px] font-bold text-ink tracking-tight leading-tight">
+              Bảng giá Golden Memories
+              <span className="block text-primary">Lựa chọn gói phù hợp với bạn</span>
             </h1>
-            <p className="mt-4 text-base text-ink-soft font-medium max-w-lg mx-auto">
-              Bắt đầu miễn phí, nâng cấp khi gia đình bạn lớn hơn. Không phí ẩn, không hợp đồng ràng buộc.
+            <p className="mt-5 text-base md:text-[19px] text-ink-soft font-medium max-w-xl mx-auto leading-relaxed">
+              Mỗi gia đình có một cách kết nối khác nhau. Chọn gói phù hợp với số lượng thành viên, nhu cầu lưu trữ và mức độ đồng hành mà gia đình bạn mong muốn.
             </p>
           </div>
         </section>
@@ -218,8 +222,12 @@ export default function PricingPage() {
         </section>
 
         {/* CTA */}
-        <section className="bg-figma-gradient">
-          <div className="max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-20 text-center text-white">
+        <section className="bg-primary relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
+            <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-white/5" />
+          </div>
+          <div className="relative max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-20 text-center text-white">
             <h2 className="font-display text-2xl md:text-[32px] font-bold tracking-tight">
               Bắt đầu với gói miễn phí ngay hôm nay
             </h2>
