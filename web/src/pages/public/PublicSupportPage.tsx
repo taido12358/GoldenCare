@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from '../../components/Icon'
 import { Button } from '../../components/Button'
 import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
-import { APP_NAME, SUPPORT_EMAIL } from '../../config/constants'
+import { SUPPORT_EMAIL } from '../../config/constants'
 
 type FaqItem = { q: string; a: string }
 
@@ -22,7 +21,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Tôi có thể tải lên bao nhiêu ảnh?',
-    a: 'Giới hạn lưu trữ phụ thuộc vào gói đăng ký của bạn: Miễn phí 500MB, Basic 2GB, Premium 10GB, Family+ 50GB. Quan trọng là ảnh đã lưu KHÔNG BAO GIỜ bị xóa khi bạn thay đổi gói — chỉ bị khóa tải ảnh mới khi hết dung lượng. Mỗi ảnh được nén thông minh để tiết kiệm không gian mà vẫn đảm bảo chất lượng hiển thị.',
+    a: 'Giới hạn lưu trữ phụ thuộc vào gói đăng ký của bạn: Basic 2GB, Premium 10GB, Family+ 50GB. Quan trọng là ảnh đã lưu KHÔNG BAO GIỜ bị xóa khi bạn thay đổi gói — chỉ bị khóa tải ảnh mới khi hết dung lượng. Mỗi ảnh được nén thông minh để tiết kiệm không gian mà vẫn đảm bảo chất lượng hiển thị.',
   },
   {
     q: 'Làm thế nào để thiết lập nhắc nhở ngày sinh nhật?',
@@ -41,51 +40,63 @@ const FAQ_ITEMS: FaqItem[] = [
 const CATEGORIES: { icon: IconName; title: string; desc: string; count: number }[] = [
   { icon: 'user', title: 'Tài khoản & Đăng nhập', desc: 'Quản lý thông tin, mật khẩu và bảo mật tài khoản của bạn', count: 12 },
   { icon: 'users', title: 'Family Group', desc: 'Tạo và quản lý nhóm gia đình, mời thành viên tham gia', count: 9 },
-  { icon: 'images', title: 'Ảnh & Kỷ niệm', desc: 'Tải ảnh, tạo album và quản lý dòng thời gian gia đình', count: 15 },
-  { icon: 'calendar-heart', title: 'Lịch & Nhắc nhở', desc: 'Thiết lập sự kiện, ngày giỗ và lịch Âm tự động', count: 8 },
-  { icon: 'wallet', title: 'Gói dịch vụ', desc: 'Nâng cấp, hủy gói và các câu hỏi về thanh toán', count: 6 },
-  { icon: 'shield', title: 'Bảo mật & Riêng tư', desc: 'Cài đặt quyền riêng tư và bảo vệ dữ liệu gia đình', count: 7 },
+  { icon: 'images', title: 'Ảnh & Kỷ niệm', desc: 'Tải lên, sắp xếp và chia sẻ những khoảnh khắc quý giá', count: 15 },
+  { icon: 'calendar-heart', title: 'Lịch & Nhắc nhở', desc: 'Thiết lập lịch, thông báo sự kiện quan trọng trong gia đình', count: 6 },
 ]
 
-const SUPPORT_STATS: { icon: IconName; value: string; label: string }[] = [
-  { icon: 'clock', value: 'Trong 2 giờ', label: 'Giờ hành chính' },
-  { icon: 'star', value: '98% hài lòng', label: 'Đánh giá khách hàng' },
-  { icon: 'calendar', value: '7 ngày/tuần', label: 'Luôn sẵn sàng' },
+const SUPPORT_STATS = [
+  { icon: 'clock' as IconName, value: 'Trong 2 giờ', label: 'Giờ hành chính' },
+  { icon: 'star' as IconName, value: '98% hài lòng', label: 'Đánh giá khách hàng' },
+  { icon: 'calendar' as IconName, value: '7 ngày/tuần', label: 'Luôn sẵn sàng' },
 ]
 
 const SUBJECT_OPTIONS = ['Bảng giá', 'Tài khoản', 'Nhóm gia đình', 'Ảnh & lưu trữ', 'Lỗi kỹ thuật', 'Khác']
 
 export default function PublicSupportPage() {
-  const navigate = useNavigate()
-  const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [subject, setSubject] = useState('')
+  const [search, setSearch] = useState('')
 
   return (
     <div className="min-h-screen bg-surface">
       <PublicHeader />
       <main>
         {/* Hero */}
-        <section className="bg-surface pt-[100px] pb-14 border-b border-border/40">
-          <div className="max-w-4xl mx-auto px-5 md:px-8 text-center">
+        <section className="bg-warm-50 pt-[100px] pb-14">
+          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center">
             <div className="inline-flex items-center gap-2 bg-primary-light rounded-full px-4 py-1.5 mb-6">
               <Icon name="chat-circle" size={13} className="text-primary" />
-              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Hỗ trợ</span>
+              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Hỗ trợ 24/7</span>
             </div>
-            <h1 className="font-display text-4xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-5">
+            <h1 className="font-display text-4xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-4">
               Trung tâm <span className="text-primary">hỗ trợ</span>
             </h1>
-            <p className="text-base md:text-lg text-ink-soft font-medium max-w-lg mx-auto leading-relaxed mb-10">
-              Chúng tôi luôn sẵn sàng giúp bạn — tìm câu trả lời hoặc liên hệ trực tiếp với đội ngũ hỗ trợ.
+            <p className="text-base md:text-lg text-ink-soft font-medium mb-8">
+              Chúng tôi sẵn sàng giúp bạn bất cứ khi nào.
             </p>
+            {/* Search bar */}
+            <div className="flex items-center gap-2 bg-surface rounded-2xl border border-border/60 shadow-card px-4 py-1 max-w-lg mx-auto mb-10">
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Tìm kiếm câu hỏi..."
+                className="flex-1 py-2.5 text-sm text-ink bg-transparent focus:outline-none placeholder:text-ink-faint"
+              />
+              <Button size="sm">
+                <Icon name="search" size={14} className="mr-1.5" />
+                Tìm kiếm
+              </Button>
+            </div>
             {/* Stats */}
-            <div className="flex flex-wrap items-center justify-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-10">
               {[
-                { value: '200+', label: 'Bài hướng dẫn' },
-                { value: '< 2h', label: 'Phản hồi trung bình' },
-                { value: '98%', label: 'Hài lòng' },
+                { value: '200+', label: 'Bài viết hỗ trợ' },
+                { value: '< 2h', label: 'Thời gian phản hồi' },
+                { value: '98%', label: 'Độ hài lòng' },
               ].map(s => (
-                <div key={s.label} className="flex flex-col items-center gap-1">
-                  <span className="font-display text-2xl md:text-[22px] font-bold text-primary">{s.value}</span>
+                <div key={s.label} className="flex flex-col items-center gap-0.5">
+                  <span className="font-display text-2xl font-bold text-ink">{s.value}</span>
                   <span className="text-xs text-ink-faint font-medium">{s.label}</span>
                 </div>
               ))}
@@ -93,64 +104,77 @@ export default function PublicSupportPage() {
           </div>
         </section>
 
-        {/* FAQ Section */}
-        <section className="bg-warm-50 py-16 md:py-20">
-          <div className="max-w-3xl mx-auto px-5 md:px-8">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-6 shadow-sm">
-                <Icon name="chat-circle" size={13} className="text-primary" />
-                <span className="text-xs font-semibold text-ink">FAQ</span>
-              </div>
-              <h1 className="font-display text-3xl md:text-[34px] font-bold text-ink tracking-tight">
-                Câu hỏi thường gặp
-              </h1>
-              <p className="mt-4 text-base md:text-[16px] text-ink-soft font-medium max-w-lg mx-auto">
-                Tìm câu trả lời nhanh cho những thắc mắc phổ biến nhất của bạn.
-              </p>
+        {/* Categories */}
+        <section className="py-14 md:py-20 bg-surface">
+          <div className="max-w-5xl mx-auto px-5 md:px-8">
+            <div className="text-center mb-10">
+              <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-4">Danh mục</p>
+              <h2 className="font-display text-2xl md:text-[34px] font-bold text-ink tracking-tight">
+                Bạn cần hỗ trợ về vấn đề gì?
+              </h2>
             </div>
-
-            <div className="flex flex-col gap-3">
-              {FAQ_ITEMS.map((item, i) => (
-                <div key={i} className="bg-surface rounded-2xl shadow-card overflow-hidden">
-                  <button
-                    className="w-full flex items-center justify-between px-5 py-4 text-left gap-3"
-                    onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  >
-                    <span className="text-sm md:text-[16px] font-semibold text-ink leading-snug">{item.q}</span>
-                    <span className={`text-lg font-light text-primary flex-shrink-0 transition-transform duration-200 ${openFaq === i ? 'rotate-45' : ''}`}>
-                      +
-                    </span>
-                  </button>
-                  {openFaq === i && (
-                    <div className="px-5 pb-5 border-t border-border/40">
-                      <p className="text-sm md:text-[15px] text-ink-soft font-medium leading-relaxed pt-4">{item.a}</p>
-                    </div>
-                  )}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+              {CATEGORIES.map(c => (
+                <div key={c.title} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3 hover:shadow-md transition-shadow cursor-pointer">
+                  <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center">
+                    <Icon name={c.icon} size={22} />
+                  </div>
+                  <h3 className="text-sm font-bold text-ink leading-tight">{c.title}</h3>
+                  <p className="text-xs text-ink-soft font-medium leading-relaxed">{c.desc}</p>
+                  <span className="text-[11px] font-semibold text-primary bg-primary-light px-2.5 py-0.5 rounded-full">
+                    {c.count} bài viết
+                  </span>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Contact Form + Stats */}
-        <section className="py-16 md:py-24 bg-surface">
+        {/* FAQ + Contact form side by side */}
+        <section className="py-14 md:py-20 bg-warm-50">
           <div className="max-w-6xl mx-auto px-5 md:px-8">
-            <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
-              {/* Contact form */}
-              <div className="flex-1 max-w-xl">
-                <div className="inline-flex items-center gap-2 bg-warm-50 rounded-full px-3 py-1.5 mb-5">
-                  <Icon name="mail-heart" size={13} className="text-primary" />
-                  <span className="text-xs font-semibold text-primary uppercase tracking-wider">Liên hệ</span>
-                </div>
-                <h2 className="font-display text-2xl md:text-[26px] font-bold text-ink tracking-tight mb-2">
-                  Gửi yêu cầu hỗ trợ
+            <div className="flex flex-col lg:flex-row gap-10 lg:gap-12 items-start">
+              {/* Left: FAQ */}
+              <div className="flex-1 min-w-0">
+                <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-4">FAQ</p>
+                <h2 className="font-display text-2xl md:text-[28px] font-bold text-ink tracking-tight mb-2">
+                  Câu hỏi thường gặp
                 </h2>
-                <p className="text-sm md:text-[14px] text-ink-soft font-medium mb-8 leading-relaxed">
+                <p className="text-sm text-ink-soft font-medium mb-8">
+                  Tìm câu trả lời nhanh cho những thắc mắc phổ biến nhất của bạn.
+                </p>
+                <div className="flex flex-col gap-3">
+                  {FAQ_ITEMS.map((item, i) => (
+                    <div key={i} className="bg-surface rounded-2xl shadow-card overflow-hidden">
+                      <button
+                        className="w-full flex items-center justify-between px-5 py-4 text-left gap-3"
+                        onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                      >
+                        <span className="text-sm font-semibold text-ink leading-snug">{item.q}</span>
+                        <span className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-sm font-bold transition-all ${openFaq === i ? 'bg-primary text-white rotate-45' : 'bg-warm-50 text-primary'}`}>
+                          +
+                        </span>
+                      </button>
+                      {openFaq === i && (
+                        <div className="px-5 pb-5 border-t border-border/40">
+                          <p className="text-sm text-ink-soft font-medium leading-relaxed pt-4">{item.a}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right: Contact form */}
+              <div className="lg:w-[380px] flex-shrink-0 bg-surface rounded-[24px] shadow-card p-7">
+                <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-4">Liên hệ</p>
+                <h3 className="font-display text-xl font-bold text-ink tracking-tight mb-1">
+                  Gửi yêu cầu hỗ trợ
+                </h3>
+                <p className="text-xs text-ink-soft font-medium mb-6">
                   Đội ngũ của chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc.
                 </p>
-
                 <div className="flex flex-col gap-4">
-                  {/* Name */}
                   <div className="flex flex-col gap-1.5">
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <Icon name="user" size={12} className="text-ink-faint" />
@@ -159,10 +183,9 @@ export default function PublicSupportPage() {
                     <input
                       type="text"
                       placeholder="Nguyễn Thị Lan"
-                      className="w-full bg-warm-50 border border-border/60 rounded-xl px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                      className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
                     />
                   </div>
-                  {/* Email */}
                   <div className="flex flex-col gap-1.5">
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <Icon name="envelope" size={12} className="text-ink-faint" />
@@ -171,10 +194,9 @@ export default function PublicSupportPage() {
                     <input
                       type="email"
                       placeholder="lan@example.com"
-                      className="w-full bg-warm-50 border border-border/60 rounded-xl px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                      className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
                     />
                   </div>
-                  {/* Subject */}
                   <div className="flex flex-col gap-1.5">
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <Icon name="info" size={12} className="text-ink-faint" />
@@ -184,7 +206,7 @@ export default function PublicSupportPage() {
                       <select
                         value={subject}
                         onChange={e => setSubject(e.target.value)}
-                        className="w-full bg-warm-50 border border-border/60 rounded-xl px-4 py-3 text-sm text-ink appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+                        className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
                       >
                         <option value="">Chọn chủ đề...</option>
                         {SUBJECT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
@@ -192,7 +214,6 @@ export default function PublicSupportPage() {
                       <Icon name="caret-down" size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none" />
                     </div>
                   </div>
-                  {/* Content */}
                   <div className="flex flex-col gap-1.5">
                     <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                       <Icon name="edit" size={12} className="text-ink-faint" />
@@ -201,10 +222,10 @@ export default function PublicSupportPage() {
                     <textarea
                       rows={4}
                       placeholder="Mô tả chi tiết vấn đề bạn gặp phải để chúng tôi hỗ trợ tốt hơn..."
-                      className="w-full bg-warm-50 border border-border/60 rounded-xl px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all resize-none"
+                      className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all resize-none"
                     />
                   </div>
-                  <Button onClick={() => navigate('/login')} className="w-full flex items-center justify-center gap-2">
+                  <Button className="w-full flex items-center justify-center gap-2">
                     <Icon name="share" size={14} />
                     Gửi yêu cầu hỗ trợ
                   </Button>
@@ -217,78 +238,19 @@ export default function PublicSupportPage() {
                     </p>
                   )}
                 </div>
-              </div>
-
-              {/* Stats + info */}
-              <div className="lg:w-72 flex flex-col gap-5">
-                {SUPPORT_STATS.map(s => (
-                  <div key={s.label} className="flex items-center gap-4 bg-warm-50 rounded-2xl p-5">
-                    <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-                      <Icon name={s.icon} size={22} />
+                {/* Mini stats */}
+                <div className="mt-6 pt-5 border-t border-border/40 grid grid-cols-3 gap-3">
+                  {SUPPORT_STATS.map(s => (
+                    <div key={s.label} className="flex flex-col items-center text-center gap-1">
+                      <div className="w-8 h-8 rounded-xl bg-primary-light text-primary flex items-center justify-center mb-0.5">
+                        <Icon name={s.icon} size={15} />
+                      </div>
+                      <p className="text-[11px] font-bold text-ink leading-tight">{s.value}</p>
+                      <p className="text-[10px] text-ink-faint font-medium leading-tight">{s.label}</p>
                     </div>
-                    <div>
-                      <p className="text-base font-bold text-ink">{s.value}</p>
-                      <p className="text-xs text-ink-faint font-medium">{s.label}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Category Section */}
-        <section className="py-16 md:py-20 bg-warm-50">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-5 shadow-sm">
-                <Icon name="layout" size={13} className="text-primary" />
-                <span className="text-xs font-semibold text-primary uppercase tracking-wider">Danh mục</span>
-              </div>
-              <h2 className="font-display text-2xl md:text-[34px] font-bold text-ink tracking-tight">
-                Bạn cần hỗ trợ về vấn đề gì?
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {CATEGORIES.map(c => (
-                <div key={c.title} className="bg-surface rounded-[22px] p-6 flex flex-col gap-3 hover:shadow-md transition-shadow cursor-pointer">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-primary-light text-primary flex items-center justify-center">
-                      <Icon name={c.icon} size={20} />
-                    </div>
-                    <span className="text-[11px] font-semibold text-ink-faint bg-warm-50 px-2 py-0.5 rounded-full">
-                      {c.count} bài viết
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold text-ink leading-tight">{c.title}</h3>
-                  <p className="text-sm text-ink-soft font-medium leading-relaxed">{c.desc}</p>
-                  <div className="flex items-center gap-1 text-primary text-xs font-semibold mt-1">
-                    <span>Xem tất cả</span>
-                    <Icon name="arrow-right" size={12} />
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* CTA */}
-        <section className="bg-primary relative overflow-hidden">
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/5" />
-            <div className="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-white/5" />
-          </div>
-          <div className="relative max-w-3xl mx-auto px-5 md:px-8 py-14 md:py-16 text-center text-white">
-            <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight">
-              Chưa có tài khoản?
-            </h2>
-            <p className="mt-2 text-sm text-white/80 font-medium">
-              Thử {APP_NAME} miễn phí ngay hôm nay.
-            </p>
-            <div className="mt-6">
-              <Button size="lg" variant="dark" onClick={() => navigate('/login')}>
-                Bắt đầu miễn phí
-              </Button>
+              </div>
             </div>
           </div>
         </section>
