@@ -3,55 +3,92 @@ import { Icon, IconName } from '../../components/Icon'
 import { Button } from '../../components/Button'
 import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
 import { PhoneMockup } from '../../components/public/PhoneMockup'
-import { APP_NAME } from '../../config/constants'
 
-const STEPS: { icon: IconName; title: string; desc: string; detail: string }[] = [
+type PhoneScreen = 'register' | 'invite' | 'memories' | 'connect'
+
+const STEPS: {
+  num: string
+  screen: PhoneScreen
+  title: string
+  desc: string
+  bullets: string[]
+  cta: string
+}[] = [
   {
-    icon: 'users',
-    title: 'Tạo nhóm gia đình',
-    desc: 'Chỉ mất 30 giây để lập nhóm gia đình riêng của bạn.',
-    detail: 'Đặt tên nhóm, chọn ảnh đại diện và bắt đầu. Nhóm của bạn hoàn toàn riêng tư — chỉ người được mời mới vào được.',
+    num: '01',
+    screen: 'register',
+    title: 'Tạo không gian gia đình',
+    desc: 'Tạo tài khoản và thiết lập Family Group của riêng bạn chỉ trong vài phút. Đặt tên, chọn ảnh đại diện và bắt đầu hành trình lưu giữ ký ức.',
+    bullets: [
+      'Đăng ký nhanh với email hoặc số điện thoại',
+      'Tuỳ chỉnh hồ sơ và ảnh đại diện gia đình',
+      'Cài đặt quyền riêng tư theo nhu cầu',
+    ],
+    cta: 'Bắt đầu tạo không gian',
   },
   {
-    icon: 'mail-heart',
-    title: 'Mời người thân',
-    desc: 'Gửi link hoặc mã mời cho ông bà, anh chị em.',
-    detail: 'Ông bà có thể tham gia ngay bằng điện thoại mà không cần tài khoản Google hay email phức tạp.',
+    num: '02',
+    screen: 'invite',
+    title: 'Mời người thân vào không gian chung',
+    desc: 'Chỉ cần chia sẻ mã QR hoặc đường link mời, bố mẹ, ông bà, anh chị em đều có thể tham gia dễ dàng — kể cả người không quen công nghệ.',
+    bullets: [
+      'Mời qua QR code, link hoặc số điện thoại',
+      'Giao diện thân thiện cho ông bà cao tuổi',
+      'Không giới hạn số lượng thành viên gia đình',
+    ],
+    cta: 'Xem thêm về tính năng mời',
   },
   {
-    icon: 'images',
-    title: 'Chia sẻ kỷ niệm',
-    desc: 'Đăng ảnh, viết câu chuyện, gắn ngày tháng.',
-    detail: 'Tất cả thành viên thấy kỷ niệm mới ngay lập tức. Bình luận, thả tim — gia đình dù xa vẫn như bên nhau.',
+    num: '03',
+    screen: 'memories',
+    title: 'Cùng lưu giữ những ký ức đẹp',
+    desc: 'Chia sẻ ảnh, ghi lại những khoảnh khắc đáng nhớ, lưu trữ lời chúc mừng và tạo dòng thời gian ký ức cùng cả gia đình theo cách riêng của bạn.',
+    bullets: [
+      'Album ảnh chung và dòng thời gian gia đình',
+      'Ghi chú, lời nhắn và câu chuyện theo sự kiện',
+      'Lưu trữ vĩnh viễn, bảo mật và riêng tư',
+    ],
+    cta: 'Khám phá tính năng ký ức',
   },
   {
-    icon: 'heart',
-    title: 'Lưu giữ mãi mãi',
-    desc: 'Kỷ niệm được lưu an toàn, không bao giờ mất.',
-    detail: 'Ảnh được sao lưu tự động. Dù điện thoại hỏng hay đổi máy, kỷ niệm gia đình luôn ở đó.',
+    num: '04',
+    screen: 'connect',
+    title: 'Luôn kết nối, mỗi ngày mỗi ngày',
+    desc: 'Nhắc nhở tự động về các ngày quan trọng, lịch uống thuốc cho người cao tuổi, theo dõi sức khỏe và video call gia đình — tất cả trong một ứng dụng.',
+    bullets: [
+      'Lịch sự kiện và nhắc nhở thông minh',
+      'Theo dõi sức khỏe và lịch uống thuốc cho ông bà',
+      'Gọi video nhóm không giới hạn thời gian',
+    ],
+    cta: 'Xem tất cả tính năng kết nối',
   },
 ]
 
 const FEATURES: { icon: IconName; title: string; desc: string }[] = [
   {
-    icon: 'images',
-    title: 'Kỷ niệm',
-    desc: 'Dòng thời gian gia đình — lưu ảnh, video và câu chuyện theo từng sự kiện.',
+    icon: 'users',
+    title: 'Family Group riêng tư',
+    desc: 'Không gian số an toàn chỉ dành riêng cho gia đình bạn. Mỗi thành viên, phân quyền và kiểm soát hoàn toàn.',
   },
   {
-    icon: 'moon',
-    title: 'Lịch Âm',
-    desc: 'Tự động chuyển đổi Âm-Dương, nhắc ngày giỗ và lễ Tết đúng ngày.',
+    icon: 'images',
+    title: 'Bảo tàng số',
+    desc: 'Lưu giữ ảnh, video và những khoảnh khắc của gia đình trong một không gian chung. Tạo slideshow đẹp từ những khoảnh khắc đáng nhớ.',
   },
   {
     icon: 'heart-pulse',
-    title: 'Sức khỏe',
-    desc: 'Theo dõi bước chân, nhắc uống thuốc và ghi chỉ số sức khỏe ông bà.',
+    title: 'Theo dõi sức khỏe',
+    desc: 'Ghi chép và theo dõi chỉ số sức khỏe của các thành viên cao tuổi. Nhắc lịch uống thuốc, khám định kỳ.',
   },
   {
-    icon: 'layout',
-    title: 'Widget',
-    desc: 'Hiển thị thông tin gia đình ngay màn hình chính, không cần mở app.',
+    icon: 'calendar-heart',
+    title: 'Lịch sự kiện gia đình',
+    desc: 'Cùng xây dựng lịch gia đình, theo dõi các sự kiện, thói quen và hoạt động quan trọng; giúp mọi người biết hôm nay gia đình đang có gì.',
+  },
+  {
+    icon: 'bell',
+    title: 'Nhắc nhở thông minh',
+    desc: 'Nhắc các thành viên về thuốc, hoạt động, sự kiện, ngày giỗ và ngày kỷ niệm, giúp những lời quan tâm không bị bỏ quên dù mọi người bận rộn.',
   },
 ]
 
@@ -63,25 +100,35 @@ export default function HowItWorksPage() {
       <PublicHeader />
       <main>
         {/* Hero */}
-        <section className="bg-figma-gradient py-16 md:py-24">
-          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center text-white">
-            <p className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-3">Cách hoạt động</p>
-            <h1 className="font-display text-3xl md:text-[42px] font-bold tracking-tight leading-tight">
-              Sẵn sàng mỗi một ngày!
+        <section className="bg-warm-50 pt-[100px] pb-16 md:pb-20 relative overflow-hidden">
+          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center relative z-10">
+            {/* Guide badge */}
+            <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-8 shadow-sm">
+              <Icon name="sparkle" size={13} className="text-primary" />
+              <span className="text-xs font-semibold text-ink">Hướng dẫn chi tiết</span>
+            </div>
+            <h1 className="font-display text-4xl md:text-[56px] font-bold text-ink tracking-tight leading-tight">
+              Golden Memories <span className="block">hoạt động như thế nào?</span>
             </h1>
-            <p className="mt-4 text-base text-white/80 font-medium max-w-lg mx-auto">
-              {APP_NAME} được thiết kế để cả gia đình — từ ông bà đến cháu nhỏ — đều dùng được dễ dàng.
+            <p className="mt-5 text-lg md:text-xl text-ink-soft font-medium max-w-xl mx-auto">
+              Chỉ vài bước để cả gia đình cùng bắt đầu.
             </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button size="lg" variant="dark" onClick={() => navigate('/login')}>
-                Bắt đầu miễn phí
-              </Button>
-              <button
-                onClick={() => navigate('/pricing')}
-                className="flex items-center gap-2 px-7 py-3.5 rounded-[16px] border border-white/40 text-white text-base font-semibold hover:bg-white/10 transition-colors"
-              >
-                Xem bảng giá
-              </button>
+            {/* Step nav chips */}
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+              {[
+                { n: '1', label: 'Tạo không gian' },
+                { n: '2', label: 'Mời người thân' },
+                { n: '3', label: 'Lưu giữ ký ức' },
+                { n: '4', label: 'Luôn kết nối' },
+              ].map((s, i) => (
+                <div key={s.n} className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 bg-white border border-border/60 rounded-full pl-1.5 pr-3 py-1 shadow-sm">
+                    <div className="w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center">{s.n}</div>
+                    <span className="text-xs font-semibold text-ink">{s.label}</span>
+                  </div>
+                  {i < 3 && <div className="w-4 h-px bg-border/60 hidden sm:block" />}
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -89,41 +136,59 @@ export default function HowItWorksPage() {
         {/* Steps */}
         <section className="py-16 md:py-24 bg-surface">
           <div className="max-w-6xl mx-auto px-5 md:px-8">
-            <div className="text-center mb-14">
-              <p className="text-primary text-xs font-semibold uppercase tracking-widest mb-3">Từng bước</p>
-              <h2 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight">
-                {APP_NAME} hoạt động như thế nào?
+            {/* Section header */}
+            <div className="text-center mb-16 md:mb-20">
+              <div className="inline-flex items-center gap-2 bg-warm-50 rounded-full px-4 py-1.5 mb-5">
+                <Icon name="check-circle" size={13} className="text-primary" />
+                <span className="text-xs font-semibold text-primary uppercase tracking-wider">Quy trình 4 bước</span>
+              </div>
+              <h2 className="font-display text-3xl md:text-[40px] font-bold text-ink tracking-tight">
+                Đơn giản từ ngày đầu tiên
               </h2>
-              <p className="mt-3 text-sm text-ink-soft font-medium max-w-md mx-auto">
-                4 bước đơn giản, cả gia đình kết nối ngay hôm nay.
-              </p>
             </div>
 
-            <div className="flex flex-col gap-16 md:gap-20">
+            <div className="flex flex-col gap-20 md:gap-28">
               {STEPS.map((step, i) => (
                 <div
-                  key={step.title}
+                  key={step.num}
                   className={`flex flex-col md:flex-row items-center gap-10 md:gap-16 ${
                     i % 2 === 1 ? 'md:flex-row-reverse' : ''
                   }`}
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-4 mb-5">
-                      <span className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-                        <Icon name={step.icon} size={24} />
+                  {/* Text side */}
+                  <div className="flex-1 max-w-lg">
+                    <div className="flex items-start gap-4 mb-6">
+                      <span className="font-display text-7xl md:text-[88px] font-bold text-primary/10 leading-none select-none">
+                        {step.num}
                       </span>
-                      <span className="font-display text-4xl font-bold text-primary/20 leading-none">
-                        0{i + 1}
-                      </span>
+                      <div className="pt-2">
+                        <span className="text-xs font-semibold text-primary uppercase tracking-wider">Bước {step.num}</span>
+                      </div>
                     </div>
-                    <h3 className="font-display text-xl md:text-2xl font-bold text-ink tracking-tight mb-3">
+                    <h3 className="font-display text-2xl md:text-[36px] font-bold text-ink tracking-tight leading-tight mb-4">
                       {step.title}
                     </h3>
-                    <p className="text-base text-ink font-semibold mb-3">{step.desc}</p>
-                    <p className="text-sm text-ink-soft font-medium leading-relaxed">{step.detail}</p>
+                    <p className="text-base md:text-[17px] text-ink-soft font-medium leading-relaxed mb-6">
+                      {step.desc}
+                    </p>
+                    <ul className="flex flex-col gap-3 mb-8">
+                      {step.bullets.map(b => (
+                        <li key={b} className="flex items-start gap-3">
+                          <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-px">
+                            <Icon name="check" size={11} className="text-primary" weight="bold" />
+                          </span>
+                          <span className="text-sm md:text-[15px] font-medium text-ink">{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Button onClick={() => navigate('/login')} className="flex items-center gap-2">
+                      {step.cta}
+                      <Icon name="arrow-right" size={14} />
+                    </Button>
                   </div>
+                  {/* Phone side */}
                   <div className="flex-shrink-0 flex items-center justify-center">
-                    <PhoneMockup />
+                    <PhoneMockup screen={step.screen} />
                   </div>
                 </div>
               ))}
@@ -133,26 +198,31 @@ export default function HowItWorksPage() {
 
         {/* Feature grid */}
         <section className="py-16 md:py-24 bg-warm-50">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="text-center mb-12">
-              <p className="text-primary text-xs font-semibold uppercase tracking-widest mb-3">Tính năng</p>
-              <h2 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight">
-                Một không gian cho những điều quan trọng
+          <div className="max-w-6xl mx-auto px-5 md:px-8">
+            <div className="text-center mb-12 md:mb-16">
+              <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-5 shadow-sm">
+                <Icon name="star" size={13} className="text-primary" />
+                <span className="text-xs font-semibold text-primary uppercase tracking-wider">Tính năng nổi bật</span>
+              </div>
+              <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight">
+                Mọi thứ gia đình bạn cần
               </h2>
-              <p className="mt-3 text-sm text-ink-soft font-medium max-w-md mx-auto">
-                Mọi thứ gia đình cần — kỷ niệm, lịch Âm, sức khỏe, widget — đều trong một ứng dụng.
+              <p className="mt-4 text-base md:text-[18px] text-ink-soft font-medium max-w-xl mx-auto leading-relaxed">
+                Được thiết kế với tình yêu thương, để mỗi thành viên — dù trẻ hay già — đều cảm thấy gần nhau hơn.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {FEATURES.map(f => (
-                <div key={f.title} className="bg-surface rounded-card shadow-card p-7 flex gap-5 items-start">
-                  <span className="w-12 h-12 rounded-xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+                <div
+                  key={f.title}
+                  className="bg-surface rounded-[22px] border border-[#f26a3d14] shadow-card p-7 flex flex-col gap-4 hover:shadow-md transition-shadow"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center">
                     <Icon name={f.icon} size={24} />
-                  </span>
-                  <div>
-                    <h3 className="text-base font-bold text-ink mb-2">{f.title}</h3>
-                    <p className="text-sm text-ink-soft font-medium leading-relaxed">{f.desc}</p>
                   </div>
+                  <h3 className="text-[18px] font-bold text-ink">{f.title}</h3>
+                  <p className="text-[14.5px] text-ink-soft font-medium leading-relaxed">{f.desc}</p>
                 </div>
               ))}
             </div>
@@ -160,18 +230,28 @@ export default function HowItWorksPage() {
         </section>
 
         {/* CTA */}
-        <section className="bg-figma-gradient">
-          <div className="max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-20 text-center text-white">
+        <section className="bg-primary relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5" />
+            <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full bg-white/5" />
+          </div>
+          <div className="relative max-w-3xl mx-auto px-5 md:px-8 py-16 md:py-20 text-center text-white">
             <h2 className="font-display text-2xl md:text-[32px] font-bold tracking-tight">
               Kết nối gia đình bạn ngay hôm nay
             </h2>
-            <p className="mt-3 text-sm text-white/80 font-medium">
-              Miễn phí, chỉ mất một phút để tạo nhóm gia đình đầu tiên.
+            <p className="mt-3 text-sm md:text-base text-white/80 font-medium">
+              Miễn phí, chỉ mất vài phút để tạo không gian gia đình đầu tiên.
             </p>
-            <div className="mt-8">
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button size="lg" variant="dark" onClick={() => navigate('/login')}>
                 Bắt đầu miễn phí
               </Button>
+              <button
+                onClick={() => navigate('/pricing')}
+                className="flex items-center gap-2 px-7 py-3.5 rounded-2xl border border-white/30 text-white text-sm font-semibold hover:bg-white/10 transition-colors"
+              >
+                Xem bảng giá
+              </button>
             </div>
           </div>
         </section>
