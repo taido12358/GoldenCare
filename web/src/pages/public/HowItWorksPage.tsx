@@ -90,6 +90,11 @@ const FEATURES: { icon: IconName; title: string; desc: string }[] = [
     title: 'Nhắc nhở thông minh',
     desc: 'Nhắc các thành viên về thuốc, hoạt động, sự kiện, ngày giỗ và ngày kỷ niệm, giúp những lời quan tâm không bị bỏ quên dù mọi người bận rộn.',
   },
+  {
+    icon: 'shield',
+    title: 'Bảo mật tuyệt đối',
+    desc: 'Dữ liệu mã hoá đầu cuối, lưu trữ tại Việt Nam. Cam kết không bán thông tin và bảo vệ quyền riêng tư tuyệt đối.',
+  },
 ]
 
 export default function HowItWorksPage() {

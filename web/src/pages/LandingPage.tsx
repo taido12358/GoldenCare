@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from '../components/Icon'
 import { Button } from '../components/Button'
-import { APP_NAME } from '../config/constants'
+import { APP_NAME, PLANS } from '../config/constants'
 import { PublicHeader, PublicFooter } from '../components/public/PublicLayout'
 import { PhoneMockup } from '../components/public/PhoneMockup'
 
@@ -442,6 +442,120 @@ function TestimonialsSection() {
   )
 }
 
+function AboutTeaserSection({ onAboutClick }: { onAboutClick: () => void }) {
+  const TEAM_INITIALS = [
+    { init: 'A', color: 'bg-primary', name: 'Anh Phương' },
+    { init: 'T', color: 'bg-secondary', name: 'Tiến Tài' },
+    { init: 'P', color: 'bg-warm-400', name: 'Thảo Phương' },
+    { init: 'H', color: 'bg-primary/70', name: 'Đình Huy' },
+    { init: 'M', color: 'bg-secondary/70', name: 'Bảo Minh' },
+    { init: 'L', color: 'bg-warm-400/70', name: 'Hương Linh' },
+  ]
+  return (
+    <section className="py-16 md:py-24 bg-warm-50">
+      <div className="max-w-5xl mx-auto px-5 md:px-8 text-center">
+        <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-7 shadow-sm">
+          <Icon name="users" size={13} className="text-primary" />
+          <span className="text-xs font-semibold text-ink">Nhóm thực hiện</span>
+        </div>
+        <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight leading-tight">
+          Đằng sau Golden Memories
+        </h2>
+        <p className="mt-4 text-base md:text-[17px] text-ink-soft font-medium max-w-xl mx-auto leading-relaxed">
+          Một nhóm sinh viên FPT xây dựng {APP_NAME} từ tấm lòng, với mong muốn giúp những gia đình sống xa nhau vẫn luôn gần nhau.
+        </p>
+        <div className="mt-10 flex items-center justify-center gap-3 flex-wrap">
+          {TEAM_INITIALS.map(m => (
+            <div key={m.init} className="flex flex-col items-center gap-2">
+              <div className={`w-14 h-14 rounded-2xl ${m.color} flex items-center justify-center shadow-sm`}>
+                <span className="text-white text-lg font-bold">{m.init}</span>
+              </div>
+              <span className="text-xs text-ink-soft font-medium">{m.name}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-10">
+          <button
+            onClick={onAboutClick}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary/80 transition-colors"
+          >
+            Đọc câu chuyện của chúng tôi
+            <Icon name="arrow-right" size={14} />
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function PricingTeaserSection({ onCtaClick }: { onCtaClick: () => void }) {
+  const plans = [
+    { key: 'basic' as const, cta: 'Chọn Basic' },
+    { key: 'premium' as const, cta: 'Chọn Premium', popular: true },
+    { key: 'family_plus' as const, cta: 'Chọn Family+' },
+  ]
+  return (
+    <section className="py-16 md:py-24 bg-surface">
+      <div className="max-w-5xl mx-auto px-5 md:px-8">
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 bg-warm-50 rounded-full px-4 py-1.5 mb-5">
+            <Icon name="wallet" size={13} className="text-primary" />
+            <span className="text-xs font-semibold text-primary uppercase tracking-wider">Gói dịch vụ</span>
+          </div>
+          <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight">
+            Lựa chọn gói phù hợp với bạn
+          </h2>
+          <p className="mt-4 text-base md:text-[17px] text-ink-soft font-medium max-w-lg mx-auto leading-relaxed">
+            Mỗi gia đình một cách kết nối khác nhau — chọn gói phù hợp và nâng cấp bất kỳ lúc nào.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          {plans.map(p => {
+            const data = PLANS[p.key]
+            const storageLabel = data.storageGb < 1 ? `${data.storageGb * 1024} MB` : `${data.storageGb} GB`
+            return (
+              <div
+                key={p.key}
+                className={`relative rounded-card p-6 flex flex-col gap-3 ${
+                  'popular' in p && p.popular
+                    ? 'bg-primary text-white shadow-premium ring-2 ring-primary'
+                    : 'bg-surface border border-border/60 shadow-card'
+                }`}
+              >
+                {'popular' in p && p.popular && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-secondary text-white text-xs font-bold px-4 py-1 rounded-full shadow-md whitespace-nowrap">
+                    Phổ biến nhất
+                  </span>
+                )}
+                <p className={`text-xs font-semibold uppercase tracking-wide ${'popular' in p && p.popular ? 'text-white/80' : 'text-ink-faint'}`}>{data.label}</p>
+                <p className={`font-display text-2xl font-bold ${'popular' in p && p.popular ? 'text-white' : 'text-ink'}`}>
+                  {new Intl.NumberFormat('vi-VN').format(data.price)}đ
+                  <span className={`text-xs font-medium ml-1 ${'popular' in p && p.popular ? 'text-white/70' : 'text-ink-faint'}`}>/tháng</span>
+                </p>
+                <p className={`text-xs ${'popular' in p && p.popular ? 'text-white/70' : 'text-ink-faint'}`}>{storageLabel} · {data.maxMembers} thành viên</p>
+                <button
+                  onClick={onCtaClick}
+                  className={`mt-2 w-full py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    'popular' in p && p.popular
+                      ? 'bg-white text-primary hover:bg-white/90'
+                      : 'border border-primary text-primary hover:bg-primary/5'
+                  }`}
+                >
+                  {p.cta}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-6 text-center text-xs text-ink-faint">
+          Ảnh đã lưu không bao giờ bị xoá khi thay đổi gói. Xem{' '}
+          <button onClick={onCtaClick} className="text-primary font-semibold hover:underline">bảng giá đầy đủ</button>
+        </p>
+      </div>
+    </section>
+  )
+}
+
 function CtaSection({ onCtaClick }: { onCtaClick: () => void }) {
   return (
     <section className="relative overflow-hidden bg-primary">
@@ -492,6 +606,8 @@ export default function LandingPage() {
           <FeatureShowcaseSection key={feature.title} feature={feature} onCtaClick={go} />
         ))}
         <TestimonialsSection />
+        <AboutTeaserSection onAboutClick={() => navigate('/about')} />
+        <PricingTeaserSection onCtaClick={() => navigate('/pricing')} />
         <CtaSection onCtaClick={go} />
       </main>
       <PublicFooter />
