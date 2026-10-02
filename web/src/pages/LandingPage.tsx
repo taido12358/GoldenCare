@@ -156,7 +156,7 @@ function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-[11px] font-semibold mb-6 tracking-widest uppercase">
             GIA ĐÌNH • KẾT NỐI • ĐỒNG HÀNH
           </span>
-          <h1 className="font-display text-[38px] leading-[1.1] md:text-[56px] font-bold text-ink tracking-tight">
+          <h1 className="font-display text-[38px] leading-[1.1] md:text-[60px] font-bold text-ink tracking-tight">
             Lưu lại những điều{' '}
             <span className="text-primary">quý giá</span>{' '}
             của gia đình mình
@@ -233,12 +233,18 @@ function BannerSection() {
 }
 
 function HowItWorksSection() {
+  const steps: { screen: PhoneScreen; num: string; title: string; desc: string }[] = [
+    { num: '1', screen: 'register', title: 'Tạo không gian gia đình', desc: 'Tạo tài khoản và thiết lập Family Group.' },
+    { num: '2', screen: 'invite', title: 'Mời người thân', desc: 'Mời bố mẹ, ông bà, anh chị em cùng tham gia.' },
+    { num: '3', screen: 'memories', title: 'Cùng lưu giữ', desc: 'Chia sẻ ảnh, lời chúc và những khoảnh khắc đáng nhớ.' },
+    { num: '4', screen: 'connect', title: 'Luôn kết nối', desc: 'Nhớ những ngày quan trọng và quan tâm nhau mỗi ngày.' },
+  ]
   return (
-    <section className="py-16 md:py-24 bg-surface">
+    <section className="py-16 md:py-24 bg-warm-50">
       <div className="max-w-5xl mx-auto px-5 md:px-8">
-        <div className="text-center mb-14">
+        <div className="text-center mb-12">
           <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-[11px] font-semibold tracking-widest uppercase mb-4">
-            Cách sử dụng
+            Cách hoạt động
           </span>
           <h2 className="font-display text-2xl md:text-[36px] font-bold text-ink tracking-tight">
             {APP_NAME} hoạt động như thế nào?
@@ -247,22 +253,21 @@ function HowItWorksSection() {
             Chỉ vài bước để cả gia đình cùng bắt đầu.
           </p>
         </div>
-        <div className="relative">
-          {/* connector line on desktop */}
-          <div className="hidden md:block absolute top-8 left-[12.5%] right-[12.5%] h-0.5 bg-primary/20 z-0" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 relative z-10">
-            {HOW_IT_WORKS.map(step => (
-              <div key={step.num} className="flex flex-col items-center text-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-white font-bold text-xl shadow-md flex-shrink-0">
-                  {step.num}
-                </div>
-                <div>
-                  <h3 className="text-sm md:text-base font-semibold text-ink mb-1.5">{step.title}</h3>
-                  <p className="text-xs md:text-sm text-ink-soft leading-relaxed">{step.desc}</p>
-                </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-8">
+          {steps.map(step => (
+            <div key={step.num} className="flex flex-col items-center text-center gap-3">
+              <div className="w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+                {step.num}
               </div>
-            ))}
-          </div>
+              <div className="w-[130px] md:w-[160px]">
+                <PhoneMockup screen={step.screen} />
+              </div>
+              <div>
+                <h3 className="text-xs md:text-sm font-semibold text-ink mb-1">{step.title}</h3>
+                <p className="text-[11px] md:text-xs text-ink-soft leading-relaxed">{step.desc}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
