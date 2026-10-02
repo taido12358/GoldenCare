@@ -1,54 +1,72 @@
 import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from '../components/Icon'
 import { Button } from '../components/Button'
-import { APP_NAME, APP_TAGLINE } from '../config/constants'
+import { APP_NAME } from '../config/constants'
 import { PublicHeader, PublicFooter } from '../components/public/PublicLayout'
 import { PhoneMockup } from '../components/public/PhoneMockup'
 
 // ─── DATA ────────────────────────────────────────────────────────────────────
 
-const STATS = [
-  { value: '10.000+', label: 'Gia đình tin dùng' },
-  { value: '4.9★', label: 'Đánh giá trung bình' },
-  { value: '< 1 phút', label: 'Để bắt đầu' },
+const HOW_IT_WORKS = [
+  {
+    num: '01',
+    icon: 'users' as IconName,
+    title: 'Tạo không gian gia đình',
+    desc: 'Tạo tài khoản và thiết lập Family Group.',
+  },
+  {
+    num: '02',
+    icon: 'envelope' as IconName,
+    title: 'Mời người thân',
+    desc: 'Mời bố mẹ, ông bà, anh chị em cùng tham gia.',
+  },
+  {
+    num: '03',
+    icon: 'images' as IconName,
+    title: 'Cùng lưu giữ',
+    desc: 'Chia sẻ ảnh, lời chúc, sự kiện và những khoảnh khắc đáng nhớ.',
+  },
+  {
+    num: '04',
+    icon: 'heart' as IconName,
+    title: 'Luôn kết nối',
+    desc: 'Nhớ những ngày quan trọng và quan tâm nhau mỗi ngày.',
+  },
 ]
 
-interface FeatureCard {
-  icon: IconName
-  title: string
-  desc: string
-  colorBg: string
-  colorText: string
-}
+const FEATURE_PHONES: { label: string; icon: IconName }[] = [
+  { label: 'Widget màn hình', icon: 'layout' },
+  { label: 'Dòng thời gian', icon: 'images' },
+  { label: 'Lịch âm thông minh', icon: 'moon' },
+  { label: 'Lời chúc & Sức khỏe', icon: 'heart-pulse' },
+]
 
-const FEATURE_CARDS: FeatureCard[] = [
+const USER_TYPES = [
   {
-    icon: 'images',
-    title: 'Dòng thời gian kỷ niệm',
-    desc: 'Lưu ảnh, viết câu chuyện, gắn ngày tháng — tự động sắp xếp theo dòng thời gian.',
-    colorBg: 'bg-primary-light',
-    colorText: 'text-primary',
+    emoji: '👶',
+    tag: 'Con cháu',
+    title: 'Trải nghiệm đầy đủ, hiện đại',
+    desc: 'Giao diện đẹp, đầy đủ tính năng cho người trẻ. Dễ thêm ảnh, lên lịch, nhắn tin, chia sẻ kỷ niệm — nhanh như dùng mạng xã hội.',
+    features: [
+      'Chụp & tải ảnh siêu nhanh',
+      'Tạo album kỷ niệm theo chủ đề',
+      'Đặt nhắc nhở cho cả nhà',
+      'Widget cá nhân hóa',
+      'Gửi lời chúc với emoji & sticker',
+    ],
   },
   {
-    icon: 'moon',
-    title: 'Lịch Âm & nhắc nhở',
-    desc: 'Tự tính và nhắc ngày giỗ, sinh nhật, lễ Tết theo Âm lịch — không bao giờ quên.',
-    colorBg: 'bg-secondary-light',
-    colorText: 'text-secondary',
-  },
-  {
-    icon: 'heart-pulse',
-    title: 'Quan tâm sức khỏe',
-    desc: 'Theo dõi bước chân, nhắc uống thuốc cho ông bà — mỗi ngày một cái nhìn.',
-    colorBg: 'bg-sage-light',
-    colorText: 'text-sage',
-  },
-  {
-    icon: 'layout',
-    title: 'Widget màn hình chính',
-    desc: 'Mở điện thoại lên là thấy ngay gia đình có gì — không cần mở app.',
-    colorBg: 'bg-primary/10',
-    colorText: 'text-primary',
+    emoji: '👴',
+    tag: 'Ông bà',
+    title: 'Đơn giản, dễ dùng, không lo lắng',
+    desc: 'Chữ to, nút lớn, ít bước thao tác. Ông bà chỉ cần mở app là thấy ngay ảnh gia đình, nhận lời chúc — không cần biết nhiều về công nghệ.',
+    features: [
+      'Chữ cỡ lớn, dễ đọc',
+      'Xem ảnh gia đình dễ dàng',
+      'Nhận lời chúc từ con cháu',
+      'Không bị làm phiền bởi thông báo',
+      'Hỗ trợ tốt trên điện thoại cũ',
+    ],
   },
 ]
 
@@ -125,69 +143,129 @@ const TESTIMONIALS = [
 
 function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
   return (
-    <section className="bg-warm-50 overflow-hidden">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-24 pb-16 md:pb-0 flex flex-col md:flex-row items-center gap-10 md:gap-20">
-        <div className="flex-1 text-center md:text-left animate-fade-in md:pb-24">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold mb-6 tracking-widest uppercase">
-            {APP_TAGLINE}
+    <section className="bg-surface overflow-hidden">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-20 pb-0 flex flex-col md:flex-row items-center gap-12 md:gap-16">
+        {/* LEFT: text */}
+        <div className="flex-1 text-left animate-fade-in pb-0 md:pb-20">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-[11px] font-semibold mb-6 tracking-widest uppercase">
+            GIA ĐÌNH • KẾT NỐI • ĐỒNG HÀNH
           </span>
-          <h1 className="font-display text-[38px] leading-[1.15] md:text-[52px] font-bold text-ink tracking-tight">
-            Thu hẹp khoảng cách.{' '}
-            <span className="text-primary">Gần nhau hơn</span>{' '}
-            mỗi ngày.
+          <h1 className="font-display text-[38px] leading-[1.1] md:text-[56px] font-bold text-ink tracking-tight">
+            Lưu lại những điều{' '}
+            <span className="text-primary">quý giá</span>{' '}
+            của gia đình mình
           </h1>
-          <p className="mt-5 text-base md:text-[17px] text-ink-soft leading-relaxed max-w-lg mx-auto md:mx-0">
-            Dù mỗi người ở một nơi, {APP_NAME} giúp gia đình luôn biết, luôn quan tâm
-            và luôn đồng hành cùng nhau. Lưu kỷ niệm, nhắc ngày giỗ Tết,
-            theo dõi sức khỏe ông bà — tất cả trong một nơi.
+          <p className="mt-5 text-base md:text-lg text-ink-soft leading-relaxed max-w-[500px]">
+            {APP_NAME} giúp các thành viên gia đình kết nối và đồng hành mỗi ngày
+            — dù sống gần hay xa. Cùng theo dõi thói quen, chia sẻ hoạt động và
+            lưu giữ những khoảnh khắc đáng nhớ trên một nền tảng đơn giản, dễ sử dụng.
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center md:justify-start gap-3">
+          <div className="mt-8 flex flex-col sm:flex-row items-start gap-3">
             <Button size="lg" onClick={onCtaClick}>
               Bắt đầu miễn phí
             </Button>
-            <Button size="lg" variant="outline" onClick={onCtaClick}>
-              Mình đã có tài khoản
-            </Button>
+            <button
+              onClick={onCtaClick}
+              className="flex items-center gap-2 text-base font-semibold text-ink hover:text-primary transition-colors py-3.5"
+            >
+              Xem cách hoạt động
+              <Icon name="arrow-right" size={16} />
+            </button>
           </div>
           <p className="mt-4 text-xs text-ink-faint">
             Miễn phí · Không cần thẻ tín dụng · Tạo ngay trong 1 phút
           </p>
         </div>
-        <div className="flex-shrink-0 md:translate-y-8 animate-float-slow">
-          <PhoneMockup />
-        </div>
-      </div>
-    </section>
-  )
-}
 
-function StatsSection() {
-  return (
-    <section className="bg-surface border-b border-border/60">
-      <div className="max-w-4xl mx-auto px-5 md:px-8 py-10">
-        <div className="flex flex-col sm:flex-row items-stretch">
-          {STATS.map((s, i) => (
-            <div
-              key={s.label}
-              className={`flex-1 text-center py-4 sm:py-0 px-6 ${
-                i < STATS.length - 1
-                  ? 'border-b sm:border-b-0 sm:border-r border-border/60'
-                  : ''
-              }`}
-            >
-              <p className="font-display text-3xl md:text-4xl font-bold text-primary">{s.value}</p>
-              <p className="mt-1 text-xs md:text-sm text-ink-soft font-medium">{s.label}</p>
+        {/* RIGHT: phones + floating cards */}
+        <div className="flex-shrink-0 relative pb-8 md:pb-0 animate-float-slow">
+          <div className="flex items-end gap-3">
+            {/* Side phone (smaller) */}
+            <div className="opacity-60 scale-[0.82] origin-bottom mb-[-12px] hidden sm:block">
+              <PhoneMockup />
             </div>
-          ))}
+            {/* Main phone */}
+            <PhoneMockup />
+            {/* Side phone (smaller) */}
+            <div className="opacity-60 scale-[0.82] origin-bottom mb-[-12px] hidden sm:block">
+              <PhoneMockup />
+            </div>
+          </div>
+          {/* Floating reminder badge */}
+          <div className="absolute top-6 -left-4 md:-left-8 bg-secondary-light text-secondary-dark rounded-xl shadow-card px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
+            <span>🍂</span> Nhắc nhở: Sinh nhật Mẹ
+          </div>
+          {/* Floating health card */}
+          <div className="absolute bottom-16 -right-4 md:-right-8 bg-surface rounded-xl shadow-card px-3.5 py-2.5 min-w-[110px]">
+            <p className="text-[10px] text-ink-faint mb-0.5">Bước chân hôm nay</p>
+            <p className="text-xl font-bold text-primary leading-none">8,432</p>
+            <p className="text-[10px] text-ink-soft mt-0.5">Bước · Ba đã đi</p>
+          </div>
         </div>
       </div>
     </section>
   )
 }
 
-function FeatureCardsSection() {
+function BannerSection() {
   return (
-    <section className="py-16 md:py-24 bg-warm-50">
+    <section className="bg-warm-50 py-16 md:py-24">
+      <div className="max-w-2xl mx-auto px-5 md:px-8 text-center">
+        <h2 className="font-display text-[30px] md:text-[42px] font-black text-ink tracking-tighter leading-tight">
+          Thu hẹp khoảng cách.{' '}
+          <span className="text-primary">Gần nhau hơn</span>{' '}
+          mỗi ngày.
+        </h2>
+        <p className="mt-5 text-base md:text-lg text-ink-soft leading-relaxed">
+          Dù mỗi người ở một nơi, {APP_NAME} giúp gia đình luôn biết, luôn quan
+          tâm và luôn đồng hành cùng nhau. Theo dõi hoạt động hằng ngày, chia
+          sẻ khoảnh khắc và tương tác với những người thân yêu.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+function HowItWorksSection() {
+  return (
+    <section className="py-16 md:py-24 bg-surface">
+      <div className="max-w-5xl mx-auto px-5 md:px-8">
+        <div className="text-center mb-14">
+          <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-[11px] font-semibold tracking-widest uppercase mb-4">
+            Cách sử dụng
+          </span>
+          <h2 className="font-display text-2xl md:text-[36px] font-bold text-ink tracking-tight">
+            {APP_NAME} hoạt động như thế nào?
+          </h2>
+          <p className="mt-3 text-sm md:text-base text-ink-soft">
+            Chỉ vài bước để cả gia đình cùng bắt đầu.
+          </p>
+        </div>
+        <div className="relative">
+          {/* connector line on desktop */}
+          <div className="hidden md:block absolute top-8 left-[12.5%] right-[12.5%] h-0.5 bg-primary/20 z-0" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 relative z-10">
+            {HOW_IT_WORKS.map(step => (
+              <div key={step.num} className="flex flex-col items-center text-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-white font-bold text-xl shadow-md flex-shrink-0">
+                  {step.num}
+                </div>
+                <div>
+                  <h3 className="text-sm md:text-base font-semibold text-ink mb-1.5">{step.title}</h3>
+                  <p className="text-xs md:text-sm text-ink-soft leading-relaxed">{step.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function FeaturePhonesSection() {
+  return (
+    <section className="py-16 md:py-24 bg-surface border-t border-border/40">
       <div className="max-w-6xl mx-auto px-5 md:px-8">
         <div className="text-center mb-14">
           <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-3">
@@ -197,25 +275,58 @@ function FeatureCardsSection() {
             Tất cả những gì gia đình bạn cần
           </h2>
           <p className="mt-3 text-sm md:text-base text-ink-soft max-w-xl mx-auto leading-relaxed">
-            Từ lưu giữ kỷ niệm đến chăm sóc sức khỏe ông bà — tất cả trong một
-            ứng dụng duy nhất, đơn giản và ấm áp.
+            Từ lưu giữ kỷ niệm đến chăm sóc sức khỏe ông bà — tất cả trong một ứng dụng
+            đơn giản và ấm áp.
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {FEATURE_CARDS.map(card => (
-            <div
-              key={card.title}
-              className="bg-surface rounded-card shadow-card p-6 flex flex-col gap-4"
-            >
-              <span
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center ${card.colorBg} ${card.colorText}`}
-              >
-                <Icon name={card.icon} size={22} />
-              </span>
-              <div>
-                <h3 className="text-base font-semibold text-ink mb-1.5">{card.title}</h3>
-                <p className="text-sm text-ink-soft leading-relaxed">{card.desc}</p>
+        <div className="flex flex-wrap justify-center gap-6 md:gap-10">
+          {FEATURE_PHONES.map(feat => (
+            <div key={feat.label} className="flex flex-col items-center gap-4 w-[160px] md:w-[200px]">
+              <div className="w-full">
+                <PhoneMockup />
               </div>
+              <div className="flex items-center gap-2 px-4 py-2 bg-surface rounded-full shadow-card border border-border/40">
+                <Icon name={feat.icon} size={13} className="text-primary" />
+                <span className="text-xs font-semibold text-ink whitespace-nowrap">{feat.label}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function UserTypesSection() {
+  return (
+    <section className="py-16 md:py-24 bg-warm-50">
+      <div className="max-w-5xl mx-auto px-5 md:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {USER_TYPES.map(ut => (
+            <div
+              key={ut.tag}
+              className="bg-surface rounded-[28px] p-10 md:p-12 shadow-card"
+            >
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-light text-primary text-sm font-semibold mb-5">
+                <span className="text-base">{ut.emoji}</span>
+                <span>{ut.tag}</span>
+              </div>
+              <h3 className="font-display text-xl md:text-[26px] font-bold text-ink tracking-tight mb-3 leading-tight">
+                {ut.title}
+              </h3>
+              <p className="text-sm md:text-base text-ink-soft leading-relaxed mb-6">
+                {ut.desc}
+              </p>
+              <ul className="flex flex-col gap-3">
+                {ut.features.map(f => (
+                  <li key={f} className="flex items-center gap-3">
+                    <span className="w-5 h-5 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                      <Icon name="check" size={10} className="text-white" />
+                    </span>
+                    <span className="text-sm text-ink">{f}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>
@@ -233,7 +344,7 @@ function FeatureShowcaseSection({
 }) {
   const textContent = (
     <div className="flex-1 max-w-[480px]">
-      <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold mb-5 uppercase tracking-widest">
+      <span className="inline-block px-3 py-1 rounded-full bg-primary-light text-primary text-[11px] font-semibold mb-5 uppercase tracking-widest">
         {feature.tag}
       </span>
       <h2 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight leading-tight mb-4">
@@ -319,7 +430,7 @@ function TestimonialsSection() {
 function CtaSection({ onCtaClick }: { onCtaClick: () => void }) {
   return (
     <section className="relative overflow-hidden bg-primary">
-      <div className="absolute inset-0 pointer-events-none select-none" aria-hidden>
+      <div className="absolute inset-0 pointer-events-none" aria-hidden>
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/10" />
         <div className="absolute -bottom-24 -left-12 w-96 h-96 rounded-full bg-white/10" />
       </div>
@@ -358,8 +469,10 @@ export default function LandingPage() {
       <PublicHeader />
       <main>
         <HeroSection onCtaClick={go} />
-        <StatsSection />
-        <FeatureCardsSection />
+        <BannerSection />
+        <HowItWorksSection />
+        <FeaturePhonesSection />
+        <UserTypesSection />
         {FEATURE_SHOWCASES.map(feature => (
           <FeatureShowcaseSection key={feature.title} feature={feature} onCtaClick={go} />
         ))}
