@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, Memory, MemorySort } from '../../services/memoryService'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -30,6 +30,7 @@ function CoverPlaceholder() {
 
 export default function TimelinePage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { currentFamily } = useFamilyStore()
   const { user } = useAuthStore()
   const [memories, setMemories] = useState<Memory[]>([])
@@ -41,7 +42,7 @@ export default function TimelinePage() {
   // CalendarPage từ lâu), chỉ chưa có UI ở Timeline. Với gia đình có hàng trăm kỷ niệm tích luỹ
   // qua nhiều năm, lọc nhanh theo tháng/năm đỡ phải bấm "Sau" nhiều lần mới tìm lại được kỷ niệm cũ
   // (góp ý Gemini UI/UX).
-  const [month, setMonth] = useState('')
+  const [month, setMonth] = useState(() => searchParams.get('month') ?? '')
   const PER_PAGE = 12
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — trước đây nút "Trước/Sau"
   // chỉ disable theo biên trang, không theo `loading`, nên bấm liên tục lúc trang trước
@@ -222,6 +223,15 @@ export default function TimelinePage() {
                       <Badge color="gray">{m.family_name}</Badge>
                     )}
                   </div>
+                  {m.event_title && (
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); navigate('/calendar') }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-secondary-light text-secondary-dark text-xs font-bold hover:brightness-95 transition-all w-fit"
+                    >
+                      <Icon name="calendar" size={11} /> {m.event_title}
+                    </button>
+                  )}
                   <div className="flex items-center justify-between text-xs font-bold text-muted pt-1 border-t border-warm-100">
                     <span>{new Date(m.event_date).toLocaleDateString('vi-VN')}</span>
                     <div className="flex items-center gap-3">
