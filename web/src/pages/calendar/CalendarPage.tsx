@@ -65,6 +65,8 @@ export default function CalendarPage() {
   const [memoryDots, setMemoryDots] = useState<Record<string, number>>({})
   // Kỷ niệm của ngày đang chọn — hiển thị bên dưới danh sách sự kiện
   const [selectedDayMemories, setSelectedDayMemories] = useState<Memory[]>([])
+  // Toàn bộ kỷ niệm trong kỳ đang xem (month/week) — để hiển thị trong list + view tuần
+  const [periodMemories, setPeriodMemories] = useState<Memory[]>([])
 
   // Khoảng thời gian đang xem (dạng key 'yyyy-MM-dd')
   const range = useMemo(() => {
@@ -100,6 +102,19 @@ export default function CalendarPage() {
       })
       .catch(() => setSelectedDayMemories([]))
   }, [currentFamily, selectedKey])
+
+  // Tải toàn bộ kỷ niệm trong kỳ đang xem (month/week) — dùng cho list + view tuần
+  useEffect(() => {
+    if (!currentFamily || view === 'year') { setPeriodMemories([]); return }
+    const m1 = range.start.slice(0, 7)
+    const m2 = range.end.slice(0, 7)
+    const months = m1 === m2 ? [m1] : [m1, m2]
+    Promise.all(months.map(m =>
+      memoryService.getMemories(currentFamily.id, 1, 50, m, 'oldest').then(r => r.data.data.memories)
+    ))
+      .then(results => setPeriodMemories(results.flat()))
+      .catch(() => setPeriodMemories([]))
+  }, [currentFamily, range.start, range.end, view])
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
@@ -153,6 +168,35 @@ export default function CalendarPage() {
     }
     return m
   }, [visible])
+
+  // Kỷ niệm nhóm theo ngày (dùng cho week view + list)
+  const memoryByDay = useMemo(() => {
+    const m = new Map<string, Memory[]>()
+    for (const mem of periodMemories) {
+      const k = (mem.event_date ?? '').slice(0, 10)
+      if (!k || k < range.start || k > range.end) continue
+      const arr = m.get(k); if (arr) arr.push(mem); else m.set(k, [mem])
+    }
+    return m
+  }, [periodMemories, range.start, range.end])
+
+  // Tổng kỷ niệm theo tháng (dùng cho year view — từ memoryDots)
+  const yearMemoryCount = useMemo(() => {
+    const acc: Record<string, number> = {}
+    for (const [date, count] of Object.entries(memoryDots)) {
+      const mk = date.slice(0, 7)
+      acc[mk] = (acc[mk] ?? 0) + count
+    }
+    return acc
+  }, [memoryDots])
+
+  // Kỷ niệm trong kỳ đã lọc theo range (dùng cho danh sách dưới)
+  const periodMemoriesInRange = useMemo(() =>
+    periodMemories.filter(m => {
+      const k = (m.event_date ?? '').slice(0, 10)
+      return k >= range.start && k <= range.end
+    })
+  , [periodMemories, range.start, range.end])
 
   const stats = useMemo(() => {
     const byType = {} as Record<EventType, number>
@@ -313,18 +357,31 @@ export default function CalendarPage() {
                       </span>
                     </div>
                     <div className="space-y-1.5">
-                      {evs.length === 0 ? (
+                      {evs.length === 0 && (memoryByDay.get(k) ?? []).length === 0 ? (
                         <p className="text-xs text-ink-faint/70">—</p>
-                      ) : evs.map(ev => (
-                        <button
-                          key={ev.id}
-                          onClick={() => navigate(`/calendar/event/${ev.id}`)}
-                          className={`block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}
-                          style={ev.category_color ? { backgroundColor: ev.category_color + '22', color: ev.category_color } : undefined}
-                        >
-                          {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}{ev.is_private && <Icon name="lock" size={10} className="inline ml-0.5 align-text-bottom" />}
-                        </button>
-                      ))}
+                      ) : (
+                        <>
+                          {evs.map(ev => (
+                            <button
+                              key={ev.id}
+                              onClick={() => navigate(`/calendar/event/${ev.id}`)}
+                              className={`block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate ${TYPE_CHIP[ev.event_type]}`}
+                              style={ev.category_color ? { backgroundColor: ev.category_color + '22', color: ev.category_color } : undefined}
+                            >
+                              {(ev.category_icon || EVENT_TYPES[ev.event_type].icon)} {ev.title}{ev.is_private && <Icon name="lock" size={10} className="inline ml-0.5 align-text-bottom" />}
+                            </button>
+                          ))}
+                          {(memoryByDay.get(k) ?? []).map(mem => (
+                            <button
+                              key={mem.id}
+                              onClick={e => { e.stopPropagation(); navigate(`/memories/${mem.id}`) }}
+                              className="block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate bg-danger-light text-danger"
+                            >
+                              📷 {mem.title}
+                            </button>
+                          ))}
+                        </>
+                      )}
                     </div>
                   </div>
                 )
@@ -359,9 +416,12 @@ export default function CalendarPage() {
                             ${inMonth ? 'bg-surface' : 'bg-warm-50/40'}`}
                         >
                           {hasHoliday && <Icon name="confetti" size={12} className="absolute top-1 right-1.5 text-secondary" />}
-                          {memoryDots[k] && (
-                            <div className="absolute top-1 left-1.5 flex gap-0.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-danger/70" title={`${memoryDots[k]} kỷ niệm`} />
+                          {(memoryDots[k] ?? 0) > 0 && (
+                            <div className="absolute top-0.5 left-1 flex items-center gap-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-danger/70 flex-shrink-0" />
+                              {memoryDots[k] > 1 && (
+                                <span className="text-[9px] font-extrabold text-danger leading-none">{memoryDots[k]}</span>
+                              )}
                             </div>
                           )}
                           <div className="flex items-baseline gap-1">
@@ -408,12 +468,19 @@ export default function CalendarPage() {
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
-                      {evs.length > 0 && <Badge color="yellow">{evs.length}</Badge>}
+                      <div className="flex items-center gap-1.5">
+                        {evs.length > 0 && <Badge color="yellow">{evs.length}</Badge>}
+                        {(yearMemoryCount[mk] ?? 0) > 0 && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-danger-light text-danger text-[10px] font-bold">
+                            📷 {yearMemoryCount[mk]}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    {evs.length === 0 ? (
+                    {evs.length === 0 && !(yearMemoryCount[mk] > 0) ? (
                       <p className="text-xs font-medium text-ink-faint/70 mt-auto">Không có sự kiện</p>
                     ) : (
-                      <div className="space-y-1">
+                      <div className="space-y-1 flex-1">
                         {evs.slice(0, 3).map(ev => (
                           <div
                             key={ev.id}
@@ -424,6 +491,9 @@ export default function CalendarPage() {
                           </div>
                         ))}
                         {evs.length > 3 && <p className="text-[11px] font-bold text-muted pl-1">+{evs.length - 3} sự kiện nữa</p>}
+                        {evs.length === 0 && (yearMemoryCount[mk] ?? 0) > 0 && (
+                          <p className="text-[11px] font-bold text-danger/70">📷 {yearMemoryCount[mk]} kỷ niệm</p>
+                        )}
                       </div>
                     )}
                   </button>
@@ -512,6 +582,26 @@ export default function CalendarPage() {
                   <Icon name="camera" size={14} /> Thêm kỷ niệm cho ngày này
                 </button>
               )}
+
+              {/* Kỷ niệm trong kỳ — hiện khi không có ngày cụ thể được chọn */}
+              {!selectedKey && periodMemoriesInRange.length > 0 && (
+                <div className="space-y-3 pt-4 border-t border-warm-100">
+                  <div className="flex items-center justify-between">
+                    <p className="eyebrow flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-danger/70 inline-block" />
+                      Kỷ niệm {periodNoun} · {periodMemoriesInRange.length}
+                    </p>
+                    <button onClick={() => navigate('/memories')} className="text-sm font-bold text-primary hover:text-primary-dark">
+                      Xem tất cả →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {periodMemoriesInRange.map(mem => (
+                      <MemoryCard key={mem.id} memory={mem} onClick={() => navigate(`/memories/${mem.id}`)} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </>
@@ -528,6 +618,32 @@ export default function CalendarPage() {
         onCancel={() => setPendingDeleteId(null)}
       />
     </div>
+  )
+}
+
+function MemoryCard({ memory, onClick }: { memory: Memory; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex items-center gap-3 bg-warm-50/80 hover:bg-primary-light/40 rounded-2xl border border-border/60 p-3 text-left transition-colors group"
+    >
+      {memory.cover_photo_url ? (
+        <img src={memory.cover_photo_url} alt="" className="w-14 h-14 rounded-xl object-cover flex-shrink-0" />
+      ) : (
+        <div className="w-14 h-14 rounded-xl bg-primary-light flex items-center justify-center flex-shrink-0">
+          <Icon name="image" size={22} className="text-primary/50" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-sm text-ink group-hover:text-primary truncate transition-colors">{memory.title}</p>
+        <p className="text-xs text-muted mt-0.5">{new Date(memory.event_date + 'T00:00:00').toLocaleDateString('vi-VN')}</p>
+        {memory.photo_count > 0 && (
+          <p className="text-xs text-ink-soft mt-0.5 flex items-center gap-1">
+            <Icon name="image" size={11} /> {memory.photo_count} ảnh
+          </p>
+        )}
+      </div>
+    </button>
   )
 }
 
