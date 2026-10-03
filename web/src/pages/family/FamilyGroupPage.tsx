@@ -377,7 +377,7 @@ export default function FamilyGroupPage() {
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">Mã mời tham gia nhánh</p>
-                    <p className="text-3xl font-extrabold tracking-[0.2em]">{currentFamily?.invite_code ?? '------'}</p>
+                    <p className="font-mono text-3xl font-bold tracking-[0.25em] uppercase">{currentFamily?.invite_code ?? '------'}</p>
                     <p className="text-xs font-medium text-white/70 mt-2">
                       Thành viên: {members.length}/{maxMembers} · {atMemberLimit ? 'Đã đủ thành viên' : 'Gửi mã này cho người thân'}
                     </p>
@@ -446,20 +446,22 @@ export default function FamilyGroupPage() {
                     </div>
                   </button>
                   {isAdmin && m.user_id !== user?.id && (
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
                       {!!m.is_managed && (
                         <button onClick={() => setReissue({ member: m, pairing: null, revoke: false, loading: false })}
-                          className="text-xs font-bold text-primary border border-primary/30 rounded-xl px-2.5 py-2 hover:bg-primary-light transition-colors">
+                          className="text-xs font-bold text-primary border border-primary/30 rounded-xl px-2.5 py-1 hover:bg-primary-light transition-colors">
                           Mã đăng nhập
                         </button>
                       )}
-                      <select value={m.role} onChange={e => handleRoleChange(m.id, e.target.value)}
-                        className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-[border-color,box-shadow] focus:ring-4 focus:ring-primary/10 focus:border-primary">
-                        <option value="admin">Quản trị</option>
-                        <option value="member">Thành viên</option>
-                        <option value="elder">Ông bà</option>
-                      </select>
-                      <button onClick={() => setPendingRemoveId(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors flex-shrink-0"><Icon name="x" size={14} /></button>
+                      <div className="flex items-center gap-1.5">
+                        <select value={m.role} onChange={e => handleRoleChange(m.id, e.target.value)}
+                          className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-[border-color,box-shadow] focus:ring-4 focus:ring-primary/10 focus:border-primary">
+                          <option value="admin">Quản trị</option>
+                          <option value="member">Thành viên</option>
+                          <option value="elder">Ông bà</option>
+                        </select>
+                        <button onClick={() => setPendingRemoveId(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors flex-shrink-0"><Icon name="x" size={14} /></button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -518,7 +520,7 @@ export default function FamilyGroupPage() {
               />
             </div>
             <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-5 py-3">
-              <span className="font-display text-2xl font-extrabold tracking-[0.2em] text-ink">{currentFamily.invite_code}</span>
+              <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{currentFamily.invite_code}</span>
               <button
                 onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code ?? ''); toast.success('Đã sao chép mã mời') }}
                 className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
