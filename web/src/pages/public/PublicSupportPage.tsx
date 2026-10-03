@@ -115,7 +115,7 @@ export default function PublicSupportPage() {
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
               {CATEGORIES.map(c => (
-                <div key={c.title} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3 hover:shadow-md transition-shadow cursor-pointer">
+                <div key={c.title} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3">
                   <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center">
                     <Icon name={c.icon} size={22} />
                   </div>
