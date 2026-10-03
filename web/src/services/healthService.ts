@@ -4,6 +4,8 @@ export interface HealthRecord { id: string; user_id: string; record_date: string
 export interface Medication { id: string; user_id: string; created_by: string; medication_name: string; dosage: string | null; reminder_times: string[]; start_date: string; end_date: string | null; is_active: boolean; notes: string | null; quantity_total: number | null; quantity_remaining: number | null; photo_url: string | null }
 export interface MedicationLog { id: string; reminder_id: string; user_id: string; scheduled_time: string; taken_at: string | null; status: 'taken' | 'skipped' | 'pending' }
 export interface BMIResult { bmi: number; bmi_category: string; tdee_kcal: number; friendly_message: string }
+/** Một lần tính BMI được lưu lại — dùng cho lịch sử thay đổi trên BMIPage. */
+export interface BMIRecord { id: string; user_id: string; weight_kg: number; height_cm: number; bmi: number; bmi_category: string; tdee_kcal: number; activity_level: string; gender: string; recorded_at: string }
 export interface TodayMedLog { id: string; medication_id: string; scheduled_time: string; status: 'taken' | 'skipped' | 'pending' | 'missed'; taken_at: string | null; medication_name: string; dosage: string | null }
 /** Dữ liệu gộp cho màn "Hôm nay" (GET /families/:fid/members/:uid/today). */
 export interface TodayEvent { id: string; title: string; event_type: string; solar_date: string; days_until: number; lunar_day: number | null; lunar_month: number | null; is_holiday: boolean; category_icon: string | null }
@@ -75,6 +77,14 @@ export const healthService = {
 
   calculateBMI: (data: { weight_kg: number; height_cm: number; age: number; activity_level: string; gender: 'male' | 'female' }) =>
     api.post<{ success: boolean; data: BMIResult }>('/health/calculate', data),
+
+  /** Lưu 1 lần tính BMI — gọi ngay sau calculateBMI thành công. */
+  saveBMIRecord: (data: { weight_kg: number; height_cm: number; bmi: number; bmi_category: string; tdee_kcal: number; activity_level: string; gender: string }) =>
+    api.post<{ success: boolean; data: { record: BMIRecord } }>('/health/bmi-records', data),
+
+  /** Lịch sử các lần tính BMI (mới nhất trước). */
+  getBMIHistory: (limit?: number) =>
+    api.get<{ success: boolean; data: { records: BMIRecord[] } }>('/health/bmi-records', { params: limit ? { limit } : undefined }),
 
   /** Ông bà báo trạng thái — gửi push notification + thông báo ứng dụng tới con cháu */
   checkIn: (familyId: string, message?: string, status: 'healthy'|'tired'|'call_me' = 'healthy') =>

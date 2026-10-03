@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { healthService, BMIResult, HealthRecord } from '../../services/healthService'
+import { healthService, BMIResult, BMIRecord, HealthRecord } from '../../services/healthService'
 import { authService } from '../../services/authService'
 import { memoryService } from '../../services/memoryService'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -40,6 +40,7 @@ export default function BMIPage() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [history, setHistory] = useState<HealthRecord[]>([])
+  const [bmiHistory, setBmiHistory] = useState<BMIRecord[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const age = birthDate ? calcAge(birthDate) : null
@@ -49,13 +50,29 @@ export default function BMIPage() {
       .then(r => setHistory(r.data.data.records)).catch(() => {})
   }
 
+  const loadBmiHistory = () => {
+    healthService.getBMIHistory(50).then(r => setBmiHistory(r.data.data.records)).catch(() => {})
+  }
+
   useEffect(() => {
     loadHistory()
-    // gợi ý chiều cao từ lần ghi gần nhất
-    healthService.getRecord(today).then(r => {
-      if (r.data.data.height_cm) setHeight(String(r.data.data.height_cm))
-      if (r.data.data.weight_kg) setWeight(String(r.data.data.weight_kg))
-    }).catch(() => {})
+    loadBmiHistory()
+    // gợi ý chiều cao/cân nặng từ lần ghi BMI gần nhất (ưu tiên bmi_records, fallback health_records)
+    healthService.getBMIHistory(1)
+      .then(r => {
+        const last = r.data.data.records[0]
+        if (last) { setHeight(String(last.height_cm)); setWeight(String(last.weight_kg)) }
+        else return healthService.getRecord(today).then(r2 => {
+          if (r2.data.data.height_cm) setHeight(String(r2.data.data.height_cm))
+          if (r2.data.data.weight_kg) setWeight(String(r2.data.data.weight_kg))
+        })
+      })
+      .catch(() => {
+        healthService.getRecord(today).then(r => {
+          if (r.data.data.height_cm) setHeight(String(r.data.data.height_cm))
+          if (r.data.data.weight_kg) setWeight(String(r.data.data.weight_kg))
+        }).catch(() => {})
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -105,7 +122,23 @@ export default function BMIPage() {
     setLoading(true)
     try {
       const res = await healthService.calculateBMI({ weight_kg: w, height_cm: h, age, activity_level: activity, gender })
-      setResult(res.data.data)
+      const calc = res.data.data
+      setResult(calc)
+
+      // Tự động lưu vào bmi_records (không chờ — fire & forget)
+      healthService.saveBMIRecord({ weight_kg: w, height_cm: h, bmi: calc.bmi, bmi_category: calc.bmi_category, tdee_kcal: calc.tdee_kcal, activity_level: activity, gender })
+        .then(() => loadBmiHistory())
+        .catch(() => {})
+
+      // Chỉ cập nhật health_records nếu cân nặng hoặc chiều cao thay đổi so với lần cuối
+      const lastRecord = bmiHistory[0]
+      const weightChanged = !lastRecord || Math.abs(lastRecord.weight_kg - w) >= 0.1
+      const heightChanged = !lastRecord || Math.abs(lastRecord.height_cm - h) >= 0.1
+      if (weightChanged || heightChanged) {
+        healthService.upsertRecord(today, { weight_kg: w, height_cm: h })
+          .then(() => { loadHistory(); setSaved(true); setTimeout(() => setSaved(false), 2200) })
+          .catch(() => {})
+      }
     } catch (err) { setErrors({ form: getFriendlyErrorMessage(err, 'Không thể tính. Vui lòng thử lại.') }) }
     finally { setLoading(false) }
   }
@@ -287,12 +320,17 @@ export default function BMIPage() {
             </div>
           </div>
 
-          {/* Lưu cân nặng vào hồ sơ để theo dõi xu hướng */}
-          <div className="pt-2 border-t border-border/60 space-y-2">
-            {saved && <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in inline-flex items-center justify-center gap-1 w-full"><Icon name="check" size={14} /> Đã lưu cân nặng hôm nay</p>}
-            <Button variant="outline" onClick={handleSaveWeight} loading={saving} className="w-full">
-              <Icon name="check" size={14} /> Lưu cân nặng hôm nay vào hồ sơ
-            </Button>
+          {/* Trạng thái lưu tự động */}
+          <div className="pt-2 border-t border-border/60">
+            {saved ? (
+              <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in inline-flex items-center justify-center gap-1 w-full">
+                <Icon name="check" size={14} /> Đã lưu — cân nặng/chiều cao thay đổi, cập nhật hồ sơ
+              </p>
+            ) : (
+              <p className="text-xs font-medium text-muted text-center py-2">
+                <Icon name="check" size={12} className="inline mr-1" /> Kết quả đã được lưu tự động
+              </p>
+            )}
           </div>
         </Card>
       )}
@@ -315,6 +353,55 @@ export default function BMIPage() {
           <div className="flex justify-between text-xs font-bold text-muted mt-1">
             <span>{weightPoints[0].label}</span>
             <span>{weightPoints[weightPoints.length - 1].label} · {weightPoints[weightPoints.length - 1].value}kg</span>
+          </div>
+        </Card>
+      )}
+
+      {/* Lịch sử các lần tính BMI — hiển thị thay đổi theo thời gian */}
+      {bmiHistory.length > 0 && (
+        <Card padding="lg" className="bg-surface space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="font-extrabold text-ink flex items-center gap-1.5">
+              <Icon name="clock" size={16} /> Lịch sử tính BMI
+            </p>
+            <span className="text-xs font-bold text-muted">{bmiHistory.length} lần</span>
+          </div>
+          <div className="space-y-2">
+            {bmiHistory.map((r, i) => {
+              const prev = bmiHistory[i + 1]
+              const wChanged = prev ? Math.abs(r.weight_kg - prev.weight_kg) >= 0.1 : true
+              const hChanged = prev ? Math.abs(r.height_cm - prev.height_cm) >= 0.1 : false
+              const bmiColor = r.bmi < 18.5 ? 'text-info' : r.bmi < 25 ? 'text-success' : r.bmi < 30 ? 'text-warning' : 'text-danger'
+              const dt = new Date(r.recorded_at)
+              const dateStr = dt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+              const timeStr = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+              return (
+                <div key={r.id} className={`flex items-center gap-3 py-3 border-b border-warm-100 last:border-0 ${i === 0 ? 'bg-primary-light/20 -mx-2 px-2 rounded-2xl' : ''}`}>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-muted">{dateStr} {timeStr}</span>
+                      {i === 0 && <span className="text-[10px] font-bold bg-primary text-white px-2 py-0.5 rounded-full">Mới nhất</span>}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1 flex-wrap">
+                      <span className={`font-extrabold text-sm ${wChanged ? 'text-ink' : 'text-muted'}`}>
+                        {wChanged && prev && <span className={`text-[10px] mr-0.5 ${r.weight_kg < prev.weight_kg ? 'text-success' : 'text-warning'}`}>{r.weight_kg < prev.weight_kg ? '▼' : '▲'}</span>}
+                        {r.weight_kg} kg
+                      </span>
+                      {hChanged && (
+                        <span className="text-xs font-bold text-ink">{r.height_cm} cm</span>
+                      )}
+                      <span className={`text-sm font-extrabold ${bmiColor}`}>BMI {r.bmi.toFixed(1)}</span>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                        r.bmi < 18.5 ? 'bg-info/10 text-info' : r.bmi < 25 ? 'bg-success/10 text-success' : r.bmi < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
+                      }`}>{r.bmi_category}</span>
+                    </div>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-xs font-bold text-muted">{r.tdee_kcal.toLocaleString()} kcal</p>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </Card>
       )}
