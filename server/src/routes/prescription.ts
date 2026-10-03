@@ -3,9 +3,13 @@ import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth } from '../middleware/auth'
 import { parsePrescriptionText } from '../services/prescriptionParser'
+import { scanPrescriptionImage } from '../services/visionOcr'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
+import { rateLimit } from '../middleware/rateLimit'
 
 const router = Router()
+
+const scanImageLimiter = rateLimit({ windowMs: 60_000, max: 5, message: 'Quét ảnh quá nhanh, vui lòng chờ 1 phút.' })
 
 /** Cùng 1 gia đình (hoặc chính mình) và userB đang bật share_health — đồng bộ với health.ts. */
 async function sameFamily(userA: string, userB: string): Promise<boolean> {
@@ -90,6 +94,37 @@ router.post('/prescriptions/:scanId/confirm', requireAuth, async (req: Request, 
 
   await query('UPDATE prescription_scans SET status=? WHERE id=?', ['confirmed', req.params.scanId])
   res.status(201).json({ success: true, data: { medications: created } })
+})
+
+// POST /v1/health/prescriptions/scan-image — quét ảnh đơn thuốc bằng Claude Vision (web app).
+// Khác /scan: không cần raw_text client-side; server tự gọi AI để nhận dạng + tách thuốc.
+router.post('/prescriptions/scan-image', requireAuth, scanImageLimiter, async (req: Request, res: Response): Promise<void> => {
+  const { user_id, image_url } = req.body as { user_id?: string; image_url?: string }
+  if (!user_id) { res.status(400).json({ success: false, error: 'user_id là bắt buộc' }); return }
+  if (!image_url) { res.status(400).json({ success: false, error: 'image_url là bắt buộc' }); return }
+  if (!(await sameFamily(req.user!.id, user_id))) {
+    res.status(403).json({ success: false, error: 'Bạn không có quyền quét đơn thuốc cho người này' }); return
+  }
+
+  const start_date = todayISO()
+  const result = await scanPrescriptionImage(image_url)
+  if (!result.ok) {
+    res.status(422).json({ success: false, error: result.error }); return
+  }
+
+  const medications = result.medications.map(m => ({
+    ...m,
+    start_date,
+    end_date: m.duration_days ? addDaysISO(start_date, m.duration_days - 1) : null,
+    notes: null as string | null,
+  }))
+
+  const scanId = uuid()
+  await query(
+    'INSERT INTO prescription_scans (id, user_id, scanned_by, image_url, raw_text, parsed_json, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [scanId, user_id, req.user!.id, image_url, result.raw_text ?? null, JSON.stringify(medications), 'pending']
+  )
+  res.status(201).json({ success: true, data: { scan_id: scanId, medications } })
 })
 
 // DELETE /v1/health/prescriptions/:scanId — bỏ qua kết quả quét (không tạo lịch thuốc nào)
