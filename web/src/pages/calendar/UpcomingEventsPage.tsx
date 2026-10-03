@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
 import { Badge } from '../../components/Badge'
@@ -13,6 +14,7 @@ import { downloadBlob } from '../../utils/downloadBlob'
 import { toast } from '../../store/useToastStore'
 
 export default function UpcomingEventsPage() {
+  const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -89,9 +91,11 @@ export default function UpcomingEventsPage() {
           {events.map(ev => {
             const et = EVENT_TYPES[ev.event_type]
             return (
-              <div 
-                key={ev.id} 
-                className="bg-surface rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-center gap-4 hover-lift"
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => navigate(`/calendar/event/${ev.id}`)}
+                className="w-full text-left bg-surface rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-center gap-4 hover-lift active:scale-[0.99] transition-transform"
               >
                 <div className="text-center min-w-[4rem] px-2 py-1 bg-warm-50 rounded-2xl border border-warm-200">
                   <p className={`text-2xl font-black ${ev.days_until === 0 ? 'text-danger animate-pulse' : 'text-primary'}`}>
@@ -121,7 +125,7 @@ export default function UpcomingEventsPage() {
                 <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
                   {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until}d`}
                 </Badge>
-              </div>
+              </button>
             )
           })}
         </div>
