@@ -68,6 +68,8 @@ export default function FamilyGroupPage() {
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
   const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false)
+  const [pendingLeave, setPendingLeave] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [reissue, setReissue] = useState<{ member: FamilyMember; pairing: PairingLink | null; revoke: boolean; loading: boolean } | null>(null)
   const [showQR, setShowQR] = useState(false)
@@ -152,6 +154,30 @@ export default function FamilyGroupPage() {
       setLocalMembers(prev => prev.map(m => m.id === mid ? { ...m, role: role as 'admin' | 'member' | 'elder' } : m))
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err, 'Không thể cập nhật vai trò, vui lòng thử lại.'))
+    }
+  }
+
+  const doLeave = async () => {
+    if (!currentFamily || leaving) return
+    setLeaving(true)
+    try {
+      await familyService.leaveFamily(currentFamily.id)
+      // Tải lại danh sách gia đình, chọn gia đình khác nếu có
+      const res = await familyService.getMyFamilies()
+      const remaining = res.data.data.families
+      if (remaining.length > 0) {
+        setCurrentFamily(remaining[0])
+        navigate('/family-group')
+      } else {
+        setCurrentFamily(null)
+        navigate('/create-family')
+      }
+      toast.success('Đã rời gia đình thành công')
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể rời gia đình, vui lòng thử lại.'))
+    } finally {
+      setLeaving(false)
+      setPendingLeave(false)
     }
   }
 
@@ -471,6 +497,24 @@ export default function FamilyGroupPage() {
         )}
       </div>
 
+      {/* Hành động nhanh: tham gia gia đình khác / rời gia đình */}
+      {!isElder && (
+        <div className="mt-4 pt-4 border-t border-warm-100 flex flex-col sm:flex-row gap-2">
+          <button
+            onClick={() => navigate('/join-family')}
+            className="flex-1 flex items-center justify-center gap-2 text-sm font-bold text-primary border border-primary/30 rounded-2xl px-4 py-2.5 hover:bg-primary-light transition-colors"
+          >
+            <Icon name="link" size={15} /> Tham gia gia đình khác
+          </button>
+          <button
+            onClick={() => setPendingLeave(true)}
+            className="flex-1 flex items-center justify-center gap-2 text-sm font-bold text-muted border border-border rounded-2xl px-4 py-2.5 hover:bg-danger-light hover:text-danger hover:border-danger/30 transition-colors"
+          >
+            <Icon name="logout" size={15} /> Rời gia đình này
+          </button>
+        </div>
+      )}
+
       <Modal open={reissue !== null} onClose={() => setReissue(null)} title={reissue ? `Mã đăng nhập của ${reissue.member.name}` : ''} size="md">
         {reissue && (reissue.pairing ? (
           <PairingShare url={reissue.pairing.url} expiresAt={reissue.pairing.expires_at} elderName={reissue.member.name} />
@@ -503,6 +547,17 @@ export default function FamilyGroupPage() {
         loading={regenerating}
         onConfirm={doRegenerateCode}
         onCancel={() => setShowRegenerateConfirm(false)}
+      />
+
+      <ConfirmModal
+        open={pendingLeave}
+        title="Rời gia đình này"
+        message={`Bạn sẽ rời "${currentFamily?.name ?? 'gia đình này'}". Dữ liệu gia đình không bị xoá, bạn có thể tham gia lại bằng mã mời bất kỳ lúc nào.`}
+        confirmLabel="Rời gia đình"
+        danger
+        loading={leaving}
+        onConfirm={doLeave}
+        onCancel={() => setPendingLeave(false)}
       />
 
       {/* QR Modal */}
