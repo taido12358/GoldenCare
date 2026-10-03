@@ -79,7 +79,7 @@ export function Layout({ children }: LayoutProps) {
               <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
               <span className="flex-1">{item.label}</span>
               {item.to === '/greetings' && greetingUnread > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white/25 text-white text-[10px] font-extrabold flex items-center justify-center">
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-primary text-[10px] font-extrabold flex items-center justify-center flex-shrink-0">
                   {greetingUnread > 9 ? '9+' : greetingUnread}
                 </span>
               )}
@@ -167,7 +167,7 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto focus:outline-none pb-[64px] md:pb-0">
+          <main className="flex-1 overflow-y-auto focus:outline-none md:pb-0" style={{ paddingBottom: 'max(64px, calc(64px + env(safe-area-inset-bottom)))' }}>
             {children}
           </main>
 
