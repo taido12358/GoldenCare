@@ -87,13 +87,13 @@ export default function GreetingsPage() {
   useEffect(() => {
     Promise.all([
       greetingService.getReceivedGreetings().then(r => {
-        const list = r.data.data.greetings
-        setReceived(list)
-        // Đã vào trang Lời chúc → coi như đã đọc, reset badge về 0
-        setGlobalGreetingUnread(0)
+        setReceived(r.data.data.greetings)
       }).catch(() => {}),
       greetingService.getSentGreetings().then(r => setSent(r.data.data.greetings)).catch(() => {}),
     ]).finally(() => setLoading(false))
+    // Đánh dấu tất cả đã đọc (server + badge local)
+    greetingService.markAllRead().catch(() => {})
+    setGlobalGreetingUnread(0)
   }, [setGlobalGreetingUnread])
 
   useEffect(() => {
