@@ -1,5 +1,6 @@
-// Nhận dạng đơn thuốc tiếng Việt từ ảnh bằng Claude Vision (Haiku).
-// Dùng native fetch — không cần Anthropic SDK. Cần ANTHROPIC_API_KEY trong .env.
+// Nhận dạng đơn thuốc tiếng Việt từ ảnh bằng vision model qua OpenRouter.
+// Dùng native fetch — không cần SDK. Cần OPENROUTER_API_KEY trong .env.
+// Model cấu hình qua OPENROUTER_VISION_MODEL (default: google/gemini-flash-1.5).
 
 import { logger } from '../utils/logger'
 
@@ -15,8 +16,8 @@ type ScanResult =
   | { ok: true; medications: VisionMedication[]; raw_text: string }
   | { ok: false; error: string }
 
-const CLAUDE_MODEL = 'claude-haiku-4-5-20251001'
-const API_URL = 'https://api.anthropic.com/v1/messages'
+const API_URL = 'https://openrouter.ai/api/v1/chat/completions'
+const DEFAULT_MODEL = 'google/gemini-flash-1.5'
 
 const SYSTEM_PROMPT = `Bạn là trợ lý nhận dạng đơn thuốc tiếng Việt. Phân tích ảnh đơn thuốc và trích xuất danh sách thuốc.
 
@@ -41,21 +42,23 @@ Quy tắc reminder_times:
 - confidence: "high" nếu đọc rõ, "medium" nếu có suy luận, "low" nếu mờ/không chắc`
 
 export async function scanPrescriptionImage(imageUrl: string): Promise<ScanResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
-    return { ok: false, error: 'Tính năng quét ảnh chưa được cấu hình (thiếu ANTHROPIC_API_KEY). Hãy nhập tên thuốc thủ công.' }
+    return { ok: false, error: 'Tính năng quét ảnh chưa được cấu hình (thiếu OPENROUTER_API_KEY). Hãy nhập tên thuốc thủ công.' }
   }
 
-  // Tải ảnh về dạng base64 để gửi lên Claude Vision
+  const model = process.env.OPENROUTER_VISION_MODEL ?? DEFAULT_MODEL
+
+  // Tải ảnh về dạng base64
   let imageBase64: string
-  let mediaType: 'image/jpeg' | 'image/png' | 'image/webp'
+  let mediaType: string
   try {
     const imgCtl = new AbortController()
     const imgTimer = setTimeout(() => imgCtl.abort(), 15_000)
     const imgRes = await fetch(imageUrl, { signal: imgCtl.signal }).finally(() => clearTimeout(imgTimer))
     if (!imgRes.ok) throw new Error(`HTTP ${imgRes.status}`)
     const contentType = imgRes.headers.get('content-type') ?? 'image/jpeg'
-    mediaType = contentType.includes('png') ? 'image/png' : contentType.includes('webp') ? 'image/webp' : 'image/jpeg'
+    mediaType = contentType.split(';')[0].trim()
     const buf = await imgRes.arrayBuffer()
     imageBase64 = Buffer.from(buf).toString('base64')
   } catch (err) {
@@ -64,44 +67,44 @@ export async function scanPrescriptionImage(imageUrl: string): Promise<ScanResul
   }
 
   try {
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 30_000)
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://goldenmemories.vn',
+        'X-Title': 'GoldenCare',
       },
       body: JSON.stringify({
-        model: CLAUDE_MODEL,
-        max_tokens: 1024,
-        system: SYSTEM_PROMPT,
-        messages: [{
-          role: 'user',
-          content: [{
-            type: 'image',
-            source: { type: 'base64', media_type: mediaType, data: imageBase64 },
-          }, {
-            type: 'text',
-            text: 'Hãy phân tích ảnh đơn thuốc này và trả về JSON danh sách thuốc.',
-          }],
-        }],
+        model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          {
+            role: 'user',
+            content: [
+              { type: 'image_url', image_url: { url: `data:${mediaType};base64,${imageBase64}` } },
+              { type: 'text', text: 'Hãy phân tích ảnh đơn thuốc này và trả về JSON danh sách thuốc.' },
+            ],
+          },
+        ],
       }),
-      signal: (() => { const c = new AbortController(); setTimeout(() => c.abort(), 30_000); return c.signal })(),
-    })
+      signal: ctl.signal,
+    }).finally(() => clearTimeout(timer))
 
     if (!response.ok) {
       const err = await response.text()
-      logger.warn('visionOcr: Claude API lỗi', response.status, err)
+      logger.warn('visionOcr: OpenRouter lỗi', response.status, err)
       return { ok: false, error: 'Dịch vụ AI tạm thời không khả dụng. Vui lòng nhập tay.' }
     }
 
-    const data = await response.json() as { content?: Array<{ type: string; text?: string }> }
-    const text = data.content?.find(c => c.type === 'text')?.text ?? ''
+    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
+    const text = data.choices?.[0]?.message?.content ?? ''
 
-    // Trích JSON từ response (đôi khi có ```json ... ``` wrapper)
     const jsonMatch = text.match(/\{[\s\S]*\}/)
     if (!jsonMatch) {
-      logger.warn('visionOcr: không parse được JSON từ Claude', text.slice(0, 200))
+      logger.warn('visionOcr: không parse được JSON', text.slice(0, 200))
       return { ok: false, error: 'Không nhận dạng được đơn thuốc. Hãy chụp rõ nét, đủ sáng rồi thử lại.' }
     }
 
@@ -112,7 +115,7 @@ export async function scanPrescriptionImage(imageUrl: string): Promise<ScanResul
 
     return { ok: true, medications: parsed.medications, raw_text: parsed.raw_text ?? '' }
   } catch (err) {
-    logger.warn('visionOcr: lỗi gọi Claude', err)
+    logger.warn('visionOcr: lỗi gọi OpenRouter', err)
     return { ok: false, error: 'Không kết nối được AI. Vui lòng nhập tên thuốc thủ công.' }
   }
 }
