@@ -173,9 +173,16 @@ export default function MemberProfilePage() {
           ) : (
             <div className="space-y-2.5">
               {greetings.slice(0, 5).map(g => (
-                <div key={g.id} className="rounded-2xl bg-warm-50 px-4 py-3">
-                  <p className="text-xs font-bold text-muted mb-1">{g.sender_id === member.user_id ? `${member.name} gửi` : 'Bạn đã gửi'}</p>
-                  <p className="text-sm font-medium text-ink-soft line-clamp-2">{g.content}</p>
+                <div key={g.id} className="flex items-start gap-3 rounded-2xl bg-warm-50 px-4 py-3">
+                  <Avatar src={g.sender.avatar_url} name={g.sender.name} size="sm" className="flex-shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-muted mb-1">
+                      <span className="text-ink">{g.sender_id === member.user_id ? member.name : 'Bạn'}</span> gửi
+                      {g.occasion && <span className="ml-1 text-primary">· {g.occasion}</span>}
+                      <span className="ml-1.5">{new Date(g.created_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                    </p>
+                    <p className="text-sm font-medium text-ink-soft line-clamp-2">{g.content}</p>
+                  </div>
                 </div>
               ))}
             </div>
