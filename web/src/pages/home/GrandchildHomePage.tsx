@@ -264,6 +264,48 @@ export default function GrandchildHomePage() {
           )
         })()}
 
+        {/* P12: "Hôm nay của gia đình" — tổng hợp nhanh những gì đang xảy ra hôm nay */}
+        {(() => {
+          const todayEvents = events.filter(e => e.days_until === 0)
+          if (todayEvents.length === 0 && unreadGreetingCount === 0) return null
+          return (
+            <div className="rounded-3xl bg-gradient-to-r from-secondary-light to-primary-light border border-secondary/20 p-5 space-y-3">
+              <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+                <Icon name="sparkle" size={15} className="text-secondary" /> Hôm nay của gia đình
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {todayEvents.length > 0 && (
+                  <button onClick={() => navigate('/calendar')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-secondary/10 text-secondary-dark text-xs font-bold hover:bg-secondary/20 transition-colors">
+                    <Icon name="calendar" size={13} /> {todayEvents.length} sự kiện hôm nay
+                  </button>
+                )}
+                {unreadGreetingCount > 0 && (
+                  <button onClick={() => navigate('/greetings')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-primary-light text-primary text-xs font-bold hover:brightness-95 transition-colors">
+                    💌 {unreadGreetingCount} lời chúc chưa đọc
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })()}
+
+        {/* P6: Banner mỗi sự kiện hôm nay — CTA "Gửi lời chúc" gắn ngữ cảnh sự kiện */}
+        {events.filter(e => e.days_until === 0).map(ev => (
+          <button
+            key={`today-${ev.id}`}
+            type="button"
+            onClick={() => navigate(`/greetings/send?event_id=${ev.id}&event_title=${encodeURIComponent(ev.title)}&occasion=${encodeURIComponent(ev.event_type ?? '')}`)}
+            className="w-full flex items-center gap-4 px-5 py-4 rounded-3xl bg-danger/5 border border-danger/20 text-left hover:bg-danger/10 transition-colors"
+          >
+            <span className="text-2xl flex-shrink-0">{ev.category_icon || '📅'}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-ink">Hôm nay: {ev.title}</p>
+              <p className="text-xs font-medium text-ink-soft mt-0.5">Gửi lời chúc đến người thân ngay bây giờ 💌</p>
+            </div>
+            <Icon name="arrow-right" size={16} className="text-danger/60 flex-shrink-0" />
+          </button>
+        ))}
+
         {/* Sự kiện sắp tới + Thành viên — ngay sau banner chào (ChatGPT: "ngày giỗ, sinh nhật, lịch
             gia đình có tính sắp xảy ra, nên đứng rất cao"), trước cả nhắc giọng nói và thao tác
             nhanh. Đặt TRƯỚC thẻ "Nhiệm vụ hôm nay" (chỉ hiện dưới `xl`) — hỏi lại ChatGPT sau khi

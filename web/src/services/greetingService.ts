@@ -9,6 +9,15 @@ export interface Greeting {
   content: string; photo_url: string | null; occasion: string | null
   read_at: string | null; reaction: ReactionType | null; created_at: string
   family_name?: string | null
+  event_id?: string | null
+}
+
+/** Lời chúc có cả sender lẫn receiver — dùng khi hiển thị theo sự kiện ở EventDetailPage. */
+export interface LinkedGreeting {
+  id: string; occasion: string | null; content: string; photo_url: string | null
+  reaction: ReactionType | null; read_at: string | null; created_at: string; event_id?: string | null
+  sender: { id: string; name: string; avatar_url: string | null }
+  receiver: { id: string; name: string; avatar_url: string | null }
 }
 
 export interface SentGreeting {
@@ -31,8 +40,12 @@ export const greetingService = {
   getTemplates: (occasion?: string, style?: string) =>
     api.get<{ success: boolean; data: { templates: GreetingTemplate[] } }>('/greetings/templates', { params: { occasion, style } }),
 
-  sendGreeting: (fid: string, data: { receiver_id: string; content: string; template_id?: number; occasion?: string; photo_url?: string | null }) =>
+  sendGreeting: (fid: string, data: { receiver_id: string; content: string; template_id?: number; occasion?: string; photo_url?: string | null; event_id?: string | null }) =>
     api.post<{ success: boolean; data: { greeting: Greeting } }>(`/families/${fid}/greetings`, data),
+
+  /** Tất cả lời chúc gắn với 1 sự kiện lịch — dùng ở EventDetailPage (P0 #8 + P1 #14). */
+  getGreetingsByEvent: (fid: string, eventId: string) =>
+    api.get<{ success: boolean; data: { greetings: LinkedGreeting[] } }>(`/families/${fid}/greetings/by-event/${eventId}`),
 
   getReceivedGreetings: (page = 1, limit = 20) =>
     api.get<{ success: boolean; data: { greetings: Greeting[] } }>('/greetings/received', { params: { page, limit } }),

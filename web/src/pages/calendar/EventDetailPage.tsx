@@ -13,6 +13,7 @@ import {
   calendarService, CalendarEvent, EventTodo, EventInvitee, Recurrence,
 } from '../../services/calendarService'
 import { memoryService, Memory } from '../../services/memoryService'
+import { greetingService, LinkedGreeting } from '../../services/greetingService'
 import { LazyImage } from '../../components/LazyImage'
 import { downloadBlob } from '../../utils/downloadBlob'
 import { toast } from '../../store/useToastStore'
@@ -60,6 +61,7 @@ export default function EventDetailPage() {
   const [pendingDelete, setPendingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [linkedMemories, setLinkedMemories] = useState<Memory[]>([])
+  const [linkedGreetings, setLinkedGreetings] = useState<LinkedGreeting[]>([])
 
   useEffect(() => {
     if (!currentFamily || isHoliday) { setLoading(false); return }
@@ -69,11 +71,13 @@ export default function EventDetailPage() {
       calendarService.getTodos(fid, id),
       calendarService.getInvitees(fid, id),
       memoryService.getMemoriesByEvent(fid, id).catch(() => null),
-    ]).then(([ev, td, inv, mem]) => {
+      greetingService.getGreetingsByEvent(fid, id).catch(() => null),
+    ]).then(([ev, td, inv, mem, greet]) => {
       setEvent(ev.data.data.event)
       setTodos(td.data.data.todos)
       setInvitees(inv.data.data.invitees)
       if (mem) setLinkedMemories(mem.data.data.memories)
+      if (greet) setLinkedGreetings(greet.data.data.greetings)
     }).catch(() => setNotFound(true)).finally(() => setLoading(false))
   }, [currentFamily, id, isHoliday])
 
@@ -222,9 +226,16 @@ export default function EventDetailPage() {
             </div>
           </div>
           {(event || isHoliday) && (
-            <Button size="sm" onClick={handleExportIcs} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25 flex-shrink-0">
-              <Icon name="calendar" size={15} /> Thêm vào lịch (.ics)
-            </Button>
+            <div className="flex flex-wrap gap-2 flex-shrink-0">
+              {!isHoliday && (
+                <Button size="sm" onClick={() => navigate(`/greetings/send?event_id=${id}&event_title=${encodeURIComponent(event?.title ?? '')}&occasion=${encodeURIComponent(event?.event_type ?? '')}`)} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
+                  💌 Gửi lời chúc
+                </Button>
+              )}
+              <Button size="sm" onClick={handleExportIcs} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
+                <Icon name="calendar" size={15} /> Thêm vào lịch (.ics)
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -355,6 +366,31 @@ export default function EventDetailPage() {
               </div>
             )}
           </div>
+
+          {/* P1 #14: Lời chúc gắn với sự kiện */}
+          {linkedGreetings.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                💌 Lời chúc cho sự kiện này <span className="text-muted font-bold">({linkedGreetings.length})</span>
+              </h3>
+              <div className="space-y-2">
+                {linkedGreetings.map(g => (
+                  <div key={g.id} className="flex items-start gap-3 bg-surface rounded-2xl border border-border/60 p-3">
+                    <div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center flex-shrink-0 text-sm font-bold text-primary">
+                      {g.sender.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-muted mb-1">
+                        <span className="text-ink">{g.sender.name}</span> → {g.receiver.name}
+                        {g.occasion && <span className="ml-1 text-primary">· {g.occasion}</span>}
+                      </p>
+                      <p className="text-sm text-ink leading-relaxed line-clamp-2">{g.content}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <Button variant="danger" onClick={() => setPendingDelete(true)}>Xoá sự kiện</Button>
         </>
