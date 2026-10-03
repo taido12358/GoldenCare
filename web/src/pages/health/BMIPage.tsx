@@ -132,8 +132,8 @@ export default function BMIPage() {
 
       // Chỉ cập nhật health_records nếu cân nặng hoặc chiều cao thay đổi so với lần cuối
       const lastRecord = bmiHistory[0]
-      const weightChanged = !lastRecord || Math.abs(lastRecord.weight_kg - w) >= 0.1
-      const heightChanged = !lastRecord || Math.abs(lastRecord.height_cm - h) >= 0.1
+      const weightChanged = !lastRecord || Math.abs(Number(lastRecord.weight_kg) - w) >= 0.1
+      const heightChanged = !lastRecord || Math.abs(Number(lastRecord.height_cm) - h) >= 0.1
       if (weightChanged || heightChanged) {
         healthService.upsertRecord(today, { weight_kg: w, height_cm: h })
           .then(() => { loadHistory(); setSaved(true); setTimeout(() => setSaved(false), 2200) })
@@ -368,10 +368,14 @@ export default function BMIPage() {
           </div>
           <div className="space-y-2">
             {bmiHistory.map((r, i) => {
+              // MySQL DECIMAL → JS string: parse trước mọi phép so sánh/toFixed
+              const bmi = Number(r.bmi), w = Number(r.weight_kg), h = Number(r.height_cm), tdee = Number(r.tdee_kcal)
               const prev = bmiHistory[i + 1]
-              const wChanged = prev ? Math.abs(r.weight_kg - prev.weight_kg) >= 0.1 : true
-              const hChanged = prev ? Math.abs(r.height_cm - prev.height_cm) >= 0.1 : false
-              const bmiColor = r.bmi < 18.5 ? 'text-info' : r.bmi < 25 ? 'text-success' : r.bmi < 30 ? 'text-warning' : 'text-danger'
+              const prevW = prev ? Number(prev.weight_kg) : null
+              const prevH = prev ? Number(prev.height_cm) : null
+              const wChanged = prevW === null || Math.abs(w - prevW) >= 0.1
+              const hChanged = prevH !== null && Math.abs(h - prevH) >= 0.1
+              const bmiColor = bmi < 18.5 ? 'text-info' : bmi < 25 ? 'text-success' : bmi < 30 ? 'text-warning' : 'text-danger'
               const dt = new Date(r.recorded_at)
               const dateStr = dt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
               const timeStr = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
@@ -384,20 +388,20 @@ export default function BMIPage() {
                     </div>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
                       <span className={`font-extrabold text-sm ${wChanged ? 'text-ink' : 'text-muted'}`}>
-                        {wChanged && prev && <span className={`text-[10px] mr-0.5 ${r.weight_kg < prev.weight_kg ? 'text-success' : 'text-warning'}`}>{r.weight_kg < prev.weight_kg ? '▼' : '▲'}</span>}
-                        {r.weight_kg} kg
+                        {wChanged && prevW !== null && <span className={`text-[10px] mr-0.5 ${w < prevW ? 'text-success' : 'text-warning'}`}>{w < prevW ? '▼' : '▲'}</span>}
+                        {w} kg
                       </span>
                       {hChanged && (
-                        <span className="text-xs font-bold text-ink">{r.height_cm} cm</span>
+                        <span className="text-xs font-bold text-ink">{h} cm</span>
                       )}
-                      <span className={`text-sm font-extrabold ${bmiColor}`}>BMI {r.bmi.toFixed(1)}</span>
+                      <span className={`text-sm font-extrabold ${bmiColor}`}>BMI {bmi.toFixed(1)}</span>
                       <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                        r.bmi < 18.5 ? 'bg-info/10 text-info' : r.bmi < 25 ? 'bg-success/10 text-success' : r.bmi < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
+                        bmi < 18.5 ? 'bg-info/10 text-info' : bmi < 25 ? 'bg-success/10 text-success' : bmi < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
                       }`}>{r.bmi_category}</span>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-xs font-bold text-muted">{r.tdee_kcal.toLocaleString()} kcal</p>
+                    <p className="text-xs font-bold text-muted">{tdee.toLocaleString()} kcal</p>
                   </div>
                 </div>
               )
