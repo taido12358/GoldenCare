@@ -465,6 +465,41 @@ router.get('/medications/logs/:logId/voice', requireAuth, async (req: Request, r
   res.json({ success: true, data: { text, audio_url: audioUrl } })
 })
 
+// GET /v1/health/bmi-records — lịch sử tính BMI của người dùng hiện tại
+router.get('/bmi-records', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '50'), 10) || 50))
+  const records = await query(
+    `SELECT id, user_id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender,
+            DATE_FORMAT(recorded_at, '%Y-%m-%dT%H:%i:%sZ') AS recorded_at
+     FROM bmi_records WHERE user_id=? ORDER BY recorded_at DESC LIMIT ${limit}`,
+    [req.user!.id]
+  )
+  res.json({ success: true, data: { records } })
+})
+
+// POST /v1/health/bmi-records — lưu 1 lần tính BMI (gọi ngay sau /calculate thành công)
+router.post('/bmi-records', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender } = req.body as {
+    weight_kg?: number; height_cm?: number; bmi?: number; bmi_category?: string; tdee_kcal?: number; activity_level?: string; gender?: string
+  }
+  if (!weight_kg || !height_cm || !bmi || !bmi_category || !tdee_kcal || !activity_level || !gender) {
+    res.status(400).json({ success: false, error: 'Thiếu dữ liệu BMI để lưu' }); return
+  }
+  const { v4: uuid } = await import('uuid')
+  const id = uuid()
+  await query(
+    'INSERT INTO bmi_records (id, user_id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, req.user!.id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender]
+  )
+  const record = await query(
+    `SELECT id, user_id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender,
+            DATE_FORMAT(recorded_at, '%Y-%m-%dT%H:%i:%sZ') AS recorded_at
+     FROM bmi_records WHERE id=?`,
+    [id]
+  )
+  res.status(201).json({ success: true, data: { record: record[0] } })
+})
+
 // POST /v1/health/calculate  (BMI + TDEE — không cần DB)
 router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
   const { weight_kg, height_cm, age, activity_level, gender } = req.body as {
