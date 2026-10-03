@@ -17,6 +17,7 @@ import { Icon } from '../../components/Icon'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { Modal } from '../../components/Modal'
 import { PairingShare } from '../../components/PairingShare'
+import { PairQr } from '../../components/PairQr'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { PLANS } from '../../config/constants'
@@ -69,6 +70,7 @@ export default function FamilyGroupPage() {
   const [showRegenerateConfirm, setShowRegenerateConfirm] = useState(false)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [reissue, setReissue] = useState<{ member: FamilyMember; pairing: PairingLink | null; revoke: boolean; loading: boolean } | null>(null)
+  const [showQR, setShowQR] = useState(false)
 
   useEffect(() => () => {
     if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
@@ -331,6 +333,9 @@ export default function FamilyGroupPage() {
                       </button>
                     ) : (
                       <>
+                        <Button onClick={() => setShowQR(true)} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                          <Icon name="qr-code" size={16} /> Mã QR
+                        </Button>
                         <Button onClick={copyCode} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                           <Icon name={copied ? 'check' : 'copy'} size={16} /> {copied ? 'Đã sao chép' : 'Sao chép mã'}
                         </Button>
@@ -339,7 +344,7 @@ export default function FamilyGroupPage() {
                         </Button>
                       </>
                     )}
-                    <Button onClick={() => navigate('/family-group/add-elder')} disabled={atMemberLimit} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                    <Button onClick={() => navigate('/family-group/add-elder')} disabled={atMemberLimit} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                       <Icon name="user-plus" size={16} /> Thêm ông bà
                     </Button>
                   </div>
@@ -423,6 +428,38 @@ export default function FamilyGroupPage() {
         onConfirm={doRegenerateCode}
         onCancel={() => setShowRegenerateConfirm(false)}
       />
+
+      {/* QR Modal */}
+      {showQR && currentFamily?.invite_code && (
+        <Modal open={showQR} onClose={() => setShowQR(false)} title="Mã QR tham gia gia đình">
+          <div className="flex flex-col items-center gap-5 py-2">
+            <p className="text-sm text-ink-soft text-center">
+              Cho người thân quét mã QR này để tham gia <span className="font-semibold text-ink">{currentFamily.name}</span> ngay lập tức — không cần gõ mã.
+            </p>
+            <div className="p-4 bg-white rounded-3xl shadow-card">
+              <PairQr
+                value={`https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}`}
+                size={220}
+                label={`Mã QR tham gia gia đình ${currentFamily.name}`}
+              />
+            </div>
+            <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-5 py-3">
+              <span className="font-display text-2xl font-extrabold tracking-[0.2em] text-ink">{currentFamily.invite_code}</span>
+              <button
+                onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code ?? ''); toast.success('Đã sao chép mã mời') }}
+                className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
+                title="Sao chép mã"
+              >
+                <Icon name="copy" size={16} className="text-ink-soft" />
+              </button>
+            </div>
+            <p className="text-xs text-ink-faint text-center max-w-xs">
+              Người quét sẽ được chuyển thẳng vào trang tham gia. Mã này không hết hạn cho đến khi bạn tạo mã mới.
+            </p>
+            <Button variant="outline" onClick={() => setShowQR(false)} className="w-full">Đóng</Button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

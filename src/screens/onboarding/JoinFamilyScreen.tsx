@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Animated,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
 import type {AuthScreenNavigationProp} from '../../navigation/types';
@@ -25,6 +26,8 @@ import {authService} from '../../services/authService';
 import {toast} from '../../store/useToastStore';
 import {logger} from '../../utils/logger';
 import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {launchCamera} from 'react-native-image-picker';
+import BarcodeScanning, {BarcodeFormat} from '@react-native-ml-kit/barcode-scanning';
 
 const INVITE_CODE_LENGTH = 6;
 
@@ -85,6 +88,7 @@ export default function JoinFamilyScreen() {
   const [familyInfo, setFamilyInfo] = useState<Family | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [joinedSuccessfully, setJoinedSuccessfully] = useState(false);
+  const [isScanningQR, setIsScanningQR] = useState(false);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
@@ -253,6 +257,36 @@ export default function JoinFamilyScreen() {
     handleJoinRef.current = handleJoin;
   }, [handleJoin]);
 
+  const handleScanQR = useCallback(async () => {
+    setIsScanningQR(true);
+    setError(null);
+    try {
+      const result = await launchCamera({ mediaType: 'photo', cameraType: 'back', saveToPhotos: false });
+      if (!result.assets?.[0]?.uri) { setIsScanningQR(false); return; }
+      const barcodes = await BarcodeScanning.scan(result.assets[0].uri);
+      const qr = barcodes.find(b => b.format === BarcodeFormat.QR_CODE);
+      if (!qr) {
+        setError('Không tìm thấy mã QR trong ảnh. Hãy thử lại và chụp rõ hơn nhé!');
+        setIsScanningQR(false);
+        return;
+      }
+      const match = qr.value.match(/[?&]code=([A-Za-z0-9]{6})/);
+      if (!match) {
+        setError('Mã QR này không phải mã mời Golden Memories.');
+        setIsScanningQR(false);
+        return;
+      }
+      const code = match[1].toUpperCase();
+      setInviteCode(code.split(''));
+      setIsScanningQR(false);
+      setTimeout(() => handleJoinRef.current(code), 300);
+    } catch (err) {
+      logger.warn('JoinFamilyScreen: QR scan failed', err);
+      setError('Không quét được mã QR. Bạn thử lại hoặc nhập mã thủ công nhé.');
+      setIsScanningQR(false);
+    }
+  }, []);
+
   const allDigitsFilled = inviteCode.every(c => c !== '');
 
   // ---- WELCOME SUCCESS STATE ----
@@ -354,9 +388,26 @@ export default function JoinFamilyScreen() {
           </View>
         )}
 
+        {/* QR scan button */}
+        <TouchableOpacity
+          style={[styles.qrButton, isElder && styles.qrButtonLarge, (isJoining || joinedSuccessfully) && styles.qrButtonDisabled]}
+          onPress={handleScanQR}
+          disabled={isScanningQR || isJoining || joinedSuccessfully}
+          activeOpacity={0.75}
+        >
+          {isScanningQR ? (
+            <ActivityIndicator size="small" color={Colors.primary} />
+          ) : (
+            <Icon name="qr-code" size={isElder ? 24 : 20} color={Colors.primary} />
+          )}
+          <Text style={[styles.qrButtonText, isElder && styles.qrButtonTextLarge]}>
+            {isScanningQR ? 'Đang quét…' : 'Quét mã QR'}
+          </Text>
+        </TouchableOpacity>
+
         <Card style={[styles.hintCard, isElder && styles.hintCardLarge]}>
           <Text style={[styles.hintText, isElder && styles.hintTextLarge]}>
-            Nếu con cháu gửi link, bấm vào link{'\n'}để tự động điền mã nhé!
+            Hoặc camera điện thoại quét mã QR{'\n'}sẽ tự mở và điền mã cho bạn!
           </Text>
         </Card>
 
@@ -481,6 +532,34 @@ const styles = StyleSheet.create({
   hintTextLarge: {
     fontSize: 18,
     lineHeight: 26,
+  },
+  qrButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    borderRadius: 14,
+    paddingVertical: Spacing.md,
+    marginBottom: Spacing.md,
+    backgroundColor: Colors.primaryLight + '20',
+  },
+  qrButtonLarge: {
+    paddingVertical: Spacing.lg,
+    borderRadius: 18,
+    marginBottom: Spacing.lg,
+  },
+  qrButtonDisabled: {
+    opacity: 0.5,
+  },
+  qrButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  qrButtonTextLarge: {
+    fontSize: 20,
   },
   buttonContainer: {
     marginTop: Spacing.sm,
