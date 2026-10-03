@@ -9,6 +9,29 @@ export const greetingRouter = Router()
 // Router gắn vào /v1/families
 export const familyGreetingRouter = Router()
 
+// GET /v1/greetings/calendar-dots?start=YYYY-MM-DD&end=YYYY-MM-DD
+// Lời chúc gửi + nhận của người dùng theo từng ngày — dùng để vẽ dot trên lịch.
+greetingRouter.get('/calendar-dots', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const { start, end } = req.query as { start?: string; end?: string }
+  if (!start || !end) { res.status(400).json({ success: false, error: 'start và end là bắt buộc' }); return }
+
+  const rows = await query<{ date: string; sent: number; received: number }>(
+    `SELECT DATE_FORMAT(g.created_at, '%Y-%m-%d') AS date,
+            SUM(g.sender_id   = ?) AS sent,
+            SUM(g.receiver_id = ?) AS received
+     FROM greetings g
+     WHERE (g.sender_id = ? OR g.receiver_id = ?)
+       AND DATE(g.created_at) BETWEEN ? AND ?
+     GROUP BY DATE_FORMAT(g.created_at, '%Y-%m-%d')`,
+    [req.user!.id, req.user!.id, req.user!.id, req.user!.id, start, end]
+  )
+  const dots: Record<string, { sent: number; received: number }> = {}
+  for (const r of rows) {
+    dots[r.date] = { sent: Number(r.sent), received: Number(r.received) }
+  }
+  res.json({ success: true, data: { dots } })
+})
+
 // GET /v1/greetings/templates
 greetingRouter.get('/templates', requireAuth, async (req: Request, res: Response): Promise<void> => {
   const { occasion, style } = req.query as { occasion?: string; style?: string }

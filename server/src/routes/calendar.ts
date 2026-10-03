@@ -159,6 +159,50 @@ export async function getOccurrences(
   return out
 }
 
+// GET /v1/families/:fid/medications/calendar-dots?start=YYYY-MM-DD&end=YYYY-MM-DD
+// Trả về tổng số lần uống thuốc mỗi ngày trong kỳ cho toàn bộ thành viên gia đình.
+// Dùng để vẽ chấm/badge trên ô lịch — không trả chi tiết.
+router.get('/:fid/medications/calendar-dots', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const { start, end } = req.query as { start?: string; end?: string }
+  if (!start || !end) { res.status(400).json({ success: false, error: 'start và end là bắt buộc' }); return }
+
+  // Lấy tất cả thuốc còn hiệu lực của thành viên trong gia đình — giao với khoảng [start, end]
+  const meds = await query<{ start_date: string; end_date: string | null; reminder_times: string | string[] }>(
+    `SELECT m.start_date, m.end_date, m.reminder_times
+     FROM medications m
+     INNER JOIN family_members fm ON m.user_id = fm.user_id AND fm.family_id = ?
+     WHERE m.is_active = 1
+       AND m.start_date <= ?
+       AND (m.end_date IS NULL OR m.end_date >= ?)`,
+    [req.params.fid, end, start]
+  )
+
+  const dots: Record<string, number> = {}
+  const rangeStart = new Date(start + 'T00:00:00Z')
+  const rangeEnd   = new Date(end   + 'T00:00:00Z')
+
+  for (const med of meds) {
+    const times: string[] = typeof med.reminder_times === 'string' ? JSON.parse(med.reminder_times) : (med.reminder_times ?? [])
+    const count = times.length
+    if (count === 0) continue
+
+    const medStart = new Date((med.start_date ?? start) + 'T00:00:00Z')
+    const medEnd   = med.end_date ? new Date(med.end_date + 'T00:00:00Z') : rangeEnd
+
+    const dFrom = new Date(Math.max(rangeStart.getTime(), medStart.getTime()))
+    const dTo   = new Date(Math.min(rangeEnd.getTime(),   medEnd.getTime()))
+
+    const d = new Date(dFrom)
+    while (d <= dTo) {
+      const key = d.toISOString().slice(0, 10)
+      dots[key] = (dots[key] ?? 0) + count
+      d.setUTCDate(d.getUTCDate() + 1)
+    }
+  }
+
+  res.json({ success: true, data: { dots } })
+})
+
 // GET /v1/families/:fid/events/upcoming?days=30
 // Nếu không có sự kiện trong N ngày → trả về sự kiện gần nhất kế tiếp (Commad.md #4).
 router.get('/:fid/events/upcoming', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
