@@ -51,6 +51,7 @@ interface UserRow {
   google_id: string | null; email: string | null
   weight_kg: number | null; height_cm: number | null; bmi: number | null
   bmi_category: string | null; tdee_kcal: number | null; bmi_updated_at: string | null
+  gender: string | null
   is_locked?: number
   is_managed?: number
   share_health?: number
@@ -58,7 +59,7 @@ interface UserRow {
   health_share_scope?: 'family' | 'group'
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, DATE_FORMAT(bmi_updated_at,'%Y-%m-%dT%H:%i:%sZ') AS bmi_updated_at"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, DATE_FORMAT(bmi_updated_at,'%Y-%m-%dT%H:%i:%sZ') AS bmi_updated_at, gender"
 
 // (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
 // /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
@@ -105,6 +106,7 @@ function safeUser(u: UserRow) {
     bmi_category: u.bmi_category ?? null,
     tdee_kcal: u.tdee_kcal ?? null,
     bmi_updated_at: u.bmi_updated_at ?? null,
+    gender: u.gender ?? null,
   }
 }
 

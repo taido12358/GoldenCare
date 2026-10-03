@@ -34,7 +34,7 @@ export default function BMIPage() {
   // Chỉ dùng để chọn đúng công thức Harris-Benedict (nam/nữ chênh lệch vài trăm kcal/ngày) —
   // không lưu vào hồ sơ, không hỏi lại lần sau (giữ đúng nguyên tắc "hỏi ít" của app cho người lớn
   // tuổi). Trước đây server luôn dùng công thức nam cho MỌI người vì không có trường này ở đâu cả.
-  const [gender, setGender] = useState<'male' | 'female' | ''>('')
+  const [gender, setGender] = useState<'male' | 'female' | ''>(user?.gender ?? '')
   const [result, setResult] = useState<BMIResult | null>(null)
   const [resultTime, setResultTime] = useState<Date | null>(null)
   const [prevBmiRecord, setPrevBmiRecord] = useState<BMIRecord | null>(null)
@@ -129,9 +129,13 @@ export default function BMIPage() {
       setResult(calc)
       setResultTime(new Date())
 
-      // Tự động lưu vào bmi_records (không chờ — fire & forget)
+      // Tự động lưu vào bmi_records + cập nhật snapshot users (bao gồm gender)
       healthService.saveBMIRecord({ weight_kg: w, height_cm: h, bmi: calc.bmi, bmi_category: calc.bmi_category, tdee_kcal: calc.tdee_kcal, activity_level: activity, gender })
-        .then(() => loadBmiHistory())
+        .then(() => {
+          loadBmiHistory()
+          // Đồng bộ gender + BMI snapshot vào store để Profile hiển thị ngay
+          if (user) setUser({ ...user, gender, weight_kg: w, height_cm: h, bmi: calc.bmi, bmi_category: calc.bmi_category, tdee_kcal: calc.tdee_kcal, bmi_updated_at: new Date().toISOString() })
+        })
         .catch(() => {})
 
       // Chỉ cập nhật health_records nếu cân nặng hoặc chiều cao thay đổi so với lần cuối
