@@ -17,13 +17,19 @@ export default function SendGreetingPage() {
   const { currentFamily, members, setMembers } = useFamilyStore()
   const me = useAuthStore(s => s.user)
 
+  // Pre-fill từ URL params khi navigate từ EventDetail hoặc MemoryDetail
+  const prefillEventId = searchParams.get('event_id') ?? ''
+  const prefillEventTitle = searchParams.get('event_title') ?? ''
+  const prefillOccasion = searchParams.get('occasion') ?? ''
+
   const [membersLoading, setMembersLoading] = useState(members.length === 0)
   const [selected, setSelected] = useState<string[]>([])
   const [content, setContent] = useState('')
-  const [occasion, setOccasion] = useState('')
+  const [occasion, setOccasion] = useState(prefillOccasion)
   const [templates, setTemplates] = useState<GreetingTemplate[]>([])
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [sentSuccess, setSentSuccess] = useState(false)
 
   // Tải danh sách thành viên (vào thẳng trang thì store thường rỗng vì members không được persist)
   useEffect(() => {
@@ -80,12 +86,12 @@ export default function SendGreetingPage() {
     const targets = Array.from(new Set(selected))
     const results = await Promise.allSettled(
       targets.map(rid =>
-        greetingService.sendGreeting(currentFamily.id, { receiver_id: rid, content: content.trim(), occasion: occasion || undefined }),
+        greetingService.sendGreeting(currentFamily.id, { receiver_id: rid, content: content.trim(), occasion: occasion || undefined, event_id: prefillEventId || null }),
       ),
     )
     const failedIds = targets.filter((_, i) => results[i].status === 'rejected')
     setLoading(false)
-    if (failedIds.length === 0) { navigate('/greetings'); return }
+    if (failedIds.length === 0) { setSentSuccess(true); return }
     setSelected(failedIds)
     const okCount = targets.length - failedIds.length
     setErrors({
@@ -97,6 +103,33 @@ export default function SendGreetingPage() {
 
   const occasionOptions = ['', ...GREETING_OCCASIONS].map(o => ({ value: o, label: o || '— Dịp lễ (tuỳ chọn) —' }))
 
+  // P13: sau khi gửi thành công — hỏi có muốn lưu thành kỷ niệm không
+  if (sentSuccess) {
+    const d = new Date()
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const memTitle = occasion ? `Lời chúc ${occasion}` : 'Lời chúc gia đình'
+    return (
+      <div className="page-container max-w-xl animate-fade-in space-y-6">
+        <PageHeader icon="💌" title="Gửi lời chúc" subtitle="" backTo="/greetings" backLabel="Quay lại Lời chúc" />
+        <div className="text-center space-y-6 py-8">
+          <p className="text-5xl animate-bounce-subtle">💌</p>
+          <div className="space-y-1">
+            <p className="text-xl font-bold text-ink">Đã gửi thành công!</p>
+            <p className="text-sm text-muted">Người thân sẽ nhận được lời chúc của bạn.</p>
+          </div>
+          <div className="flex flex-col gap-3 max-w-xs mx-auto">
+            <Button onClick={() => navigate(`/memories/create?title=${encodeURIComponent(memTitle)}&date=${today}${prefillEventId ? `&event_id=${prefillEventId}` : ''}`)}>
+              📸 Lưu thành kỷ niệm
+            </Button>
+            <Button variant="outline" onClick={() => navigate('/greetings')}>
+              Về trang Lời chúc
+            </Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
@@ -106,6 +139,15 @@ export default function SendGreetingPage() {
         backTo="/greetings"
         backLabel="Quay lại Lời chúc"
       />
+
+      {prefillEventId && (
+        <div className="rounded-2xl bg-secondary-light border border-secondary/30 px-4 py-3 flex items-center gap-3">
+          <span className="text-xl flex-shrink-0">📅</span>
+          <p className="text-sm font-semibold text-secondary-dark flex-1">
+            Lời chúc cho sự kiện: <span className="font-bold">{prefillEventTitle || 'Sự kiện lịch'}</span>
+          </p>
+        </div>
+      )}
 
       <Card padding="lg" className="bg-surface space-y-5">
         {/* Người nhận — chọn nhiều */}

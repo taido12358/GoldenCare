@@ -222,8 +222,8 @@ export default function MemoryDetailPage() {
         </p>
       )}
 
-      {/* Thả cảm xúc + số bình luận */}
-      <div className="flex items-center gap-4">
+      {/* Thả cảm xúc + số bình luận + gửi lời chúc */}
+      <div className="flex items-center gap-3 flex-wrap">
         <button
           onClick={handleToggleHeart}
           disabled={reacting}
@@ -240,6 +240,13 @@ export default function MemoryDetailPage() {
           <Icon name="chat-circle" size={18} />
           {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
         </a>
+        {/* P0 #4: gửi lời chúc từ kỷ niệm — ngữ cảnh sẵn có (tên kỷ niệm + event nếu có) */}
+        <button
+          onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
+          className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors"
+        >
+          💌 Gửi lời chúc
+        </button>
       </div>
 
       {/* Kể chuyện: nghe lại lời kể, văn bản, ghi âm thêm (ADR-0010) */}

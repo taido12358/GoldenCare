@@ -119,10 +119,33 @@ familyGreetingRouter.get('/:fid/members/:uid/greetings', requireAuth, requireFam
   res.json({ success: true, data: { greetings: parsed } })
 })
 
+// GET /v1/families/:fid/greetings/by-event/:eid — lời chúc gắn với 1 sự kiện lịch
+familyGreetingRouter.get('/:fid/greetings/by-event/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const { fid, eid } = req.params
+  const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
+  const greetings = await query(
+    `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at, g.event_id,
+            JSON_OBJECT('id', s.id, 'name', s.name, 'avatar_url', s.avatar_url) AS sender,
+            JSON_OBJECT('id', r.id, 'name', r.name, 'avatar_url', r.avatar_url) AS receiver
+     FROM greetings g
+     INNER JOIN users s ON g.sender_id = s.id
+     INNER JOIN users r ON g.receiver_id = r.id
+     WHERE g.family_id=? AND g.event_id=?
+     ORDER BY g.created_at DESC LIMIT ${limit}`,
+    [fid, eid]
+  )
+  const parsed = greetings.map((g: Record<string, unknown>) => ({
+    ...g,
+    sender: typeof g.sender === 'string' ? JSON.parse(g.sender) : g.sender,
+    receiver: typeof g.receiver === 'string' ? JSON.parse(g.receiver) : g.receiver,
+  }))
+  res.json({ success: true, data: { greetings: parsed } })
+})
+
 // POST /v1/families/:fid/greetings
 familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  const { receiver_id, content, occasion, photo_url } = req.body as {
-    receiver_id?: string; content?: string; occasion?: string; photo_url?: string | null
+  const { receiver_id, content, occasion, photo_url, event_id } = req.body as {
+    receiver_id?: string; content?: string; occasion?: string; photo_url?: string | null; event_id?: string | null
   }
   if (!receiver_id || !content?.trim()) {
     res.status(400).json({ success: false, error: 'receiver_id và content là bắt buộc' }); return
@@ -131,10 +154,14 @@ familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, a
   // bất kỳ ngoài gia đình (receiver_id chỉ cần là 1 UUID user hợp lệ bất kỳ trong hệ thống).
   const receiverInFamily = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, receiver_id])
   if (!receiverInFamily) { res.status(400).json({ success: false, error: 'Người nhận không thuộc gia đình này' }); return }
+  if (event_id) {
+    const eventInFamily = await queryOne('SELECT id FROM calendar_events WHERE id=? AND family_id=?', [event_id, req.params.fid])
+    if (!eventInFamily) { res.status(400).json({ success: false, error: 'Sự kiện không thuộc gia đình này' }); return }
+  }
   const gid = uuid()
   await query(
-    'INSERT INTO greetings (id, family_id, sender_id, receiver_id, occasion, content, photo_url) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [gid, req.params.fid, req.user!.id, receiver_id, occasion ?? null, content.trim(), photo_url ?? null]
+    'INSERT INTO greetings (id, family_id, sender_id, receiver_id, occasion, content, photo_url, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [gid, req.params.fid, req.user!.id, receiver_id, occasion ?? null, content.trim(), photo_url ?? null, event_id ?? null]
   )
   const row = await queryOne<Record<string, unknown>>(
     `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
