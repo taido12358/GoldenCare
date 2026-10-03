@@ -136,7 +136,7 @@ export default function GroupEldersTodayPage() {
               {elder.steps && <Stat icon="footprints" label="Bước chân" value={`${elder.steps.steps.toLocaleString('vi-VN')}/${elder.steps.goal.toLocaleString('vi-VN')}`} />}
             </div>
 
-            <Button variant="outline" className="w-full sm:w-auto" onClick={() => navigate('/greetings')}>
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => navigate(`/greetings/send?to=${elder.person.id}`)}>
               <Icon name="mail-heart" size={16} /> Gửi lời chúc
             </Button>
           </Card>
