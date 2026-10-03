@@ -71,6 +71,9 @@ export default function FamilyGroupPage() {
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [reissue, setReissue] = useState<{ member: FamilyMember; pairing: PairingLink | null; revoke: boolean; loading: boolean } | null>(null)
   const [showQR, setShowQR] = useState(false)
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
+    try { return localStorage.getItem('gm-family-onboarding') === 'done' } catch { return false }
+  })
 
   useEffect(() => () => {
     if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
@@ -195,6 +198,15 @@ export default function FamilyGroupPage() {
 
   const isGroupAdmin = groupRole === 'group_admin'
   const isAdmin = currentFamily?.my_role === 'admin'
+  const hasElder = members.some(m => m.role === 'elder')
+  const hasOtherMember = members.some(m => m.user_id !== user?.id)
+  const onboardingComplete = hasElder && hasOtherMember
+  const showOnboarding = isAdmin && !membersLoading && !onboardingDismissed && !onboardingComplete
+
+  const dismissOnboarding = () => {
+    try { localStorage.setItem('gm-family-onboarding', 'done') } catch { /* ignore */ }
+    setOnboardingDismissed(true)
+  }
   // group.subscription_plan bị server cố tình bỏ khỏi response khi người xem là elder
   // (hideGroupBillingIfElder, rule bất biến #2) — không còn chắc chắn tồn tại như trước. Bug thật
   // phát hiện khi test tay: elder vào thẳng URL này (không qua nav, nav đã ẩn từ SettingsPage) làm
@@ -250,6 +262,53 @@ export default function FamilyGroupPage() {
           )}
         </div>
       </Card>
+
+      {/* Onboarding checklist — chỉ hiện với admin, chưa onboard xong, chưa dismiss */}
+      {showOnboarding && (
+        <Card padding="lg" className="border-2 border-primary/25 bg-primary-light/40 relative overflow-hidden">
+          <button
+            onClick={dismissOnboarding}
+            className="absolute top-3 right-3 w-6 h-6 rounded-full bg-white/60 hover:bg-white flex items-center justify-center text-ink-soft hover:text-ink transition-colors"
+            title="Ẩn hướng dẫn"
+          >
+            <Icon name="x" size={12} />
+          </button>
+          <div className="space-y-4 pr-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">Bắt đầu kết nối</p>
+              <p className="font-extrabold text-ink text-lg">Gia đình đã được tạo! 🎉</p>
+              <p className="text-sm text-ink-soft mt-1">
+                Hoàn thành {hasElder ? '1 bước' : '2 bước'} nữa để bắt đầu kết nối.
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              {[
+                { label: 'Tạo gia đình', done: true },
+                { label: 'Thêm ông bà', done: hasElder },
+                { label: 'Mời người thân tham gia', done: hasOtherMember },
+              ].map(step => (
+                <div key={step.label} className="flex items-center gap-2.5">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 border-2 ${step.done ? 'bg-primary border-primary' : 'border-border bg-white'}`}>
+                    {step.done && <Icon name="check" size={11} className="text-white" />}
+                  </div>
+                  <span className={`text-sm font-semibold ${step.done ? 'text-ink-soft line-through' : 'text-ink'}`}>
+                    {step.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {!hasElder ? (
+              <Button onClick={() => navigate('/family-group/add-elder')} size="lg" className="w-full">
+                <Icon name="user-plus" size={16} /> Thêm ông bà ngay
+              </Button>
+            ) : (
+              <Button onClick={() => setShowQR(true)} size="lg" className="w-full">
+                <Icon name="qr-code" size={16} /> Mời người thân tham gia
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
 
       {/* Chỉ Con cháu — Ông bà không cần xem tổng hợp sức khỏe của người khác (rule bất biến #2 tinh thần: giữ màn Ông bà tối giản). */}
       {!isElder && (
@@ -324,6 +383,10 @@ export default function FamilyGroupPage() {
                     </p>
                   </div>
                   <div className="flex gap-2 flex-shrink-0 flex-wrap">
+                    {/* Thêm ông bà là CTA chính — nổi bật nhất để guide người dùng mới */}
+                    <Button onClick={() => navigate('/family-group/add-elder')} disabled={atMemberLimit} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                      <Icon name="user-plus" size={16} /> Thêm ông bà
+                    </Button>
                     {atMemberLimit ? (
                       <button
                         onClick={() => navigate('/subscription')}
@@ -333,7 +396,7 @@ export default function FamilyGroupPage() {
                       </button>
                     ) : (
                       <>
-                        <Button onClick={() => setShowQR(true)} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                        <Button onClick={() => setShowQR(true)} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                           <Icon name="qr-code" size={16} /> Mã QR
                         </Button>
                         <Button onClick={copyCode} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
@@ -344,15 +407,26 @@ export default function FamilyGroupPage() {
                         </Button>
                       </>
                     )}
-                    <Button onClick={() => navigate('/family-group/add-elder')} disabled={atMemberLimit} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
-                      <Icon name="user-plus" size={16} /> Thêm ông bà
-                    </Button>
                   </div>
                 </div>
               </Card>
             )}
 
             {isAdmin && currentFamily && <EngagementInsightCard familyId={currentFamily.id} />}
+
+            {/* Empty state khi chưa có ông bà — guide người dùng mới */}
+            {isAdmin && !hasElder && (
+              <div className="bg-warm-50 rounded-3xl p-6 text-center space-y-3">
+                <p className="text-4xl">👴👵</p>
+                <p className="font-extrabold text-ink">Chưa có ông bà được kết nối</p>
+                <p className="text-sm text-ink-soft max-w-xs mx-auto">
+                  Thêm ông bà để bắt đầu theo dõi sức khỏe, nhắc thuốc và lưu giữ những kỷ niệm cùng gia đình.
+                </p>
+                <Button onClick={() => navigate('/family-group/add-elder')} className="mx-auto">
+                  <Icon name="user-plus" size={16} /> Thêm ông bà ngay
+                </Button>
+              </div>
+            )}
 
             <div className="grid gap-3.5 stagger-list">
               {members.map(m => (
