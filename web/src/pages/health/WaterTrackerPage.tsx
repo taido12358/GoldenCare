@@ -24,12 +24,13 @@ export default function WaterTrackerPage() {
   const [goal, setGoal] = useState<number>(HEALTH_DEFAULTS.waterGoalMl)
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState<HealthRecord[]>([])
+  const [chartDays, setChartDays] = useState<7|14|30>(14)
 
   const loadHistory = useCallback(() => {
     if (!user) return
-    healthService.getRecordsRange(ymd(addDays(new Date(), -13)), today, user.id)
+    healthService.getRecordsRange(ymd(addDays(new Date(), -(chartDays - 1))), today, user.id)
       .then(r => setHistory(r.data.data.records)).catch(() => {})
-  }, [user, today])
+  }, [user, today, chartDays])
 
   useEffect(() => {
     if (!user) return
@@ -73,11 +74,12 @@ export default function WaterTrackerPage() {
     for (const r of history) m.set((r.record_date ?? '').slice(0, 10), r)
     return m
   }, [history])
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => {
-    const d = addDays(new Date(), -(13 - i)); const key = ymd(d); const r = recMap.get(key)
-    return { label: WD[d.getDay()], value: key === today ? intake : (r?.water_intake_ml ?? 0), highlight: key === today }
-  }), [recMap, today, intake])
-  const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
+  const days = useMemo(() => Array.from({ length: chartDays }, (_, i) => {
+    const d = addDays(new Date(), -(chartDays - 1 - i)); const key = ymd(d); const r = recMap.get(key)
+    const label = chartDays <= 7 ? WD[d.getDay()] : `${d.getDate()}/${d.getMonth() + 1}`
+    return { label, value: key === today ? intake : (r?.water_intake_ml ?? 0), highlight: key === today }
+  }), [recMap, today, intake, chartDays])
+  const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / chartDays)
 
   const glasses = Math.round(intake / HEALTH_DEFAULTS.waterPortionMl)
   const goalGlasses = Math.round(goal / HEALTH_DEFAULTS.waterPortionMl)
@@ -157,11 +159,21 @@ export default function WaterTrackerPage() {
         )}
       </Card>
 
-      {/* Lịch sử 14 ngày */}
+      {/* Lịch sử */}
       <Card padding="lg" className="bg-surface">
         <div className="flex items-center justify-between mb-4">
-          <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-info" /> 14 ngày gần đây</p>
-          <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg} ml/ngày</span>
+          <div>
+            <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-info" /> {chartDays} ngày gần đây</p>
+            <p className="text-xs font-bold text-muted mt-0.5">TB {avg} ml/ngày</p>
+          </div>
+          <div className="flex gap-1">
+            {([7, 14, 30] as const).map(d => (
+              <button key={d} onClick={() => setChartDays(d)}
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors ${chartDays === d ? 'bg-info text-white border-info' : 'bg-surface text-ink-soft border-border hover:bg-warm-50'}`}>
+                {d}n
+              </button>
+            ))}
+          </div>
         </div>
         <BarChart data={days} goal={goal} unit="ml" color="bg-info" height={150} />
       </Card>

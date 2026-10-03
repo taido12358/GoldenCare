@@ -44,17 +44,22 @@ export default function BMIPage() {
   const [history, setHistory] = useState<HealthRecord[]>([])
   const [bmiHistory, setBmiHistory] = useState<BMIRecord[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [chartDays, setChartDays] = useState<30|90|180>(90)
+  const [weightGoal, setWeightGoal] = useState<string>(() => { try { return localStorage.getItem('bmi_weight_goal') ?? '' } catch { return '' } })
+  const [editingGoal, setEditingGoal] = useState(false)
 
   const age = birthDate ? calcAge(birthDate) : null
 
   const loadHistory = () => {
-    healthService.getRecordsRange(ymd(addDays(new Date(), -89)), today)
+    healthService.getRecordsRange(ymd(addDays(new Date(), -(chartDays - 1))), today)
       .then(r => setHistory(r.data.data.records)).catch(() => {})
   }
 
   const loadBmiHistory = () => {
     healthService.getBMIHistory(50).then(r => setBmiHistory(r.data.data.records)).catch(() => {})
   }
+
+  useEffect(() => { loadHistory() }, [chartDays]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadHistory()
@@ -183,6 +188,18 @@ export default function BMIPage() {
     [history],
   )
   const weightDelta = weightPoints.length >= 2 ? +(weightPoints[weightPoints.length - 1].value - weightPoints[0].value).toFixed(1) : 0
+
+  const bmiTrendPoints = useMemo(
+    () => [...bmiHistory].reverse().map(r => ({
+      label: new Date(r.recorded_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }),
+      value: Number(r.bmi),
+    })),
+    [bmiHistory],
+  )
+
+  const goalKg = weightGoal ? parseFloat(weightGoal) : null
+  const currentKg = weightPoints.length ? weightPoints[weightPoints.length - 1].value : null
+  const goalDelta = goalKg && currentKg ? +(currentKg - goalKg).toFixed(1) : null
 
   const bmiColor = result ? result.bmi < 18.5 ? 'text-info' : result.bmi < 25 ? 'text-success' : result.bmi < 30 ? 'text-warning' : 'text-danger' : ''
 
@@ -412,24 +429,101 @@ export default function BMIPage() {
         )
       })()}
 
-      {/* Lịch sử cân nặng */}
+      {/* Xu hướng cân nặng + mục tiêu */}
       {weightPoints.length >= 2 && (
-        <Card padding="lg" className="bg-surface">
-          <div className="flex items-center justify-between mb-4">
+        <Card padding="lg" className="bg-surface space-y-4">
+          <div className="flex items-center justify-between">
             <div>
               <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="chart-bar" size={16} /> Xu hướng cân nặng</p>
-              <p className="text-xs font-bold text-muted mt-0.5">{weightPoints.length} lần ghi · 90 ngày</p>
+              <p className="text-xs font-bold text-muted mt-0.5">{weightPoints.length} lần ghi · {chartDays} ngày</p>
             </div>
-            {weightDelta !== 0 && (
-              <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${weightDelta < 0 ? 'bg-success-light text-success border-success/20' : 'bg-warning-light text-warning border-warning/20'}`}>
-                {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg
-              </span>
-            )}
+            <div className="flex gap-1">
+              {([30, 90, 180] as const).map(d => (
+                <button key={d} onClick={() => setChartDays(d)}
+                  className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors ${chartDays === d ? 'bg-primary text-white border-primary' : 'bg-surface text-ink-soft border-border hover:bg-warm-50'}`}>
+                  {d}n
+                </button>
+              ))}
+            </div>
           </div>
+
+          {/* Mục tiêu cân nặng */}
+          {editingGoal ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="number" min="30" max="200" step="0.5" placeholder="Mục tiêu (kg)"
+                value={weightGoal}
+                onChange={e => setWeightGoal(e.target.value)}
+                className="flex-1 text-sm font-bold text-ink bg-warm-50 border border-border rounded-xl px-3 py-2 outline-none focus:border-primary"
+                autoFocus
+              />
+              <button onClick={() => { try { if (weightGoal) localStorage.setItem('bmi_weight_goal', weightGoal); else localStorage.removeItem('bmi_weight_goal') } catch {} setEditingGoal(false) }}
+                className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-bold">Lưu</button>
+              <button onClick={() => setEditingGoal(false)} className="px-3 py-2 rounded-xl bg-warm-100 text-ink-soft text-xs font-bold">Hủy</button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between">
+              {goalKg && currentKg ? (
+                <div className="flex-1">
+                  <div className="flex items-center justify-between text-xs font-bold text-muted mb-1.5">
+                    <span>Mục tiêu: {goalKg} kg</span>
+                    <span className={goalDelta! <= 0 ? 'text-success' : 'text-warning'}>
+                      {goalDelta! <= 0 ? `Đã đạt! ▼ ${Math.abs(goalDelta!)} kg` : `Cần giảm ${goalDelta} kg nữa`}
+                    </span>
+                  </div>
+                  <div className="h-2 bg-warm-100 rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full transition-all ${goalDelta! <= 0 ? 'bg-success' : 'bg-primary'}`}
+                      style={{ width: `${Math.min(100, Math.max(5, goalDelta! <= 0 ? 100 : (1 - goalDelta! / (currentKg - goalKg + goalDelta!)) * 100))}%` }} />
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs font-medium text-muted">Chưa đặt mục tiêu cân nặng</p>
+              )}
+              <button onClick={() => setEditingGoal(true)} className="ml-3 text-xs font-bold text-primary hover:underline flex-shrink-0">
+                {goalKg ? 'Sửa' : 'Đặt mục tiêu'}
+              </button>
+            </div>
+          )}
+
+          {weightDelta !== 0 && (
+            <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${weightDelta < 0 ? 'bg-success-light text-success border-success/20' : 'bg-warning-light text-warning border-warning/20'}`}>
+              {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg trong {chartDays} ngày
+            </span>
+          )}
           <LineChart data={weightPoints} />
           <div className="flex justify-between text-xs font-bold text-muted mt-1">
             <span>{weightPoints[0].label}</span>
             <span>{weightPoints[weightPoints.length - 1].label} · {weightPoints[weightPoints.length - 1].value}kg</span>
+          </div>
+        </Card>
+      )}
+
+      {/* Biểu đồ xu hướng BMI theo thời gian */}
+      {bmiTrendPoints.length >= 2 && (
+        <Card padding="lg" className="bg-surface space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="scale" size={16} /> Xu hướng BMI</p>
+            <div className="flex items-center gap-2">
+              {(() => {
+                const latest = bmiTrendPoints[bmiTrendPoints.length - 1].value
+                return (
+                  <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${latest < 18.5 ? 'bg-info/10 text-info' : latest < 25 ? 'bg-success/10 text-success' : latest < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}>
+                    BMI {latest.toFixed(1)}
+                  </span>
+                )
+              })()}
+            </div>
+          </div>
+          <div className="flex gap-4 text-xs font-bold text-muted">
+            <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-info" /> &lt;18.5 Thiếu</span>
+            <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-success" /> 18.5–25 BT</span>
+            <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-warning" /> 25–30 Thừa</span>
+            <span className="flex items-center gap-1"><span className="inline-block w-2 h-2 rounded-full bg-danger" /> &gt;30 Béo phì</span>
+          </div>
+          <LineChart data={bmiTrendPoints} />
+          <div className="flex justify-between text-xs font-bold text-muted">
+            <span>{bmiTrendPoints[0].label}</span>
+            <span>{bmiTrendPoints[bmiTrendPoints.length - 1].label}</span>
           </div>
         </Card>
       )}
