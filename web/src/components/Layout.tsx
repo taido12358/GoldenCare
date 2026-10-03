@@ -2,6 +2,7 @@ import { ReactNode, useCallback, useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
+import { useNotificationStore } from '../store/useNotificationStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
@@ -158,9 +159,12 @@ export function Layout({ children }: LayoutProps) {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto focus:outline-none">
+          <main className="flex-1 overflow-y-auto focus:outline-none pb-[64px] md:pb-0">
             {children}
           </main>
+
+          {/* Bottom nav — mobile only, thay thế cho drawer navigation */}
+          <BottomNav navItems={navItems} homeUrl={homeUrl} />
         </div>
 
         {/* Panel phải — Figma: cam 20% (= hồng đào), rộng 316px */}
@@ -189,5 +193,58 @@ export function Layout({ children }: LayoutProps) {
         </aside>
       </div>
     </RightPanelContext.Provider>
+  )
+}
+
+/* ── Bottom navigation bar (mobile only) ──
+   Hiển thị 5 mục quan trọng nhất để di chuyển nhanh mà không cần mở drawer.
+   Ẩn hoàn toàn trên md+ (sidebar thay thế). Ông bà vẫn không thấy (sidebar của họ
+   dùng cùng navItems sau khi lọc role). */
+function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
+  const unread = useNotificationStore(s => s.unread)
+  // Chọn 5 mục ưu tiên cao nhất cho bottom nav: Trang chủ, Lịch, Kỷ niệm, Lời chúc, Cài đặt
+  const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', '/memories', '/greetings', '/health', '/settings']
+  const items = [...navItems]
+    .sort((a, b) => {
+      const ai = PRIORITY.indexOf(a.to)
+      const bi = PRIORITY.indexOf(b.to)
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+    })
+    .slice(0, 5)
+
+  if (items.length === 0) return null
+
+  return (
+    <nav
+      aria-label="Điều hướng nhanh"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-border/60 flex items-stretch safe-area-bottom"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      {items.map(item => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          className={({ isActive }) =>
+            `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-bold transition-colors relative ${
+              isActive ? 'text-primary' : 'text-muted'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <span className="relative">
+                <Icon name={item.icon} size={22} weight={isActive ? 'fill' : 'regular'} />
+                {item.to === '/notifications' && unread > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-danger text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </span>
+              <span className="truncate max-w-full px-0.5">{item.label}</span>
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
   )
 }
