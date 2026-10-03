@@ -5,6 +5,7 @@ import { familyService } from '../../services/familyService'
 import type { FamilyMember } from '../../services/familyService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
+import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
 import { Button } from '../../components/Button'
 import { Avatar } from '../../components/Avatar'
 import { LazyImage } from '../../components/LazyImage'
@@ -71,6 +72,7 @@ export default function GreetingsPage() {
   const navigate = useNavigate()
   const { user: me } = useAuthStore()
   const { currentFamily, members, setMembers } = useFamilyStore()
+  const setGlobalGreetingUnread = useGreetingUnreadStore(s => s.setCount)
 
   const [tab, setTab] = useState<Tab>('conversations')
   const [received, setReceived] = useState<Greeting[]>([])
@@ -84,10 +86,15 @@ export default function GreetingsPage() {
 
   useEffect(() => {
     Promise.all([
-      greetingService.getReceivedGreetings().then(r => setReceived(r.data.data.greetings)).catch(() => {}),
+      greetingService.getReceivedGreetings().then(r => {
+        const list = r.data.data.greetings
+        setReceived(list)
+        // Đã vào trang Lời chúc → coi như đã đọc, reset badge về 0
+        setGlobalGreetingUnread(0)
+      }).catch(() => {}),
       greetingService.getSentGreetings().then(r => setSent(r.data.data.greetings)).catch(() => {}),
     ]).finally(() => setLoading(false))
-  }, [])
+  }, [setGlobalGreetingUnread])
 
   useEffect(() => {
     if (!currentFamily) { setMembersLoading(false); return }
