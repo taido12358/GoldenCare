@@ -226,7 +226,7 @@ export default function TimelinePage() {
                   {m.event_title && (
                     <button
                       type="button"
-                      onClick={e => { e.stopPropagation(); navigate('/calendar') }}
+                      onClick={e => { e.stopPropagation(); navigate(m.event_id ? `/calendar/event/${m.event_id}` : '/calendar') }}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-secondary-light text-secondary-dark text-xs font-bold hover:brightness-95 transition-all w-fit"
                     >
                       <Icon name="calendar" size={11} /> {m.event_title}
