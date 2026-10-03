@@ -262,14 +262,35 @@ export default function ElderHomePage() {
 
       {nearest && (
         <TodayCard icon="calendar-heart" title="Sắp tới">
-          <p className="text-xl text-ink font-semibold leading-relaxed">{eventSentence(nearest)}</p>
+          <button
+            type="button"
+            onClick={() => navigate(`/calendar/event/${nearest.id}`)}
+            className="w-full text-left hover:bg-warm-50 active:brightness-95 rounded-2xl -mx-1 px-1 py-1 transition-colors"
+          >
+            <p className="text-xl text-ink font-semibold leading-relaxed">{eventSentence(nearest)}</p>
+          </button>
           {data && data.events.length > 1 && (
-            <ul className="space-y-2 text-lg text-ink-soft">
+            <ul className="space-y-2">
               {data.events.slice(1, 3).map(ev => (
-                <li key={`${ev.id}-${ev.solar_date}`}>{ev.title} — {ev.days_until === 0 ? 'hôm nay' : `còn ${ev.days_until} ngày`}</li>
+                <li key={`${ev.id}-${ev.solar_date}`}>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/calendar/event/${ev.id}`)}
+                    className="w-full text-left text-lg text-ink-soft hover:text-ink hover:bg-warm-50 active:brightness-95 rounded-2xl -mx-1 px-1 py-1 transition-colors"
+                  >
+                    {ev.title} — {ev.days_until === 0 ? 'hôm nay' : `còn ${ev.days_until} ngày`}
+                  </button>
+                </li>
               ))}
             </ul>
           )}
+          <button
+            type="button"
+            onClick={() => navigate('/calendar')}
+            className="text-xl font-bold text-primary hover:text-primary-dark transition-colors"
+          >
+            Xem toàn bộ lịch →
+          </button>
         </TodayCard>
       )}
 
