@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Card } from '../../components/Card'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input, Textarea } from '../../components/Input'
 import { PageHeader } from '../../components/PageHeader'
@@ -11,11 +11,19 @@ import { subscriptionService } from '../../services/subscriptionService'
 
 export default function CreateMemoryPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { currentFamily } = useFamilyStore()
   const [storageFull, setStorageFull] = useState(false)
-  const [title, setTitle] = useState('')
+
+  // Pre-fill từ URL params khi navigate từ Calendar hoặc EventDetail
+  const prefillEventId = searchParams.get('event_id') ?? ''
+  const prefillTitle = searchParams.get('title') ?? ''
+  const prefillDate = searchParams.get('date') ?? ''
+
+  const [title, setTitle] = useState(prefillTitle)
   // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
   const [date, setDate] = useState(() => {
+    if (prefillDate) return prefillDate
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   })
@@ -50,7 +58,7 @@ export default function CreateMemoryPage() {
     if (!validate() || !currentFamily) return
     setLoading(true)
     try {
-      const res = await memoryService.createMemory(currentFamily.id, { title: title.trim(), event_date: date, description: desc.trim() || undefined, visibility_scope: scope })
+      const res = await memoryService.createMemory(currentFamily.id, { title: title.trim(), event_date: date, description: desc.trim() || undefined, visibility_scope: scope, event_id: prefillEventId || undefined })
       // Theo góp ý Gemini UI/UX: form này chỉ tạo phần chữ, ảnh phải thêm riêng ở trang chi tiết
       // (2 bước tách rời) — người dùng dễ tưởng đã "xong" sau khi bấm lưu rồi quên quay lại thêm
       // ảnh. Truyền cờ justCreated để trang chi tiết chủ động nhắc thêm ảnh ngay khi vừa điều
@@ -72,6 +80,15 @@ export default function CreateMemoryPage() {
         backTo="/memories"
         backLabel="Quay lại Dòng thời gian"
       />
+
+      {prefillEventId && (
+        <div className="rounded-2xl bg-primary-light border border-primary/30 px-4 py-3 flex items-center gap-3">
+          <Icon name="calendar" size={18} className="text-primary flex-shrink-0" />
+          <p className="text-sm font-semibold text-primary flex-1">
+            Kỷ niệm này sẽ được gắn với sự kiện: <span className="font-bold">{prefillTitle || 'Sự kiện lịch'}</span>
+          </p>
+        </div>
+      )}
 
       {storageFull && (
         <div className="rounded-2xl bg-danger-light border border-danger/30 px-4 py-3 flex items-start gap-3">

@@ -12,6 +12,8 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import {
   calendarService, CalendarEvent, EventTodo, EventInvitee, Recurrence,
 } from '../../services/calendarService'
+import { memoryService, Memory } from '../../services/memoryService'
+import { LazyImage } from '../../components/LazyImage'
 import { downloadBlob } from '../../utils/downloadBlob'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -57,6 +59,7 @@ export default function EventDetailPage() {
   const [notFound, setNotFound] = useState(false)
   const [pendingDelete, setPendingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [linkedMemories, setLinkedMemories] = useState<Memory[]>([])
 
   useEffect(() => {
     if (!currentFamily || isHoliday) { setLoading(false); return }
@@ -65,10 +68,12 @@ export default function EventDetailPage() {
       calendarService.getEvent(fid, id),
       calendarService.getTodos(fid, id),
       calendarService.getInvitees(fid, id),
-    ]).then(([ev, td, inv]) => {
+      memoryService.getMemoriesByEvent(fid, id).catch(() => null),
+    ]).then(([ev, td, inv, mem]) => {
       setEvent(ev.data.data.event)
       setTodos(td.data.data.todos)
       setInvitees(inv.data.data.invitees)
+      if (mem) setLinkedMemories(mem.data.data.memories)
     }).catch(() => setNotFound(true)).finally(() => setLoading(false))
   }, [currentFamily, id, isHoliday])
 
@@ -298,6 +303,57 @@ export default function EventDetailPage() {
                 <Button type="button" onClick={addInvitee}>Thêm</Button>
               </div>
             </Card>
+          </div>
+
+          {/* Kỷ niệm gắn với sự kiện này */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                <Icon name="image" size={16} className="text-danger" />
+                Kỷ niệm gắn với sự kiện này
+                {linkedMemories.length > 0 && <span className="text-muted font-bold">({linkedMemories.length})</span>}
+              </h3>
+              <Button
+                size="sm"
+                onClick={() => navigate(`/memories/create?event_id=${id}&date=${event?.solar_date?.slice(0,10) ?? ''}&title=${encodeURIComponent(event?.title ?? '')}`)}
+              >
+                <Icon name="camera" size={14} /> Thêm kỷ niệm
+              </Button>
+            </div>
+            {linkedMemories.length === 0 ? (
+              <div className="bg-warm-50 rounded-2xl border border-border/60 p-5 text-center space-y-2">
+                <p className="text-3xl">📸</p>
+                <p className="text-sm font-bold text-ink">Chưa có kỷ niệm nào được gắn</p>
+                <p className="text-xs text-muted">Sau sự kiện, hãy lưu lại những khoảnh khắc gia đình.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {linkedMemories.map(m => (
+                  <button
+                    key={m.id}
+                    onClick={() => navigate(`/memories/${m.id}`)}
+                    className="flex items-center gap-3 bg-surface hover:bg-primary-light/30 rounded-2xl border border-border/60 p-3 text-left transition-colors group"
+                  >
+                    {m.cover_photo_url ? (
+                      <LazyImage
+                        src={m.cover_photo_url}
+                        alt={m.title}
+                        wrapperClassName="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0"
+                        imgClassName="object-cover"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded-xl bg-primary-light flex items-center justify-center flex-shrink-0">
+                        <Icon name="image" size={22} className="text-primary/40" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-ink group-hover:text-primary truncate transition-colors">{m.title}</p>
+                      <p className="text-xs text-muted">{new Date(m.event_date).toLocaleDateString('vi-VN')}{m.photo_count > 0 ? ` · ${m.photo_count} ảnh` : ''}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <Button variant="danger" onClick={() => setPendingDelete(true)}>Xoá sự kiện</Button>

@@ -35,6 +35,27 @@ const presignedLimiter = rateLimit({ windowMs: 10 * 60_000, max: 120, message: '
 // chặn người dùng cố ý tạo 2 kỷ niệm cùng tên ở 2 thời điểm khác nhau.
 const MEMORY_CREATE_IDEMPOTENCY_WINDOW_SEC = 60
 
+// GET /v1/families/:fid/memories/calendar-dots?start=YYYY-MM-DD&end=YYYY-MM-DD
+// Trả về số lượng kỷ niệm theo từng ngày trong khoảng — dùng để vẽ dot trên ô lịch.
+// Đăng ký TRƯỚC route /:fid/memories để không bị /:mid nuốt (cùng path shape).
+router.get('/:fid/memories/calendar-dots', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const { start, end } = req.query as { start?: string; end?: string }
+  if (!start || !end) { res.status(400).json({ success: false, error: 'start và end là bắt buộc' }); return }
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+  const groupId = familyGroup?.family_group_id ?? null
+  const rows = await query<{ date: string; count: number }>(
+    `SELECT DATE_FORMAT(m.event_date,'%Y-%m-%d') AS date, COUNT(*) AS count
+     FROM memories m
+     WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?))
+       AND m.event_date IS NOT NULL AND m.event_date >= ? AND m.event_date <= ?
+     GROUP BY DATE_FORMAT(m.event_date,'%Y-%m-%d')`,
+    [req.params.fid, groupId, start, end]
+  )
+  const dots: Record<string, number> = {}
+  for (const r of rows) dots[r.date] = Number(r.count)
+  res.json({ success: true, data: { dots } })
+})
+
 // GET /v1/families/:fid/memories
 router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // page không có chặn trên trước đây — page cực lớn (vd 1e26) khi parseInt ra number rồi nội suy
@@ -44,7 +65,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   const pageNum  = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1))
   const limitNum = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
   const offset   = (pageNum - 1) * limitNum
-  const { month, uploaded_by } = req.query as { month?: string; uploaded_by?: string }
+  const { month, uploaded_by, event_id } = req.query as { month?: string; uploaded_by?: string; event_id?: string }
 
   // Sắp xếp theo thời gian: 'oldest' = cũ→mới (ASC), mặc định 'newest' = mới→cũ (DESC).
   // Chỉ nhận đúng 2 giá trị → an toàn để nội suy trực tiếp vào ORDER BY (không SQL injection).
@@ -66,6 +87,10 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
     where += ' AND m.created_by=?'
     params.push(uploaded_by)
   }
+  if (event_id) {
+    where += ' AND m.event_id=?'
+    params.push(event_id)
+  }
 
   // Subquery for photo_count avoids GROUP BY so MySQL can use (family_id, event_date) index for sort+limit
   // LEFT JOIN families lấy tên nhánh đã tạo — cần cho web/mobile gắn nhãn "nhánh X" khi hiển thị kỷ
@@ -74,7 +99,8 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   // thiếu tên nhánh.
   const memories = await query(
     `SELECT m.id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date, m.location, m.cover_photo_url, m.created_at,
-            m.family_id, m.visibility_scope, f.name AS family_name,
+            m.family_id, m.visibility_scope, m.event_id, f.name AS family_name,
+            ce.title AS event_title,
             (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count,
             (SELECT COUNT(*) FROM memory_comments WHERE memory_id = m.id) AS comment_count,
             (SELECT COUNT(*) FROM memory_reactions WHERE memory_id = m.id) AS reaction_count,
@@ -83,6 +109,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
      FROM memories m
      LEFT JOIN users u ON m.created_by = u.id
      LEFT JOIN families f ON m.family_id = f.id
+     LEFT JOIN calendar_events ce ON m.event_id = ce.id
      ${where}
      ORDER BY m.event_date ${sortDir}, m.created_at ${sortDir}
      LIMIT ${limitNum} OFFSET ${offset}`,
@@ -99,7 +126,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
 
 // POST /v1/families/:fid/memories
 router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  const { title, event_date, description, visibility_scope } = req.body as { title?: string; event_date?: string; description?: string; visibility_scope?: string }
+  const { title, event_date, description, visibility_scope, event_id } = req.body as { title?: string; event_date?: string; description?: string; visibility_scope?: string; event_id?: string }
   if (!title?.trim()) { res.status(400).json({ success: false, error: 'title là bắt buộc' }); return }
 
   const recentMemory = await queryOne<{ id: string }>(
@@ -122,11 +149,20 @@ router.post('/:fid/memories', requireAuth, requireFamilyMember, async (req: Requ
     ? await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
     : null
 
+  // Xác thực event_id nếu có — event phải thuộc gia đình này hoặc dòng họ chung
+  let validEventId: string | null = null
+  if (event_id) {
+    const evRow = await queryOne<{ id: string }>(
+      'SELECT id FROM calendar_events WHERE id=? AND family_id=?', [event_id, req.params.fid]
+    )
+    if (evRow) validEventId = event_id
+  }
+
   const mid = uuid()
   await query(
-    'INSERT INTO memories (id, family_id, title, description, event_date, created_by, visibility_scope, family_group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO memories (id, family_id, title, description, event_date, created_by, visibility_scope, family_group_id, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [mid, req.params.fid, title.trim(), description ?? null, event_date ?? null, req.user!.id,
-     familyGroup ? 'group' : 'family', familyGroup?.family_group_id ?? null]
+     familyGroup ? 'group' : 'family', familyGroup?.family_group_id ?? null, validEventId]
   )
   const memory = await _memoryRow(mid, req.params.fid)
   const creatorName = (memory as Record<string, unknown> | null)?.creator_name as string | undefined
@@ -442,9 +478,11 @@ async function _memoryRow(mid: string, fid?: string) {
   return queryOne(
     `SELECT m.id, m.family_id, m.title, m.description, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date,
             m.location, m.cover_photo_url, m.created_by, m.created_at, m.updated_at,
-            m.visibility_scope, m.family_group_id, f.name AS family_name,
+            m.visibility_scope, m.family_group_id, m.event_id, f.name AS family_name,
+            ce.title AS event_title,
             u.id AS creator_id, u.name AS creator_name
      FROM memories m LEFT JOIN users u ON m.created_by=u.id LEFT JOIN families f ON m.family_id=f.id
+     LEFT JOIN calendar_events ce ON m.event_id = ce.id
      WHERE m.id=?${fid ? ' AND m.family_id=?' : ''}`,
     fid ? [mid, fid] : [mid],
   )
