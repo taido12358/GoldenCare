@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { useNotificationStore } from '../store/useNotificationStore'
+import { useGreetingUnreadStore } from '../store/useGreetingUnreadStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
@@ -49,6 +50,8 @@ export function Layout({ children }: LayoutProps) {
     .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
     .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item))
 
+  const greetingUnread = useGreetingUnreadStore(s => s.count)
+
   const handleLogout = async () => {
     try { await authService.logout() } catch { /* ignore */ }
     logout()
@@ -74,7 +77,12 @@ export function Layout({ children }: LayoutProps) {
           {({ isActive }) => (
             <>
               <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
-              {item.label}
+              <span className="flex-1">{item.label}</span>
+              {item.to === '/greetings' && greetingUnread > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white/25 text-white text-[10px] font-extrabold flex items-center justify-center">
+                  {greetingUnread > 9 ? '9+' : greetingUnread}
+                </span>
+              )}
             </>
           )}
         </NavLink>
@@ -202,6 +210,7 @@ export function Layout({ children }: LayoutProps) {
    dùng cùng navItems sau khi lọc role). */
 function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
   const unread = useNotificationStore(s => s.unread)
+  const greetingUnread = useGreetingUnreadStore(s => s.count)
   // Chọn 5 mục ưu tiên cao nhất cho bottom nav: Trang chủ, Lịch, Kỷ niệm, Lời chúc, Cài đặt
   const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', '/memories', '/greetings', '/health', '/settings']
   const items = [...navItems]
@@ -237,6 +246,11 @@ function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string
                 {item.to === '/notifications' && unread > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-danger text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
                     {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+                {item.to === '/greetings' && greetingUnread > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-primary text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
+                    {greetingUnread > 9 ? '9+' : greetingUnread}
                   </span>
                 )}
               </span>

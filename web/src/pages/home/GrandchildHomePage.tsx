@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
@@ -178,16 +179,19 @@ export default function GrandchildHomePage() {
   // trang nếu lỗi (cùng tinh thần `groupSummary` ngay trên).
   const [recentGreeting, setRecentGreeting] = useState<Greeting | null>(null)
   const [unreadGreetingCount, setUnreadGreetingCount] = useState(0)
+  const setGlobalGreetingUnread = useGreetingUnreadStore(s => s.setCount)
   useEffect(() => {
     if (isElder || !currentFamily) { setRecentGreeting(null); setUnreadGreetingCount(0); return }
     greetingService.getReceivedGreetings(1, 10)
       .then(r => {
         const list = r.data.data.greetings
+        const count = list.filter((g: { read_at: string | null }) => !g.read_at).length
         setRecentGreeting(list[0] ?? null)
-        setUnreadGreetingCount(list.filter(g => !g.read_at).length)
+        setUnreadGreetingCount(count)
+        setGlobalGreetingUnread(count)
       })
       .catch(() => { setRecentGreeting(null); setUnreadGreetingCount(0) })
-  }, [isElder, currentFamily])
+  }, [isElder, currentFamily, setGlobalGreetingUnread])
 
   if (isElder) return null
 
