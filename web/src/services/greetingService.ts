@@ -61,4 +61,7 @@ export const greetingService = {
 
   getMutualGreetings: (fid: string, userId: string, limit = 20) =>
     api.get<{ success: boolean; data: { greetings: MutualGreeting[] } }>(`/families/${fid}/members/${userId}/greetings`, { params: { limit } }),
+
+  markAllRead: () =>
+    api.post<{ success: boolean }>('/greetings/mark-all-read'),
 }

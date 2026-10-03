@@ -94,6 +94,18 @@ greetingRouter.get('/sent', requireAuth, async (req: Request, res: Response): Pr
   res.json({ success: true, data: { greetings: parsed, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
 })
 
+// POST /v1/greetings/mark-all-read — đánh dấu tất cả lời chúc chưa đọc của người dùng là đã đọc.
+// Gọi từ GreetingsPage khi mở trang, để badge trên nav biến mất và read_at phản ánh thực tế.
+// Dùng POST (hành động thay đổi state) thay vì GET/PATCH đơn lẻ — ít request hơn khi có nhiều
+// lời chúc chưa đọc, và không cần trả về danh sách ID vì client không cần xác nhận từng cái.
+greetingRouter.post('/mark-all-read', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  await query(
+    'UPDATE greetings SET read_at=NOW() WHERE receiver_id=? AND read_at IS NULL',
+    [req.user!.id]
+  )
+  res.json({ success: true, data: { message: 'Đã đánh dấu tất cả lời chúc là đã đọc' } })
+})
+
 const VALID_GREETING_REACTIONS = ['heart', 'smile', 'thanks']
 
 // PUT /v1/greetings/:gid/react
