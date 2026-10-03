@@ -86,7 +86,30 @@ export const healthService = {
   getBMIHistory: (limit?: number) =>
     api.get<{ success: boolean; data: { records: BMIRecord[] } }>('/health/bmi-records', { params: limit ? { limit } : undefined }),
 
+  /** Quét ảnh đơn thuốc bằng Claude Vision (web) — trả về danh sách thuốc gợi ý để review. */
+  scanPrescriptionImage: (user_id: string, image_url: string) =>
+    api.post<{ success: boolean; data: PrescriptionScanResult }>('/health/prescriptions/scan-image', { user_id, image_url }),
+
+  /** Xác nhận danh sách thuốc sau khi đã review/sửa — tạo lịch uống thuốc thật. */
+  confirmPrescriptionScan: (scanId: string, medications: PrescriptionMedication[]) =>
+    api.post<{ success: boolean; data: { medications: Array<{ id: string; medication_name: string }> } }>(
+      `/health/prescriptions/${scanId}/confirm`, { medications }
+    ),
+
+  /** Bỏ qua kết quả quét (không tạo lịch nào). */
+  discardPrescriptionScan: (scanId: string) =>
+    api.delete<{ success: boolean }>(`/health/prescriptions/${scanId}`),
+
   /** Ông bà báo trạng thái — gửi push notification + thông báo ứng dụng tới con cháu */
   checkIn: (familyId: string, message?: string, status: 'healthy'|'tired'|'call_me' = 'healthy') =>
     api.post<{ success: boolean; data: { sent: boolean; health_status: string } }>('/health/checkin', { family_id: familyId, message, status }),
+}
+
+export interface PrescriptionMedication {
+  medication_name: string; dosage: string | null; reminder_times: string[]
+  duration_days: number | null; start_date?: string; end_date?: string | null
+  notes?: string | null; confidence?: 'low' | 'medium' | 'high'
+}
+export interface PrescriptionScanResult {
+  scan_id: string; medications: PrescriptionMedication[]
 }

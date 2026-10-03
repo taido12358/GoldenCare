@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
-import { healthService, Medication, TodayMedLog, AdherenceResult } from '../../services/healthService'
+import { healthService, Medication, TodayMedLog, AdherenceResult, PrescriptionMedication } from '../../services/healthService'
 import { useCurrentPlan } from '../../hooks/usePlanGate'
 import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
@@ -67,6 +67,15 @@ export default function MedicationPage() {
   // đây handleLog/handleToggle/handleDelete không có guard nào (khác AdminDashboardPage
   // đã dùng đúng pattern `busy` này).
   const [busy, setBusy] = useState<string | null>(null)
+
+  // Quét đơn thuốc bằng ảnh
+  const [showScan, setShowScan] = useState(false)
+  const [scanFile, setScanFile] = useState<File | null>(null)
+  const [scanLoading, setScanLoading] = useState(false)
+  const [scanResult, setScanResult] = useState<{ scanId: string } | null>(null)
+  const [reviewMeds, setReviewMeds] = useState<PrescriptionMedication[]>([])
+  const [confirmingReview, setConfirmingReview] = useState(false)
+  const scanFileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!selectedUserId) return
@@ -193,6 +202,47 @@ export default function MedicationPage() {
 
   const atMedLimit = plan === 'free' && meds.length >= 1
 
+  const handleScan = async () => {
+    if (!scanFile || !currentFamily || !user) return
+    setScanLoading(true)
+    try {
+      const { thumbnail } = await resizePhotoForUpload(scanFile)
+      const presigned = await memoryService.getPresignedUrl({
+        family_id: currentFamily.id, file_name: 'prescription.jpg',
+        file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
+      })
+      const { upload_url, public_url } = presigned.data.data
+      await putToPresignedUrl(upload_url, thumbnail.blob)
+      const res = await healthService.scanPrescriptionImage(selectedUserId, public_url)
+      const { scan_id, medications } = res.data.data
+      setScanResult({ scanId: scan_id })
+      setReviewMeds(medications.map(m => ({ ...m, start_date: m.start_date ?? ymd(new Date()) })))
+      setShowScan(false)
+      setScanFile(null)
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không quét được đơn thuốc. Thử lại hoặc nhập tay.'))
+    } finally {
+      setScanLoading(false)
+    }
+  }
+
+  const handleConfirmReview = async () => {
+    if (!scanResult) return
+    setConfirmingReview(true)
+    try {
+      await healthService.confirmPrescriptionScan(scanResult.scanId, reviewMeds)
+      toast.success(`Đã lưu ${reviewMeds.length} lịch uống thuốc`)
+      setScanResult(null)
+      setReviewMeds([])
+      healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).catch(() => {})
+      loadToday()
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể lưu. Vui lòng thử lại.'))
+    } finally {
+      setConfirmingReview(false)
+    }
+  }
+
   return (
     <div className="page-container animate-fade-in space-y-6">
       <PageHeader
@@ -202,9 +252,14 @@ export default function MedicationPage() {
         backTo="/health"
         backLabel="Quay lại Sức khỏe"
         actions={
-          <Button size="sm" onClick={() => setShowAdd(true)} disabled={atMedLimit}>
-            <span>+</span> Thêm lịch uống thuốc
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setShowScan(true)}>
+              📷 Quét đơn thuốc
+            </Button>
+            <Button size="sm" onClick={() => setShowAdd(true)} disabled={atMedLimit}>
+              <span>+</span> Thêm
+            </Button>
+          </div>
         }
       />
 
@@ -402,12 +457,18 @@ export default function MedicationPage() {
                   )}
                 </div>
                 {m.dosage && <p className="text-sm font-bold text-ink-soft">Liều lượng: {m.dosage}</p>}
-                {m.quantity_remaining !== null && (
-                  <p className={`text-sm font-bold ${m.quantity_remaining <= 5 ? 'text-danger' : 'text-ink-soft'}`}>
-                    Còn {m.quantity_remaining}/{m.quantity_total} liều
-                    {m.quantity_remaining <= 5 ? ' — sắp hết, mua thêm nhé!' : ''}
-                  </p>
-                )}
+                {m.quantity_remaining !== null && (() => {
+                  const dosesPerDay = m.reminder_times.length || 1
+                  const daysLeft = Math.floor(m.quantity_remaining / dosesPerDay)
+                  const isLow = daysLeft <= 3
+                  return (
+                    <p className={`text-sm font-bold ${isLow ? 'text-danger' : 'text-ink-soft'}`}>
+                      Còn {m.quantity_remaining} liều {m.quantity_total ? `/ ${m.quantity_total}` : ''} · {daysLeft > 0 ? `~${daysLeft} ngày` : 'hết rồi'}
+                      {isLow && m.quantity_remaining > 0 ? ' ⚠️ Sắp hết, nhớ mua thêm!' : ''}
+                      {m.quantity_remaining === 0 ? ' — Đã hết thuốc!' : ''}
+                    </p>
+                  )
+                })()}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {m.reminder_times.map(t => (
                     <Badge key={t} color="blue">
@@ -488,6 +549,95 @@ export default function MedicationPage() {
               Lưu lịch thuốc
             </Button>
           </div>
+        </div>
+      </Modal>
+
+      {/* Modal quét ảnh đơn thuốc */}
+      <Modal open={showScan} onClose={() => { setShowScan(false); setScanFile(null) }} title="Quét đơn thuốc bằng ảnh">
+        <div className="space-y-4 pt-2">
+          <p className="text-sm text-ink-soft leading-relaxed">
+            Chụp ảnh rõ nét, đủ sáng toàn bộ đơn thuốc. AI sẽ tự nhận dạng tên thuốc, liều lượng và giờ uống — bạn có thể sửa lại trước khi lưu.
+          </p>
+          <div>
+            <label className="block text-sm font-bold text-ink-soft mb-1.5">Ảnh đơn thuốc *</label>
+            <input
+              ref={scanFileRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={e => setScanFile(e.target.files?.[0] ?? null)}
+              className="block w-full text-sm text-ink-soft file:mr-3 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-primary-light file:text-primary file:font-bold file:cursor-pointer"
+            />
+            {scanFile && <p className="text-xs text-success mt-1 font-semibold">✓ {scanFile.name}</p>}
+          </div>
+          <p className="text-xs text-ink-faint">Ảnh chỉ dùng để nhận dạng thuốc, không lưu trên hồ sơ sức khỏe.</p>
+          <div className="flex gap-3 pt-2">
+            <Button variant="outline" onClick={() => { setShowScan(false); setScanFile(null) }} className="flex-1">Hủy</Button>
+            <Button onClick={handleScan} loading={scanLoading} disabled={!scanFile} className="flex-1">
+              {scanLoading ? 'Đang nhận dạng...' : 'Quét ngay'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal xem lại & chỉnh sửa kết quả quét */}
+      <Modal
+        open={!!scanResult}
+        onClose={() => { setScanResult(null); setReviewMeds([]) }}
+        title={`Xem lại đơn thuốc · ${reviewMeds.length} thuốc`}
+      >
+        <div className="space-y-4 pt-2 max-h-[60vh] overflow-y-auto pr-1">
+          <p className="text-sm text-ink-soft">Kiểm tra và sửa lại nếu cần trước khi lưu lịch uống thuốc.</p>
+          {reviewMeds.map((m, i) => (
+            <div key={i} className="border border-border/60 rounded-2xl p-4 space-y-3 bg-warm-50/50">
+              <div className="flex items-center justify-between gap-2">
+                {m.confidence && (
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                    m.confidence === 'high' ? 'bg-success-light text-success' :
+                    m.confidence === 'medium' ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
+                  }`}>
+                    {m.confidence === 'high' ? 'Rõ' : m.confidence === 'medium' ? 'Khá rõ' : 'Mờ'}
+                  </span>
+                )}
+                <button
+                  onClick={() => setReviewMeds(prev => prev.filter((_, j) => j !== i))}
+                  className="ml-auto text-xs text-danger font-semibold hover:underline"
+                >
+                  Xoá
+                </button>
+              </div>
+              <Input
+                label="Tên thuốc *"
+                value={m.medication_name}
+                onChange={e => setReviewMeds(prev => prev.map((x, j) => j === i ? { ...x, medication_name: e.target.value } : x))}
+              />
+              <Input
+                label="Liều lượng"
+                value={m.dosage ?? ''}
+                onChange={e => setReviewMeds(prev => prev.map((x, j) => j === i ? { ...x, dosage: e.target.value || null } : x))}
+              />
+              <Input
+                label="Giờ uống (phân cách bằng dấu phẩy)"
+                value={m.reminder_times.join(', ')}
+                onChange={e => setReviewMeds(prev => prev.map((x, j) => j === i ? { ...x, reminder_times: e.target.value.split(',').map(t => t.trim()).filter(Boolean) } : x))}
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Ngày bắt đầu" type="date" value={m.start_date ?? ymd(new Date())}
+                  onChange={e => setReviewMeds(prev => prev.map((x, j) => j === i ? { ...x, start_date: e.target.value } : x))} />
+                <Input label="Ngày kết thúc" type="date" value={m.end_date ?? ''}
+                  onChange={e => setReviewMeds(prev => prev.map((x, j) => j === i ? { ...x, end_date: e.target.value || null } : x))} />
+              </div>
+            </div>
+          ))}
+          {reviewMeds.length === 0 && (
+            <p className="text-sm text-danger text-center py-4">Không còn thuốc nào. Hủy bỏ hoặc thêm thủ công.</p>
+          )}
+        </div>
+        <div className="flex gap-3 pt-4 border-t border-border/50 mt-4">
+          <Button variant="outline" onClick={() => { setScanResult(null); setReviewMeds([]) }} className="flex-1">Hủy</Button>
+          <Button onClick={handleConfirmReview} loading={confirmingReview} disabled={reviewMeds.length === 0} className="flex-1">
+            Lưu {reviewMeds.length} lịch thuốc
+          </Button>
         </div>
       </Modal>
 
