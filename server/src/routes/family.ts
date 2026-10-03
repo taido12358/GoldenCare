@@ -223,6 +223,33 @@ router.put('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamily
   res.json({ success: true, data: { message: 'Cập nhật vai trò thành công' } })
 })
 
+// DELETE /v1/families/:fid/members/me — tự rời gia đình.
+// - Non-admin (member/elder): luôn được rời.
+// - Admin mà còn thành viên khác: phải chỉ định admin mới trước.
+// - Admin mà là người duy nhất: rời = xoá gia đình (family orphan tránh được bằng cách xoá luôn).
+router.delete('/:fid/members/me', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const me = await queryOne<{ id: string; role: string }>(
+    'SELECT id, role FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, req.user!.id])
+  if (!me) { res.status(404).json({ success: false, error: 'Bạn không thuộc gia đình này' }); return }
+
+  if (me.role === 'admin') {
+    const otherMembers = await queryOne<{ n: number }>(
+      'SELECT COUNT(*) AS n FROM family_members WHERE family_id=? AND id<>?', [req.params.fid, me.id])
+    const hasOthers = (otherMembers?.n ?? 0) > 0
+    if (hasOthers) {
+      // Còn thành viên khác — kiểm tra xem có admin nào khác chưa
+      const otherAdmins = await queryOne<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM family_members WHERE family_id=? AND role='admin' AND id<>?", [req.params.fid, me.id])
+      if ((otherAdmins?.n ?? 0) === 0) {
+        res.status(400).json({ success: false, error: 'Bạn là quản trị viên duy nhất — hãy chỉ định người khác làm quản trị trước khi rời gia đình' }); return
+      }
+    }
+  }
+
+  await query('DELETE FROM family_members WHERE id=?', [me.id])
+  res.json({ success: true, data: { message: 'Đã rời gia đình' } })
+})
+
 // DELETE /v1/families/:fid/members/:mid — chỉ admin của CHÍNH gia đình đó mới xoá được thành viên.
 router.delete('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
   if (await isLastAdmin(req.params.fid, req.params.mid)) {
