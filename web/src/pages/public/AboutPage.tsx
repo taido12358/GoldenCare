@@ -3,6 +3,7 @@ import { Icon, IconName } from '../../components/Icon'
 import { Button } from '../../components/Button'
 import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
 import { PhoneMockup } from '../../components/public/PhoneMockup'
+import { Reveal } from '../../components/Reveal'
 
 const TEAM = [
   { name: 'Nguyễn Anh Phương', role: 'CEO', init: 'A', color: 'bg-primary' },
@@ -63,11 +64,11 @@ export default function AboutPage() {
             </p>
             {/* Stats row */}
             <div className="mt-10 flex flex-wrap items-center justify-center gap-6 md:gap-12">
-              {STATS.map(s => (
-                <div key={s.label} className="flex flex-col items-center gap-1">
+              {STATS.map((s, i) => (
+                <Reveal key={s.label} variant="scale" delay={200 + i * 80} className="flex flex-col items-center gap-1">
                   <span className="font-display text-3xl md:text-[36px] font-bold text-primary leading-none">{s.value}</span>
                   <span className="text-xs md:text-[13px] text-ink-soft font-medium">{s.label}</span>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -77,7 +78,7 @@ export default function AboutPage() {
         <section className="py-16 md:py-24 bg-surface">
           <div className="max-w-6xl mx-auto px-5 md:px-8">
             <div className="flex flex-col md:flex-row items-center gap-12 md:gap-16">
-              <div className="flex-1 max-w-lg">
+              <Reveal variant="left" className="flex-1 max-w-lg">
                 <div className="inline-flex items-center gap-2 bg-warm-50 rounded-full px-3 py-1.5 mb-5">
                   <Icon name="lightbulb" size={13} className="text-primary" />
                   <span className="text-xs font-semibold text-primary uppercase tracking-wider">Nguồn cảm hứng</span>
@@ -96,10 +97,10 @@ export default function AboutPage() {
                     Chúng tôi không muốn tạo thêm một mạng xã hội — chúng tôi muốn xây một không gian riêng tư, ấm áp nơi gia đình có thể hiện diện cùng nhau dù cách xa ngàn dặm.
                   </p>
                 </div>
-              </div>
-              <div className="flex-shrink-0 flex items-center justify-center">
+              </Reveal>
+              <Reveal variant="right" delay={100} className="flex-shrink-0 flex items-center justify-center">
                 <PhoneMockup screen="story" />
-              </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -111,7 +112,7 @@ export default function AboutPage() {
               {/* Big decorative quote marks */}
               <span className="absolute -top-6 left-0 font-serif text-[120px] md:text-[200px] text-primary/10 leading-none pointer-events-none select-none">"</span>
               <span className="absolute -bottom-6 right-0 font-serif text-[120px] md:text-[200px] text-primary/10 leading-none pointer-events-none select-none">"</span>
-              <div className="relative z-10 py-6 md:py-10">
+              <Reveal variant="fade" className="relative z-10 py-6 md:py-10">
                 <Icon name="heart" size={22} className="text-primary mx-auto mb-6" weight="fill" />
                 <blockquote className="text-xl md:text-[28px] font-bold text-ink leading-snug tracking-tight max-w-2xl mx-auto">
                   Chúng tôi tin rằng công nghệ không chỉ giúp mọi người kết nối{' '}
@@ -121,7 +122,7 @@ export default function AboutPage() {
                 <p className="mt-6 text-sm font-semibold text-ink-soft tracking-wide">
                   — Sứ mệnh của Golden Memories
                 </p>
-              </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -143,8 +144,8 @@ export default function AboutPage() {
             </div>
             {/* Team grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6 mb-8">
-              {TEAM.map(m => (
-                <div key={m.name} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3">
+              {TEAM.map((m, i) => (
+                <Reveal key={m.name} variant="up" delay={i * 70} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3 hover:-translate-y-1 transition-transform duration-200">
                   <div className={`w-14 h-14 rounded-2xl ${m.color} flex items-center justify-center`}>
                     <span className="text-white text-xl font-bold">{m.init}</span>
                   </div>
@@ -152,7 +153,7 @@ export default function AboutPage() {
                     <p className="text-sm md:text-[16px] font-bold text-ink leading-tight">{m.name}</p>
                     <p className="text-xs md:text-[13px] text-primary font-semibold mt-0.5">{m.role}</p>
                   </div>
-                </div>
+                </Reveal>
               ))}
             </div>
             {/* Student project note */}
@@ -183,14 +184,14 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-6">
-              {VALUES.map(v => (
-                <div key={v.title} className="bg-warm-50 rounded-[22px] p-7 flex flex-col gap-4">
+              {VALUES.map((v, i) => (
+                <Reveal key={v.title} variant="up" delay={i * 80} className="bg-warm-50 rounded-[22px] p-7 flex flex-col gap-4 hover:shadow-md hover:-translate-y-1 transition-all duration-300">
                   <div className="w-12 h-12 rounded-2xl bg-white text-primary flex items-center justify-center shadow-sm">
                     <Icon name={v.icon} size={24} />
                   </div>
                   <h3 className="text-lg md:text-[20px] font-bold text-ink">{v.title}</h3>
                   <p className="text-sm md:text-[15px] text-ink-soft font-medium leading-relaxed">{v.desc}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>

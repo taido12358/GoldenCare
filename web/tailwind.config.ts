@@ -91,6 +91,13 @@ export default {
         'shake': 'shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97)',
         'float-slow': 'floatSlow 6s ease-in-out infinite',
         'pulse-subtle': 'pulseSubtle 2s ease-in-out infinite',
+        // Scroll-reveal animations
+        'reveal-up': 'revealUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'reveal-fade': 'revealFade 0.55s ease-out forwards',
+        'reveal-left': 'revealLeft 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'reveal-right': 'revealRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'reveal-scale': 'revealScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+        'count-up': 'countUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
       },
       keyframes: {
         fadeIn: {
@@ -133,6 +140,31 @@ export default {
         pulseSubtle: {
           '0%, 100%': { opacity: '1', transform: 'scale(1)' },
           '50%': { opacity: '0.96', transform: 'scale(0.98)' },
+        },
+        // Scroll-reveal keyframes
+        revealUp: {
+          '0%': { opacity: '0', transform: 'translateY(28px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        revealFade: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        revealLeft: {
+          '0%': { opacity: '0', transform: 'translateX(-32px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        revealRight: {
+          '0%': { opacity: '0', transform: 'translateX(32px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        revealScale: {
+          '0%': { opacity: '0', transform: 'scale(0.88)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        countUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px) scale(0.9)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
       },
     },

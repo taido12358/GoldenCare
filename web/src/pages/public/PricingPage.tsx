@@ -4,6 +4,7 @@ import { Icon, IconName } from '../../components/Icon'
 import { Button } from '../../components/Button'
 import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
 import { PLANS } from '../../config/constants'
+import { Reveal } from '../../components/Reveal'
 
 const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
   basic: [
@@ -81,18 +82,20 @@ export default function PricingPage() {
         <section className="py-12 md:py-16 bg-surface">
           <div className="max-w-5xl mx-auto px-5 md:px-8">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-start">
-              {plans.map(plan => {
+              {plans.map((plan, pi) => {
                 const planData = PLANS[plan.key]
                 const features = PLAN_FEATURES[plan.key] ?? []
                 const storageLabel = planData.storageGb < 1 ? `${planData.storageGb * 1024} MB` : `${planData.storageGb} GB`
 
                 return (
-                  <div
+                  <Reveal
                     key={plan.key}
+                    variant="up"
+                    delay={pi * 100}
                     className={`relative rounded-card p-6 flex flex-col ${
                       plan.popular
                         ? 'bg-primary text-white shadow-premium ring-2 ring-primary lg:-mt-4 lg:pb-10'
-                        : 'bg-surface border border-border/60 shadow-card'
+                        : 'bg-surface border border-border/60 shadow-card hover:shadow-md transition-shadow duration-300'
                     }`}
                   >
                     {plan.popular && (
@@ -139,7 +142,7 @@ export default function PricingPage() {
                     >
                       {plan.cta}
                     </Button>
-                  </div>
+                  </Reveal>
                 )
               })}
             </div>

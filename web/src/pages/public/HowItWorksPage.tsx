@@ -3,6 +3,7 @@ import { Icon, IconName } from '../../components/Icon'
 import { Button } from '../../components/Button'
 import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
 import { PhoneMockup } from '../../components/public/PhoneMockup'
+import { Reveal } from '../../components/Reveal'
 
 type PhoneScreen = 'register' | 'invite' | 'memories' | 'connect'
 
@@ -161,7 +162,7 @@ export default function HowItWorksPage() {
                   }`}
                 >
                   {/* Text side */}
-                  <div className="flex-1 max-w-lg">
+                  <Reveal variant={i % 2 === 0 ? 'left' : 'right'} className="flex-1 max-w-lg">
                     <div className="flex items-start gap-4 mb-6">
                       <span className="font-display text-7xl md:text-[88px] font-bold text-primary/10 leading-none select-none">
                         {step.num}
@@ -190,11 +191,11 @@ export default function HowItWorksPage() {
                       {step.cta}
                       <Icon name="arrow-right" size={14} />
                     </Button>
-                  </div>
+                  </Reveal>
                   {/* Phone side */}
-                  <div className="flex-shrink-0 flex items-center justify-center">
+                  <Reveal variant={i % 2 === 0 ? 'right' : 'left'} delay={100} className="flex-shrink-0 flex items-center justify-center">
                     <PhoneMockup screen={step.screen} />
-                  </div>
+                  </Reveal>
                 </div>
               ))}
             </div>
@@ -218,17 +219,19 @@ export default function HowItWorksPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {FEATURES.map(f => (
-                <div
+              {FEATURES.map((f, i) => (
+                <Reveal
                   key={f.title}
-                  className="bg-surface rounded-[22px] border border-[#f26a3d14] shadow-card p-7 flex flex-col gap-4 hover:shadow-md transition-shadow"
+                  variant="up"
+                  delay={i * 80}
+                  className="bg-surface rounded-[22px] border border-[#f26a3d14] shadow-card p-7 flex flex-col gap-4 hover:shadow-md hover:-translate-y-1 transition-all duration-300"
                 >
                   <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center">
                     <Icon name={f.icon} size={24} />
                   </div>
                   <h3 className="text-[18px] font-bold text-ink">{f.title}</h3>
                   <p className="text-[14.5px] text-ink-soft font-medium leading-relaxed">{f.desc}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </div>
