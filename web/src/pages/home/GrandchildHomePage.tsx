@@ -340,7 +340,11 @@ export default function GrandchildHomePage() {
                       key={ev.id}
                       padding="none"
                       hoverLift
-                      className="flex items-center gap-4 px-5 md:px-[29px] py-4 md:py-[22px]"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => navigate(`/calendar/event/${ev.id}`)}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate(`/calendar/event/${ev.id}`) }}
+                      className="flex items-center gap-4 px-5 md:px-[29px] py-4 md:py-[22px] cursor-pointer active:scale-[0.99] transition-transform"
                     >
                       <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
                         <Icon name={et.iconName} size={26} />
@@ -369,13 +373,18 @@ export default function GrandchildHomePage() {
             ) : (
               <Card padding="none" className="p-5 space-y-4">
                 {members.slice(0, 3).map(m => (
-                  <div key={m.id} className="flex items-center gap-3">
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => navigate(`/family-group/members/${m.user_id}`)}
+                    className="flex items-center gap-3 w-full text-left hover:bg-warm-50 active:bg-warm-100 rounded-2xl -mx-2 px-2 py-1.5 transition-colors"
+                  >
                     <Avatar src={m.avatar_url} name={m.name} size="lg" ring />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-ink truncate">{m.name || 'Thành viên'}</p>
                       <p className="text-xs font-medium text-ink-soft">{m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</p>
                     </div>
-                  </div>
+                  </button>
                 ))}
                 <button
                   onClick={() => navigate('/family-group')}
