@@ -491,10 +491,10 @@ router.post('/bmi-records', requireAuth, async (req: Request, res: Response): Pr
     'INSERT INTO bmi_records (id, user_id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [id, req.user!.id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender]
   )
-  // Cập nhật snapshot lên bảng users để Profile và màn hình khác hiển thị ngay
+  // Cập nhật snapshot lên bảng users (bao gồm gender) để Profile hiển thị ngay
   await query(
-    'UPDATE users SET weight_kg=?, height_cm=?, bmi=?, bmi_category=?, tdee_kcal=?, bmi_updated_at=NOW() WHERE id=?',
-    [weight_kg, height_cm, bmi, bmi_category, tdee_kcal, req.user!.id]
+    'UPDATE users SET weight_kg=?, height_cm=?, bmi=?, bmi_category=?, tdee_kcal=?, bmi_updated_at=NOW(), gender=? WHERE id=?',
+    [weight_kg, height_cm, bmi, bmi_category, tdee_kcal, gender, req.user!.id]
   )
   const record = await query(
     `SELECT id, user_id, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, activity_level, gender,
