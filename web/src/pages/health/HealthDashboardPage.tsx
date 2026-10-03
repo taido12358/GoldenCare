@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
+import { healthService, HealthRecord, TodayMedLog, BMIRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Card } from '../../components/Card'
 import { PageLoader } from '../../components/Spinner'
@@ -25,7 +25,9 @@ export default function HealthDashboardPage() {
   const [todayRec, setTodayRec] = useState<HealthRecord | null>(null)
   const [history, setHistory] = useState<HealthRecord[]>([])
   const [meds, setMeds] = useState<TodayMedLog[]>([])
+  const [bmiHistory, setBmiHistory] = useState<BMIRecord[]>([])
   const [loading, setLoading] = useState(true)
+  const [chartDays, setChartDays] = useState<7|14|30>(7)
 
   useEffect(() => {
     if (!user) { setLoading(false); return }
@@ -34,6 +36,7 @@ export default function HealthDashboardPage() {
       healthService.getRecord(today, user.id).then(r => setTodayRec(r.data.data)).catch(() => {}),
       healthService.getRecordsRange(from, today, user.id).then(r => setHistory(r.data.data.records)).catch(() => {}),
       healthService.getMedicationsToday(user.id, today).then(r => setMeds(r.data.data.logs)).catch(() => {}),
+      healthService.getBMIHistory(10).then(r => setBmiHistory(r.data.data.records)).catch(() => {}),
     ]).finally(() => setLoading(false))
   }, [user, today])
 
@@ -48,7 +51,16 @@ export default function HealthDashboardPage() {
   const water = todayRec?.water_intake_ml ?? 0
   const waterGoal = todayRec?.water_goal_ml ?? HEALTH_DEFAULTS.waterGoalMl
 
-  // 7 ngày gần nhất cho biểu đồ
+  // N ngày gần nhất cho biểu đồ (theo chartDays)
+  const lastN = useMemo(() => Array.from({ length: chartDays }, (_, i) => {
+    const d = addDays(new Date(), -(chartDays - 1 - i))
+    const key = ymd(d)
+    const r = recMap.get(key)
+    const label = chartDays <= 7 ? WD[d.getDay()] : `${d.getDate()}/${d.getMonth() + 1}`
+    return { date: key, isToday: key === today, label, steps: r?.steps ?? (key === today ? steps : 0), water: r?.water_intake_ml ?? (key === today ? water : 0) }
+  }), [recMap, today, steps, water, chartDays])
+
+  // Giữ last7 cho streak (logic cần đúng 7 ngày)
   const last7 = useMemo(() => Array.from({ length: 7 }, (_, i) => {
     const d = addDays(new Date(), -(6 - i))
     const key = ymd(d)
@@ -56,9 +68,9 @@ export default function HealthDashboardPage() {
     return { date: key, isToday: key === today, weekday: WD[d.getDay()], steps: r?.steps ?? (key === today ? steps : 0), water: r?.water_intake_ml ?? (key === today ? water : 0) }
   }), [recMap, today, steps, water])
 
-  const stepsBars = last7.map(d => ({ label: d.weekday, value: d.steps, highlight: d.isToday }))
-  const waterBars = last7.map(d => ({ label: d.weekday, value: d.water, highlight: d.isToday }))
-  const avgSteps = Math.round(last7.reduce((s, d) => s + d.steps, 0) / 7)
+  const stepsBars = lastN.map(d => ({ label: d.label, value: d.steps, highlight: d.isToday }))
+  const waterBars = lastN.map(d => ({ label: d.label, value: d.water, highlight: d.isToday }))
+  const avgSteps = Math.round(lastN.reduce((s, d) => s + d.steps, 0) / chartDays)
 
   // Chuỗi ngày đạt mục tiêu bước (tính ngược từ hôm nay)
   const streak = useMemo(() => {
@@ -153,10 +165,20 @@ export default function HealthDashboardPage() {
         </div>
       </div>
 
-      {/* ── 7 ngày qua ── */}
+      {/* ── N ngày qua ── */}
       {plan !== 'free' && (
         <div>
-          <p className="eyebrow mb-3">7 ngày qua</p>
+          <div className="flex items-center justify-between mb-3">
+            <p className="eyebrow">{chartDays} ngày qua</p>
+            <div className="flex gap-1">
+              {([7, 14, 30] as const).map(d => (
+                <button key={d} onClick={() => setChartDays(d)}
+                  className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors ${chartDays === d ? 'bg-primary text-white border-primary' : 'bg-surface text-ink-soft border-border hover:bg-warm-50'}`}>
+                  {d}n
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card padding="lg" className="bg-surface border border-border/60">
               <div className="flex items-center justify-between mb-4">
@@ -166,7 +188,7 @@ export default function HealthDashboardPage() {
                 </div>
                 {streak > 0 && (
                   <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-xs font-extrabold">
-                    <Icon name="flame" size={14} /> {streak} ngày đạt mục tiêu
+                    <Icon name="flame" size={14} /> {streak} ngày
                   </span>
                 )}
               </div>
@@ -176,13 +198,42 @@ export default function HealthDashboardPage() {
             <Card padding="lg" className="bg-surface border border-border/60">
               <div className="flex items-center justify-between mb-4">
                 <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="droplet" size={16} /> Nước uống</p>
-                <p className="text-xs font-bold text-muted">TB {Math.round(last7.reduce((s, d) => s + d.water, 0) / 7)} ml/ngày</p>
+                <p className="text-xs font-bold text-muted">TB {Math.round(lastN.reduce((s, d) => s + d.water, 0) / chartDays)} ml/ngày</p>
               </div>
               <BarChart data={waterBars} goal={waterGoal} unit="ml" color="bg-info" />
             </Card>
           </div>
         </div>
       )}
+
+      {/* ── BMI gần nhất ── */}
+      {bmiHistory.length > 0 && (() => {
+        const latest = bmiHistory[0]
+        const bmi = Number(latest.bmi), w = Number(latest.weight_kg)
+        const bmiColorCls = bmi < 18.5 ? 'text-info' : bmi < 25 ? 'text-success' : bmi < 30 ? 'text-warning' : 'text-danger'
+        const bgCls = bmi < 18.5 ? 'bg-info/10' : bmi < 25 ? 'bg-success/10' : bmi < 30 ? 'bg-warning/10' : 'bg-danger/10'
+        return (
+          <button onClick={() => navigate('/health/bmi')} className="w-full text-left active:scale-[0.99] transition-transform">
+            <Card hoverLift padding="lg" className="bg-surface border border-border/60">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className={`w-14 h-14 rounded-2xl ${bgCls} flex items-center justify-center flex-shrink-0`}>
+                    <span className={`text-xl font-black ${bmiColorCls}`}>{bmi.toFixed(1)}</span>
+                  </div>
+                  <div>
+                    <p className="font-extrabold text-ink">Chỉ số cơ thể</p>
+                    <p className="text-sm font-bold text-muted mt-0.5">{w} kg · {latest.bmi_category}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs font-bold text-muted">{new Date(latest.recorded_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</p>
+                  <p className="text-xs font-bold text-primary mt-1">Cập nhật →</p>
+                </div>
+              </div>
+            </Card>
+          </button>
+        )
+      })()}
 
       {/* ── Xu hướng cân nặng ── */}
       {weightPoints.length >= 2 && (

@@ -35,11 +35,13 @@ export default function StepsPage() {
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
 
+  const [chartDays, setChartDays] = useState<7|14|30>(14)
+
   const loadHistory = useCallback(() => {
     if (!user) return
-    healthService.getRecordsRange(ymd(addDays(new Date(), -13)), today, user.id)
+    healthService.getRecordsRange(ymd(addDays(new Date(), -(chartDays - 1))), today, user.id)
       .then(r => setHistory(r.data.data.records)).catch(() => {})
-  }, [user, today])
+  }, [user, today, chartDays])
 
   useEffect(() => {
     if (!user) return
@@ -70,17 +72,18 @@ export default function StepsPage() {
     return m
   }, [history])
 
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => {
-    const d = addDays(new Date(), -(13 - i)); const key = ymd(d); const r = recMap.get(key)
-    return { label: WD[d.getDay()], value: r?.steps ?? 0, highlight: key === today }
-  }), [recMap, today])
+  const days = useMemo(() => Array.from({ length: chartDays }, (_, i) => {
+    const d = addDays(new Date(), -(chartDays - 1 - i)); const key = ymd(d); const r = recMap.get(key)
+    const label = chartDays <= 7 ? WD[d.getDay()] : `${d.getDate()}/${d.getMonth() + 1}`
+    return { label, value: r?.steps ?? 0, highlight: key === today }
+  }), [recMap, today, chartDays])
 
   // Bug thật: biểu đồ 14 ngày + badge "đạt" trước đây dùng goalNum (input mục tiêu CHƯA lưu) để
   // chấm điểm các ngày trong quá khứ — gõ số mới vào ô "Mục tiêu bước đi" (trước khi bấm Lưu) làm
   // các cột đã đạt mục tiêu thật (theo record?.step_goal đã lưu) đổi màu/rớt khỏi "đạt" ngay lập
   // tức, dù chưa lưu gì. Ring phía trên đã đúng khi dùng record?.step_goal — đồng bộ chart theo đó.
   const chartGoal = record?.step_goal ?? HEALTH_DEFAULTS.stepGoal
-  const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / 14)
+  const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / chartDays)
   const daysReached = days.filter(d => d.value >= chartGoal && d.value > 0).length
   const curSteps = record?.steps ?? 0
 
@@ -132,13 +135,23 @@ export default function StepsPage() {
         <Button onClick={handleSave} loading={loading} className="w-full">Lưu dữ liệu vận động</Button>
       </Card>
 
-      {/* Lịch sử 14 ngày */}
+      {/* Lịch sử */}
       <Card padding="lg" className="bg-surface">
         <div className="flex items-center justify-between mb-4">
-          <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-primary" /> 14 ngày gần đây</p>
-          <div className="flex gap-2">
-            <span className="px-2.5 py-1 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
-            <span className="px-2.5 py-1 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold inline-flex items-center gap-1"><Icon name="flame" size={12} /> {daysReached}/14 đạt</span>
+          <div>
+            <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-primary" /> {chartDays} ngày gần đây</p>
+            <div className="flex gap-2 mt-1">
+              <span className="px-2 py-0.5 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')}</span>
+              <span className="px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold inline-flex items-center gap-1"><Icon name="flame" size={12} /> {daysReached}/{chartDays} đạt</span>
+            </div>
+          </div>
+          <div className="flex gap-1">
+            {([7, 14, 30] as const).map(d => (
+              <button key={d} onClick={() => setChartDays(d)}
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors ${chartDays === d ? 'bg-primary text-white border-primary' : 'bg-surface text-ink-soft border-border hover:bg-warm-50'}`}>
+                {d}n
+              </button>
+            ))}
           </div>
         </div>
         <BarChart data={days} goal={chartGoal} unit="bước" color="bg-primary" height={150} />
