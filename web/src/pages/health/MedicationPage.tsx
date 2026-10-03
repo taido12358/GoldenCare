@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { healthService, Medication, TodayMedLog, AdherenceResult, PrescriptionMedication } from '../../services/healthService'
 import { useCurrentPlan } from '../../hooks/usePlanGate'
@@ -41,6 +41,7 @@ function normalizeReminderTimes(raw: string): string[] {
 }
 
 export default function MedicationPage() {
+  const navigate = useNavigate()
   const { user } = useAuthStore()
   const { members, currentFamily } = useFamilyStore()
   const plan = useCurrentPlan()
@@ -268,7 +269,7 @@ export default function MedicationPage() {
           <Icon name="lock" size={18} className="text-warning flex-shrink-0 mt-0.5" />
           <p className="text-sm font-semibold text-warning-dark flex-1">
             Gói Miễn phí chỉ cho phép 1 lịch uống thuốc.{' '}
-            <button onClick={() => window.location.href = '/subscription'} className="underline font-bold">Nâng cấp lên BASIC</button> để thêm không giới hạn.
+            <button onClick={() => navigate('/subscription')} className="underline font-bold">Nâng cấp lên BASIC</button> để thêm không giới hạn.
           </p>
         </div>
       )}
