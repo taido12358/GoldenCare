@@ -123,10 +123,18 @@ export default function SettingsPage() {
         subtitle="Quản lý tài khoản cá nhân, thông tin gia đình và cấu hình ứng dụng"
       />
 
-      {/* Profile Card */}
-      <Card padding="lg" className="bg-surface flex items-center gap-5 border border-border/60 hover-lift">
+      {/* Profile Card — bấm vào dẫn thẳng tới trang Hồ sơ cá nhân */}
+      <Card
+        padding="lg"
+        hoverLift
+        role="button"
+        tabIndex={0}
+        onClick={() => navigate('/settings/profile')}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate('/settings/profile') }}
+        className="bg-surface flex items-center gap-5 border border-border/60 cursor-pointer"
+      >
         <Avatar src={user?.avatar_url} name={user?.name} size="lg" className="ring-4 ring-primary/10" />
-        <div className="space-y-1">
+        <div className="flex-1 min-w-0 space-y-1">
           <h3 className="text-xl font-extrabold text-ink leading-tight">{user?.name}</h3>
           {(user?.phone || user?.email) && (
             <p className="text-sm font-bold text-ink-soft">{user?.phone ? `📞 ${user.phone}` : `✉️ ${user?.email}`}</p>
@@ -137,6 +145,7 @@ export default function SettingsPage() {
             {user?.role === 'elder' ? '👵 Chế độ Ông bà' : '🧑 Chế độ Con cháu'}
           </span>
         </div>
+        <Icon name="chevron-right" size={18} className="text-ink-faint flex-shrink-0" />
       </Card>
 
       {/* Thông báo đẩy (con cháu) + chia sẻ sức khỏe (mọi người, cho chính mình) — ADR-0010 */}
