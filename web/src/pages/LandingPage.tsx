@@ -4,6 +4,7 @@ import { Button } from '../components/Button'
 import { APP_NAME, PLANS } from '../config/constants'
 import { PublicHeader, PublicFooter } from '../components/public/PublicLayout'
 import { PhoneMockup } from '../components/public/PhoneMockup'
+import { Reveal } from '../components/Reveal'
 
 // ─── DATA ────────────────────────────────────────────────────────────────────
 
@@ -219,16 +220,18 @@ function BannerSection() {
   return (
     <section className="bg-warm-50 py-16 md:py-24">
       <div className="max-w-2xl mx-auto px-5 md:px-8 text-center">
-        <h2 className="font-display text-[30px] md:text-[42px] font-black text-ink tracking-tighter leading-tight">
-          Thu hẹp khoảng cách.{' '}
-          <span className="text-primary">Gần nhau hơn</span>{' '}
-          mỗi ngày.
-        </h2>
-        <p className="mt-5 text-base md:text-lg text-ink-soft leading-relaxed">
-          Dù mỗi người ở một nơi, {APP_NAME} giúp gia đình luôn biết, luôn quan
-          tâm và luôn đồng hành cùng nhau. Theo dõi hoạt động hằng ngày, chia
-          sẻ khoảnh khắc và tương tác với những người thân yêu.
-        </p>
+        <Reveal variant="up">
+          <h2 className="font-display text-[30px] md:text-[42px] font-black text-ink tracking-tighter leading-tight">
+            Thu hẹp khoảng cách.{' '}
+            <span className="text-primary">Gần nhau hơn</span>{' '}
+            mỗi ngày.
+          </h2>
+          <p className="mt-5 text-base md:text-lg text-ink-soft leading-relaxed">
+            Dù mỗi người ở một nơi, {APP_NAME} giúp gia đình luôn biết, luôn quan
+            tâm và luôn đồng hành cùng nhau. Theo dõi hoạt động hằng ngày, chia
+            sẻ khoảnh khắc và tương tác với những người thân yêu.
+          </p>
+        </Reveal>
       </div>
     </section>
   )
@@ -244,7 +247,7 @@ function HowItWorksSection() {
   return (
     <section className="py-16 md:py-24 bg-warm-50">
       <div className="max-w-5xl mx-auto px-5 md:px-8">
-        <div className="text-center mb-12">
+        <Reveal variant="fade" className="text-center mb-12">
           <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-[11px] font-semibold tracking-widest uppercase mb-4">
             Cách hoạt động
           </span>
@@ -254,10 +257,10 @@ function HowItWorksSection() {
           <p className="mt-3 text-sm md:text-base text-ink-soft">
             Chỉ vài bước để cả gia đình cùng bắt đầu.
           </p>
-        </div>
+        </Reveal>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-8">
-          {steps.map(step => (
-            <div key={step.num} className="flex flex-col items-center text-center gap-3">
+          {steps.map((step, i) => (
+            <Reveal key={step.num} variant="up" delay={i * 120} className="flex flex-col items-center text-center gap-3">
               <div className="w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
                 {step.num}
               </div>
@@ -271,7 +274,7 @@ function HowItWorksSection() {
                 <h3 className="text-xs md:text-sm font-semibold text-ink mb-1">{step.title}</h3>
                 <p className="text-[11px] md:text-xs text-ink-soft leading-relaxed">{step.desc}</p>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -283,7 +286,7 @@ function FeaturePhonesSection() {
   return (
     <section className="py-16 md:py-24 bg-surface border-t border-border/40">
       <div className="max-w-6xl mx-auto px-5 md:px-8">
-        <div className="text-center mb-14">
+        <Reveal variant="fade" className="text-center mb-14">
           <div className="inline-flex items-center gap-2 bg-primary-light rounded-full px-4 py-1.5 mb-5">
             <Icon name="sparkle" size={13} className="text-primary" />
             <span className="text-xs font-semibold text-primary uppercase tracking-wider">Một không gian cho những điều quan trọng</span>
@@ -295,14 +298,13 @@ function FeaturePhonesSection() {
             Từ lưu giữ kỷ niệm đến chăm sóc sức khỏe ông bà — tất cả trong một ứng dụng
             đơn giản và ấm áp.
           </p>
-        </div>
+        </Reveal>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           {FEATURE_PHONES.map((feat, i) => {
-            // Fan tilt: outer phones lean away, inner phones near-straight
             const tilts = ['-rotate-3', '-rotate-1', 'rotate-1', 'rotate-3']
             const tilt = tilts[i] ?? ''
             return (
-              <div key={feat.label} className={`flex flex-col items-center gap-4 ${tilt}`}>
+              <Reveal key={feat.label} variant="scale" delay={i * 140} className={`flex flex-col items-center gap-4 ${tilt}`}>
                 {/* Scale phones to ~78% so 4 fit in a row within max-w-6xl */}
                 <div className="relative overflow-hidden h-[405px] md:h-[405px]" style={{ width: 202 }}>
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 scale-[0.78] origin-top">
@@ -313,7 +315,7 @@ function FeaturePhonesSection() {
                   <Icon name={feat.icon} size={13} className="text-primary" />
                   <span className="text-xs font-semibold text-ink whitespace-nowrap">{feat.label}</span>
                 </div>
-              </div>
+              </Reveal>
             )
           })}
         </div>
@@ -326,19 +328,21 @@ function UserTypesSection() {
   return (
     <section className="py-16 md:py-24 bg-warm-50">
       <div className="max-w-5xl mx-auto px-5 md:px-8">
-        <div className="text-center mb-12">
+        <Reveal variant="up" className="text-center mb-12">
           <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight">
             Dành cho mọi thế hệ trong nhà
           </h2>
           <p className="mt-4 text-base md:text-lg text-ink-soft font-medium max-w-lg mx-auto leading-relaxed">
             Giao diện thích nghi — hiện đại cho giới trẻ, đơn giản cho ông bà.
           </p>
-        </div>
+        </Reveal>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {USER_TYPES.map(ut => (
-            <div
+          {USER_TYPES.map((ut, i) => (
+            <Reveal
               key={ut.tag}
-              className="bg-surface rounded-[28px] p-10 md:p-12 shadow-card"
+              variant={i === 0 ? 'left' : 'right'}
+              delay={i * 100}
+              className="bg-surface rounded-[28px] p-10 md:p-12 shadow-card hover:shadow-lg transition-shadow duration-300"
             >
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-light text-primary text-sm font-semibold mb-5">
                 <span className="text-base">{ut.emoji}</span>
@@ -360,7 +364,7 @@ function UserTypesSection() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -376,7 +380,7 @@ function FeatureShowcaseSection({
   onCtaClick: () => void
 }) {
   const textContent = (
-    <div className="flex-1 max-w-[480px]">
+    <Reveal variant={feature.flip ? 'right' : 'left'} className="flex-1 max-w-[480px]">
       <span className="inline-block px-3 py-1 rounded-full bg-primary-light text-primary text-[11px] font-semibold mb-5 uppercase tracking-widest">
         {feature.tag}
       </span>
@@ -397,13 +401,13 @@ function FeatureShowcaseSection({
       <Button variant="outline" onClick={onCtaClick}>
         Dùng thử miễn phí
       </Button>
-    </div>
+    </Reveal>
   )
 
   const phoneContent = (
-    <div className="flex-shrink-0 flex items-center justify-center">
+    <Reveal variant={feature.flip ? 'left' : 'right'} delay={100} className="flex-shrink-0 flex items-center justify-center">
       <PhoneMockup screen={feature.screen} />
-    </div>
+    </Reveal>
   )
 
   return (
@@ -426,17 +430,17 @@ function TestimonialsSection() {
   return (
     <section className="py-16 md:py-24 bg-surface">
       <div className="max-w-6xl mx-auto px-5 md:px-8">
-        <div className="text-center mb-12">
+        <Reveal variant="fade" className="text-center mb-12">
           <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-3">
             Đánh giá
           </p>
           <h2 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight">
             Trải nghiệm từ người dùng
           </h2>
-        </div>
+        </Reveal>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {TESTIMONIALS.map(t => (
-            <div key={t.name} className="bg-warm-50 rounded-card p-7 flex flex-col gap-4">
+          {TESTIMONIALS.map((t, i) => (
+            <Reveal key={t.name} variant="up" delay={i * 130} className="bg-warm-50 rounded-card p-7 flex flex-col gap-4 hover:shadow-md transition-shadow duration-300">
               <div className="flex gap-0.5">
                 {[0, 1, 2, 3, 4].map(i => (
                   <Icon key={i} name="star" size={15} weight="fill" className="text-primary" />
@@ -452,7 +456,7 @@ function TestimonialsSection() {
                   <p className="text-xs text-ink-faint">{t.role}</p>
                 </div>
               </div>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -472,24 +476,26 @@ function AboutTeaserSection({ onAboutClick }: { onAboutClick: () => void }) {
   return (
     <section className="py-16 md:py-24 bg-warm-50">
       <div className="max-w-5xl mx-auto px-5 md:px-8 text-center">
-        <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-7 shadow-sm">
-          <Icon name="users" size={13} className="text-primary" />
-          <span className="text-xs font-semibold text-ink">Nhóm thực hiện</span>
-        </div>
-        <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight leading-tight">
-          Đằng sau Golden Memories
-        </h2>
-        <p className="mt-4 text-base md:text-[17px] text-ink-soft font-medium max-w-xl mx-auto leading-relaxed">
-          Một nhóm sinh viên FPT xây dựng {APP_NAME} từ tấm lòng, với mong muốn giúp những gia đình sống xa nhau vẫn luôn gần nhau.
-        </p>
+        <Reveal variant="up">
+          <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-7 shadow-sm">
+            <Icon name="users" size={13} className="text-primary" />
+            <span className="text-xs font-semibold text-ink">Nhóm thực hiện</span>
+          </div>
+          <h2 className="font-display text-3xl md:text-[42px] font-bold text-ink tracking-tight leading-tight">
+            Đằng sau Golden Memories
+          </h2>
+          <p className="mt-4 text-base md:text-[17px] text-ink-soft font-medium max-w-xl mx-auto leading-relaxed">
+            Một nhóm sinh viên FPT xây dựng {APP_NAME} từ tấm lòng, với mong muốn giúp những gia đình sống xa nhau vẫn luôn gần nhau.
+          </p>
+        </Reveal>
         <div className="mt-10 flex items-center justify-center gap-3 flex-wrap">
-          {TEAM_INITIALS.map(m => (
-            <div key={m.init} className="flex flex-col items-center gap-2">
-              <div className={`w-14 h-14 rounded-2xl ${m.color} flex items-center justify-center shadow-sm`}>
+          {TEAM_INITIALS.map((m, i) => (
+            <Reveal key={m.init} variant="scale" delay={100 + i * 60} className="flex flex-col items-center gap-2">
+              <div className={`w-14 h-14 rounded-2xl ${m.color} flex items-center justify-center shadow-sm hover:scale-110 transition-transform duration-200`}>
                 <span className="text-white text-lg font-bold">{m.init}</span>
               </div>
               <span className="text-xs text-ink-soft font-medium">{m.name}</span>
-            </div>
+            </Reveal>
           ))}
         </div>
         <div className="mt-10">
@@ -515,7 +521,7 @@ function PricingTeaserSection({ onCtaClick }: { onCtaClick: () => void }) {
   return (
     <section className="py-16 md:py-24 bg-surface">
       <div className="max-w-5xl mx-auto px-5 md:px-8">
-        <div className="text-center mb-12">
+        <Reveal variant="fade" className="text-center mb-12">
           <div className="inline-flex items-center gap-2 bg-warm-50 rounded-full px-4 py-1.5 mb-5">
             <Icon name="wallet" size={13} className="text-primary" />
             <span className="text-xs font-semibold text-primary uppercase tracking-wider">Gói dịch vụ</span>
@@ -526,18 +532,20 @@ function PricingTeaserSection({ onCtaClick }: { onCtaClick: () => void }) {
           <p className="mt-4 text-base md:text-[17px] text-ink-soft font-medium max-w-lg mx-auto leading-relaxed">
             Mỗi gia đình một cách kết nối khác nhau — chọn gói phù hợp và nâng cấp bất kỳ lúc nào.
           </p>
-        </div>
+        </Reveal>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          {plans.map(p => {
+          {plans.map((p, pi) => {
             const data = PLANS[p.key]
             const storageLabel = data.storageGb < 1 ? `${data.storageGb * 1024} MB` : `${data.storageGb} GB`
             return (
-              <div
+              <Reveal
                 key={p.key}
+                variant="up"
+                delay={pi * 100}
                 className={`relative rounded-card p-6 flex flex-col gap-3 ${
                   'popular' in p && p.popular
                     ? 'bg-primary text-white shadow-premium ring-2 ring-primary'
-                    : 'bg-surface border border-border/60 shadow-card'
+                    : 'bg-surface border border-border/60 shadow-card hover:shadow-md transition-shadow duration-300'
                 }`}
               >
                 {'popular' in p && p.popular && (
@@ -561,7 +569,7 @@ function PricingTeaserSection({ onCtaClick }: { onCtaClick: () => void }) {
                 >
                   {p.cta}
                 </button>
-              </div>
+              </Reveal>
             )
           })}
         </div>
@@ -582,6 +590,7 @@ function CtaSection({ onCtaClick }: { onCtaClick: () => void }) {
         <div className="absolute -bottom-24 -left-12 w-96 h-96 rounded-full bg-white/10" />
       </div>
       <div className="relative max-w-3xl mx-auto px-5 md:px-8 py-20 md:py-28 text-center text-white">
+        <Reveal variant="up">
         <h2 className="font-display text-2xl md:text-[52px] font-bold tracking-tight leading-tight">
           Bắt đầu giữ những kỷ niệm<br className="hidden md:block" /> cho gia đình mình hôm nay
         </h2>
@@ -600,6 +609,7 @@ function CtaSection({ onCtaClick }: { onCtaClick: () => void }) {
             Tải ứng dụng
           </button>
         </div>
+        </Reveal>
       </div>
     </section>
   )
