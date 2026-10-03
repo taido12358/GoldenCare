@@ -29,7 +29,7 @@ export default function MemoryDetailPage() {
   const [memory, setMemory] = useState<MemoryDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [storageFull, setStorageFull] = useState(false)
-  const [viewPhoto, setViewPhoto] = useState<Photo | null>(null)
+  const [viewPhotoIdx, setViewPhotoIdx] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
   // Trước đây chỉ có spinner boolean, không cho biết đang tải ảnh nào/còn bao nhiêu — với nhiều
   // ảnh cùng lúc, người dùng không rõ "đang xảy ra chuyện gì" khi upload lâu (đặc biệt mạng chậm).
@@ -65,6 +65,19 @@ export default function MemoryDetailPage() {
       toast.success('Đã tạo kỷ niệm! Hãy thêm ngay những bức ảnh đầu tiên 📸')
     }
   }, [location.state])
+
+  // Điều hướng ảnh bằng phím mũi tên + Escape khi lightbox đang mở
+  useEffect(() => {
+    if (viewPhotoIdx === null || !memory) return
+    const total = memory.photos.length
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') setViewPhotoIdx(i => (i !== null ? (i - 1 + total) % total : null))
+      else if (e.key === 'ArrowRight') setViewPhotoIdx(i => (i !== null ? (i + 1) % total : null))
+      else if (e.key === 'Escape') setViewPhotoIdx(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [viewPhotoIdx, memory])
 
   const handleToggleHeart = async () => {
     if (!currentFamily || !id || !memory || reacting) return
@@ -184,7 +197,7 @@ export default function MemoryDetailPage() {
     try {
       await memoryService.deletePhoto(currentFamily.id, id, pendingDeletePhotoId)
       setMemory(prev => prev ? { ...prev, photos: prev.photos.filter(p => p.id !== pendingDeletePhotoId) } : prev)
-      setViewPhoto(null)
+      setViewPhotoIdx(null)
       setPendingDeletePhotoId(null)
     } catch {
       toast.error('Không thể xoá ảnh. Vui lòng thử lại.')
@@ -298,13 +311,13 @@ export default function MemoryDetailPage() {
         />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 stagger-list">
-          {memory.photos.map(p => (
+          {memory.photos.map((p, idx) => (
             <LazyImage
               key={p.id}
               src={p.thumbnail_url}
               wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5"
               imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
-              onClick={() => setViewPhoto(p)}
+              onClick={() => setViewPhotoIdx(idx)}
             />
           ))}
         </div>
@@ -363,33 +376,50 @@ export default function MemoryDetailPage() {
         )}
       </div>
 
-      {/* Lightbox / Preview Modal */}
-      <Modal open={!!viewPhoto} onClose={() => setViewPhoto(null)} size="lg" title="Chi tiết hình ảnh">
-        {viewPhoto && (
-          <div className="space-y-5">
-            <div className="overflow-hidden rounded-2xl border border-border bg-ink h-[60vh]">
-              <LazyImage
-                src={viewPhoto.original_url}
-                eager
-                wrapperClassName="w-full h-full"
-                imgClassName="object-contain"
-              />
+      {/* Lightbox — điều hướng ← → và Escape */}
+      {viewPhotoIdx !== null && (() => {
+        const viewPhoto = memory.photos[viewPhotoIdx]
+        const total = memory.photos.length
+        if (!viewPhoto) return null
+        return (
+          <Modal open onClose={() => setViewPhotoIdx(null)} size="lg" title={`Ảnh ${viewPhotoIdx + 1} / ${total}`}>
+            <div className="space-y-5">
+              <div className="relative overflow-hidden rounded-2xl border border-border bg-ink h-[60vh] flex items-center justify-center">
+                <LazyImage
+                  src={viewPhoto.original_url}
+                  eager
+                  wrapperClassName="w-full h-full"
+                  imgClassName="object-contain"
+                />
+                {total > 1 && (
+                  <>
+                    <button
+                      onClick={() => setViewPhotoIdx((viewPhotoIdx - 1 + total) % total)}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                      aria-label="Ảnh trước"
+                    >
+                      <Icon name="caret-left" size={20} />
+                    </button>
+                    <button
+                      onClick={() => setViewPhotoIdx((viewPhotoIdx + 1) % total)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                      aria-label="Ảnh sau"
+                    >
+                      <Icon name="caret-left" size={20} className="rotate-180" />
+                    </button>
+                  </>
+                )}
+              </div>
+              <div className="flex items-center justify-between text-sm font-bold text-muted border-t border-border pt-4">
+                <span className="flex items-center gap-1.5">
+                  <Icon name="user" size={14} /> Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
+                </span>
+                <Button variant="danger" size="sm" onClick={() => setPendingDeletePhotoId(viewPhoto.id)}>Xóa ảnh</Button>
+              </div>
             </div>
-            <div className="flex items-center justify-between text-sm font-bold text-muted border-t border-border pt-4">
-              <span className="flex items-center gap-1.5">
-                <Icon name="user" size={14} /> Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
-              </span>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => setPendingDeletePhotoId(viewPhoto.id)}
-              >
-                Xóa ảnh
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+          </Modal>
+        )
+      })()}
 
       <ConfirmModal
         open={pendingDeletePhotoId !== null}
