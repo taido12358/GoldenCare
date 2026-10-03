@@ -11,6 +11,10 @@ export interface Memory {
   family_name?: string | null
   /** 'group' = hiển thị cho mọi nhánh cùng dòng họ. Mặc định 'family' (chỉ riêng nhánh này). */
   visibility_scope?: 'family' | 'group'
+  /** Sự kiện lịch đã gắn kết — null nếu kỷ niệm độc lập. */
+  event_id?: string | null
+  /** Tên sự kiện lịch đã gắn — hiển thị chip trên card kỷ niệm. */
+  event_title?: string | null
 }
 export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
 /** Bản ghi âm "Kể chuyện" gắn vào kỷ niệm (ADR-0010). transcript do máy nhận dạng, có thể sai — cho sửa tay. */
@@ -46,8 +50,17 @@ export const memoryService = {
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
       `/families/${fid}/memories`, { params: { limit, uploaded_by: uploaderId } }),
 
-  createMemory: (fid: string, data: { title: string; event_date: string; description?: string; visibility_scope?: 'family' | 'group' }) =>
+  /** Kỷ niệm gắn với 1 sự kiện lịch cụ thể — dùng ở EventDetailPage. */
+  getMemoriesByEvent: (fid: string, eventId: string) =>
+    api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
+      `/families/${fid}/memories`, { params: { event_id: eventId, limit: 20 } }),
+
+  createMemory: (fid: string, data: { title: string; event_date: string; description?: string; visibility_scope?: 'family' | 'group'; event_id?: string }) =>
     api.post<{ success: boolean; data: { memory: Memory } }>(`/families/${fid}/memories`, data),
+
+  /** Số lượng kỷ niệm theo từng ngày trong khoảng — dùng để vẽ dot trên ô lịch. */
+  getCalendarDots: (fid: string, start: string, end: string) =>
+    api.get<{ success: boolean; data: { dots: Record<string, number> } }>(`/families/${fid}/memories/calendar-dots`, { params: { start, end } }),
 
   getDetail: (fid: string, mid: string) =>
     api.get<{ success: boolean; data: { memory: MemoryDetail } }>(`/families/${fid}/memories/${mid}`),

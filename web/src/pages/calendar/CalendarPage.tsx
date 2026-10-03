@@ -7,6 +7,7 @@ import {
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent, EventType } from '../../services/calendarService'
+import { memoryService, Memory } from '../../services/memoryService'
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
 import { Card } from '../../components/Card'
@@ -60,6 +61,10 @@ export default function CalendarPage() {
   const [anchor, setAnchor] = useState(() => new Date())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [calMode, setCalMode] = useState<CalMode>('lunar') // mặc định hiển thị Âm lịch
+  // Memory dots: {date: count} cho tháng/tuần đang xem
+  const [memoryDots, setMemoryDots] = useState<Record<string, number>>({})
+  // Kỷ niệm của ngày đang chọn — hiển thị bên dưới danh sách sự kiện
+  const [selectedDayMemories, setSelectedDayMemories] = useState<Memory[]>([])
 
   // Khoảng thời gian đang xem (dạng key 'yyyy-MM-dd')
   const range = useMemo(() => {
@@ -75,6 +80,26 @@ export default function CalendarPage() {
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — chuyển tháng/tuần liên tục trước
   // đây có thể khiến kết quả của khoảng thời gian CŨ hiện đè lên khoảng MỚI.
   const requestSeqRef = useRef(0)
+
+  // Tải memory dots khi range thay đổi (song song với events)
+  useEffect(() => {
+    if (!currentFamily) return
+    memoryService.getCalendarDots(currentFamily.id, range.start, range.end)
+      .then(r => setMemoryDots(r.data.data.dots))
+      .catch(() => {})
+  }, [currentFamily, range.start, range.end])
+
+  // Tải kỷ niệm của ngày đang chọn
+  useEffect(() => {
+    if (!currentFamily || !selectedKey) { setSelectedDayMemories([]); return }
+    const month = selectedKey.slice(0, 7) // YYYY-MM
+    memoryService.getMemories(currentFamily.id, 1, 20, month)
+      .then(r => {
+        const dayMemories = r.data.data.memories.filter(m => m.event_date === selectedKey)
+        setSelectedDayMemories(dayMemories)
+      })
+      .catch(() => setSelectedDayMemories([]))
+  }, [currentFamily, selectedKey])
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
@@ -334,6 +359,11 @@ export default function CalendarPage() {
                             ${inMonth ? 'bg-surface' : 'bg-warm-50/40'}`}
                         >
                           {hasHoliday && <Icon name="confetti" size={12} className="absolute top-1 right-1.5 text-secondary" />}
+                          {memoryDots[k] && (
+                            <div className="absolute top-1 left-1.5 flex gap-0.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-danger/70" title={`${memoryDots[k]} kỷ niệm`} />
+                            </div>
+                          )}
                           <div className="flex items-baseline gap-1">
                             <span
                               className={`inline-flex items-center justify-center text-sm font-extrabold rounded-full transition-colors ${
@@ -432,6 +462,55 @@ export default function CalendarPage() {
                     />
                   ))}
                 </div>
+              )}
+
+              {/* Kỷ niệm của ngày đang chọn */}
+              {selectedKey && selectedDayMemories.length > 0 && (
+                <div className="space-y-3 pt-2 border-t border-warm-100">
+                  <div className="flex items-center justify-between">
+                    <p className="eyebrow flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-danger/70 inline-block" />
+                      Kỷ niệm ngày này · {selectedDayMemories.length}
+                    </p>
+                    <button onClick={() => navigate(`/memories?month=${selectedKey.slice(0,7)}`)} className="text-sm font-bold text-primary hover:text-primary-dark">
+                      Xem tất cả →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {selectedDayMemories.map(m => (
+                      <button
+                        key={m.id}
+                        onClick={() => navigate(`/memories/${m.id}`)}
+                        className="flex items-center gap-3 bg-warm-50/80 hover:bg-primary-light/40 rounded-2xl border border-border/60 p-3 text-left transition-colors group"
+                      >
+                        {m.cover_photo_url ? (
+                          <img src={m.cover_photo_url} alt="" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center flex-shrink-0">
+                            <Icon name="image" size={20} className="text-primary/50" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-ink group-hover:text-primary truncate transition-colors">{m.title}</p>
+                          {m.photo_count > 0 && <p className="text-xs text-muted">{m.photo_count} ảnh</p>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                  <Button size="sm" onClick={() => navigate(`/memories/create?date=${selectedKey}`)} className="w-full sm:w-auto">
+                    <Icon name="camera" size={14} /> Thêm kỷ niệm cho ngày này
+                  </Button>
+                </div>
+              )}
+
+              {/* Khi chọn ngày nhưng chưa có kỷ niệm — CTA gợi ý thêm */}
+              {selectedKey && selectedDayMemories.length === 0 && listEvents.length > 0 && (
+                <button
+                  onClick={() => navigate(`/memories/create?date=${selectedKey}&title=${encodeURIComponent(listEvents[0]?.title ?? '')}`)}
+                  className="flex items-center gap-2 text-sm font-bold text-primary hover:text-primary-dark transition-colors mt-1"
+                >
+                  <Icon name="camera" size={14} /> Thêm kỷ niệm cho ngày này
+                </button>
               )}
             </div>
           )}
