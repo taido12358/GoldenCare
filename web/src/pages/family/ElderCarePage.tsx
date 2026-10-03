@@ -120,7 +120,7 @@ export default function ElderCarePage() {
           {upcomingEvents.map(ev => {
             const et = EVENT_TYPES[ev.event_type]
             return (
-              <div key={ev.id} className="flex items-center gap-3">
+              <button key={ev.id} type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 text-left hover:bg-warm-50 active:brightness-95 rounded-xl -mx-1 px-1 py-0.5 transition-colors">
                 <span className="w-8 h-8 rounded-lg bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
                   <Icon name={et?.iconName ?? 'calendar'} size={16} />
                 </span>
@@ -131,7 +131,7 @@ export default function ElderCarePage() {
                 <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
                   {ev.days_until === 0 ? 'Hôm nay' : `${ev.days_until} ngày`}
                 </Badge>
-              </div>
+              </button>
             )
           })}
         </Card>
@@ -197,7 +197,7 @@ export default function ElderCarePage() {
                 <p className="flex-1 text-sm font-medium text-ink-soft self-center">Chưa có số điện thoại của {member.name}.</p>
               )}
               <Button variant="outline" className="flex-1" onClick={() => navigate(`/health/medications?user_id=${member.user_id}`)}><Icon name="bandaids" size={16} /> Quản lý thuốc</Button>
-              <Button variant="outline" className="flex-1" onClick={() => navigate('/greetings')}><Icon name="mail-heart" size={16} /> Gửi lời chúc</Button>
+              <Button variant="outline" className="flex-1" onClick={() => navigate(`/greetings/send?to=${member.user_id}`)}><Icon name="mail-heart" size={16} /> Gửi lời chúc</Button>
             </div>
           </Card>
         )
