@@ -150,32 +150,32 @@ const TESTIMONIALS = [
 function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
   return (
     <section className="bg-surface overflow-hidden">
-      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-20 pb-0 flex flex-col md:flex-row items-center gap-12 md:gap-16">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-20 pb-0 flex flex-col md:flex-row items-center gap-10 md:gap-10 xl:gap-16">
         {/* LEFT: text */}
-        <div className="flex-1 text-left animate-fade-in pb-0 md:pb-20">
+        <div className="flex-1 min-w-0 text-left animate-fade-in pb-0 md:pb-20">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary text-[11px] font-semibold mb-6 tracking-widest uppercase">
             GIA ĐÌNH • KẾT NỐI • ĐỒNG HÀNH
           </span>
-          <h1 className="font-display text-[38px] leading-[1.1] md:text-[60px] font-bold text-ink tracking-tight">
+          <h1 className="font-display text-[36px] leading-[1.15] md:text-[44px] lg:text-[50px] xl:text-[58px] font-bold text-ink tracking-tight">
             Lưu lại những điều{' '}
             <span className="text-primary">quý giá</span>{' '}
             của gia đình mình
           </h1>
-          <p className="mt-5 text-base md:text-lg text-ink-soft leading-relaxed max-w-[500px]">
+          <p className="mt-5 text-base md:text-[15px] lg:text-lg text-ink-soft leading-relaxed max-w-[480px]">
             {APP_NAME} giúp các thành viên gia đình kết nối và đồng hành mỗi ngày
-            — dù sống gần hay xa. Cùng theo dõi thói quen, chia sẻ hoạt động và
-            lưu giữ những khoảnh khắc đáng nhớ trên một nền tảng đơn giản, dễ sử dụng.
+            — dù sống gần hay xa. Cùng chia sẻ khoảnh khắc, nhắc nhau những ngày
+            quan trọng và lưu giữ ký ức trên một nền tảng đơn giản, ấm áp.
           </p>
-          <div className="mt-8 flex flex-col sm:flex-row items-start gap-3">
-            <Button size="lg" onClick={onCtaClick}>
+          <div className="mt-8 flex flex-row items-center gap-3 flex-wrap">
+            <Button size="lg" onClick={onCtaClick} className="whitespace-nowrap">
               Bắt đầu miễn phí
             </Button>
             <button
               onClick={onCtaClick}
-              className="flex items-center gap-2 text-base font-semibold text-ink hover:text-primary transition-colors py-3.5"
+              className="flex items-center gap-2 text-sm font-semibold text-ink hover:text-primary transition-colors py-3 whitespace-nowrap"
             >
               Xem cách hoạt động
-              <Icon name="arrow-right" size={16} />
+              <Icon name="arrow-right" size={15} />
             </button>
           </div>
           <p className="mt-4 text-xs text-ink-faint">
@@ -185,15 +185,17 @@ function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
 
         {/* RIGHT: phones + floating cards */}
         <div className="flex-shrink-0 relative pb-8 md:pb-0 animate-float-slow">
-          <div className="flex items-end gap-3">
-            {/* Side phone (smaller) */}
-            <div className="opacity-60 scale-[0.82] origin-bottom mb-[-12px] hidden sm:block">
+          <div className="flex items-end gap-1">
+            {/* Side phones: xl+; negative margins compensate for CSS scale not shrinking layout */}
+            <div className="opacity-55 scale-[0.78] origin-bottom mb-[-16px] hidden xl:block rotate-6 -mr-16">
               <PhoneMockup screen="connect" />
             </div>
             {/* Main phone */}
-            <PhoneMockup screen="memories" />
-            {/* Side phone (smaller) */}
-            <div className="opacity-60 scale-[0.82] origin-bottom mb-[-12px] hidden sm:block">
+            <div className="relative z-10">
+              <PhoneMockup screen="memories" />
+            </div>
+            {/* Side phone - right */}
+            <div className="opacity-55 scale-[0.78] origin-bottom mb-[-16px] hidden xl:block -rotate-6 -ml-16">
               <PhoneMockup screen="greeting" />
             </div>
           </div>
@@ -259,8 +261,11 @@ function HowItWorksSection() {
               <div className="w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
                 {step.num}
               </div>
-              <div className="w-[130px] md:w-[160px]">
-                <PhoneMockup screen={step.screen} />
+              {/* Phone scaled to 50% using overflow clip — width/height constraint alone doesn't scale */}
+              <div className="relative overflow-hidden h-[220px] md:h-[260px] w-[115px] md:w-[135px]">
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 scale-[0.5] origin-top">
+                  <PhoneMockup screen={step.screen} />
+                </div>
               </div>
               <div>
                 <h3 className="text-xs md:text-sm font-semibold text-ink mb-1">{step.title}</h3>
@@ -291,18 +296,26 @@ function FeaturePhonesSection() {
             đơn giản và ấm áp.
           </p>
         </div>
-        <div className="flex flex-wrap justify-center gap-6 md:gap-10">
-          {FEATURE_PHONES.map(feat => (
-            <div key={feat.label} className="flex flex-col items-center gap-4 w-[160px] md:w-[200px]">
-              <div className="w-full">
-                <PhoneMockup screen={feat.screen} />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          {FEATURE_PHONES.map((feat, i) => {
+            // Fan tilt: outer phones lean away, inner phones near-straight
+            const tilts = ['-rotate-3', '-rotate-1', 'rotate-1', 'rotate-3']
+            const tilt = tilts[i] ?? ''
+            return (
+              <div key={feat.label} className={`flex flex-col items-center gap-4 ${tilt}`}>
+                {/* Scale phones to ~78% so 4 fit in a row within max-w-6xl */}
+                <div className="relative overflow-hidden h-[405px] md:h-[405px]" style={{ width: 202 }}>
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 scale-[0.78] origin-top">
+                    <PhoneMockup screen={feat.screen} />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 px-4 py-2 bg-surface rounded-full shadow-card border border-border/40">
+                  <Icon name={feat.icon} size={13} className="text-primary" />
+                  <span className="text-xs font-semibold text-ink whitespace-nowrap">{feat.label}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2 px-4 py-2 bg-surface rounded-full shadow-card border border-border/40">
-                <Icon name={feat.icon} size={13} className="text-primary" />
-                <span className="text-xs font-semibold text-ink whitespace-nowrap">{feat.label}</span>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
     </section>
