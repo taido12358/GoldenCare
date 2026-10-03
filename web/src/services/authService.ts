@@ -23,6 +23,7 @@ export interface User {
   bmi_category?: string | null
   tdee_kcal?: number | null
   bmi_updated_at?: string | null
+  gender?: 'male' | 'female' | null
 }
 
 /** Cờ tính năng đăng nhập công khai từ server (GET /auth/config). */

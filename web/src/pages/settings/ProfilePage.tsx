@@ -119,9 +119,14 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between">
-            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${Number(user.bmi) < 18.5 ? 'bg-warning/10 text-warning' : Number(user.bmi) < 25 ? 'bg-success/10 text-success' : Number(user.bmi) < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}>
-              {user.bmi_category}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${Number(user.bmi) < 18.5 ? 'bg-warning/10 text-warning' : Number(user.bmi) < 25 ? 'bg-success/10 text-success' : Number(user.bmi) < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}>
+                {user.bmi_category}
+              </span>
+              {user.gender && (
+                <span className="text-xs text-ink-soft">{user.gender === 'male' ? '♂ Nam' : '♀ Nữ'}</span>
+              )}
+            </div>
             {user.tdee_kcal && (
               <span className="text-xs text-ink-soft">{Number(user.tdee_kcal).toLocaleString()} kcal/ngày</span>
             )}
