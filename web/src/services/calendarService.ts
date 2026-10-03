@@ -62,6 +62,10 @@ export interface CreateEventPayload {
 type EventsResp = { success: boolean; data: { events: CalendarEvent[] } }
 
 export const calendarService = {
+  // ── Lịch thuốc (calendar-dots) ─────────────────────────────────────────
+  getMedicationDots: (fid: string, start: string, end: string) =>
+    api.get<{ success: boolean; data: { dots: Record<string, number> } }>(`/families/${fid}/medications/calendar-dots`, { params: { start, end } }),
+
   // ── Sự kiện ──────────────────────────────────────────────────────────────
   getUpcomingEvents: (fid: string, days = 30) =>
     api.get<EventsResp>(`/families/${fid}/events/upcoming`, { params: { days } }),

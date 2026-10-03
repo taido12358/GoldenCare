@@ -37,6 +37,9 @@ export interface MutualGreeting {
 }
 
 export const greetingService = {
+  getCalendarDots: (start: string, end: string) =>
+    api.get<{ success: boolean; data: { dots: Record<string, { sent: number; received: number }> } }>('/greetings/calendar-dots', { params: { start, end } }),
+
   getTemplates: (occasion?: string, style?: string) =>
     api.get<{ success: boolean; data: { templates: GreetingTemplate[] } }>('/greetings/templates', { params: { occasion, style } }),
 

@@ -8,6 +8,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent, EventType } from '../../services/calendarService'
 import { memoryService, Memory } from '../../services/memoryService'
+import { greetingService } from '../../services/greetingService'
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
 import { Card } from '../../components/Card'
@@ -63,6 +64,10 @@ export default function CalendarPage() {
   const [calMode, setCalMode] = useState<CalMode>('lunar') // mặc định hiển thị Âm lịch
   // Memory dots: {date: count} cho tháng/tuần đang xem
   const [memoryDots, setMemoryDots] = useState<Record<string, number>>({})
+  // Medication dots: {date: count} — tổng lần uống thuốc của thành viên gia đình theo ngày
+  const [medDots, setMedDots] = useState<Record<string, number>>({})
+  // Greeting dots: {date: {sent, received}}
+  const [greetingDots, setGreetingDots] = useState<Record<string, { sent: number; received: number }>>({})
   // Kỷ niệm của ngày đang chọn — hiển thị bên dưới danh sách sự kiện
   const [selectedDayMemories, setSelectedDayMemories] = useState<Memory[]>([])
   // Toàn bộ kỷ niệm trong kỳ đang xem (month/week) — để hiển thị trong list + view tuần
@@ -90,6 +95,21 @@ export default function CalendarPage() {
       .then(r => setMemoryDots(r.data.data.dots))
       .catch(() => {})
   }, [currentFamily, range.start, range.end])
+
+  // Tải medication dots — tổng lịch thuốc của thành viên gia đình theo ngày
+  useEffect(() => {
+    if (!currentFamily) return
+    calendarService.getMedicationDots(currentFamily.id, range.start, range.end)
+      .then(r => setMedDots(r.data.data.dots))
+      .catch(() => {})
+  }, [currentFamily, range.start, range.end])
+
+  // Tải greeting dots — lời chúc gửi/nhận của người dùng theo ngày
+  useEffect(() => {
+    greetingService.getCalendarDots(range.start, range.end)
+      .then(r => setGreetingDots(r.data.data.dots))
+      .catch(() => {})
+  }, [range.start, range.end])
 
   // Tải kỷ niệm của ngày đang chọn
   useEffect(() => {
@@ -189,6 +209,26 @@ export default function CalendarPage() {
     }
     return acc
   }, [memoryDots])
+
+  // Tổng lịch thuốc theo tháng (dùng cho year view)
+  const yearMedCount = useMemo(() => {
+    const acc: Record<string, number> = {}
+    for (const [date, count] of Object.entries(medDots)) {
+      const mk = date.slice(0, 7)
+      acc[mk] = (acc[mk] ?? 0) + count
+    }
+    return acc
+  }, [medDots])
+
+  // Tổng lời chúc theo tháng (dùng cho year view)
+  const yearGreetingCount = useMemo(() => {
+    const acc: Record<string, number> = {}
+    for (const [date, g] of Object.entries(greetingDots)) {
+      const mk = date.slice(0, 7)
+      acc[mk] = (acc[mk] ?? 0) + g.sent + g.received
+    }
+    return acc
+  }, [greetingDots])
 
   // Kỷ niệm trong kỳ đã lọc theo range (dùng cho danh sách dưới)
   const periodMemoriesInRange = useMemo(() =>
@@ -380,6 +420,22 @@ export default function CalendarPage() {
                               📷 {mem.title}
                             </button>
                           ))}
+                          {(medDots[k] ?? 0) > 0 && (
+                            <button
+                              onClick={e => { e.stopPropagation(); navigate('/health/medications') }}
+                              className="block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate bg-info-light text-info"
+                            >
+                              💊 {medDots[k]} lần uống thuốc
+                            </button>
+                          )}
+                          {((greetingDots[k]?.sent ?? 0) + (greetingDots[k]?.received ?? 0)) > 0 && (
+                            <button
+                              onClick={e => { e.stopPropagation(); navigate('/greetings') }}
+                              className="block w-full text-left text-xs font-bold px-2 py-1.5 rounded-lg truncate bg-secondary-light text-secondary-dark"
+                            >
+                              💌 {(greetingDots[k]?.sent ?? 0) + (greetingDots[k]?.received ?? 0)} lời chúc
+                            </button>
+                          )}
                         </>
                       )}
                     </div>
@@ -416,12 +472,12 @@ export default function CalendarPage() {
                             ${inMonth ? 'bg-surface' : 'bg-warm-50/40'}`}
                         >
                           {hasHoliday && <Icon name="confetti" size={12} className="absolute top-1 right-1.5 text-secondary" />}
-                          {(memoryDots[k] ?? 0) > 0 && (
-                            <div className="absolute top-0.5 left-1 flex items-center gap-0.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-danger/70 flex-shrink-0" />
-                              {memoryDots[k] > 1 && (
-                                <span className="text-[9px] font-extrabold text-danger leading-none">{memoryDots[k]}</span>
-                              )}
+                          {/* Chấm chỉ thị: kỷ niệm · thuốc · lời chúc */}
+                          {((memoryDots[k] ?? 0) > 0 || (medDots[k] ?? 0) > 0 || (greetingDots[k]?.sent ?? 0) + (greetingDots[k]?.received ?? 0) > 0) && (
+                            <div className="absolute top-0.5 left-0.5 flex items-center gap-0.5">
+                              {(memoryDots[k] ?? 0) > 0 && <span className="w-1.5 h-1.5 rounded-full bg-danger/70 flex-shrink-0" title={`${memoryDots[k]} kỷ niệm`} />}
+                              {(medDots[k] ?? 0) > 0 && <span className="w-1.5 h-1.5 rounded-full bg-info/70 flex-shrink-0" title={`${medDots[k]} lần uống thuốc`} />}
+                              {((greetingDots[k]?.sent ?? 0) + (greetingDots[k]?.received ?? 0)) > 0 && <span className="w-1.5 h-1.5 rounded-full bg-secondary/70 flex-shrink-0" title="Lời chúc" />}
                             </div>
                           )}
                           <div className="flex items-baseline gap-1">
@@ -468,16 +524,22 @@ export default function CalendarPage() {
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         {evs.length > 0 && <Badge color="yellow">{evs.length}</Badge>}
                         {(yearMemoryCount[mk] ?? 0) > 0 && (
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-danger-light text-danger text-[10px] font-bold">
                             📷 {yearMemoryCount[mk]}
                           </span>
                         )}
+                        {(yearMedCount[mk] ?? 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-info-light text-info text-[10px] font-bold" title="Có lịch thuốc">💊</span>
+                        )}
+                        {(yearGreetingCount[mk] ?? 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-secondary-light text-secondary-dark text-[10px] font-bold" title="Có lời chúc">💌</span>
+                        )}
                       </div>
                     </div>
-                    {evs.length === 0 && !(yearMemoryCount[mk] > 0) ? (
+                    {evs.length === 0 && !(yearMemoryCount[mk] > 0) && !(yearMedCount[mk] > 0) && !(yearGreetingCount[mk] > 0) ? (
                       <p className="text-xs font-medium text-ink-faint/70 mt-auto">Không có sự kiện</p>
                     ) : (
                       <div className="space-y-1 flex-1">
@@ -581,6 +643,62 @@ export default function CalendarPage() {
                 >
                   <Icon name="camera" size={14} /> Thêm kỷ niệm cho ngày này
                 </button>
+              )}
+
+              {/* Lịch thuốc trong kỳ — tóm tắt khi không chọn ngày */}
+              {!selectedKey && Object.keys(medDots).filter(k => k >= range.start && k <= range.end).length > 0 && (
+                <div className="pt-4 border-t border-warm-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="eyebrow flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-info/70 inline-block" />
+                      Lịch thuốc {periodNoun}
+                    </p>
+                    <button onClick={() => navigate('/health/medications')} className="text-sm font-bold text-primary hover:text-primary-dark">
+                      Xem lịch thuốc →
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(medDots)
+                      .filter(([k]) => k >= range.start && k <= range.end)
+                      .sort(([a], [b]) => a.localeCompare(b))
+                      .slice(0, 7)
+                      .map(([date, count]) => (
+                        <div key={date} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-info-light rounded-2xl text-xs font-bold text-info">
+                          <span className="font-mono">{new Date(date + 'T00:00:00').toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</span>
+                          <span>· {count} lần</span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Lời chúc trong kỳ — tóm tắt khi không chọn ngày */}
+              {!selectedKey && Object.keys(greetingDots).filter(k => k >= range.start && k <= range.end).length > 0 && (
+                <div className="pt-4 border-t border-warm-100">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="eyebrow flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-secondary/70 inline-block" />
+                      Lời chúc {periodNoun}
+                    </p>
+                    <button onClick={() => navigate('/greetings')} className="text-sm font-bold text-primary hover:text-primary-dark">
+                      Xem tất cả →
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(greetingDots)
+                      .filter(([k]) => k >= range.start && k <= range.end)
+                      .sort(([a], [b]) => a.localeCompare(b))
+                      .map(([date, g]) => {
+                        const total = g.sent + g.received
+                        return (
+                          <div key={date} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-secondary-light rounded-2xl text-xs font-bold text-secondary-dark">
+                            <span className="font-mono">{new Date(date + 'T00:00:00').toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</span>
+                            <span>· {total} lời chúc</span>
+                          </div>
+                        )
+                      })}
+                  </div>
+                </div>
               )}
 
               {/* Kỷ niệm trong kỳ — hiện khi không có ngày cụ thể được chọn */}
