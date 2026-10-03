@@ -7,6 +7,7 @@ import { memoryService } from '../../services/memoryService'
 import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl } from '../../services/uploadService'
 import { calcAge } from '../../utils/age'
+import { useNavigate } from 'react-router-dom'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
@@ -24,6 +25,7 @@ function ymdToday() { const d = new Date(); return `${d.getFullYear()}-${String(
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore()
   const { currentFamily } = useFamilyStore()
+  const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [name, setName] = useState(user?.name ?? '')
@@ -89,6 +91,50 @@ export default function ProfilePage() {
         subtitle="Cập nhật tên hiển thị và cỡ chữ phù hợp với bạn"
         backTo="/settings"
       />
+
+      {user?.bmi && (
+        <Card padding="lg" className="bg-surface">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-bold text-ink">Chỉ số sức khỏe</p>
+            {user.bmi_updated_at && (
+              <span className="text-xs text-ink-faint">
+                Cập nhật {new Date(user.bmi_updated_at).toLocaleDateString('vi-VN')}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-warm-50 rounded-2xl p-3 text-center border border-border/60">
+              <p className="text-lg font-extrabold text-ink">{Number(user.weight_kg).toFixed(1)}</p>
+              <p className="text-xs text-ink-soft mt-0.5">kg</p>
+            </div>
+            <div className="bg-warm-50 rounded-2xl p-3 text-center border border-border/60">
+              <p className="text-lg font-extrabold text-ink">{Number(user.height_cm).toFixed(0)}</p>
+              <p className="text-xs text-ink-soft mt-0.5">cm</p>
+            </div>
+            <div className="bg-warm-50 rounded-2xl p-3 text-center border border-border/60">
+              <p className={`text-lg font-extrabold ${Number(user.bmi) < 18.5 ? 'text-warning' : Number(user.bmi) < 25 ? 'text-success' : Number(user.bmi) < 30 ? 'text-warning' : 'text-danger'}`}>
+                {Number(user.bmi).toFixed(1)}
+              </p>
+              <p className="text-xs text-ink-soft mt-0.5">BMI</p>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${Number(user.bmi) < 18.5 ? 'bg-warning/10 text-warning' : Number(user.bmi) < 25 ? 'bg-success/10 text-success' : Number(user.bmi) < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}>
+              {user.bmi_category}
+            </span>
+            {user.tdee_kcal && (
+              <span className="text-xs text-ink-soft">{Number(user.tdee_kcal).toLocaleString()} kcal/ngày</span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/health/bmi')}
+            className="mt-3 w-full text-xs font-semibold text-primary text-center py-2 rounded-xl hover:bg-primary-light/40 transition-colors"
+          >
+            Cập nhật chỉ số →
+          </button>
+        </Card>
+      )}
 
       <Card padding="lg" className="bg-surface space-y-5">
         <div className="flex flex-col items-center gap-3 pb-2">

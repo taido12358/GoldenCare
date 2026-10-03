@@ -16,6 +16,13 @@ export interface User {
   health_consent_at?: string | null
   /** Phạm vi chia sẻ (ADR-0012): 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ). */
   health_share_scope?: 'family' | 'group'
+  /** Snapshot chỉ số BMI mới nhất — cập nhật mỗi lần tính BMI. */
+  weight_kg?: number | null
+  height_cm?: number | null
+  bmi?: number | null
+  bmi_category?: string | null
+  tdee_kcal?: number | null
+  bmi_updated_at?: string | null
 }
 
 /** Cờ tính năng đăng nhập công khai từ server (GET /auth/config). */

@@ -49,6 +49,8 @@ interface UserRow {
   id: string; phone: string | null; name: string | null; role: string
   avatar_url: string | null; font_size: string; birth_date: string | null
   google_id: string | null; email: string | null
+  weight_kg: number | null; height_cm: number | null; bmi: number | null
+  bmi_category: string | null; tdee_kcal: number | null; bmi_updated_at: string | null
   is_locked?: number
   is_managed?: number
   share_health?: number
@@ -56,7 +58,7 @@ interface UserRow {
   health_share_scope?: 'family' | 'group'
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, DATE_FORMAT(bmi_updated_at,'%Y-%m-%dT%H:%i:%sZ') AS bmi_updated_at"
 
 // (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
 // /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
@@ -97,6 +99,12 @@ function safeUser(u: UserRow) {
     // Phạm vi chia sẻ (ADR-0012): 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ) —
     // chỉ có ý nghĩa khi share_health=true.
     health_share_scope: u.health_share_scope ?? 'family',
+    weight_kg: u.weight_kg ?? null,
+    height_cm: u.height_cm ?? null,
+    bmi: u.bmi ?? null,
+    bmi_category: u.bmi_category ?? null,
+    tdee_kcal: u.tdee_kcal ?? null,
+    bmi_updated_at: u.bmi_updated_at ?? null,
   }
 }
 
