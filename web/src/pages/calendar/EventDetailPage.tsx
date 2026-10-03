@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
@@ -376,13 +377,12 @@ export default function EventDetailPage() {
               <div className="space-y-2">
                 {linkedGreetings.map(g => (
                   <div key={g.id} className="flex items-start gap-3 bg-surface rounded-2xl border border-border/60 p-3">
-                    <div className="w-8 h-8 rounded-full bg-primary-light flex items-center justify-center flex-shrink-0 text-sm font-bold text-primary">
-                      {g.sender.name.charAt(0).toUpperCase()}
-                    </div>
+                    <Avatar src={g.sender.avatar_url} name={g.sender.name} size="sm" className="flex-shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-muted mb-1">
                         <span className="text-ink">{g.sender.name}</span> → {g.receiver.name}
                         {g.occasion && <span className="ml-1 text-primary">· {g.occasion}</span>}
+                        <span className="ml-1.5">{new Date(g.created_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
                       </p>
                       <p className="text-sm text-ink leading-relaxed line-clamp-2">{g.content}</p>
                     </div>
