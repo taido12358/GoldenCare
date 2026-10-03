@@ -66,16 +66,16 @@ export default function YearInReviewPage() {
           <div className="flex items-center gap-1 bg-white/15 rounded-2xl p-1">
             <button
               onClick={() => setYear(y => y - 1)}
-              className="px-3 py-1.5 rounded-xl text-white font-bold hover:bg-white/20 transition-colors"
-              disabled={year <= 2020}
+              className="px-3 py-1.5 rounded-xl text-white font-bold hover:bg-white/20 transition-colors disabled:opacity-50"
+              disabled={year <= 2020 || loading}
             >
               ‹
             </button>
             <span className="px-2 font-display font-bold text-white">{year}</span>
             <button
               onClick={() => setYear(y => Math.min(CURRENT_YEAR, y + 1))}
-              className="px-3 py-1.5 rounded-xl text-white font-bold hover:bg-white/20 transition-colors"
-              disabled={year >= CURRENT_YEAR}
+              className="px-3 py-1.5 rounded-xl text-white font-bold hover:bg-white/20 transition-colors disabled:opacity-50"
+              disabled={year >= CURRENT_YEAR || loading}
             >
               ›
             </button>
