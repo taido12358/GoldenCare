@@ -132,7 +132,7 @@ export default function AddEventPage() {
     if (!currentFamily) return
     setLoading(true)
     try {
-      await calendarService.createEvent(currentFamily.id, {
+      const res = await calendarService.createEvent(currentFamily.id, {
         title: title.trim(), event_type: eventType,
         solar_date: solarDate,
         lunar_month: lunarMonth ? parseInt(lunarMonth) : undefined,
@@ -145,7 +145,7 @@ export default function AddEventPage() {
         notes: notes.trim() || undefined,
         visibility_scope: scope,
       })
-      navigate('/calendar')
+      navigate(`/calendar/event/${res.data.data.event.id}`)
     } catch {
       setErrors({ form: 'Không thể thêm sự kiện' })
     } finally {
