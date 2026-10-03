@@ -36,6 +36,8 @@ export default function BMIPage() {
   // tuổi). Trước đây server luôn dùng công thức nam cho MỌI người vì không có trường này ở đâu cả.
   const [gender, setGender] = useState<'male' | 'female' | ''>('')
   const [result, setResult] = useState<BMIResult | null>(null)
+  const [resultTime, setResultTime] = useState<Date | null>(null)
+  const [prevBmiRecord, setPrevBmiRecord] = useState<BMIRecord | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -123,7 +125,9 @@ export default function BMIPage() {
     try {
       const res = await healthService.calculateBMI({ weight_kg: w, height_cm: h, age, activity_level: activity, gender })
       const calc = res.data.data
+      setPrevBmiRecord(bmiHistory[0] ?? null)
       setResult(calc)
+      setResultTime(new Date())
 
       // Tự động lưu vào bmi_records (không chờ — fire & forget)
       healthService.saveBMIRecord({ weight_kg: w, height_cm: h, bmi: calc.bmi, bmi_category: calc.bmi_category, tdee_kcal: calc.tdee_kcal, activity_level: activity, gender })
@@ -271,69 +275,138 @@ export default function BMIPage() {
         </Button>
       </Card>
 
-      {result && (
-        <Card padding="lg" className="bg-surface space-y-6 animate-slide-up">
-          <div className="text-center space-y-2">
-            <p className="text-xs font-bold text-muted uppercase tracking-wider">Chỉ số BMI của bạn</p>
-            {/* Giải thích thuật ngữ "BMI" ngay tại chỗ — QA phản hồi hiện số "25.2" không kèm
-                giải thích khiến người lớn tuổi không hiểu ý nghĩa con số. */}
-            <p className="text-xs font-medium text-muted -mt-1">
-              BMI (chỉ số khối cơ thể) = cân nặng so với chiều cao, giúp đánh giá bạn đang gầy, vừa hay thừa cân
-            </p>
-            <p className={`text-6xl font-black ${bmiColor} leading-none`}>
-              {result.bmi.toFixed(1)}
-            </p>
-            <span className={`inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold ${
-              result.bmi < 18.5 ? 'bg-info/10 text-info' : result.bmi < 25 ? 'bg-success/10 text-success' : result.bmi < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
-            }`}>
-              <Icon name="scale" size={12} /> {result.bmi_category}
-            </span>
-          </div>
-
-          <div className="flex justify-around border-t border-border/60 pt-5">
-            <div className="text-center">
-              <p className="text-3xl font-black text-gradient-primary leading-none">
-                {result.tdee_kcal.toLocaleString()}
-              </p>
-              <p className="text-xs font-bold text-muted mt-2 uppercase tracking-wide">TDEE (kcal/ngày)</p>
+      {result && (() => {
+        const prevW = prevBmiRecord ? Number(prevBmiRecord.weight_kg) : null
+        const prevBmi = prevBmiRecord ? Number(prevBmiRecord.bmi) : null
+        const curW = parseFloat(weight)
+        const wDelta = prevW !== null ? Math.round((curW - prevW) * 10) / 10 : null
+        const bmiDelta = prevBmi !== null ? Math.round((result.bmi - prevBmi) * 10) / 10 : null
+        // Cảnh báo thay đổi bất thường: >3 kg trong vòng 30 ngày
+        const isAbnormal = prevBmiRecord && wDelta !== null && Math.abs(wDelta) >= 3 && (() => {
+          const daysDiff = (new Date().getTime() - new Date(prevBmiRecord.recorded_at).getTime()) / (1000 * 60 * 60 * 24)
+          return daysDiff <= 30
+        })()
+        return (
+          <Card padding="lg" className="bg-surface space-y-6 animate-slide-up">
+            {/* Header: timestamp + delta */}
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-muted uppercase tracking-wider">Chỉ số BMI của bạn</p>
+              {resultTime && (
+                <p className="text-[11px] font-semibold text-muted">
+                  {resultTime.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} · {resultTime.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                </p>
+              )}
             </div>
-          </div>
 
-          <p className="text-sm font-medium text-success leading-relaxed text-center bg-success-light/50 rounded-2xl p-4 border border-success/20 italic">
-            "{result.friendly_message}"
-          </p>
-
-          {/* BMI scale */}
-          <div className="space-y-2.5 pt-2 border-t border-border/60">
-            <p className="text-xs font-extrabold text-muted uppercase tracking-wider">Thang đo BMI tiêu chuẩn</p>
-            <div className="flex rounded-full overflow-hidden h-3">
-              <div className="flex-1 bg-info" title="Thiếu cân < 18.5" />
-              <div className="flex-1 bg-success" title="Bình thường 18.5–25" />
-              <div className="flex-1 bg-warning" title="Thừa cân 25–30" />
-              <div className="flex-1 bg-danger" title="Béo phì > 30" />
-            </div>
-            <div className="flex justify-between text-xs font-bold text-muted uppercase tracking-wide">
-              <span>Thiếu</span>
-              <span>Bình thường</span>
-              <span>Thừa cân</span>
-              <span>Béo phì</span>
-            </div>
-          </div>
-
-          {/* Trạng thái lưu tự động */}
-          <div className="pt-2 border-t border-border/60">
-            {saved ? (
-              <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in inline-flex items-center justify-center gap-1 w-full">
-                <Icon name="check" size={14} /> Đã lưu — cân nặng/chiều cao thay đổi, cập nhật hồ sơ
+            <div className="text-center space-y-2">
+              <p className="text-xs font-medium text-muted">
+                BMI (chỉ số khối cơ thể) = cân nặng so với chiều cao, đánh giá bạn đang gầy, vừa hay thừa cân
               </p>
-            ) : (
-              <p className="text-xs font-medium text-muted text-center py-2">
-                <Icon name="check" size={12} className="inline mr-1" /> Kết quả đã được lưu tự động
+              <p className={`text-6xl font-black ${bmiColor} leading-none`}>
+                {result.bmi.toFixed(1)}
               </p>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <span className={`inline-flex items-center gap-1 px-3.5 py-1 rounded-full text-xs font-bold ${
+                  result.bmi < 18.5 ? 'bg-info/10 text-info' : result.bmi < 25 ? 'bg-success/10 text-success' : result.bmi < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'
+                }`}>
+                  <Icon name="scale" size={12} /> {result.bmi_category}
+                </span>
+                {bmiDelta !== null && bmiDelta !== 0 && (
+                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${bmiDelta < 0 ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
+                    {bmiDelta > 0 ? '▲' : '▼'} {Math.abs(bmiDelta)} so với lần trước
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Cân nặng delta */}
+            {wDelta !== null && (
+              <div className={`flex items-center justify-center gap-3 py-3 rounded-2xl ${
+                wDelta === 0 ? 'bg-muted/5' : Math.abs(wDelta) >= 3 ? 'bg-warning-light/50' : 'bg-surface-2'
+              }`}>
+                <div className="text-center">
+                  <p className="text-2xl font-black text-ink">{curW} kg</p>
+                  <p className="text-xs font-semibold text-muted mt-0.5">Cân nặng hiện tại</p>
+                </div>
+                {wDelta !== 0 && (
+                  <div className={`text-center px-3 border-l border-border/40`}>
+                    <p className={`text-lg font-extrabold ${wDelta < 0 ? 'text-success' : 'text-warning'}`}>
+                      {wDelta > 0 ? '+' : ''}{wDelta} kg
+                    </p>
+                    <p className="text-[11px] font-semibold text-muted">so với lần trước</p>
+                  </div>
+                )}
+                {wDelta === 0 && (
+                  <div className="text-center px-3 border-l border-border/40">
+                    <p className="text-sm font-bold text-muted">Không thay đổi</p>
+                    <p className="text-[11px] font-semibold text-muted">so với lần trước</p>
+                  </div>
+                )}
+              </div>
             )}
-          </div>
-        </Card>
-      )}
+
+            {/* Cảnh báo bất thường */}
+            {isAbnormal && (
+              <div className="flex items-start gap-2 bg-warning-light/60 border border-warning/30 rounded-2xl p-3">
+                <Icon name="warning" size={16} className="text-warning flex-shrink-0 mt-0.5" />
+                <p className="text-xs font-semibold text-warning leading-relaxed">
+                  Cân nặng thay đổi {Math.abs(wDelta!)} kg trong thời gian ngắn. Gia đình nên chú ý và hỏi thăm sức khỏe thêm.
+                </p>
+              </div>
+            )}
+
+            {/* TDEE — giải thích dễ hiểu */}
+            <div className="flex justify-around border-t border-border/60 pt-5">
+              <div className="text-center">
+                <p className="text-3xl font-black text-gradient-primary leading-none">
+                  {result.tdee_kcal.toLocaleString()}
+                </p>
+                <p className="text-xs font-bold text-muted mt-2">Nhu cầu năng lượng mỗi ngày (kcal)</p>
+                <p className="text-[11px] font-medium text-muted mt-0.5">Lượng calo cần để duy trì cân nặng hiện tại</p>
+              </div>
+            </div>
+
+            <p className="text-sm font-medium text-success leading-relaxed text-center bg-success-light/50 rounded-2xl p-4 border border-success/20 italic">
+              "{result.friendly_message}"
+            </p>
+
+            {/* BMI scale */}
+            <div className="space-y-2.5 pt-2 border-t border-border/60">
+              <p className="text-xs font-extrabold text-muted uppercase tracking-wider">Thang đo BMI tiêu chuẩn</p>
+              <div className="flex rounded-full overflow-hidden h-3">
+                <div className="flex-1 bg-info" title="Thiếu cân < 18.5" />
+                <div className="flex-1 bg-success" title="Bình thường 18.5–25" />
+                <div className="flex-1 bg-warning" title="Thừa cân 25–30" />
+                <div className="flex-1 bg-danger" title="Béo phì > 30" />
+              </div>
+              <div className="flex justify-between text-xs font-bold text-muted uppercase tracking-wide">
+                <span>Thiếu</span>
+                <span>Bình thường</span>
+                <span>Thừa cân</span>
+                <span>Béo phì</span>
+              </div>
+            </div>
+
+            {/* Disclaimer P0 #9 */}
+            <p className="text-[11px] font-medium text-muted leading-relaxed border-t border-border/40 pt-3">
+              * BMI là chỉ số tham khảo, không thay thế khám bác sĩ. Với người cao tuổi, cần xem thêm tình trạng sức khỏe thực tế và tư vấn chuyên môn.
+            </p>
+
+            {/* Trạng thái lưu tự động */}
+            <div className="pt-1 border-t border-border/60">
+              {saved ? (
+                <p className="text-sm font-bold text-success bg-success-light rounded-2xl py-2.5 text-center animate-fade-in inline-flex items-center justify-center gap-1 w-full">
+                  <Icon name="check" size={14} /> Đã lưu — cân nặng/chiều cao thay đổi, cập nhật hồ sơ
+                </p>
+              ) : (
+                <p className="text-xs font-medium text-muted text-center py-2">
+                  <Icon name="check" size={12} className="inline mr-1" /> Kết quả đã được lưu tự động
+                </p>
+              )}
+            </div>
+          </Card>
+        )
+      })()}
 
       {/* Lịch sử cân nặng */}
       {weightPoints.length >= 2 && (
