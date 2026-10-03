@@ -10,6 +10,7 @@ import { InstallCard } from '../../components/InstallCard'
 import { HealthConsentCard } from '../../components/HealthConsentCard'
 import { VoiceReminderCard } from '../../components/VoiceReminderCard'
 import { toast } from '../../store/useToastStore'
+import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
 
 const GLASS_ML = 250
 
@@ -57,19 +58,21 @@ export default function ElderHomePage() {
   const [savingWater, setSavingWater] = useState(false)
   const [checkingIn, setCheckingIn] = useState(false)
   const [checkedInStatus, setCheckedInStatus] = useState<'healthy'|'tired'|'call_me'|null>(null)
+  const setGlobalGreetingUnread = useGreetingUnreadStore(s => s.setCount)
 
   const load = useCallback(async () => {
     if (!currentFamily || !user) { setLoading(false); return }
     try {
       const res = await healthService.getToday(currentFamily.id, user.id)
       setData(res.data.data)
+      setGlobalGreetingUnread(res.data.data.unread_greetings ?? 0)
       setFailed(false)
     } catch {
       setFailed(true)
     } finally {
       setLoading(false)
     }
-  }, [currentFamily, user])
+  }, [currentFamily, user, setGlobalGreetingUnread])
 
   useEffect(() => { void load() }, [load])
 
