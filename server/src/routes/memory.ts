@@ -204,6 +204,24 @@ router.get('/:fid/memories/on-this-day', requireAuth, requireFamilyMember, async
   res.json({ success: true, data: { memories } })
 })
 
+// GET /v1/families/:fid/memories/search?q= — tìm nhanh kỷ niệm theo tiêu đề (cho command palette).
+// Đăng ký TRƯỚC /:mid — cùng shape, "search" bị bắt nhầm là mid nếu đăng ký sau.
+router.get('/:fid/memories/search', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const q = String(req.query.q ?? '').trim()
+  if (!q) { res.json({ success: true, data: { memories: [] } }); return }
+  const like = `%${q.replace(/%/g, '\\%').replace(/_/g, '\\_')}%`
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+  const memories = await query(
+    `SELECT m.id, m.title, m.event_date, m.cover_photo_url, m.photo_count
+     FROM memories m
+     WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?))
+       AND (m.title LIKE ? OR m.description LIKE ?)
+     ORDER BY m.event_date DESC LIMIT 8`,
+    [req.params.fid, familyGroup?.family_group_id ?? null, like, like]
+  )
+  res.json({ success: true, data: { memories } })
+})
+
 // GET /v1/families/:fid/memories/:mid
 router.get('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   const raw = await _memoryRow(req.params.mid, req.params.fid)

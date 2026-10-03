@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { greetingService, Greeting, SentGreeting, ReactionType } from '../../services/greetingService'
+import { greetingService, Greeting, MutualGreeting, SentGreeting, ReactionType } from '../../services/greetingService'
+import { familyService } from '../../services/familyService'
+import type { FamilyMember } from '../../services/familyService'
+import { useAuthStore } from '../../store/useAuthStore'
+import { useFamilyStore } from '../../store/useFamilyStore'
 import { Button } from '../../components/Button'
 import { Avatar } from '../../components/Avatar'
 import { LazyImage } from '../../components/LazyImage'
@@ -11,7 +15,7 @@ import { Icon, IconName } from '../../components/Icon'
 import { REACTIONS, roleLabel } from '../../config/constants'
 import type { UserRole } from '../../services/authService'
 
-type Tab = 'received' | 'sent'
+type Tab = 'conversations' | 'received' | 'sent'
 
 type Receiver = SentGreeting['receiver']
 interface GroupRecipient extends Receiver {
@@ -29,7 +33,14 @@ interface SentGroup {
   recipients: GroupRecipient[]
 }
 
-// Gom các lời chúc cùng một lần gửi (cùng nội dung/dịp/ảnh, cùng phút) thành 1 nhóm → tránh trùng lặp thẻ.
+interface MemberConversation {
+  member: FamilyMember
+  lastDate: string | null
+  lastDirection: 'sent' | 'received' | null
+  lastContent: string | null
+  unreadCount: number
+}
+
 function groupSent(sent: SentGreeting[]): SentGroup[] {
   const map = new Map<string, SentGroup>()
   for (const g of sent) {
@@ -44,12 +55,32 @@ function groupSent(sent: SentGreeting[]): SentGroup[] {
   return Array.from(map.values()).sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
 }
 
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function dayLabel(iso: string) {
+  const d = new Date(iso)
+  const today = new Date(); const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1)
+  if (d.toDateString() === today.toDateString()) return 'Hôm nay'
+  if (d.toDateString() === yesterday.toDateString()) return 'Hôm qua'
+  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
 export default function GreetingsPage() {
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('received')
+  const { user: me } = useAuthStore()
+  const { currentFamily, members, setMembers } = useFamilyStore()
+
+  const [tab, setTab] = useState<Tab>('conversations')
   const [received, setReceived] = useState<Greeting[]>([])
   const [sent, setSent] = useState<SentGreeting[]>([])
   const [loading, setLoading] = useState(true)
+  const [membersLoading, setMembersLoading] = useState(members.length === 0)
+
+  const [openConv, setOpenConv] = useState<string | null>(null)
+  const [mutualCache, setMutualCache] = useState<Record<string, MutualGreeting[]>>({})
+  const [loadingConv, setLoadingConv] = useState<string | null>(null)
 
   useEffect(() => {
     Promise.all([
@@ -57,6 +88,16 @@ export default function GreetingsPage() {
       greetingService.getSentGreetings().then(r => setSent(r.data.data.greetings)).catch(() => {}),
     ]).finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    if (!currentFamily) { setMembersLoading(false); return }
+    if (members.length > 0) { setMembersLoading(false); return }
+    familyService.getMembers(currentFamily.id)
+      .then(r => setMembers(r.data.data.members))
+      .catch(() => {})
+      .finally(() => setMembersLoading(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFamily])
 
   const handleReact = async (gid: string, reaction: ReactionType) => {
     try {
@@ -67,6 +108,49 @@ export default function GreetingsPage() {
 
   const sentGroups = useMemo(() => groupSent(sent), [sent])
   const elderHearts = sent.filter(g => g.receiver.role === 'elder' && g.reaction === 'heart').length
+
+  const conversations = useMemo<MemberConversation[]>(() => {
+    if (!me) return []
+    const others = members.filter(m => m.user_id !== me.id)
+    return others.map(member => {
+      const recFromMember = received.filter(g => g.sender.id === member.user_id)
+      const sentToMember = sent.filter(g => g.receiver.id === member.user_id)
+      const lastRec = recFromMember[0] ?? null
+      const lastSent = sentToMember[0] ?? null
+      let lastDate: string | null = null
+      let lastDirection: 'sent' | 'received' | null = null
+      let lastContent: string | null = null
+      const unreadCount = recFromMember.filter(g => !g.read_at).length
+      if (lastRec && (!lastSent || lastRec.created_at >= lastSent.created_at)) {
+        lastDate = lastRec.created_at; lastDirection = 'received'; lastContent = lastRec.content
+      } else if (lastSent) {
+        lastDate = lastSent.created_at; lastDirection = 'sent'; lastContent = lastSent.content
+      }
+      return { member, lastDate, lastDirection, lastContent, unreadCount }
+    }).sort((a, b) => {
+      if (!a.lastDate && !b.lastDate) return 0
+      if (!a.lastDate) return 1
+      if (!b.lastDate) return -1
+      return b.lastDate.localeCompare(a.lastDate)
+    })
+  }, [members, received, sent, me])
+
+  const totalConvUnread = conversations.reduce((s, c) => s + c.unreadCount, 0)
+
+  const toggleConv = async (userId: string) => {
+    if (openConv === userId) { setOpenConv(null); return }
+    setOpenConv(userId)
+    if (mutualCache[userId] !== undefined || !currentFamily) return
+    setLoadingConv(userId)
+    try {
+      const r = await greetingService.getMutualGreetings(currentFamily.id, userId, 30)
+      setMutualCache(prev => ({ ...prev, [userId]: r.data.data.greetings }))
+    } catch {
+      setMutualCache(prev => ({ ...prev, [userId]: [] }))
+    } finally {
+      setLoadingConv(null)
+    }
+  }
 
   return (
     <div className="page-container space-y-6 animate-fade-in">
@@ -86,19 +170,56 @@ export default function GreetingsPage() {
 
       {/* Tabs */}
       <div className="flex bg-warm-100 rounded-2xl p-1 w-full sm:w-auto sm:inline-flex">
-        {([['received', 'mail-heart', 'Đã nhận', received.length], ['sent', 'paper-plane', 'Đã gửi', sentGroups.length]] as [Tab, IconName, string, number][]).map(([t, icon, label, count]) => (
+        {([
+          ['conversations', 'users', 'Hội thoại', totalConvUnread > 0 ? totalConvUnread : 0],
+          ['received', 'mail-heart', 'Đã nhận', received.length],
+          ['sent', 'paper-plane', 'Đã gửi', sentGroups.length],
+        ] as [Tab, IconName, string, number][]).map(([t, icon, label, badge]) => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] inline-flex items-center justify-center gap-1.5 ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            className={`flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] inline-flex items-center justify-center gap-1.5 ${tab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
           >
-            <Icon name={icon} size={14} /> {label} <span className="opacity-60">({count})</span>
+            <Icon name={icon} size={14} />
+            {label}
+            {t === 'conversations' && badge > 0
+              ? <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-primary text-white text-[10px] font-black leading-none">{badge}</span>
+              : badge > 0
+                ? <span className="opacity-60">({badge})</span>
+                : null
+            }
           </button>
         ))}
       </div>
 
       {loading ? (
         <PageLoader />
+      ) : tab === 'conversations' ? (
+        membersLoading ? (
+          <PageLoader />
+        ) : conversations.length === 0 ? (
+          <EmptyState
+            icon="💌"
+            title="Gia đình chưa có thành viên khác"
+            message="Mời người thân tham gia để bắt đầu trao đổi lời chúc."
+            action={<Button onClick={() => navigate('/family-group')}>Quản lý gia đình</Button>}
+          />
+        ) : (
+          <div className="space-y-2.5">
+            {conversations.map(conv => (
+              <ConversationItem
+                key={conv.member.user_id}
+                conv={conv}
+                isOpen={openConv === conv.member.user_id}
+                onToggle={() => toggleConv(conv.member.user_id)}
+                greetings={mutualCache[conv.member.user_id] ?? null}
+                loadingThread={loadingConv === conv.member.user_id}
+                myId={me?.id ?? ''}
+                onSend={(uid) => navigate(`/greetings/send?to=${uid}`)}
+              />
+            ))}
+          </div>
+        )
       ) : tab === 'received' ? (
         received.length === 0 ? (
           <EmptyState
@@ -137,6 +258,194 @@ export default function GreetingsPage() {
   )
 }
 
+/* ── Conversation item: header + expandable thread ── */
+function ConversationItem({
+  conv, isOpen, onToggle, greetings, loadingThread, myId, onSend,
+}: {
+  conv: MemberConversation
+  isOpen: boolean
+  onToggle: () => void
+  greetings: MutualGreeting[] | null
+  loadingThread: boolean
+  myId: string
+  onSend: (uid: string) => void
+}) {
+  const threadRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (isOpen && threadRef.current) {
+      // Scroll the thread to bottom after greetings load
+      const el = threadRef.current
+      setTimeout(() => { el.scrollTop = el.scrollHeight }, 80)
+    }
+  }, [isOpen, greetings])
+
+  return (
+    <div className={`bg-surface rounded-3xl border overflow-hidden shadow-card transition-[border-color] ${
+      conv.unreadCount > 0 ? 'border-primary/30' : 'border-border/70'
+    }`}>
+      {/* Header row — click to expand */}
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-warm-50/50 active:bg-warm-100/70 transition-colors"
+      >
+        <div className="relative flex-shrink-0">
+          <Avatar src={conv.member.avatar_url} name={conv.member.name} size="md" ring />
+          {conv.unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-black flex items-center justify-center leading-none">
+              {conv.unreadCount}
+            </span>
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-extrabold text-ink">{conv.member.name}</p>
+            <FamilyRoleBadge role={conv.member.role} />
+          </div>
+          <p className={`text-xs mt-0.5 truncate ${conv.unreadCount > 0 ? 'font-bold text-ink' : 'text-muted'}`}>
+            {conv.lastContent ? (
+              <>
+                {conv.lastDirection === 'sent' ? (
+                  <span className="text-muted">Bạn: </span>
+                ) : null}
+                {conv.lastContent}
+              </>
+            ) : (
+              <span className="italic">Chưa có lời chúc nào</span>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+          {conv.lastDate && (
+            <span className="text-[10px] text-muted whitespace-nowrap">
+              {new Date(conv.lastDate).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}
+            </span>
+          )}
+          <Icon name="caret-down" size={14} className={`text-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        </div>
+      </button>
+
+      {/* Expandable conversation thread */}
+      {isOpen && (
+        <div className="border-t border-warm-100">
+          {loadingThread ? (
+            <div className="py-8 flex justify-center">
+              <span className="text-muted text-sm animate-pulse">Đang tải hội thoại...</span>
+            </div>
+          ) : !greetings || greetings.length === 0 ? (
+            <div className="py-6 px-5 text-center space-y-3">
+              <p className="text-ink-soft text-sm">Chưa có lời chúc nào với <strong>{conv.member.name}</strong></p>
+              <Button size="sm" onClick={() => onSend(conv.member.user_id)}>
+                <Icon name="mail-heart" size={14} /> Gửi lời chúc đầu tiên
+              </Button>
+            </div>
+          ) : (
+            <div>
+              <div
+                ref={threadRef}
+                className="max-h-[420px] overflow-y-auto px-4 py-4 space-y-1 scroll-smooth"
+              >
+                <GreetingThread greetings={greetings} myId={myId} otherName={conv.member.name} />
+              </div>
+              <div className="px-4 pb-4 pt-2 flex justify-end border-t border-warm-50">
+                <button
+                  onClick={() => onSend(conv.member.user_id)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-primary text-white text-sm font-bold hover:bg-primary-dark active:scale-95 transition-[transform,background-color]"
+                >
+                  <Icon name="mail-heart" size={15} /> Gửi lời chúc mới
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Chat-style thread ── */
+function GreetingThread({ greetings, myId, otherName }: { greetings: MutualGreeting[]; myId: string; otherName: string }) {
+  // Oldest first for chat display
+  const sorted = [...greetings].sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const elements: React.ReactNode[] = []
+  let lastDay = ''
+
+  for (const g of sorted) {
+    const day = g.created_at.slice(0, 10)
+    if (day !== lastDay) {
+      elements.push(
+        <div key={`sep-${day}`} className="flex items-center gap-2 my-3">
+          <div className="flex-1 h-px bg-warm-200" />
+          <span className="text-[10px] font-bold text-muted px-2">{dayLabel(g.created_at)}</span>
+          <div className="flex-1 h-px bg-warm-200" />
+        </div>
+      )
+      lastDay = day
+    }
+
+    const isSent = g.sender_id === myId
+    elements.push(
+      <div key={g.id} className={`flex gap-2.5 mb-2 ${isSent ? 'flex-row-reverse' : 'flex-row'} items-end`}>
+        {!isSent && (
+          <Avatar src={g.sender.avatar_url} name={otherName} size="xs" className="flex-shrink-0 mb-1" />
+        )}
+        <div className={`max-w-[78%] flex flex-col gap-1 ${isSent ? 'items-end' : 'items-start'}`}>
+          {g.occasion && (
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isSent ? 'bg-primary/10 text-primary' : 'bg-secondary-light text-secondary-dark'}`}>
+              🎉 {g.occasion}
+            </span>
+          )}
+          {g.photo_url && (
+            <LazyImage
+              src={g.photo_url}
+              wrapperClassName="rounded-2xl border border-border/30 h-40 w-full max-w-[200px]"
+              imgClassName="object-cover"
+            />
+          )}
+          <div className={`px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
+            isSent
+              ? 'bg-primary text-white rounded-br-sm'
+              : 'bg-warm-100 text-ink rounded-bl-sm'
+          }`}>
+            {g.content}
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-muted">
+              {new Date(g.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            {g.reaction && (
+              <span className="text-sm leading-none" title={g.reaction}>
+                {REACTIONS[g.reaction]?.icon}
+              </span>
+            )}
+            {isSent && g.read_at && !g.reaction && (
+              <Icon name="eye" size={10} className="text-muted" />
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return <>{elements}</>
+}
+
+/* ── Badge cho role gia đình (admin/member/elder) ── */
+function FamilyRoleBadge({ role }: { role: string }) {
+  const style =
+    role === 'elder' ? 'bg-secondary-light text-secondary-dark border-secondary/20'
+    : 'bg-primary-light text-primary border-primary/10'
+  const label =
+    role === 'elder' ? 'Ông bà'
+    : role === 'admin' ? 'Quản trị'
+    : 'Thành viên'
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-bold flex-shrink-0 ${style}`}>
+      {label}
+    </span>
+  )
+}
+
 /* ── Card: lời chúc ĐÃ NHẬN (có nút phản hồi) ── */
 function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: ReactionType) => void }) {
   return (
@@ -148,17 +457,11 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <p className="font-extrabold text-ink leading-tight">{g.sender.name}</p>
-            {/* Nhánh khác cùng dòng họ — hiếm ở bản hiện tại (gửi vẫn giới hạn cùng nhánh, ADR-0013),
-                nhưng gắn sẵn để hiển thị nhất quán khi TASK-021 (family switcher) cho phép đa nhánh. */}
             {g.family_name && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-warm-100 text-muted border border-border/60 text-[11px] font-bold flex-shrink-0">{g.family_name}</span>
             )}
           </div>
-          {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây, rối mắt và không cần thiết
-              (cùng fix đã áp dụng ở NotificationsPage.tsx theo góp ý Gemini UI/UX). */}
-          <p className="text-xs font-bold text-muted mt-1">
-            {new Date(g.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-          </p>
+          <p className="text-xs font-bold text-muted mt-1">{fmtDate(g.created_at)}</p>
         </div>
         {!g.read_at && (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary text-white text-[10px] font-extrabold uppercase tracking-wider">
@@ -205,7 +508,7 @@ function ReceivedCard({ g, onReact }: { g: Greeting; onReact: (gid: string, r: R
   )
 }
 
-/* ── Card: 1 lần gửi (gộp nhiều người nhận, không trùng lặp nội dung) ── */
+/* ── Card: 1 lần gửi (gộp nhiều người nhận) ── */
 function SentGroupCard({ group }: { group: SentGroup }) {
   const reactedCount = group.recipients.filter(r => r.reaction).length
   return (
@@ -216,9 +519,7 @@ function SentGroupCard({ group }: { group: SentGroup }) {
             <Icon name="confetti" size={14} /> Dịp: {group.occasion}
           </span>
         ) : <span />}
-        <span className="text-xs font-bold text-muted">
-          {new Date(group.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-        </span>
+        <span className="text-xs font-bold text-muted">{fmtDate(group.created_at)}</span>
       </div>
 
       {group.photo_url && (
