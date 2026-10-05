@@ -102,7 +102,7 @@ export const healthService = {
 
   /** Ông bà báo trạng thái — gửi push notification + thông báo ứng dụng tới con cháu */
   checkIn: (familyId: string, message?: string, status: 'healthy'|'tired'|'call_me' = 'healthy') =>
-    api.post<{ success: boolean; data: { sent: boolean; health_status: string } }>('/health/checkin', { family_id: familyId, message, status }),
+    api.post<{ success: boolean; data: { sent: boolean; recipients: number; health_status: string } }>('/health/checkin', { family_id: familyId, message, status }),
 }
 
 export interface PrescriptionMedication {

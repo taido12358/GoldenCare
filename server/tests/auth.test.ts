@@ -28,7 +28,15 @@ function mockDbWithHandler(handler: Handler): { calls: { sql: string; params: un
   const calls: { sql: string; params: unknown[] }[] = []
   const query = async (sql: string, params: unknown[] = []) => { calls.push({ sql, params }); return handler(sql, params) }
   const queryOne = async (sql: string, params: unknown[] = []) => (await query(sql, params))[0] ?? null
-  const pool = { getConnection: async () => { throw new Error('pool not mocked in auth tests') } }
+  // Kết nối giả cho transaction (refresh token xoay vòng): execute đi qua cùng handler, ghi vào calls.
+  const conn = {
+    beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {},
+    execute: async (sql: string, params: unknown[] = []) => {
+      calls.push({ sql, params }); handler(sql, params)
+      return [{ affectedRows: 1 }, []]
+    },
+  }
+  const pool = { getConnection: async () => conn }
   const id = require.resolve(path.join(__dirname, '../src/config/db'))
   require.cache[id] = { id, filename: id, loaded: true, exports: { query, queryOne, pool } } as unknown as NodeModule
   return { calls }
@@ -55,7 +63,7 @@ function mockOtpService(returnId: string | null) {
   const id = require.resolve(path.join(__dirname, '../src/services/otpService'))
   require.cache[id] = {
     id, filename: id, loaded: true,
-    exports: { checkOtpCode: async () => returnId },
+    exports: { checkOtpCode: async () => returnId, isOtpGlobalLocked: async () => false },
   } as unknown as NodeModule
 }
 

@@ -4,6 +4,7 @@ import path from 'path'
 import fs from 'fs'
 import { query, queryOne, pool } from '../config/db'
 import { requireAuth } from '../middleware/auth'
+import { rateLimit } from '../middleware/rateLimit'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { ensureLogsForUser } from '../services/medicationLogs'
 import { notifyMedicationTaken } from '../services/careAlerts'
@@ -545,15 +546,22 @@ router.post('/calculate', requireAuth, (req: Request, res: Response): void => {
   res.json({ success: true, data: { bmi: parseFloat(bmi.toFixed(1)), bmi_category, tdee_kcal, friendly_message } })
 })
 
-// POST /v1/health/checkin — ông bà báo trạng thái sức khỏe tới con cháu (rate-limit 1/30p)
-// status: 'healthy' (mặc định) | 'tired' | 'call_me'
-router.post('/checkin', requireAuth, async (req: Request, res: Response): Promise<void> => {
+const checkinLimiter = rateLimit({ windowMs: 30 * 60_000, max: 6, message: 'Báo trạng thái quá nhiều lần. Vui lòng đợi ít phút.' })
+
+// POST /v1/health/checkin — ông bà báo trạng thái sức khỏe tới con cháu
+// status: 'healthy' | 'tired' | 'call_me' — giá trị khác trả 400 (F-010)
+router.post('/checkin', requireAuth, checkinLimiter, async (req: Request, res: Response): Promise<void> => {
   if (!req.user) { res.status(401).json({ success: false, error: 'Chưa đăng nhập' }); return }
   const { family_id, message, status } = req.body as { family_id?: string; message?: string; status?: string }
   if (!family_id || typeof family_id !== 'string') {
     res.status(400).json({ success: false, error: 'family_id là bắt buộc' }); return
   }
-  const healthStatus = ['healthy','tired','call_me'].includes(status ?? '') ? status as 'healthy'|'tired'|'call_me' : 'healthy'
+  // Từ chối status không hợp lệ thay vì im lặng chuyển về 'healthy' (F-010)
+  const VALID_STATUSES = ['healthy', 'tired', 'call_me']
+  if (!status || !VALID_STATUSES.includes(status)) {
+    res.status(400).json({ success: false, error: `status không hợp lệ — phải là một trong: ${VALID_STATUSES.join(', ')}` }); return
+  }
+  const healthStatus = status as 'healthy' | 'tired' | 'call_me'
 
   const member = await queryOne<{ user_id: string; role: string }>(
     'SELECT user_id, role FROM family_members WHERE family_id=? AND user_id=?',
@@ -576,7 +584,7 @@ router.post('/checkin', requireAuth, async (req: Request, res: Response): Promis
   const body = typeof message === 'string' && message.trim() ? message.trim().slice(0, 200) : defaultBody
 
   const statusIcon = healthStatus === 'call_me' ? '📞' : healthStatus === 'tired' ? '🤒' : '💚'
-  await notifyOtherFamilyMembers({
+  const recipients = await notifyOtherFamilyMembers({
     familyId: family_id,
     excludeUserId: req.user.id,
     caregiversOnly: true,
@@ -585,7 +593,8 @@ router.post('/checkin', requireAuth, async (req: Request, res: Response): Promis
     body,
     data: { elder_id: req.user.id, family_id, health_status: healthStatus },
   })
-  res.json({ success: true, data: { sent: true, health_status: healthStatus } })
+  // Trả số người nhận thật — client không được hiển thị "con cháu đã nhận" khi recipients=0 (F-010)
+  res.json({ success: true, data: { sent: recipients > 0, recipients, health_status: healthStatus } })
 })
 
 

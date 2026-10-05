@@ -66,7 +66,11 @@ function handler(sql: string, p: unknown[]): unknown[] {
   if (/SELECT user_id FROM refresh_tokens WHERE token=\?/.test(sql)) {
     const r = refreshRows.find(x => x.token === p[0]); return r ? [{ user_id: r.user_id }] : []
   }
-  if (/DELETE FROM refresh_tokens WHERE token=\?/.test(sql)) { refreshRows = refreshRows.filter(x => x.token !== p[0]); return [] }
+  if (/DELETE FROM refresh_tokens WHERE token=\?/.test(sql)) {
+    const before = refreshRows.length
+    refreshRows = refreshRows.filter(x => x.token !== p[0])
+    return Object.assign([], { affectedRows: before - refreshRows.length })
+  }
   if (/DELETE FROM refresh_tokens WHERE user_id=\?/.test(sql)) { refreshRows = refreshRows.filter(x => x.user_id !== p[0]); return [] }
   return []
 }

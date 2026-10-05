@@ -21,6 +21,18 @@ export const PLAN_META: Record<string, { storage: number; price: number; name: s
   family_plus: { storage: 50  * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 12 },
 }
 
+// Giới hạn beta áp dụng khi PAYMENTS_ENABLED=false — mọi gia đình đều được hạn mức family_plus
+// để không chặn tính năng cốt lõi trong thời gian chưa thu phí. Khi bật thanh toán trở lại,
+// giới hạn thật của gói được khôi phục (gia đình vượt hạn mức chỉ bị chặn thêm, không bị xoá).
+const BETA_LIMITS = PLAN_META.family_plus
+
+// effectivePlanLimits: trả giới hạn thực tế của gia đình, tính đến chế độ beta.
+// Dùng ở mọi nơi kiểm tra maxMembers/storage để không phải nhớ kiểm tra PAYMENTS_ENABLED riêng.
+export function effectivePlanLimits(plan: string): { storage: number; maxMembers: number } {
+  if (!PAYMENTS_ENABLED) return BETA_LIMITS
+  return PLAN_META[plan] ?? PLAN_META.free
+}
+
 // GET /v1/subscriptions/plans
 subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
   const plans = Object.entries(PLAN_META).map(([id, m]) => ({
@@ -28,9 +40,9 @@ subscriptionRouter.get('/plans', requireAuth, (_req, res) => {
     name: m.name,
     storage_gb: m.storage / 1024 ** 3,
     price_vnd: m.price,
-    max_members: m.maxMembers,
+    max_members: PAYMENTS_ENABLED ? m.maxMembers : BETA_LIMITS.maxMembers,
   }))
-  res.json({ success: true, data: { plans } })
+  res.json({ success: true, data: { plans, payments_enabled: PAYMENTS_ENABLED } })
 })
 
 // POST /v1/subscriptions/checkout

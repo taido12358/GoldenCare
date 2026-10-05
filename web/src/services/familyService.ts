@@ -51,6 +51,6 @@ export interface EngagementMember {
 
 export interface FamilyDashboard {
   elder: { user_id: string; name: string; last_active_at: string | null; health_status: 'healthy'|'tired'|'call_me'|null; health_status_at: string | null } | null
-  medication_today: { total: number; taken: number; pending: number }
+  medication_today: { total: number; taken: number; pending: number; missed?: number }
   upcoming_event: { title: string; solar_date: string; days_until: number } | null
 }

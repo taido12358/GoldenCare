@@ -34,8 +34,9 @@ function getTransporter(): Transporter {
 }
 
 export function isEmailEnabled(): boolean {
-  // console luôn dùng được (dev); smtp cần tối thiểu host + user.
-  if (PROVIDER === 'console') return true
+  // F-024: ở production, chế độ 'console' KHÔNG tính là "bật" — email không thật đến hộp thư người dùng.
+  // Production phải đặt EMAIL_PROVIDER=smtp + cấu hình SMTP đầy đủ.
+  if (PROVIDER === 'console') return process.env.NODE_ENV !== 'production'
   if (PROVIDER === 'smtp') return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER)
   return false
 }

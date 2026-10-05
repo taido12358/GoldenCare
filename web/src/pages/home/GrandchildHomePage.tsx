@@ -684,14 +684,18 @@ function FamilyDashboardWidget({ dashboard, onNavigate }: { dashboard: import('.
           <p className="text-xs font-semibold text-ink-soft mb-1">Thuốc hôm nay</p>
           {med.total > 0 ? (
             <div className="space-y-1">
-              <p className={`text-sm font-bold ${med.pending > 0 ? 'text-warning' : 'text-success'}`}>
+              {/* Màu phụ thuộc cả missed, không chỉ pending — tô xanh khi KHÔNG có missed VÀ KHÔNG có pending (F-005) */}
+              <p className={`text-sm font-bold ${(med.missed ?? 0) > 0 ? 'text-danger' : med.pending > 0 ? 'text-warning' : 'text-success'}`}>
                 {med.taken}/{med.total} liều đã xác nhận
               </p>
+              {(med.missed ?? 0) > 0 && (
+                <p className="text-xs text-danger font-semibold">⚠️ {med.missed} liều bỏ lỡ</p>
+              )}
               {med.pending > 0 && (
                 <p className="text-xs text-ink-soft">⏳ {med.pending} chưa xác nhận</p>
               )}
               {medPct !== null && (
-                <div className="h-1.5 bg-border/40 rounded-full overflow-hidden"><div className="h-full bg-success rounded-full" style={{ width: `${medPct}%` }} /></div>
+                <div className="h-1.5 bg-border/40 rounded-full overflow-hidden"><div className={`h-full rounded-full ${(med.missed ?? 0) > 0 ? 'bg-danger' : 'bg-success'}`} style={{ width: `${medPct}%` }} /></div>
               )}
             </div>
           ) : <p className="text-sm text-ink-faint">Chưa có lịch thuốc</p>}
