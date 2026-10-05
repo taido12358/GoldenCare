@@ -111,8 +111,16 @@ router.get('/:gid/families', requireAuth, requireGroupAccess, async (req: Reques
 
   // Số liệu mỗi nhánh (ADR-0013) — correlated subquery đơn giản, không thêm bảng thống kê riêng vì
   // quy mô dòng họ trong đồ án nhỏ (tối đa vài chục nhánh).
+  // invite_code chỉ trả về cho group_admin hoặc admin của chính nhánh đó —
+  // mã mời là secret 6 ký tự, không nên lộ ra cho thành viên nhánh khác (F-003).
+  const isGroupAdmin = req.groupRole === 'group_admin'
   const families = await query(
-    `SELECT f.id, f.name, f.invite_code, f.created_by, f.created_at,
+    `SELECT f.id, f.name,
+            CASE WHEN ? OR EXISTS(
+              SELECT 1 FROM family_members fm2
+              WHERE fm2.family_id=f.id AND fm2.user_id=? AND fm2.role='admin'
+            ) THEN f.invite_code ELSE NULL END AS invite_code,
+            f.created_by, f.created_at,
             (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active') AS member_count,
             (SELECT COUNT(*) FROM family_members WHERE family_id=f.id AND status='active' AND role='elder') AS elder_count,
             (SELECT COUNT(*) FROM memories WHERE family_id=f.id) AS memory_count,
@@ -121,7 +129,7 @@ router.get('/:gid/families', requireAuth, requireGroupAccess, async (req: Reques
      ${where}
      ORDER BY f.created_at ASC
      LIMIT ${limitNum} OFFSET ${offset}`,
-    params,
+    [isGroupAdmin, req.user!.id, ...params],
   )
   const countRows = await query<{ total: number }>(`SELECT COUNT(*) AS total FROM families f ${where}`, params)
   const total = countRows[0]?.total ?? 0
