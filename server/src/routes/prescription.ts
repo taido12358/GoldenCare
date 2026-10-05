@@ -6,6 +6,7 @@ import { parsePrescriptionText } from '../services/prescriptionParser'
 import { scanPrescriptionImage } from '../services/visionOcr'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { rateLimit } from '../middleware/rateLimit'
+import { validateReminderTimes, YMD_RE } from '../utils/reminderTimes'
 
 const router = Router()
 
@@ -82,6 +83,13 @@ router.post('/prescriptions/:scanId/confirm', requireAuth, async (req: Request, 
   const created: Array<{ id: string; medication_name: string }> = []
   for (const m of medications) {
     if (!m.medication_name?.trim() || !m.start_date) continue
+    // Validate reminder_times và ngày — cùng logic với POST /health/medications (F-004)
+    if (m.reminder_times !== undefined) {
+      const rtErr = validateReminderTimes(m.reminder_times)
+      if (rtErr) { res.status(400).json({ success: false, error: `Thuốc "${m.medication_name}": ${rtErr}` }); return }
+    }
+    if (!YMD_RE.test(m.start_date)) { res.status(400).json({ success: false, error: `Thuốc "${m.medication_name}": Ngày bắt đầu không hợp lệ` }); return }
+    if (m.end_date && !YMD_RE.test(m.end_date)) { res.status(400).json({ success: false, error: `Thuốc "${m.medication_name}": Ngày kết thúc không hợp lệ` }); return }
     const mid = uuid()
     await query(
       'INSERT INTO medications (id, user_id, created_by, medication_name, dosage, reminder_times, start_date, end_date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',

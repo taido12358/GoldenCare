@@ -114,10 +114,15 @@ export default function ElderHomePage() {
     if (!currentFamily || checkingIn) return
     setCheckingIn(true)
     try {
-      await healthService.checkIn(currentFamily.id, undefined, status)
+      const res = await healthService.checkIn(currentFamily.id, undefined, status)
       setCheckedInStatus(status)
-      const msg = status === 'call_me' ? 'Đã báo con cháu: Ông bà muốn được gọi!' : status === 'tired' ? 'Đã báo con cháu: Ông bà hơi mệt.' : 'Đã báo con cháu: Ông bà đang khỏe!'
-      toast.success(msg)
+      const recipients = res.data?.data?.recipients ?? 0
+      if (recipients > 0) {
+        const msg = status === 'call_me' ? 'Đã báo con cháu: Ông bà muốn được gọi!' : status === 'tired' ? 'Đã báo con cháu: Ông bà hơi mệt.' : 'Đã báo con cháu: Ông bà đang khỏe!'
+        toast.success(msg)
+      } else {
+        toast.success('Đã lưu trạng thái. Chưa có con cháu đăng ký nhận thông báo — ông bà gọi điện trực tiếp nhé.')
+      }
     } catch {
       toast.error('Chưa gửi được. Ông bà thử lại nhé.')
     } finally {
@@ -145,7 +150,10 @@ export default function ElderHomePage() {
 
   const meds = data?.medications
   const next = meds?.next ?? null
-  const allTaken = !!meds && meds.total > 0 && !next
+  // allTaken chỉ đúng khi SỐ ĐÃ UỐNG bằng TỔNG — không được dùng "không còn pending" vì khi
+  // liều hết hạn → chuyển sang 'missed', next=null nhưng vẫn có liều bỏ lỡ (F-005).
+  const allTaken = !!meds && meds.total > 0 && meds.taken === meds.total
+  const hasMissed = !!meds && (meds.missed ?? 0) > 0
   const waterPct = data ? Math.min(100, Math.round((data.water.ml / data.water.goal_ml) * 100)) : 0
   const nearest = data?.events[0] ?? null
   const unread = data?.unread_greetings ?? 0
@@ -222,8 +230,15 @@ export default function ElderHomePage() {
         <TodayCard icon="pill" title="Uống thuốc" tone={allTaken ? 'success' : 'primary'}>
           {allTaken ? (
             <p className="text-xl text-ink font-semibold leading-relaxed">Hôm nay ông bà đã uống đủ thuốc rồi ạ. Giỏi quá!</p>
+          ) : hasMissed && !next ? (
+            <p className="text-xl font-semibold text-warning leading-relaxed">
+              Có {meds.missed} liều chưa uống hôm nay. Nhờ con cháu giúp ông bà nhé.
+            </p>
           ) : next ? (
             <>
+              {hasMissed && (
+                <p className="text-base font-semibold text-warning mb-2">Lưu ý: có {meds.missed} liều đã qua giờ.</p>
+              )}
               <div>
                 <p className="text-2xl font-bold text-ink leading-snug">{next.medication_name}</p>
                 <p className="text-xl text-ink-soft mt-1">

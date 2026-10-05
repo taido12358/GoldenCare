@@ -10,8 +10,18 @@ export function mockDb(handler: (sql: string, params: unknown[]) => unknown[]): 
   const calls: Call[] = []
   const query = async (sql: string, params: unknown[] = []) => { calls.push({ sql, params }); return handler(sql, params) }
   const queryOne = async (sql: string, params: unknown[] = []) => (await query(sql, params))[0] ?? null
+  // Kết nối giả cho code dùng transaction (pool.getConnection): execute đi qua cùng handler, trả
+  // [ResultSetHeader, []] như mysql2; handler có thể gắn affectedRows vào mảng trả về, mặc định 1.
+  const conn = {
+    beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, release: () => {},
+    execute: async (sql: string, params: unknown[] = []) => {
+      calls.push({ sql, params })
+      const rows = handler(sql, params) as unknown[] & { affectedRows?: number }
+      return [{ affectedRows: rows.affectedRows ?? 1 }, []]
+    },
+  }
   const id = require.resolve(path.join(__dirname, '../src/config/db'))
-  require.cache[id] = { id, filename: id, loaded: true, exports: { query, queryOne, pool: {} } } as unknown as NodeModule
+  require.cache[id] = { id, filename: id, loaded: true, exports: { query, queryOne, pool: { getConnection: async () => conn } } } as unknown as NodeModule
   return { calls }
 }
 

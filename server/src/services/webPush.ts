@@ -62,7 +62,18 @@ export async function removeSubscription(userId: string, endpoint: string): Prom
   await query('DELETE FROM push_subscriptions WHERE user_id=? AND endpoint_hash=?', [userId, hashEndpoint(endpoint)])
 }
 
-export interface PushPayload { title: string; body?: string | null; url?: string }
+export interface PushPayload {
+  title: string
+  body?: string | null
+  url?: string
+  /** Nhóm thông báo — cùng tag sẽ thay thế nhau trong khay; mỗi loại cần tag riêng (F-006). */
+  tag?: string
+  /** true = hiện thông báo mới dù tag đã có trong khay (không im lặng thay thế). */
+  renotify?: boolean
+  /** true = thông báo ở lại cho đến khi người dùng bấm (dùng cho call_me / alert khẩn). */
+  requireInteraction?: boolean
+  urgency?: 'very-low' | 'low' | 'normal' | 'high'
+}
 
 const MAX_FAILURES = 5
 
@@ -74,10 +85,18 @@ export async function pushToUsers(userIds: string[], payload: PushPayload): Prom
       `SELECT id, endpoint, p256dh, auth, failed_count FROM push_subscriptions WHERE user_id IN (${userIds.map(() => '?').join(',')})`,
       userIds,
     )
-    const body = JSON.stringify({ title: payload.title, body: payload.body ?? '', url: payload.url ?? '/notifications' })
+    const body = JSON.stringify({
+      title: payload.title,
+      body: payload.body ?? '',
+      url: payload.url ?? '/notifications',
+      tag: payload.tag,
+      renotify: payload.renotify,
+      requireInteraction: payload.requireInteraction,
+    })
+    const urgency = payload.urgency ?? 'normal'
     await Promise.all(subs.map(async s => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 3600, urgency: 'normal' })
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 3600, urgency })
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode
         if (status === 404 || status === 410) {

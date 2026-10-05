@@ -18,6 +18,19 @@ interface CreateNotificationParams {
   data?: Record<string, unknown>
 }
 
+// Cấp độ ưu tiên push theo loại thông báo — tránh 'call_me' bị thay thế bởi thông báo sau (F-006)
+function pushOptionsForType(type: NotificationType, data?: Record<string, unknown>): { tag: string; renotify: boolean; requireInteraction: boolean; urgency: 'normal' | 'high' } {
+  const elderId = typeof data?.elder_id === 'string' ? data.elder_id : undefined
+  const base = elderId ? `elder-${elderId}` : 'care'
+  if (data?.health_status === 'call_me' || type === 'assistant_alert') {
+    return { tag: `${base}-urgent`, renotify: true, requireInteraction: true, urgency: 'high' }
+  }
+  if (type === 'inactive_elder' || type === 'medication_missed') {
+    return { tag: `${base}-${type}`, renotify: true, requireInteraction: false, urgency: 'high' }
+  }
+  return { tag: `${base}-${type}`, renotify: false, requireInteraction: false, urgency: 'normal' }
+}
+
 /**
  * Ghi 1 thông báo vào bảng `notifications` cho Trung tâm thông báo trong app
  * (Giai đoạn B, mục 5 — docs/project/ui-ux-upgrade-plan.md). Không throw khi lỗi
@@ -38,7 +51,8 @@ export async function createNotification(params: CreateNotificationParams): Prom
         params.data ? JSON.stringify(params.data) : null,
       ],
     )
-    void pushToUsers([params.userId], { title: params.title, body: params.body })
+    const pushOpts = pushOptionsForType(params.type, params.data)
+    void pushToUsers([params.userId], { title: params.title, body: params.body, ...pushOpts })
   } catch {
     // Cố ý nuốt lỗi — xem docstring.
   }
@@ -59,7 +73,7 @@ export async function notifyOtherFamilyMembers(params: {
   title: string
   body?: string | null
   data?: Record<string, unknown>
-}): Promise<void> {
+}): Promise<number> {
   const members = await query<{ user_id: string }>(
     params.caregiversOnly
       ? `SELECT fm.user_id FROM family_members fm INNER JOIN users u ON u.id = fm.user_id
@@ -67,7 +81,7 @@ export async function notifyOtherFamilyMembers(params: {
       : 'SELECT user_id FROM family_members WHERE family_id=? AND user_id<>?',
     [params.familyId, params.excludeUserId],
   )
-  if (members.length === 0) return
+  if (members.length === 0) return 0
 
   // 1 câu INSERT nhiều dòng thay vì N câu INSERT riêng (trước đây Promise.all gọi
   // createNotification cho từng thành viên = N round-trip DB) — hàm này chạy trên các
@@ -87,9 +101,12 @@ export async function notifyOtherFamilyMembers(params: {
       `INSERT INTO notifications (id, user_id, family_id, type, title, body, data) VALUES ${placeholders}`,
       values,
     )
-    void pushToUsers(members.map(m => m.user_id), { title: params.title, body: params.body })
+    const pushOpts = pushOptionsForType(params.type, params.data)
+    void pushToUsers(members.map(m => m.user_id), { title: params.title, body: params.body, ...pushOpts })
   } catch {
     // Cố ý nuốt lỗi — xem docstring createNotification ở trên: ghi thông báo là phụ,
     // không được làm hỏng thao tác chính (gửi lời chúc/tạo kỷ niệm).
+    return 0
   }
+  return members.length
 }

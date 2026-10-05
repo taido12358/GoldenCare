@@ -4,7 +4,8 @@ import { randomInt } from 'crypto'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
-import { PLAN_META } from './subscription'
+import { PLAN_META, effectivePlanLimits } from './subscription'
+import { todayISO } from '../utils/dateUtils'
 
 const router = Router()
 
@@ -81,10 +82,10 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 // 1 gia đình gói Basic qua API thật — cả 5 đều thành công (tổng 6 thành viên, vượt xa mức 3 quảng cáo).
 export async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boolean> {
   const sub = await queryOne<{ plan: string }>('SELECT plan FROM subscriptions WHERE family_id=?', [familyId])
-  const maxMembers = PLAN_META[sub?.plan ?? 'basic']?.maxMembers ?? PLAN_META.basic.maxMembers
+  const limits = effectivePlanLimits(sub?.plan ?? 'free')
   const countRow = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [familyId])
-  if ((countRow?.n ?? 0) >= maxMembers) {
-    res.status(400).json({ success: false, error: `Gia đình đã đạt tối đa ${maxMembers} thành viên theo gói hiện tại. Hãy nâng cấp gói để mời thêm.` })
+  if ((countRow?.n ?? 0) >= limits.maxMembers) {
+    res.status(400).json({ success: false, error: `Gia đình đã đạt tối đa ${limits.maxMembers} thành viên theo gói hiện tại. Hãy nâng cấp gói để mời thêm.` })
     return false
   }
   return true
@@ -247,6 +248,19 @@ router.delete('/:fid/members/me', requireAuth, requireFamilyMember, async (req: 
   }
 
   await query('DELETE FROM family_members WHERE id=?', [me.id])
+
+  // F-014: nếu gia đình không còn thành viên nào → vô hiệu (archived) ngay
+  // để không tồn tại gia đình "mồ côi" có invite_code còn dùng được
+  const remaining = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [req.params.fid])
+  if ((remaining?.n ?? 0) === 0) {
+    await query("UPDATE families SET status='archived', invite_code=NULL WHERE id=?", [req.params.fid])
+    // F-015: thu hồi group_members của gia đình này trong mọi dòng họ
+    const fam = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+    if (fam?.family_group_id) {
+      await query('DELETE FROM group_members WHERE group_id=? AND user_id=?', [fam.family_group_id, req.user!.id])
+    }
+  }
+
   res.json({ success: true, data: { message: 'Đã rời gia đình' } })
 })
 
@@ -325,27 +339,35 @@ router.get('/:fid/dashboard', requireAuth, async (req: Request, res: Response): 
   )
   if (!memberRow) { res.status(403).json({ success: false, error: 'Không phải thành viên' }); return }
 
-  const elder = await queryOne<{ user_id: string; name: string; last_active_at: string | null; health_status: string | null; health_status_at: string | null }>(
-    `SELECT fm.user_id, u.name, u.last_active_at, u.health_status, u.health_status_at
+  // F-009: lấy TẤT CẢ ông bà thay vì LIMIT 1; F-007: kiểm tra share_health trước khi lộ sức khỏe
+  const elders = await query<{ user_id: string; name: string; last_active_at: string | null; health_status: string | null; health_status_at: string | null; share_health: number }>(
+    `SELECT fm.user_id, u.name, u.last_active_at,
+            CASE WHEN u.share_health=1 THEN u.health_status ELSE NULL END AS health_status,
+            CASE WHEN u.share_health=1 THEN u.health_status_at ELSE NULL END AS health_status_at,
+            u.share_health
      FROM family_members fm LEFT JOIN users u ON fm.user_id=u.id
-     WHERE fm.family_id=? AND fm.role='elder' LIMIT 1`,
+     WHERE fm.family_id=? AND fm.role='elder'`,
     [fid],
   )
+  // elder (singular) cho backwards-compat với frontend hiện tại — lấy ông bà đầu tiên
+  const elder = elders[0] ?? null
 
-  let medicationToday: { total: number; taken: number; pending: number } = { total: 0, taken: 0, pending: 0 }
+  // F-008: dùng todayISO() (múi giờ VN +07:00) thay vì toISOString() (UTC, lệch 7 giờ)
+  let medicationToday: { total: number; taken: number; pending: number; missed: number } = { total: 0, taken: 0, pending: 0, missed: 0 }
   if (elder) {
-    const today = new Date().toISOString().slice(0, 10)
+    const today = todayISO()
     const medRows = await query<{ status: string; cnt: number }>(
       'SELECT status, COUNT(*) AS cnt FROM medication_logs WHERE user_id=? AND log_date=? GROUP BY status',
       [elder.user_id, today],
     )
     const sm = Object.fromEntries((medRows as Array<{ status: string; cnt: number }>).map(r => [r.status, Number(r.cnt)]))
-    medicationToday = { total: Object.values(sm).reduce((a, b) => a + b, 0), taken: sm['taken'] ?? 0, pending: sm['pending'] ?? 0 }
+    medicationToday = { total: Object.values(sm).reduce((a, b) => a + b, 0), taken: sm['taken'] ?? 0, pending: sm['pending'] ?? 0, missed: sm['missed'] ?? 0 }
   }
 
+  // F-007: lọc sự kiện riêng tư (is_private=1) khỏi dashboard
   const upcomingEvent = await queryOne<{ title: string; solar_date: string; days_until: number }>(
     `SELECT title, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, DATEDIFF(solar_date, CURDATE()) AS days_until
-     FROM calendar_events WHERE family_id=? AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
+     FROM calendar_events WHERE family_id=? AND is_private=0 AND solar_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
      ORDER BY solar_date ASC LIMIT 1`,
     [fid],
   )
@@ -356,6 +378,7 @@ router.get('/:fid/dashboard', requireAuth, async (req: Request, res: Response): 
       elder: elder
         ? { user_id: elder.user_id, name: elder.name, last_active_at: elder.last_active_at, health_status: elder.health_status as 'healthy'|'tired'|'call_me'|null, health_status_at: elder.health_status_at }
         : null,
+      elders: elders.map(e => ({ user_id: e.user_id, name: e.name, last_active_at: e.last_active_at, health_status: e.health_status as 'healthy'|'tired'|'call_me'|null, health_status_at: e.health_status_at })),
       medication_today: medicationToday,
       upcoming_event: upcomingEvent ?? null,
     },

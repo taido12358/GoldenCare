@@ -10,10 +10,9 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || '',
     icon: '/icon-192.png',
-    badge: '/icon-96.png',
-    data: payload.data || {},
+    data: payload.data || { url: payload.url || '/' },
     tag: payload.tag || 'golden-memories',
-    renotify: !!payload.renotify,
+    renotify: payload.renotify !== undefined ? !!payload.renotify : true,
     requireInteraction: !!payload.requireInteraction,
     vibrate: [200, 100, 200],
     actions: payload.actions || [],
