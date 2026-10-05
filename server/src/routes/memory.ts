@@ -212,7 +212,8 @@ router.get('/:fid/memories/search', requireAuth, requireFamilyMember, async (req
   const like = `%${q.replace(/%/g, '\\%').replace(/_/g, '\\_')}%`
   const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
   const memories = await query(
-    `SELECT m.id, m.title, m.event_date, m.cover_photo_url, m.photo_count
+    `SELECT m.id, m.title, m.event_date, m.cover_photo_url,
+            (SELECT COUNT(*) FROM photos WHERE memory_id=m.id) AS photo_count
      FROM memories m
      WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?))
        AND (m.title LIKE ? OR m.description LIKE ?)
@@ -385,6 +386,15 @@ router.post('/:fid/memories/:mid/reaction', requireAuth, requireFamilyMember, as
 // chỗ trống — thao tác tự nhiên nhất người dùng làm khi gần đầy quota — lại không giải phóng được
 // gì cả. Phát hiện khi test biên quota qua API thật. Phải lấy tổng dung lượng ảnh TRƯỚC khi xoá.
 router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Xác minh memory thuộc đúng family TRƯỚC khi lấy file/audio — ngăn xoá file của gia đình khác
+  // bằng cách gửi mid của gia đình B qua fid của gia đình A (F-002).
+  const memCheck = await queryOne<{ id: string; created_by: string }>('SELECT id, created_by FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  if (!memCheck) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+  // F-016: chỉ chủ kỷ niệm hoặc admin gia đình mới xoá được
+  const isOwner = memCheck.created_by === req.user!.id
+  const isAdmin = req.familyRole === 'admin'
+  if (!isOwner && !isAdmin) { res.status(403).json({ success: false, error: 'Bạn chỉ có thể xoá kỷ niệm do mình tạo' }); return }
+
   const photos = await query<{ original_url: string; thumbnail_url: string }>(
     'SELECT original_url, thumbnail_url FROM photos WHERE memory_id=?', [req.params.mid]
   )
@@ -394,16 +404,19 @@ router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (re
   // Ghi âm "Kể chuyện" cũng tính vào dung lượng và có file vật lý cần dọn (ADR-0010)
   const audios = await query<{ audio_url: string }>('SELECT audio_url FROM memory_audio WHERE memory_id=?', [req.params.mid])
   const audioSizeRow = await queryOne<{ total: number }>('SELECT COALESCE(SUM(file_size_bytes),0) AS total FROM memory_audio WHERE memory_id=?', [req.params.mid])
-  await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
-  const freed = Number(sizeRow?.total ?? 0) + Number(audioSizeRow?.total ?? 0)
-  if (freed) {
-    await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [freed, req.params.fid])
+  const result = await query('DELETE FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid]) as unknown as { affectedRows: number }
+  // Chỉ trừ quota và xoá file khi DELETE thực sự thành công (tránh race condition song song)
+  if (result.affectedRows === 1) {
+    const freed = Number(sizeRow?.total ?? 0) + Number(audioSizeRow?.total ?? 0)
+    if (freed) {
+      await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [freed, req.params.fid])
+    }
+    for (const p of photos) {
+      deleteLocalUploadFile(p.original_url)
+      deleteLocalUploadFile(p.thumbnail_url)
+    }
+    for (const a of audios) deleteLocalUploadFile(a.audio_url)
   }
-  for (const p of photos) {
-    deleteLocalUploadFile(p.original_url)
-    deleteLocalUploadFile(p.thumbnail_url)
-  }
-  for (const a of audios) deleteLocalUploadFile(a.audio_url)
   res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
 })
 
