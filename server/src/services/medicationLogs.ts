@@ -1,5 +1,6 @@
 import { v4 as uuid } from 'uuid'
 import { query } from '../config/db'
+import { parseReminderTimes } from '../utils/reminderTimes'
 
 /**
  * Nhật ký uống thuốc — helper dùng chung giữa route GET /health/medications/today
@@ -21,9 +22,8 @@ export async function ensureLogsForUser(userId: string, date: string): Promise<v
     [userId, date, date]
   )
   for (const m of meds) {
-    const times: string[] = typeof m.reminder_times === 'string'
-      ? JSON.parse(m.reminder_times)
-      : ((m.reminder_times as string[]) ?? [])
+    // parseReminderTimes loại phần tử không hợp lệ thay vì ném ngoại lệ — thuốc hỏng chỉ bị bỏ qua
+    const times = parseReminderTimes(m.reminder_times)
     for (const t of times) {
       await query(
         'INSERT IGNORE INTO medication_logs (id, medication_id, user_id, scheduled_time, log_date, status) VALUES (?, ?, ?, ?, ?, ?)',
@@ -50,9 +50,8 @@ export async function ensureLogsForAllUsers(date: string): Promise<number> {
   )
   const rows: unknown[][] = []
   for (const m of meds) {
-    const times: string[] = typeof m.reminder_times === 'string'
-      ? JSON.parse(m.reminder_times)
-      : ((m.reminder_times as string[]) ?? [])
+    // Một thuốc reminder_times hỏng chỉ bị bỏ qua, không làm dừng toàn bộ cron (F-004)
+    const times = parseReminderTimes(m.reminder_times)
     for (const t of times) rows.push([uuid(), m.id, m.user_id, t, date, 'pending'])
   }
   for (let i = 0; i < rows.length; i += LOG_INSERT_BATCH) {
