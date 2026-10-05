@@ -11,7 +11,7 @@ import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
 import { logger } from '../utils/logger'
-import { checkOtpCode } from '../services/otpService'
+import { checkOtpCode, isOtpGlobalLocked } from '../services/otpService'
 import { PAYMENTS_ENABLED } from '../config/features'
 import { PAIRED_SESSION_DAYS } from '../services/pairing'
 
@@ -198,6 +198,10 @@ router.post('/otp/verify', otpVerifyLimiter, async (req: Request, res: Response)
   // lần đăng nhập thử. Phát hiện khi test đăng nhập thật qua Claude in Chrome.
   const isDevBypass = otp_code === '111111' && DEV_OTP_ENABLED
   if (!isDevBypass) {
+    // F-023: chặn brute-force qua nhiều mã mới
+    if (await isOtpGlobalLocked('otp_codes', 'phone', phone)) {
+      res.status(429).json({ success: false, error: 'Quá nhiều lần thử sai. Vui lòng đợi 1 giờ rồi thử lại.' }); return
+    }
     const otpId = await checkOtpCode('otp_codes', 'phone', phone, otp_code)
     if (otpId === null) { res.status(400).json({ success: false, error: 'OTP không đúng hoặc đã hết hạn' }); return }
     await query('UPDATE otp_codes SET used=1 WHERE id=?', [otpId])
@@ -265,6 +269,10 @@ router.post('/email/verify', emailVerifyLimiter, async (req: Request, res: Respo
   const email = b.email?.trim().toLowerCase()
   if (!email || !b.otp_code) { res.status(400).json({ success: false, error: 'email và otp_code là bắt buộc' }); return }
 
+  // F-023: chặn brute-force qua nhiều mã mới
+  if (await isOtpGlobalLocked('email_otp_codes', 'email', email)) {
+    res.status(429).json({ success: false, error: 'Quá nhiều lần thử sai. Vui lòng đợi 1 giờ rồi thử lại.' }); return
+  }
   const otpId = await checkOtpCode('email_otp_codes', 'email', email, b.otp_code)
   if (otpId === null) { res.status(400).json({ success: false, error: 'Mã không đúng hoặc đã hết hạn' }); return }
 
@@ -376,8 +384,24 @@ router.post('/token/refresh', refreshLimiter, async (req: Request, res: Response
     const newRefresh  = signRefresh(user.id, days)
     const rfExpires   = new Date(Date.now() + days * 86400000)
 
-    await query('DELETE FROM refresh_tokens WHERE token=?', [hashToken(refresh_token)])
-    await query('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, hashToken(newRefresh), rfExpires])
+    // F-022: DELETE + INSERT trong 1 transaction để tránh mất token khi server crash giữa hai thao tác
+    const conn = await pool.getConnection()
+    try {
+      await conn.beginTransaction()
+      const [del] = await conn.execute<import('mysql2').ResultSetHeader>('DELETE FROM refresh_tokens WHERE token=?', [hashToken(refresh_token)])
+      if (del.affectedRows !== 1) {
+        // Token đã bị dùng bởi request song song (race condition) — từ chối
+        await conn.rollback()
+        res.status(401).json({ success: false, error: 'Refresh token không hợp lệ' }); return
+      }
+      await conn.execute('INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)', [user.id, hashToken(newRefresh), rfExpires])
+      await conn.commit()
+    } catch (err) {
+      await conn.rollback()
+      throw err
+    } finally {
+      conn.release()
+    }
 
     res.json({ success: true, data: { access_token: newAccess, refresh_token: newRefresh } })
   } catch {
