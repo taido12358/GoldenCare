@@ -131,14 +131,25 @@ Tổng ≈ **18–21 ngày công** cho 1 dev (B1/B2/B3 chạy song song được
 | OpenRouter lỗi/hết hạn mức | mọi tính năng có đường dự phòng không AI; lỗi mềm, không chặn luồng chính |
 | Định dạng âm thanh không được nhận (không có ffmpeg) | spike; chỉnh MIME ghi âm phía client nếu cần |
 
-## 9. Quyết định cần chốt (kèm khuyến nghị)
+## 9. Quyết định (cập nhật 2026-10-06)
+
+**Đã chốt bởi chủ dự án:**
+- **Ngân sách: 10 USD/tháng** → trần cứng trong code `AI_MONTHLY_BUDGET_USD` (mặc định 10), cộng dồn `ai_usage.cost_usd` theo tháng, chạm trần thì mọi tính năng AI tự dừng (đã làm ở Pha A).
+- **Đồng ý: admin gia đình bật cho cả nhà** (`families.ai_enabled`, mặc định tắt; đã làm ở Pha A).
+- **Chữ cho "Kể chuyện": chạy sao cho tiết kiệm token nhất có thể** → chiến lược:
+  1. Tự chạy **chỉ khi** trình duyệt không tạo được chữ (rỗng/< 20 ký tự — Safari/iPhone/Firefox); còn lại chỉ chạy khi người dùng bấm "Tạo văn bản bằng AI".
+  2. Bỏ qua bản ghi < 10 giây; mỗi bản ghi chỉ chạy **một lần** (không tự chạy lại, không ghi đè chữ đã sửa tay).
+  3. Chọn model nhận dạng **tính theo giây, rẻ nhất mà tiếng Việt chấp nhận được** (giá công khai ngày 2026-10-06: `openai/whisper-large-v3-turbo` ≈ 0,0000033 USD/giây ≈ 0,0002 USD/phút; `qwen/qwen3-asr-0.6b` tương đương; model tính theo token như `google/gemini-3.5-transcribe` đắt hơn và khó dự đoán). Chốt sau spike với khoá thật.
+  4. Hạn mức/ngày/gia đình thấp mặc định (STT: **10 phút âm thanh/ngày/gia đình**), cộng trần ngân sách tháng.
+  5. Không gửi lại file đã có kết quả; không gửi âm thanh khi `ai_enabled` tắt.
+- **Bản tin tuần: bật sẵn (opt-out)** → `users.digest_opt_in DEFAULT 1` cho con cháu, có công tắc tắt trong Cài đặt. Bản tin dùng **khuôn mẫu không AI** gửi cho mọi người nhận (không gửi dữ liệu ra ngoài); đoạn văn do AI diễn đạt chỉ dùng khi gia đình đã bật AI. Vẫn bắt buộc ông bà `share_health` + `health_consent_at` (đồng ý của người có dữ liệu không đổi).
+
+**Tiến độ:** Pha 0 (F-017/F-018, xoá ảnh đơn thuốc sau khi quét) ✅ · Pha A (nền tảng) ✅ đã deploy, mặc định tắt · B1 STT → B2 → B3 → C: chưa làm.
+
+**Còn lại (kèm khuyến nghị):**
 
 | # | Câu hỏi | Khuyến nghị |
 |---|---|---|
-| D-AI-1 | Ngân sách chi tiêu tối đa/tháng cho AI? | Đặt trần cứng trên OpenRouter (vd 10–20 USD) trước khi bật bất kỳ tính năng nào |
-| D-AI-2 | Mô hình đồng ý: admin gia đình bật cho cả nhà (`families.ai_enabled`), hay từng người? | Admin bật cho cả nhà + thông báo rõ cho mọi thành viên; ông bà không cần thao tác |
-| D-AI-3 | STT tự chạy cho mọi bản ghi mới hay chỉ khi bấm nút? | Tự chạy khi không có chữ từ trình duyệt; còn lại bấm nút |
-| D-AI-4 | Bản tin tuần: mặc định tắt (opt-in) hay bật? | Opt-in (tắt mặc định) vì liên quan sức khoẻ |
 | D-AI-5 | Bản tin có gửi email không, hay chỉ trong app? | Pha đầu chỉ trong app; email để sau |
 | D-AI-6 | Thứ tự làm | STT → gợi ý ảnh → soạn lời chúc → bản tin tuần |
 | D-AI-7 | Giữ lại dữ liệu đầu ra AI bao lâu? | Gợi ý/nháp không lưu; transcript lưu như nội dung người dùng; bản tin tuần giữ 12 tuần |
