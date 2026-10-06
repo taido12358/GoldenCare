@@ -1,6 +1,6 @@
 // Nhận dạng đơn thuốc tiếng Việt từ ảnh bằng vision model qua OpenRouter.
 // Dùng native fetch — không cần SDK. Cần OPENROUTER_API_KEY trong .env.
-// Model cấu hình qua OPENROUTER_VISION_MODEL (default: google/gemini-flash-1.5).
+// Model cấu hình qua OPENROUTER_VISION_MODEL (default: google/gemini-2.5-flash-lite — gemini-flash-1.5 đã bị gỡ khỏi OpenRouter).
 
 import fs from 'fs'
 import { logger } from '../utils/logger'
@@ -18,7 +18,7 @@ type ScanResult =
   | { ok: false; error: string }
 
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions'
-const DEFAULT_MODEL = 'google/gemini-flash-1.5'
+const DEFAULT_MODEL = 'google/gemini-2.5-flash-lite'
 
 const SYSTEM_PROMPT = `Bạn là trợ lý nhận dạng đơn thuốc tiếng Việt. Phân tích ảnh đơn thuốc và trích xuất danh sách thuốc.
 

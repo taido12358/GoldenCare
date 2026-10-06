@@ -71,6 +71,14 @@ export const memoryService = {
   getCalendarDots: (fid: string, start: string, end: string) =>
     api.get<{ success: boolean; data: { dots: Record<string, number> } }>(`/families/${fid}/memories/calendar-dots`, { params: { start, end } }),
 
+  /** Sửa tiêu đề/mô tả (người tạo hoặc quản trị gia đình). Truyền description=null để xoá mô tả. */
+  updateMemory: (fid: string, mid: string, data: { title?: string; description?: string | null }) =>
+    api.patch<{ success: boolean; data: { memory: Memory } }>(`/families/${fid}/memories/${mid}`, data),
+
+  /** AI gợi ý tiêu đề + mô tả từ ảnh của kỷ niệm. Chỉ là gợi ý — không tự lưu. */
+  suggestFromPhotos: (fid: string, mid: string) =>
+    api.post<{ success: boolean; data: { title: string; description: string; cached: boolean } }>(`/families/${fid}/memories/${mid}/ai/suggest`, {}, { timeout: 60_000 }),
+
   getDetail: (fid: string, mid: string) =>
     api.get<{ success: boolean; data: { memory: MemoryDetail } }>(`/families/${fid}/memories/${mid}`),
 
