@@ -5,7 +5,8 @@
  */
 export type ParentKind = 'biological' | 'adopted' | 'step'
 
-export interface GNode { id: string; gender: string; familyId: string | null; birthYear: number | null; deathYear: number | null }
+/** birthKey: 'YYYY' | 'YYYY-MM' | 'YYYY-MM-DD' (theo độ chính xác đã biết) — dùng so sánh thứ tự anh chị em/nhánh. */
+export interface GNode { id: string; gender: string; familyId: string | null; birthYear: number | null; deathYear: number | null; birthKey?: string | null }
 export interface GParentEdge { childId: string; parentId: string; kind: ParentKind }
 export interface GUnion { id: string; aId: string; bId: string; kind: string; startedAt: string | null; endedAt: string | null; endReason: string | null }
 

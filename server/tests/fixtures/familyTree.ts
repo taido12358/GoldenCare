@@ -57,7 +57,7 @@ export function buildSampleTree(): FxTree {
     k('an', 'thu', 'cô'), k('an', 'nam', 'chú'), k('an', 'khoa', 'chú'), k('an', 'linh', 'cô'), k('an', 'minh', 'chú'),
     // Châu (con gái của Hạnh — bên ngoại là nhà Cả)
     k('chau', 'hanh', 'mẹ'), k('chau', 'long', 'bố'), k('chau', 'duc', 'cậu'), k('chau', 'yen', 'mợ'), k('chau', 'an', 'anh họ'),
-    k('chau', 'binh', 'em họ'), k('chau', 'ca', 'ông ngoại'), k('chau', 'lan', 'bà ngoại'), k('chau', 'to', 'cụ ông ngoại'), k('chau', 'hoa', 'cụ bà ngoại'),
+    k('chau', 'binh', 'chị họ'), k('chau', 'ca', 'ông ngoại'), k('chau', 'lan', 'bà ngoại'), k('chau', 'to', 'cụ ông ngoại'), k('chau', 'hoa', 'cụ bà ngoại'),
     // Hạnh
     k('hanh', 'ca', 'bố'), k('hanh', 'lan', 'mẹ'), k('hanh', 'duc', 'anh trai'), k('hanh', 'yen', 'chị dâu'), k('hanh', 'long', 'chồng'),
     k('hanh', 'an', 'cháu'), k('hanh', 'binh', 'cháu'), k('hanh', 'chau', 'con gái'), k('hanh', 'hai', 'cô'), k('hanh', 'hung', 'dượng'),
@@ -74,7 +74,7 @@ export function buildSampleTree(): FxTree {
     // Khoa (con riêng của Ba với vợ cũ)
     k('khoa', 'ba', 'bố'), k('khoa', 'mai', 'mẹ'), k('khoa', 'nga', 'mẹ kế'), k('khoa', 'linh', 'em gái cùng cha khác mẹ'),
     k('khoa', 'ca', 'bác'), k('khoa', 'lan', 'bác gái'), k('khoa', 'hai', 'bác'), k('khoa', 'tu', 'cô'), k('khoa', 'duc', 'anh họ'),
-    k('khoa', 'hanh', 'chị họ'), k('khoa', 'an', 'cháu'), k('khoa', 'thu', 'chị họ'), k('khoa', 'nam', 'em họ'),
+    k('khoa', 'hanh', 'chị họ'), k('khoa', 'an', 'cháu'), k('khoa', 'thu', 'chị họ'), k('khoa', 'nam', 'anh họ'),
     // Minh (con nuôi của Tư)
     k('minh', 'tu', 'mẹ nuôi'), k('minh', 'ca', 'cậu'), k('minh', 'lan', 'mợ'), k('minh', 'hai', 'dì'), k('minh', 'hung', 'dượng'),
     k('minh', 'ba', 'cậu'), k('minh', 'nga', 'mợ'), k('minh', 'to', 'ông ngoại'), k('minh', 'duc', 'anh họ'), k('minh', 'an', 'cháu'),
