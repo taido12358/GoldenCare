@@ -33,6 +33,7 @@ import { notificationRouter } from './routes/notification'
 import searchRouter             from './routes/search'
 import yearInReviewRouter       from './routes/yearInReview'
 import aiSettingsRouter         from './routes/aiSettings'
+import { recoverPendingTranscriptions } from './services/ai/transcribeJob'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissedWithDetails } from './services/medicationLogs'
@@ -340,6 +341,8 @@ const server = app.listen(PORT, async () => {
     const conn = await pool.getConnection()
     conn.release()
     logger.info('✅ Kết nối database thành công')
+    // Hàng đợi nhận dạng giọng nói nằm ở RAM — các dòng 'pending' còn sót từ lần chạy trước chuyển 'failed' để bấm thử lại.
+    await recoverPendingTranscriptions()
   } catch (e) {
     logger.error('❌ Không kết nối được database:', (e as Error).message)
     logger.error('   → Kiểm tra Laragon đang chạy và .env đúng cấu hình')
