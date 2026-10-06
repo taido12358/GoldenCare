@@ -8,7 +8,7 @@ import { requireAuth } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { answerQuestion } from '../services/assistant/answer'
 import { forwardQuestionToFamily } from '../services/careAlerts'
-import { isTTSEnabled, synthesizeToFile } from '../services/ttsService'
+import { isTTSEnabled, synthesizeToFile, findAudioFile } from '../services/ttsService'
 import { logger } from '../utils/logger'
 
 const router = Router()
@@ -41,7 +41,8 @@ async function speechUrl(text: string): Promise<string | null> {
     const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
     const base = `voice-assistant-${createHash('sha1').update(text).digest('hex').slice(0, 16)}`
     const publicBase = (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')
-    if (fs.existsSync(path.join(uploadsDir, `${base}.wav`))) return `${publicBase}/static/${base}.wav`
+    const cachedFile = findAudioFile(uploadsDir, base)
+    if (cachedFile) return `${publicBase}/static/${cachedFile}`
     const file = await Promise.race([
       synthesizeToFile(text, uploadsDir, base),
       new Promise<null>(resolve => setTimeout(() => resolve(null), 12_000)),
