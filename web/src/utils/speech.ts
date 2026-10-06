@@ -12,8 +12,8 @@ export function stopSpeaking(): void {
   if (canSpeak()) window.speechSynthesis.cancel()
 }
 
-export function speak(text: string): void {
-  if (!canSpeak() || !text.trim()) return
+export function speak(text: string, onEnd?: () => void): void {
+  if (!canSpeak() || !text.trim()) { onEnd?.(); return }
   const synth = window.speechSynthesis
   synth.cancel()
   const u = new SpeechSynthesisUtterance(text)
@@ -21,6 +21,7 @@ export function speak(text: string): void {
   u.rate = 0.9 // chậm hơn một chút cho dễ nghe
   const vi = synth.getVoices().find(v => v.lang.toLowerCase().startsWith('vi'))
   if (vi) u.voice = vi
+  if (onEnd) { u.onend = onEnd; u.onerror = onEnd }
   synth.speak(u)
 }
 
