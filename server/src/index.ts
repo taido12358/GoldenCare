@@ -18,6 +18,7 @@ import familyGroupsRouter    from './routes/familyGroups'
 import familyTreeRouter      from './routes/familyTree'
 import familyTreeRelationsRouter from './routes/familyTreeRelations'
 import familyTreeClaimsRouter from './routes/familyTreeClaims'
+import familyTreeImportRouter from './routes/familyTreeImport'
 import memoryPersonsRouter from './routes/memoryPersons'
 import { familyRouter as pairingFamilyRouter, authRouter as pairingAuthRouter } from './routes/pairing'
 import todayRouter           from './routes/today'
@@ -129,6 +130,7 @@ app.use('/v1/family-groups', familyGroupsRouter)      // dòng họ (ADR-0011, m
 app.use('/v1/family-groups', familyTreeRouter)        // cây dòng họ (ADR-0016) — cờ FAMILY_TREE_ENABLED
 app.use('/v1/family-groups', familyTreeRelationsRouter) // quan hệ + dữ liệu cây (TASK-040)
 app.use('/v1/family-groups', familyTreeClaimsRouter)    // liên kết người ↔ tài khoản (TASK-042)
+app.use('/v1/family-groups', familyTreeImportRouter)    // nhập hàng loạt + sức khoẻ cây (TASK-045)
 app.use('/v1/families',      memoryPersonsRouter)     // kỷ niệm/sự kiện ↔ người trên cây (TASK-046)
 app.use('/v1/families',      pairingFamilyRouter)     // POST /:fid/elders, /:fid/elders/:uid/pairing
 app.use('/v1/families',      todayRouter)             // GET /:fid/members/:uid/today — màn "Hôm nay"
