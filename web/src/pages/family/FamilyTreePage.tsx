@@ -1,0 +1,242 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuthStore } from '../../store/useAuthStore'
+import { useFamilyStore } from '../../store/useFamilyStore'
+import { authService } from '../../services/authService'
+import { familyGroupService, FamilyBranch } from '../../services/familyGroupService'
+import { familyTreeService, mergeTree, TreeData, TreeDirection, TreePerson } from '../../services/familyTreeService'
+import { layoutTree } from '../../utils/treeLayout'
+import { PageHeader } from '../../components/PageHeader'
+import { PageLoader } from '../../components/Spinner'
+import { EmptyState } from '../../components/EmptyState'
+import { Button } from '../../components/Button'
+import { Icon } from '../../components/Icon'
+import { TreeCanvas } from '../../components/familyTree/TreeCanvas'
+import { TreeToolbar } from '../../components/familyTree/TreeToolbar'
+import { PersonQuickPanel } from '../../components/familyTree/PersonQuickPanel'
+import { ElderTreeView } from '../../components/familyTree/ElderTreeView'
+
+const DEFAULT_DEPTH = 4
+
+function errText(e: unknown, fallback: string): string {
+  const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
+  return msg || fallback
+}
+
+/** Cây dòng họ — xem (TASK-043). Chỉ hiện khi cờ `family_tree` bật (GET /auth/config). */
+export default function FamilyTreePage() {
+  const navigate = useNavigate()
+  const user = useAuthStore(s => s.user)
+  const currentFamily = useFamilyStore(s => s.currentFamily)
+  const gid = currentFamily?.family_group_id
+  const isElder = user?.role === 'elder'
+  const isGroupAdmin = currentFamily?.group_role === 'group_admin'
+
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [data, setData] = useState<TreeData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [direction, setDirection] = useState<TreeDirection>('descendants')
+  const [depth, setDepth] = useState(DEFAULT_DEPTH)
+  const [focusRoot, setFocusRoot] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [fetched, setFetched] = useState<Set<string>>(new Set())
+  const [myPersonId, setMyPersonId] = useState<string | null>(null)
+  const [branches, setBranches] = useState<FamilyBranch[]>([])
+  const [branchId, setBranchId] = useState<string | null>(null)
+  const [fit, setFit] = useState({ nonce: 0 })
+  const [focus, setFocus] = useState<{ personId: string | null; nonce: number }>({ personId: null, nonce: 0 })
+  const [bootstrapBusy, setBootstrapBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    authService.getConfig().then(r => { if (alive) setEnabled(!!r.data.data.family_tree) }).catch(() => { if (alive) setEnabled(false) })
+    return () => { alive = false }
+  }, [])
+
+  const load = useCallback(async (opts: { root: string | null; direction: TreeDirection; depth: number }) => {
+    if (!gid) return
+    setLoading(true); setError('')
+    try {
+      const r = await familyTreeService.getTree(gid, { root: opts.root ?? undefined, direction: opts.direction, depth: opts.depth })
+      setData(r.data.data); setCollapsed(new Set()); setFetched(new Set())
+      setFit(f => ({ nonce: f.nonce + 1 }))
+    } catch (e) {
+      setError(errText(e, 'Không tải được cây dòng họ. Kiểm tra mạng rồi thử lại.'))
+    } finally { setLoading(false) }
+  }, [gid])
+
+  // Nạp lần đầu + khi đổi hướng/số đời/gốc tập trung
+  useEffect(() => {
+    if (!gid || enabled !== true || isElder) return
+    void load({ root: focusRoot, direction, depth })
+  }, [gid, enabled, isElder, focusRoot, direction, depth, load])
+
+  useEffect(() => {
+    if (!gid || enabled !== true || isElder) return
+    familyTreeService.getMyPerson(gid).then(r => setMyPersonId(r.data.data.person_id)).catch(() => {})
+    familyGroupService.getFamilies(gid, 1, 50).then(r => setBranches(r.data.data.families)).catch(() => {})
+  }, [gid, enabled, isElder])
+
+  const people = useMemo(() => new Map((data?.persons ?? []).map(p => [p.id, p] as const)), [data])
+  const childCount = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const e of data?.parents ?? []) m.set(e.parent_id, (m.get(e.parent_id) ?? 0) + 1)
+    return m
+  }, [data])
+  const expandable = useMemo(() => new Set((data?.expandable ?? []).filter(id => !fetched.has(id))), [data, fetched])
+
+  const layout = useMemo(() => {
+    if (!data?.root_id) return null
+    return layoutTree({
+      persons: data.persons.map(p => ({ id: p.id, gender: p.gender, birthKey: p.birth_date })),
+      parents: data.parents, unions: data.unions,
+      rootId: data.root_id, direction, collapsed, expandable,
+    })
+  }, [data, direction, collapsed, expandable])
+
+  const centerOn = useCallback((personId: string) => setFocus(f => ({ personId, nonce: f.nonce + 1 })), [])
+
+  const onSelect = useCallback((id: string, ghost: boolean) => {
+    setSelectedId(id)
+    if (ghost) centerOn(id)
+  }, [centerOn])
+
+  const onToggle = useCallback(async (id: string) => {
+    if (!gid) return
+    if (collapsed.has(id)) { setCollapsed(prev => { const n = new Set(prev); n.delete(id); return n }); return }
+    if (expandable.has(id)) {
+      try {
+        const r = await familyTreeService.getTree(gid, { root: id, direction: 'both', depth: 2 })
+        setData(prev => (prev ? mergeTree(prev, r.data.data) : r.data.data))
+        setFetched(prev => new Set(prev).add(id))
+        setNotice('')
+      } catch (e) { setNotice(errText(e, 'Không mở rộng được nhánh này. Thử lại sau.')) }
+      return
+    }
+    setCollapsed(prev => new Set(prev).add(id))
+  }, [gid, collapsed, expandable])
+
+  const focusOn = useCallback((id: string) => {
+    setFocusRoot(id); setDirection('both'); setDepth(3); setSelectedId(id)
+  }, [])
+
+  const pickFromSearch = useCallback((p: TreePerson) => {
+    if (people.has(p.id) && layout?.byPerson.has(p.id)) { setSelectedId(p.id); centerOn(p.id) } else focusOn(p.id)
+  }, [people, layout, centerOn, focusOn])
+
+  const goHome = (): void => { if (focusRoot) { setFocusRoot(null); setDirection('descendants'); setDepth(DEFAULT_DEPTH) } else void load({ root: null, direction, depth }) }
+
+  const bootstrap = async (): Promise<void> => {
+    if (!gid) return
+    setBootstrapBusy(true)
+    try {
+      const r = await familyTreeService.bootstrap(gid)
+      setNotice(r.data.data.created ? `Đã tạo ${r.data.data.created} người từ danh sách thành viên.` : 'Mọi thành viên đã có trên cây.')
+      await load({ root: null, direction, depth })
+    } catch (e) { setNotice(errText(e, 'Không tạo được cây từ danh sách thành viên.')) } finally { setBootstrapBusy(false) }
+  }
+
+  // ── Trạng thái ngoài cây ─────────────────────────────────────────────────
+  if (enabled === null) return <PageLoader />
+  if (!enabled) {
+    return <EmptyState icon="🌳" title="Cây dòng họ sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn. Chúng tôi sẽ thông báo khi sẵn sàng." action={<Button variant="outline" onClick={() => navigate('/family-group')}>Về trang Dòng họ</Button>} />
+  }
+  if (!gid) return <EmptyState icon="🌳" title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước khi xem cây dòng họ." action={<Button onClick={() => navigate('/create-family')}>Tạo / tham gia gia đình</Button>} />
+  if (isElder) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title="Cây gia đình" backTo="/elder-home" backLabel="Về trang chủ" />
+        <ElderTreeView gid={gid} />
+      </div>
+    )
+  }
+
+  const selected = selectedId ? people.get(selectedId) ?? null : null
+  const branchName = (id: string | null): string | undefined => branches.find(b => b.id === id)?.name
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Cây dòng họ"
+        subtitle={data ? `${data.total_persons} người trong cây${data.truncated ? ' · đang hiện một phần' : ''}` : undefined}
+        backTo="/family-group"
+        backLabel="Dòng họ"
+        icon={<Icon name="users" size={28} />}
+      />
+
+      <TreeToolbar
+        gid={gid}
+        direction={direction}
+        onDirection={setDirection}
+        depth={depth}
+        onDepth={setDepth}
+        branches={branches.map(b => ({ id: b.id, name: b.name }))}
+        branchId={branchId}
+        onBranch={setBranchId}
+        onPickPerson={pickFromSearch}
+        onHome={goHome}
+        onMe={myPersonId ? () => { if (layout?.byPerson.has(myPersonId)) { setSelectedId(myPersonId); centerOn(myPersonId) } else focusOn(myPersonId) } : undefined}
+        focusMode={!!focusRoot}
+      />
+
+      {notice && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">{notice}</p>}
+      {data?.truncated && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">Cây rất lớn nên chỉ hiện một phần. Hãy chọn một người rồi bấm “Tập trung vào người này” để xem kỹ từng nhánh.</p>}
+
+      {loading && !data && <PageLoader message="Đang vẽ cây dòng họ…" />}
+      {error && (
+        <EmptyState icon="🌳" title="Chưa xem được cây" message={error} action={<Button onClick={() => void load({ root: focusRoot, direction, depth })}>Thử lại</Button>} />
+      )}
+
+      {!error && data && data.persons.length === 0 && (
+        <EmptyState
+          icon="🌱"
+          title="Cây dòng họ còn trống"
+          message={isGroupAdmin ? 'Bắt đầu bằng cách tạo cây từ danh sách thành viên đang có trong dòng họ. Sau đó bạn nối cha mẹ, con cái, vợ chồng.' : 'Quản trị dòng họ chưa dựng cây. Bạn sẽ thấy cây ở đây khi đã có người.'}
+          action={isGroupAdmin ? <Button loading={bootstrapBusy} onClick={() => void bootstrap()}>Bắt đầu dựng cây</Button> : undefined}
+        />
+      )}
+
+      {!error && layout && layout.nodes.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-[1fr,320px]">
+          <div className="relative">
+            {loading && <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 rounded-2xl"><PageLoader /></div>}
+            <TreeCanvas
+              layout={layout}
+              people={people}
+              selectedId={selectedId}
+              highlightFamilyId={branchId}
+              childCount={childCount}
+              onSelect={onSelect}
+              onToggle={id => void onToggle(id)}
+              fit={fit}
+              focus={focus}
+              className="h-[62vh] min-h-[380px]"
+            />
+          </div>
+          <div className="space-y-3">
+            {selected ? (
+              <PersonQuickPanel
+                gid={gid}
+                person={selected}
+                myPersonId={myPersonId}
+                branchName={branchName(selected.family_id)}
+                onFocus={focusOn}
+                onClose={() => setSelectedId(null)}
+              />
+            ) : (
+              <div className="bg-surface border border-border rounded-2xl p-4 text-sm text-muted space-y-1.5">
+                <p className="font-semibold text-ink">Cách xem cây</p>
+                <p>Bấm vào một người để xem thông tin và cách xưng hô với bạn.</p>
+                <p>Kéo để di chuyển, cuộn chuột hoặc chụm hai ngón để phóng to / thu nhỏ.</p>
+                <p>Bấm “+” dưới thẻ để mở thêm con cháu, “−” để thu gọn.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

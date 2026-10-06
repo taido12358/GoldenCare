@@ -12,14 +12,16 @@ import { Icon, IconName } from './Icon'
 import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
 import { ROLES } from '../config/constants'
+import { useAppConfig } from '../hooks/useAppConfig'
 
-interface NavItem { to: string; icon: IconName; label: string; roles?: string[] }
+interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; /** chỉ hiện khi cờ tính năng này bật (GET /auth/config) */ flag?: 'family_tree' }
 
 // Icon theo Figma (bộ Phosphor): Trang chủ = layout, Lịch = calendar, Kỷ niệm = calendar-heart,
 // Lời chúc = chat, Sức khỏe = heartbeat, Cài đặt = gear.
 const NAV_ITEMS: NavItem[] = [
   { to: '/home', icon: 'layout', label: 'Trang chủ' },
   { to: '/family-group', icon: 'users', label: 'Dòng họ' },
+  { to: '/family-tree', icon: 'share', label: 'Cây dòng họ', flag: 'family_tree' },
   { to: '/calendar', icon: 'calendar', label: 'Lịch' },
   { to: '/memories', icon: 'calendar-heart', label: 'Kỷ niệm' },
   { to: '/greetings', icon: 'mail-heart', label: 'Lời chúc' },
@@ -44,10 +46,12 @@ export function Layout({ children }: LayoutProps) {
   const setCustom = useCallback((v: boolean) => setCustomState(v), [])
   const panelCtx = useMemo(() => ({ slot, setCustom }), [slot, setCustom])
 
+  const appConfig = useAppConfig()
   const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
   const navItems = NAV_ITEMS
     // NavItem.roles trước đây được khai báo nhưng không bao giờ dùng để lọc — áp dụng lại đúng vai trò.
     .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
+    .filter(item => !item.flag || !!appConfig?.[item.flag])
     .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item))
 
   const greetingUnread = useGreetingUnreadStore(s => s.count)

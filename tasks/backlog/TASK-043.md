@@ -45,4 +45,4 @@ Chạy thật bằng trình duyệt (Edge headless chụp ảnh các trạng th�
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — web: trang xem cây (bố cục SVG tự dựng, không thêm thư viện); chưa kiểm thử với API thật

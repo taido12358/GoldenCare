@@ -39,4 +39,4 @@ Cập nhật ADR-0016 (D-TREE-8) + `docs/project/family-tree-plan.md`.
 
 ## Status
 
-PLANNED
+DECIDED (2026-10-06) — chọn bố cục tự dựng (không spike thư viện ngoài), ghi tại ADR-0016 D-TREE-8

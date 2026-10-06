@@ -44,6 +44,8 @@ const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
 const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
 const DigestPage = lazy(() => import('./pages/digest/DigestPage'))
 const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
+const FamilyTreePage = lazy(() => import('./pages/family/FamilyTreePage'))
+const TreePreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/dev/TreePreviewPage')) : null
 const MemberProfilePage = lazy(() => import('./pages/family/MemberProfilePage'))
 const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
 const CreateFamilyBranchPage = lazy(() => import('./pages/family/CreateFamilyBranchPage'))
@@ -225,6 +227,7 @@ export default function App() {
                 <Route path="/family-group/create-branch" element={<CreateFamilyBranchPage />} />
                 <Route path="/family-group/elders-today" element={<GroupEldersTodayPage />} />
                 <Route path="/family-group/stats" element={<GroupStatsPage />} />
+                <Route path="/family-tree" element={<FamilyTreePage />} />
 
                 {/* Subscription — chỉ Con cháu (RequireNotElder) */}
                 <Route element={<RequireNotElder />}>
@@ -236,6 +239,7 @@ export default function App() {
             </Route>
           </Route>
 
+          {TreePreviewPage && <Route path="/dev/tree-preview" element={<TreePreviewPage />} />}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
