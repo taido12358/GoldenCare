@@ -9,6 +9,8 @@ export const APP_NAME = 'Golden Memories'
 // VITE_SUPPORT_EMAIL (docker-compose → web build arg) — KHÔNG hardcode địa chỉ chưa chắc tồn tại.
 export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || ''
 export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
+// Fanpage Facebook chính thức, hiển thị ở footer các trang công khai.
+export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/profile.php?id=61594396847139'
 
 // Gói đăng ký
 // Đồng bộ với server/src/routes/subscription.ts (PLAN_META) — giá/dung lượng ở đây chỉ để HIỂN
