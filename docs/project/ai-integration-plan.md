@@ -144,7 +144,15 @@ Tổng ≈ **18–21 ngày công** cho 1 dev (B1/B2/B3 chạy song song được
   5. Không gửi lại file đã có kết quả; không gửi âm thanh khi `ai_enabled` tắt.
 - **Bản tin tuần: bật sẵn (opt-out)** → `users.digest_opt_in DEFAULT 1` cho con cháu, có công tắc tắt trong Cài đặt. Bản tin dùng **khuôn mẫu không AI** gửi cho mọi người nhận (không gửi dữ liệu ra ngoài); đoạn văn do AI diễn đạt chỉ dùng khi gia đình đã bật AI. Vẫn bắt buộc ông bà `share_health` + `health_consent_at` (đồng ý của người có dữ liệu không đổi).
 
-**Tiến độ:** Pha 0 (F-017/F-018, xoá ảnh đơn thuốc sau khi quét) ✅ · Pha A (nền tảng) ✅ đã deploy, mặc định tắt · B1 STT → B2 → B3 → C: chưa làm.
+**Tiến độ (2026-10-06):** tất cả hạng mục 1–4 đã **code, test và deploy**, mặc định TẮT (cần `AI_ENABLED=1` + `OPENROUTER_API_KEY` + cờ từng tính năng + admin gia đình bật):
+- Pha 0 ✅ F-017/F-018 (quét đơn thuốc chỉ đọc file của chính người gọi, xoá ảnh sau khi quét); model OCR mặc định đổi sang `google/gemini-2.5-flash-lite` (`gemini-flash-1.5` đã bị gỡ khỏi OpenRouter).
+- Pha A ✅ nền tảng: cờ, client OpenRouter, sổ chi phí `ai_usage` + trần 10 USD/tháng, `families.ai_enabled`, API/UI cài đặt.
+- B1 ✅ chữ cho "Kể chuyện" (migration 042; chạy nền; chỉ tự chạy khi trình duyệt không có chữ; không ghi đè chữ sửa tay; tìm kiếm theo chữ).
+- B2 ✅ gợi ý tiêu đề/mô tả từ ảnh thu nhỏ + **API sửa kỷ niệm** `PATCH /families/:fid/memories/:mid` (trước đây chưa có).
+- B3 ✅ soạn nháp lời chúc (3 bản, dữ liệu gửi tối thiểu, chỉ sự kiện công khai).
+- C ✅ bản tin tuần (migration 043; Chủ Nhật 19:00; **bật sẵn**, bản mẫu không AI; AI chỉ diễn đạt và bị kiểm tra số liệu/từ khoá; lịch sử báo trạng thái `elder_checkins`).
+- Còn lại: spike chất lượng tiếng Việt với khoá thật (STT/vision/chat), cập nhật Chính sách quyền riêng tư, đặt `OPENROUTER_API_KEY` + hạn mức chi tiêu trên OpenRouter; hạng mục 5 (trợ lý LLM) vẫn không làm.
+- Đã kiểm chứng trên **MySQL 8 thật** (container tạm trên VPS, cờ giống production): migration 040–043 chạy 2 lần (idempotent); câu SQL hạn mức; `runWeeklyDigest` với dữ liệu mẫu cho kết quả đúng đến từng ranh giới múi giờ. Chưa gọi OpenRouter thật (chưa có khoá).
 
 **Còn lại (kèm khuyến nghị):**
 
