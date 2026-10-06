@@ -13,6 +13,8 @@ export const PAYMENTS_ENABLED: boolean =
  * FAMILY_TREE_ENABLED: cây dòng họ (ADR-0016). Mặc định TẮT ở production (bật tường minh bằng =1 khi beta);
  * dev/test mặc định BẬT, tắt bằng =0. Khi tắt: route /v1/family-groups/:gid/tree|persons trả 404.
  */
-const treeExplicit = process.env.FAMILY_TREE_ENABLED
-export const FAMILY_TREE_ENABLED: boolean =
-  treeExplicit === '1' ? true : treeExplicit === '0' ? false : process.env.NODE_ENV !== 'production'
+export function familyTreeEnabled(): boolean {
+  const v = process.env.FAMILY_TREE_ENABLED // đọc env tại thời điểm gọi (test đổi cờ được)
+  return v === '1' ? true : v === '0' ? false : process.env.NODE_ENV !== 'production'
+}
+export const FAMILY_TREE_ENABLED: boolean = familyTreeEnabled()
