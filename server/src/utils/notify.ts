@@ -10,6 +10,8 @@ export type NotificationType =
   | 'assistant_alert' | 'assistant_question'
   // Bản tin tuần cho con cháu (docs/project/ai-integration-plan.md mục 5)
   | 'weekly_digest'
+  // Cây dòng họ (ADR-0016, TASK-042): yêu cầu nhận nút trên cây + kết quả duyệt
+  | 'tree_claim'
 
 interface CreateNotificationParams {
   userId: string
