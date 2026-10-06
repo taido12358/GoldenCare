@@ -25,7 +25,7 @@ const REVIEWED = [
   'GET /:gid/claims', 'GET /:gid/me/person', 'GET /:gid/persons', 'GET /:gid/persons/:pid', 'GET /:gid/persons/:pid/history', 'GET /:gid/persons/:pid/invite',
   'GET /:gid/persons/:pid/relation-to/:otherId', 'GET /:gid/persons/:pid/relatives', 'GET /:gid/tree', 'GET /:gid/tree/path',
   'PATCH /:gid/persons/:pid', 'PATCH /:gid/persons/:pid/parents/:parentId', 'PATCH /:gid/unions/:uid',
-  'POST /:gid/claims/:cid/approve', 'POST /:gid/claims/:cid/reject', 'POST /:gid/persons', 'POST /:gid/persons/:pid/add-child', 'POST /:gid/persons/:pid/add-parent',
+  'POST /:gid/claims/:cid/approve', 'POST /:gid/claims/:cid/reject', 'POST /:gid/persons', 'POST /:gid/persons/sync-calendar', 'POST /:gid/persons/:pid/add-child', 'POST /:gid/persons/:pid/add-parent',
   'POST /:gid/persons/:pid/add-sibling', 'POST /:gid/persons/:pid/add-spouse', 'POST /:gid/persons/:pid/children', 'POST /:gid/persons/:pid/claim',
   'POST /:gid/persons/:pid/parents', 'POST /:gid/persons/:pid/restore', 'POST /:gid/persons/:pid/unions', 'POST /:gid/persons/bootstrap',
   'PUT /:gid/persons/:pid/link-user',
@@ -127,4 +127,26 @@ test('giới hạn tốc độ thao tác ghi: vượt 300 lần/10 phút/ngườ
   const get = await fetch(`${base}/gA/persons`, { headers: { Authorization: `Bearer ${token}`, 'X-Forwarded-For': '10.5.5.5' } }).then(r => r.status)
   assert.equal(get, 200, 'đọc không bị giới hạn bởi bộ đếm ghi')
   resetTreeLimits()
+})
+
+test('router kỷ niệm/sự kiện ↔ người (memoryPersons): mọi route có cờ → đăng nhập → thành viên gia đình; người ngoài 403, cờ tắt 404', async () => {
+  const router = fresh<{ default: express.Router }>('src/routes/memoryPersons').default
+  const app = express(); app.use(express.json()); app.use('/v1/families', router)
+  const srv: Server = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)) })
+  try {
+    const b = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/v1/families`
+    const token = jwt.sign({ id: 'u-outsider', phone: null, role: 'grandchild' }, SECRET, { expiresIn: '1h' })
+    const layers = (router as unknown as { stack: Layer[] }).stack.filter(l => l.route)
+    assert.deepEqual(layers.map(l => `${Object.keys(l.route!.methods)[0].toUpperCase()} ${l.route!.path}`).sort(),
+      ['GET /:fid/memories/:mid/persons', 'GET /:fid/persons/:pid/events', 'GET /:fid/persons/:pid/memories', 'PUT /:fid/memories/:mid/persons'])
+    for (const l of layers) {
+      assert.deepEqual(l.route!.stack.slice(0, 3).map(s => s.handle.name), ['treeGate', 'requireAuth', 'requireFamilyMember'], l.route!.path)
+      const method = Object.keys(l.route!.methods)[0].toUpperCase()
+      const u = b + l.route!.path.replace(/:[A-Za-z]+/g, 'x')
+      const call = (): Promise<number> => fetch(u, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: method === 'PUT' ? '{}' : undefined }).then(r => r.status)
+      assert.equal(await call(), 403, `${method} ${l.route!.path}`)
+      process.env.FAMILY_TREE_ENABLED = '0'
+      try { assert.equal(await call(), 404) } finally { process.env.FAMILY_TREE_ENABLED = '1' }
+    }
+  } finally { srv.close() }
 })

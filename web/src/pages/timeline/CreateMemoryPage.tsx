@@ -8,6 +8,9 @@ import { Icon } from '../../components/Icon'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService } from '../../services/memoryService'
 import { subscriptionService } from '../../services/subscriptionService'
+import { PersonPicker } from '../../components/familyTree/PersonPicker'
+import { memoryPeopleService, type PersonBrief } from '../../services/familyTreeService'
+import { useAppConfig } from '../../hooks/useAppConfig'
 
 export default function CreateMemoryPage() {
   const navigate = useNavigate()
@@ -28,6 +31,8 @@ export default function CreateMemoryPage() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   })
   const [desc, setDesc] = useState('')
+  const appConfig = useAppConfig()
+  const [people, setPeople] = useState<PersonBrief[]>([])
   // ADR-0011: 'group' = cả dòng họ xem được (giỗ tổ, họp mặt), mặc định 'family' (chỉ nhà mình —
   // hành vi cũ, không đổi). Mọi gia đình đều có family_group_id từ migration 026 nên luôn hiện lựa
   // chọn này (không cần điều kiện ẩn/hiện theo có dòng họ hay không).
@@ -59,6 +64,8 @@ export default function CreateMemoryPage() {
     setLoading(true)
     try {
       const res = await memoryService.createMemory(currentFamily.id, { title: title.trim(), event_date: date, description: desc.trim() || undefined, visibility_scope: scope, event_id: prefillEventId || undefined })
+      // Cây dòng họ (TASK-046): gắn người có mặt; lỗi không làm hỏng việc tạo kỷ niệm.
+      if (people.length > 0) await memoryPeopleService.setMemoryPersons(currentFamily.id, res.data.data.memory.id, people.map(p => p.id)).catch(() => {})
       // Theo góp ý Gemini UI/UX: form này chỉ tạo phần chữ, ảnh phải thêm riêng ở trang chi tiết
       // (2 bước tách rời) — người dùng dễ tưởng đã "xong" sau khi bấm lưu rồi quên quay lại thêm
       // ảnh. Truyền cờ justCreated để trang chi tiết chủ động nhắc thêm ảnh ngay khi vừa điều
@@ -124,6 +131,9 @@ export default function CreateMemoryPage() {
             onChange={e => setDesc(e.target.value)}
             rows={5}
           />
+
+          {appConfig?.family_tree && currentFamily?.family_group_id && (<PersonPicker gid={currentFamily.family_group_id} value={people} onChange={setPeople} />)}
+
 
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-semibold text-ink-soft ml-0.5">Ai xem được kỷ niệm này?</label>

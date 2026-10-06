@@ -50,9 +50,9 @@ export type MemorySort = 'newest' | 'oldest'
 export interface OnThisDayMemory extends Memory { years_ago: number }
 
 export const memoryService = {
-  getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest') =>
+  getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest', personId?: string) =>
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
-      `/families/${fid}/memories`, { params: { page, limit, month, sort } }),
+      `/families/${fid}/memories`, { params: { page, limit, month, sort, person_id: personId } }),
 
   /** Kỷ niệm do 1 thành viên cụ thể đăng — dùng cho trang Hồ sơ thành viên. */
   getMemoriesByUploader: (fid: string, uploaderId: string, limit = 12) =>
