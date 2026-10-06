@@ -175,8 +175,9 @@ router.post('/otp/request', otpRequestLimiter, async (req: Request, res: Respons
   // lúc thay vì chỉ 1).
   await query('UPDATE otp_codes SET used=1 WHERE phone=? AND used=0', [phone])
   const code = String(randomInt(100000, 1000000)) // CSPRNG thay vì Math.random()
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-  await query('INSERT INTO otp_codes (phone, code, expires_at) VALUES (?, ?, ?)', [phone, code, expiresAt])
+  // Hạn tính bằng đồng hồ MySQL (cùng đồng hồ với `expires_at > NOW()` lúc kiểm tra). Trước đây tính bằng
+  // JS Date: pool ghi giờ +07:00 còn MySQL production chạy UTC ⇒ mã sống 430 phút thay vì 10 (F-011).
+  await query('INSERT INTO otp_codes (phone, code, expires_at) VALUES (?, ?, NOW() + INTERVAL 10 MINUTE)', [phone, code])
 
   if (process.env.SMS_PROVIDER !== 'esms') {
     // debug-only: KHÔNG bao giờ in mã OTP ra log production, kể cả khi quên cấu hình SMS_PROVIDER thật.
@@ -248,8 +249,7 @@ router.post('/email/request', emailRequestLimiter, async (req: Request, res: Res
   await query('UPDATE email_otp_codes SET used=1 WHERE email=? AND used=0', [email])
   const code      = String(randomInt(100000, 1000000)) // CSPRNG thay vì Math.random()
   const token     = randomBytes(32).toString('hex')
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000)
-  await query('INSERT INTO email_otp_codes (email, code, token, expires_at) VALUES (?, ?, ?, ?)', [email, code, token, expiresAt])
+  await query('INSERT INTO email_otp_codes (email, code, token, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL 10 MINUTE)', [email, code, token])
 
   const magicLink = `${WEB_BASE_URL}/verify-email?token=${token}`
   try {
