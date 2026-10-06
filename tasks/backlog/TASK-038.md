@@ -45,4 +45,4 @@ Chạy migration trên container MySQL 8 tạm trên VPS qua SSH tunnel (quy tr�
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — xem commit; verify trên MySQL tạm + test tự động
