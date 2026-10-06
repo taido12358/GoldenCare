@@ -7,7 +7,7 @@ import { treeGate, loadTreeViewer, canEditBranch, TreeViewer } from '../services
 import { validatePersonInput, parsePartialDate } from '../services/familyTree/persons'
 import { buildInsertPerson, connRunner, loadGraph, withTx } from '../services/familyTree/store'
 import {
-  Graph, ParentKind, Direction, GNode, selectTree, defaultRoot, computeGenerations, findPath,
+  Graph, ParentKind, Direction, GNode, selectTree, selectForest, forestRoots, defaultRoot, computeGenerations, findPath, childIds,
 } from '../services/familyTree/graph'
 import { kinshipPair } from '../services/familyTree/kinship'
 import { checkParentEdge, checkUnion, normalizePair, resolveConflicts, Conflict } from '../services/familyTree/relations'
@@ -106,6 +106,62 @@ router.delete('/:gid/persons/:pid/parents/:parentId', ...guard, async (req: Requ
       [gid, edge.childId, v.userId, 'relation.parent.remove', JSON.stringify({ parent_id: edge.parentId, kind: edge.kind })])
     return ok({ child_id: edge.childId, parent_id: edge.parentId, removed: true })
   }))
+})
+
+// PATCH /:gid/persons/:pid/parents/:parentId {kind} — đổi loại quan hệ (ruột ↔ nuôi ↔ kế)
+router.patch('/:gid/persons/:pid/parents/:parentId', ...guard, async (req: Request, res: Response): Promise<void> => {
+  const gid = req.params.gid; const v = req.treeViewer as TreeViewer
+  const kind = asKind((req.body as { kind?: unknown } | undefined)?.kind)
+  if (!kind || (req.body as { kind?: unknown }).kind === undefined) { res.status(400).json({ success: false, error: 'Loại quan hệ không hợp lệ' }); return }
+  send(res, await mutate(gid, async (g, conn) => {
+    const child = g.nodes.get(req.params.pid)
+    const edge = (g.parentsOf.get(req.params.pid) ?? []).find(e => e.parentId === req.params.parentId)
+    if (!child || !edge) return fail(404, 'Không tìm thấy quan hệ này')
+    if (!canEditBranch(v, child.familyId)) return forbidden('thay đổi quan hệ của người này')
+    if (edge.kind === kind) return ok({ child_id: edge.childId, parent_id: edge.parentId, kind })
+    if (kind === 'biological' && (g.parentsOf.get(edge.childId) ?? []).filter(e => e.kind === 'biological' && e.parentId !== edge.parentId).length >= 2) {
+      return conflictReply('block', [{ code: 'too_many_parents', level: 'block', message: 'Một người chỉ có tối đa 2 cha/mẹ ruột' }])
+    }
+    await conn.execute('UPDATE person_parents SET kind=? WHERE child_id=? AND parent_id=?', [kind, edge.childId, edge.parentId])
+    await conn.execute('INSERT INTO person_audit_log (family_group_id, person_id, actor_user_id, action, detail) VALUES (?, ?, ?, ?, ?)',
+      [gid, edge.childId, v.userId, 'relation.parent.kind', JSON.stringify({ parent_id: edge.parentId, from: edge.kind, to: kind })])
+    return ok({ child_id: edge.childId, parent_id: edge.parentId, kind })
+  }))
+})
+
+// GET /:gid/persons/:pid/relatives — cha mẹ, vợ/chồng, con, anh chị em (để dựng trang hồ sơ)
+router.get('/:gid/persons/:pid/relatives', ...guard, async (req: Request, res: Response): Promise<void> => {
+  const gid = req.params.gid; const v = req.treeViewer as TreeViewer; const pid = req.params.pid
+  const g = await loadGraph(gid)
+  if (!g.nodes.has(pid)) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
+  const parents = g.parentsOf.get(pid) ?? []
+  const children = g.childrenOf.get(pid) ?? []
+  const unions = g.unionsOf.get(pid) ?? []
+  const sib = new Map<string, number>()
+  for (const p of new Set(parents.map(e => e.parentId))) for (const c of childIds(g, p)) if (c !== pid) sib.set(c, (sib.get(c) ?? 0) + 1)
+  const ids = [...new Set([...parents.map(e => e.parentId), ...children.map(e => e.childId), ...unions.map(u => (u.aId === pid ? u.bId : u.aId)), ...sib.keys()])].slice(0, 300)
+  const rows = ids.length ? await query<PersonRowDb>(
+    `SELECT ${PERSON_COLUMNS} FROM persons p WHERE p.family_group_id=? AND p.deleted_at IS NULL AND p.id IN (${ids.map(() => '?').join(',')})`, [gid, ...ids]) : []
+  const view = new Map(rows.map(r => [r.id, redactPerson(r, v)] as const))
+  const pick = (id: string): ReturnType<typeof redactPerson> | null => view.get(id) ?? null
+  res.json({ success: true, data: {
+    parents: parents.map(e => ({ person: pick(e.parentId), kind: e.kind })).filter(x => x.person),
+    spouses: unions.map(u => ({ person: pick(u.aId === pid ? u.bId : u.aId), union: { id: u.id, kind: u.kind, started_at: u.startedAt, ended_at: u.endedAt, end_reason: u.endReason } })).filter(x => x.person),
+    children: children.map(e => ({ person: pick(e.childId), kind: e.kind })).filter(x => x.person),
+    siblings: [...sib.entries()].map(([id, n]) => ({ person: pick(id), half: n < Math.max(1, new Set(parents.map(e => e.parentId)).size) })).filter(x => x.person),
+  } })
+})
+
+// GET /:gid/persons/:pid/history — nhật ký chỉnh sửa gần đây (chỉ quản trị nhánh/dòng họ hoặc chính chủ)
+router.get('/:gid/persons/:pid/history', ...guard, async (req: Request, res: Response): Promise<void> => {
+  const gid = req.params.gid; const v = req.treeViewer as TreeViewer
+  const [p] = await query<{ id: string; family_id: string | null; user_id: string | null }>('SELECT id, family_id, user_id FROM persons WHERE id=? AND family_group_id=?', [req.params.pid, gid])
+  if (!p) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
+  if (!canEditBranch(v, p.family_id) && p.user_id !== v.userId) { res.status(403).json({ success: false, error: 'Bạn không có quyền xem nhật ký này' }); return }
+  const rows = await query<{ action: string; created_at: unknown; actor_name: string | null }>(
+    `SELECT a.action, a.created_at, u.name AS actor_name FROM person_audit_log a LEFT JOIN users u ON u.id = a.actor_user_id
+     WHERE a.family_group_id=? AND a.person_id=? ORDER BY a.id DESC LIMIT 30`, [gid, p.id])
+  res.json({ success: true, data: { history: rows } })
 })
 
 // ── Cạnh vợ/chồng ────────────────────────────────────────────────────────────
@@ -263,10 +319,12 @@ router.get('/:gid/tree', ...guard, async (req: Request, res: Response): Promise<
   const total = g.nodes.size
   const rootParam = typeof req.query.root === 'string' && req.query.root ? req.query.root : null
   if (rootParam && !g.nodes.has(rootParam)) { res.status(404).json({ success: false, error: 'Không tìm thấy người gốc' }); return }
+  const forest = !rootParam && direction === 'descendants'
   const rootId = rootParam ?? defaultRoot(g)
-  if (!rootId) { res.json({ success: true, data: { root_id: null, total_persons: 0, persons: [], parents: [], unions: [], expandable: [], truncated: false } }); return }
+  if (!rootId) { res.json({ success: true, data: { root_id: null, root_ids: [], total_persons: 0, persons: [], parents: [], unions: [], expandable: [], truncated: false } }); return }
 
-  const sel = selectTree(g, rootId, direction as Direction, depth, TREE_NODE_LIMIT)
+  const sel = forest ? selectForest(g, forestRoots(g), depth, TREE_NODE_LIMIT) : selectTree(g, rootId, direction as Direction, depth, TREE_NODE_LIMIT)
+  const rootIds = forest ? (sel as unknown as { rootIds: string[] }).rootIds : [rootId]
   const ids = sel.nodes
   const rows = await query<PersonRowDb>(
     `SELECT ${PERSON_COLUMNS} FROM persons p WHERE p.family_group_id=? AND p.deleted_at IS NULL AND p.id IN (${ids.map(() => '?').join(',')})`,
@@ -277,7 +335,7 @@ router.get('/:gid/tree', ...guard, async (req: Request, res: Response): Promise<
   const persons = rows.map(r => ({ ...redactPerson(r, v), generation: gen.get(r.id) ?? 0 }))
   const parents = [...g.parentsOf.values()].flat().filter(e => set.has(e.childId) && set.has(e.parentId)).map(e => ({ child_id: e.childId, parent_id: e.parentId, kind: e.kind }))
   const unions = g.unions.filter(u => set.has(u.aId) && set.has(u.bId)).map(u => ({ id: u.id, person_a_id: u.aId, person_b_id: u.bId, kind: u.kind, started_at: u.startedAt, ended_at: u.endedAt, end_reason: u.endReason }))
-  res.json({ success: true, data: { root_id: rootId, total_persons: total, persons, parents, unions, expandable: sel.expandable, truncated: sel.truncated } })
+  res.json({ success: true, data: { root_id: rootIds[0], root_ids: rootIds, total_persons: total, persons, parents, unions, expandable: sel.expandable, truncated: sel.truncated } })
 })
 
 // GET /:gid/tree/path?from=&to= — đường nối hai người (cho tính xưng hô, TASK-041)

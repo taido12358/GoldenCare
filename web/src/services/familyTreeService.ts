@@ -40,6 +40,8 @@ export interface TreeUnionEdge { id: string; person_a_id: string; person_b_id: s
 
 export interface TreeData {
   root_id: string | null
+  /** nhiều gốc khi xem toàn dòng họ theo chiều con cháu (người chưa nối với nhau) */
+  root_ids?: string[]
   total_persons: number
   persons: TreePerson[]
   parents: TreeParentEdge[]
@@ -72,7 +74,7 @@ export interface MyTreePerson { person_id: string | null; display_name: string |
 
 const base = (gid: string): string => `/family-groups/${gid}`
 
-export const familyTreeService = {
+const coreService = {
   getTree: (gid: string, params: { root?: string; direction?: TreeDirection; depth?: number } = {}) =>
     api.get<{ success: boolean; data: TreeData }>(`${base(gid)}/tree`, { params }),
 
@@ -104,6 +106,7 @@ export function mergeTree(a: TreeData, b: TreeData): TreeData {
   for (const u of b.unions) unions.set(u.id, u)
   return {
     root_id: a.root_id ?? b.root_id,
+    root_ids: a.root_ids,
     total_persons: Math.max(a.total_persons, b.total_persons),
     persons: [...persons.values()], parents: [...parents.values()], unions: [...unions.values()],
     expandable: [...new Set([...a.expandable, ...b.expandable])],
@@ -123,3 +126,52 @@ export function lifeSpan(p: Pick<TreePerson, 'birth_date' | 'death_date' | 'is_d
   if (d) return `mất ${d}`
   return p.is_deceased ? 'đã mất' : ''
 }
+
+// ── Hồ sơ + chỉnh sửa (TASK-044) ─────────────────────────────────────────────
+export interface RelativeItem { person: TreePerson; kind?: string }
+export interface SpouseItem { person: TreePerson; union: { id: string; kind: string; started_at: string | null; ended_at: string | null; end_reason: string | null } }
+export interface Relatives { parents: RelativeItem[]; spouses: SpouseItem[]; children: RelativeItem[]; siblings: Array<{ person: TreePerson; half: boolean }> }
+export interface HistoryItem { action: string; created_at: string | null; actor_name: string | null }
+export interface ClaimItem { id: string; person_id: string; person_name: string; user_id?: string; user_name?: string | null; status: string; message: string | null; created_at: string | null; can_decide: boolean; mine: boolean }
+
+export type AddRelativeMode = 'add-parent' | 'add-child' | 'add-spouse' | 'add-sibling'
+export type ParentKind = 'biological' | 'adopted' | 'step'
+
+/** Xung đột ràng buộc từ server (HTTP 409). `needs_confirmation` = có thể xác nhận bằng force=true. */
+export interface TreeConflict { code: string; message: string; needsConfirmation: boolean; conflicts: Array<{ code: string; message: string }> }
+export function parseConflict(e: unknown): TreeConflict | null {
+  const r = (e as { response?: { status?: number; data?: { error?: string; code?: string; needs_confirmation?: boolean; conflicts?: Array<{ code: string; message: string }> } } })?.response
+  if (!r || r.status !== 409 || !r.data?.conflicts) return null
+  return { code: r.data.code ?? '', message: r.data.error ?? 'Quan hệ này chưa hợp lệ', needsConfirmation: !!r.data.needs_confirmation, conflicts: r.data.conflicts }
+}
+
+const extraService = {
+  createPerson: (gid: string, body: Record<string, unknown>) =>
+    api.post<{ success: boolean; data: TreePerson }>(`${base(gid)}/persons`, body),
+  updatePerson: (gid: string, pid: string, body: Record<string, unknown>) =>
+    api.patch<{ success: boolean; data: TreePerson }>(`${base(gid)}/persons/${pid}`, body),
+  deletePerson: (gid: string, pid: string) => api.delete<{ success: boolean }>(`${base(gid)}/persons/${pid}`),
+  restorePerson: (gid: string, pid: string) => api.post<{ success: boolean; data: TreePerson }>(`${base(gid)}/persons/${pid}/restore`),
+  getRelatives: (gid: string, pid: string) => api.get<{ success: boolean; data: Relatives }>(`${base(gid)}/persons/${pid}/relatives`),
+  getHistory: (gid: string, pid: string) => api.get<{ success: boolean; data: { history: HistoryItem[] } }>(`${base(gid)}/persons/${pid}/history`),
+  addRelative: (gid: string, pid: string, mode: AddRelativeMode, body: { person: Record<string, unknown>; kind?: ParentKind; force?: boolean; started_at?: string }) =>
+    api.post<{ success: boolean; data: { id: string; display_name: string; warnings: string[] } }>(`${base(gid)}/persons/${pid}/${mode}`, body),
+  addParentEdge: (gid: string, pid: string, body: { parent_id: string; kind?: ParentKind; force?: boolean }) =>
+    api.post<{ success: boolean }>(`${base(gid)}/persons/${pid}/parents`, body),
+  removeParentEdge: (gid: string, pid: string, parentId: string) => api.delete<{ success: boolean }>(`${base(gid)}/persons/${pid}/parents/${parentId}`),
+  setParentKind: (gid: string, pid: string, parentId: string, kind: ParentKind) => api.patch<{ success: boolean }>(`${base(gid)}/persons/${pid}/parents/${parentId}`, { kind }),
+  addUnion: (gid: string, pid: string, body: { partner_id: string; kind?: string; started_at?: string; force?: boolean }) =>
+    api.post<{ success: boolean }>(`${base(gid)}/persons/${pid}/unions`, body),
+  updateUnion: (gid: string, uid: string, body: { started_at?: string | null; ended_at?: string | null; end_reason?: 'divorce' | 'death' | null; kind?: string }) =>
+    api.patch<{ success: boolean }>(`${base(gid)}/unions/${uid}`, body),
+  removeUnion: (gid: string, uid: string) => api.delete<{ success: boolean }>(`${base(gid)}/unions/${uid}`),
+  claim: (gid: string, pid: string, message?: string) => api.post<{ success: boolean }>(`${base(gid)}/persons/${pid}/claim`, { message }),
+  listClaims: (gid: string) => api.get<{ success: boolean; data: { claims: ClaimItem[] } }>(`${base(gid)}/claims`),
+  decideClaim: (gid: string, cid: string, approve: boolean) => api.post<{ success: boolean }>(`${base(gid)}/claims/${cid}/${approve ? 'approve' : 'reject'}`),
+  linkUser: (gid: string, pid: string, userId: string) => api.put<{ success: boolean }>(`${base(gid)}/persons/${pid}/link-user`, { user_id: userId }),
+  unlinkUser: (gid: string, pid: string) => api.delete<{ success: boolean }>(`${base(gid)}/persons/${pid}/link-user`),
+  getInvite: (gid: string, pid: string) =>
+    api.get<{ success: boolean; data: { family_name: string; invite_code: string; join_path: string; hint: string } }>(`${base(gid)}/persons/${pid}/invite`),
+}
+
+export const familyTreeService = { ...coreService, ...extraService }
