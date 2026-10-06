@@ -4,7 +4,8 @@ import { query, queryOne } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
 import { findOwnUpload } from '../utils/uploadedFile'
 import { treeGate, loadTreeViewer, canEditBranch, TreeViewer } from '../services/familyTree/access'
-import { validatePersonInput, PersonColumns } from '../services/familyTree/persons'
+import { validatePersonInput, foldVietnameseD, PersonColumns } from '../services/familyTree/persons'
+import { audit, getPerson, branchInGroup, buildInsertPerson, PERSON_WRITABLE } from '../services/familyTree/store'
 import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTree/redact'
 
 /**
@@ -17,33 +18,8 @@ const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer]
 const PAGE_MAX = 100
 // Cột client được sửa khi là CHÍNH CHỦ (không phải quản trị): chỉ tiểu sử + ảnh.
 const SELF_EDITABLE = new Set(['bio', 'avatar_url'])
-const WRITABLE = new Set([
-  'family_id', 'family_name', 'given_name', 'display_name', 'alias_names', 'gender', 'avatar_url',
-  'birth_date', 'birth_precision', 'birth_lunar_day', 'birth_lunar_month', 'birth_lunar_is_leap',
-  'is_deceased', 'death_date', 'death_precision', 'death_lunar_day', 'death_lunar_month', 'death_lunar_is_leap',
-  'burial_place', 'bio', 'visibility',
-])
 
 const like = (s: string): string => `%${s.replace(/[\\%_]/g, c => `\\${c}`)}%`
-
-async function audit(gid: string, personId: string | null, actor: string, action: string, detail: unknown): Promise<void> {
-  await query(
-    'INSERT INTO person_audit_log (family_group_id, person_id, actor_user_id, action, detail) VALUES (?, ?, ?, ?, ?)',
-    [gid, personId, actor, action, detail === undefined ? null : JSON.stringify(detail)],
-  )
-}
-
-async function getPerson(gid: string, pid: string, includeDeleted = false): Promise<PersonRowDb | null> {
-  return queryOne<PersonRowDb>(
-    `SELECT ${PERSON_COLUMNS} FROM persons p WHERE p.id=? AND p.family_group_id=?${includeDeleted ? '' : ' AND p.deleted_at IS NULL'}`,
-    [pid, gid],
-  )
-}
-
-/** Nhánh phải thuộc đúng dòng họ này (không cho gắn người vào nhánh của dòng họ khác). */
-async function branchInGroup(gid: string, familyId: string): Promise<boolean> {
-  return !!(await queryOne('SELECT id FROM families WHERE id=? AND family_group_id=?', [familyId, gid]))
-}
 
 function badRequest(res: Response, errors: string[]): void {
   res.status(400).json({ success: false, error: errors[0], errors })
@@ -58,8 +34,10 @@ router.get('/:gid/persons', ...guard, async (req: Request, res: Response): Promi
   if (typeof req.query.family_id === 'string' && req.query.family_id) { where.push('p.family_id = ?'); params.push(req.query.family_id) }
   const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : ''
   if (search) {
-    // Collation utf8mb4_unicode_ci không phân biệt dấu/hoa thường → tìm "nguyen" ra "Nguyễn".
-    where.push("(p.display_name LIKE ? OR CAST(p.alias_names AS CHAR) LIKE ?)"); params.push(like(search), like(search))
+    // utf8mb4_unicode_ci bỏ qua dấu/hoa thường → "nguyen" ra "Nguyễn"; riêng đ ≠ d nên gấp đ→d cả hai phía ("dao" ra "Đào").
+    const fold = (c: string): string => `REPLACE(REPLACE(${c},'đ','d'),'Đ','D') COLLATE utf8mb4_unicode_ci`
+    where.push(`(${fold('p.display_name')} LIKE ? OR ${fold('CAST(p.alias_names AS CHAR)')} LIKE ?)`)
+    const term = like(foldVietnameseD(search)); params.push(term, term)
   }
   const cond = where.join(' AND ')
   const total = (await queryOne<{ n: number }>(`SELECT COUNT(*) AS n FROM persons p WHERE ${cond}`, params))?.n ?? 0
@@ -92,11 +70,8 @@ router.post('/:gid/persons', ...guard, async (req: Request, res: Response): Prom
     res.status(400).json({ success: false, error: 'Ảnh đại diện phải là ảnh bạn vừa tải lên' }); return
   }
   const id = uuid()
-  const cols = Object.keys(columns).filter(k => WRITABLE.has(k))
-  await query(
-    `INSERT INTO persons (id, family_group_id, created_by, ${cols.join(', ')}) VALUES (?, ?, ?, ${cols.map(() => '?').join(', ')})`,
-    [id, gid, v.userId, ...cols.map(k => columns[k])],
-  )
+  const ins = buildInsertPerson(id, gid, v.userId, columns)
+  await query(ins.sql, ins.params)
   await audit(gid, id, v.userId, 'person.create', { display_name: columns.display_name, family_id: familyId })
   const row = await getPerson(gid, id) as PersonRowDb
   res.status(201).json({ success: true, data: { ...redactPerson(row, v), can_edit: true } })
@@ -128,7 +103,7 @@ router.patch('/:gid/persons/:pid', ...guard, async (req: Request, res: Response)
   if (columns.avatar_url && columns.avatar_url !== existing.avatar_url && !(await findOwnUpload(columns.avatar_url, v.userId, 'image'))) {
     res.status(400).json({ success: false, error: 'Ảnh đại diện phải là ảnh bạn vừa tải lên' }); return
   }
-  const cols = Object.keys(columns).filter(k => WRITABLE.has(k))
+  const cols = Object.keys(columns).filter(k => PERSON_WRITABLE.has(k))
   if (!cols.length) { res.status(400).json({ success: false, error: 'Không có thay đổi nào' }); return }
 
   await query(

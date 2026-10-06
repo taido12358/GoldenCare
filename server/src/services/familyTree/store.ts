@@ -1,0 +1,91 @@
+import type { PoolConnection } from 'mysql2/promise'
+import { pool, query, queryOne } from '../../config/db'
+import { buildGraph, Graph, GNode, GParentEdge, GUnion, ParentKind } from './graph'
+import { PERSON_COLUMNS, PersonRowDb } from './redact'
+
+/** Truy cập DB dùng chung cho các route cây (người, đồ thị, nhật ký, giao dịch). */
+
+export async function audit(gid: string, personId: string | null, actor: string, action: string, detail: unknown): Promise<void> {
+  await query(
+    'INSERT INTO person_audit_log (family_group_id, person_id, actor_user_id, action, detail) VALUES (?, ?, ?, ?, ?)',
+    [gid, personId, actor, action, detail === undefined ? null : JSON.stringify(detail)],
+  )
+}
+
+export async function getPerson(gid: string, pid: string, includeDeleted = false): Promise<PersonRowDb | null> {
+  return queryOne<PersonRowDb>(
+    `SELECT ${PERSON_COLUMNS} FROM persons p WHERE p.id=? AND p.family_group_id=?${includeDeleted ? '' : ' AND p.deleted_at IS NULL'}`,
+    [pid, gid],
+  )
+}
+
+/** Nhánh phải thuộc đúng dòng họ này (không cho gắn người vào nhánh của dòng họ khác). */
+export async function branchInGroup(gid: string, familyId: string): Promise<boolean> {
+  return !!(await queryOne('SELECT id FROM families WHERE id=? AND family_group_id=?', [familyId, gid]))
+}
+
+interface NodeRow { id: string; gender: string; family_id: string | null; birth_year: number | null; death_year: number | null }
+
+type Runner = <T>(sql: string, params: unknown[]) => Promise<T[]>
+const defaultRunner: Runner = <T>(sql: string, params: unknown[]) => query<T>(sql, params)
+/** Chạy truy vấn trên 1 kết nối giao dịch (để đọc đồ thị dưới khoá cùng lúc với ghi). */
+export const connRunner = (conn: PoolConnection): Runner => async <T>(sql: string, params: unknown[]) =>
+  (await conn.execute(sql, params as never))[0] as unknown as T[]
+
+/** Cột client được phép ghi vào `persons` (user_id/created_by/deleted_at KHÔNG nằm trong đây). */
+export const PERSON_WRITABLE = new Set([
+  'family_id', 'family_name', 'given_name', 'display_name', 'alias_names', 'gender', 'avatar_url',
+  'birth_date', 'birth_precision', 'birth_lunar_day', 'birth_lunar_month', 'birth_lunar_is_leap',
+  'is_deceased', 'death_date', 'death_precision', 'death_lunar_day', 'death_lunar_month', 'death_lunar_is_leap',
+  'burial_place', 'bio', 'visibility',
+])
+
+export function buildInsertPerson(id: string, gid: string, createdBy: string, columns: Record<string, string | number | null>): { sql: string; params: unknown[] } {
+  const cols = Object.keys(columns).filter(k => PERSON_WRITABLE.has(k))
+  return {
+    sql: `INSERT INTO persons (id, family_group_id, created_by, ${cols.join(', ')}) VALUES (?, ?, ?, ${cols.map(() => '?').join(', ')})`,
+    params: [id, gid, createdBy, ...cols.map(k => columns[k])],
+  }
+}
+
+/** Nạp toàn bộ đồ thị của 1 dòng họ (3 truy vấn). Người xoá mềm bị loại → cạnh nối tới họ cũng bị loại. */
+export async function loadGraph(gid: string, run: Runner = defaultRunner): Promise<Graph> {
+  const q = run
+  const [people, parents, unions] = await Promise.all([
+    q<NodeRow>(
+      `SELECT id, gender, family_id,
+         IF(birth_precision='unknown', NULL, YEAR(birth_date)) AS birth_year,
+         IF(death_precision='unknown', NULL, YEAR(death_date)) AS death_year
+       FROM persons WHERE family_group_id=? AND deleted_at IS NULL`, [gid]),
+    q<{ child_id: string; parent_id: string; kind: ParentKind }>(
+      `SELECT pp.child_id, pp.parent_id, pp.kind FROM person_parents pp
+       INNER JOIN persons c ON c.id = pp.child_id WHERE c.family_group_id=?`, [gid]),
+    q<{ id: string; person_a_id: string; person_b_id: string; kind: string; started_at: string | null; ended_at: string | null; end_reason: string | null }>(
+      `SELECT u.id, u.person_a_id, u.person_b_id, u.kind, DATE_FORMAT(u.started_at,'%Y-%m-%d') AS started_at,
+         DATE_FORMAT(u.ended_at,'%Y-%m-%d') AS ended_at, u.end_reason
+       FROM person_unions u INNER JOIN persons a ON a.id = u.person_a_id WHERE a.family_group_id=?`, [gid]),
+  ])
+  const nodes: GNode[] = people.map(p => ({
+    id: p.id, gender: p.gender, familyId: p.family_id,
+    birthYear: p.birth_year === null ? null : Number(p.birth_year), deathYear: p.death_year === null ? null : Number(p.death_year),
+  }))
+  const edges: GParentEdge[] = parents.map(e => ({ childId: e.child_id, parentId: e.parent_id, kind: e.kind }))
+  const us: GUnion[] = unions.map(u => ({ id: u.id, aId: u.person_a_id, bId: u.person_b_id, kind: u.kind, startedAt: u.started_at, endedAt: u.ended_at, endReason: u.end_reason }))
+  return buildGraph(nodes, edges, us)
+}
+
+/** Chạy `fn` trong 1 giao dịch; lỗi giữa chừng → rollback (không để lại người mồ côi/cạnh dở dang). */
+export async function withTx<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    const r = await fn(conn)
+    await conn.commit()
+    return r
+  } catch (err) {
+    try { await conn.rollback() } catch { /* bỏ qua lỗi rollback */ }
+    throw err
+  } finally {
+    conn.release()
+  }
+}

@@ -17,7 +17,8 @@ export function mockDb(handler: (sql: string, params: unknown[]) => unknown[]): 
     execute: async (sql: string, params: unknown[] = []) => {
       calls.push({ sql, params })
       const rows = handler(sql, params) as unknown[] & { affectedRows?: number }
-      return [{ affectedRows: rows.affectedRows ?? 1 }, []]
+      // Trả cả các dòng (mảng) kèm affectedRows: dùng được cho cả SELECT lẫn INSERT/UPDATE trong transaction.
+      return [Object.assign([...rows], { affectedRows: rows.affectedRows ?? 1 }), []]
     },
   }
   const id = require.resolve(path.join(__dirname, '../src/config/db'))
