@@ -24,3 +24,4 @@ Template: [template.md](template.md)
 | [0013](ADR-0013-hien-thi-nhanh-thong-ke.md) | Gắn nhãn nhánh cho nội dung cross-nhánh + thống kê dòng họ | Accepted |
 | [0014](ADR-0014-gop-trang-dong-ho-thanh-vien.md) | Gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính | Accepted |
 | [0015](ADR-0015-tich-hop-ai-openrouter.md) | Tích hợp AI qua OpenRouter: TTS (đã làm) + lộ trình giọng nói/ảnh/chữ | Accepted |
+| [0016](ADR-0016-cay-gia-pha.md) | Cây dòng họ (phả hệ): "người" + quan hệ cha mẹ–con / vợ chồng, tách khỏi tài khoản | Proposed |
