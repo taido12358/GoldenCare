@@ -41,4 +41,4 @@ Bảng thuật ngữ + quy tắc trong `docs/project/family-tree-plan.md` (hoặ
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — module kinship + route relation-to; bảng quy tắc: docs/project/kinship-rules.md (chờ người trong họ rà soát)

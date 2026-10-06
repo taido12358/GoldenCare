@@ -9,6 +9,7 @@ import { buildInsertPerson, connRunner, loadGraph, withTx } from '../services/fa
 import {
   Graph, ParentKind, Direction, GNode, selectTree, defaultRoot, computeGenerations, findPath,
 } from '../services/familyTree/graph'
+import { kinshipPair } from '../services/familyTree/kinship'
 import { checkParentEdge, checkUnion, normalizePair, resolveConflicts, Conflict } from '../services/familyTree/relations'
 import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTree/redact'
 
@@ -291,6 +292,21 @@ router.get('/:gid/tree/path', ...guard, async (req: Request, res: Response): Pro
     `SELECT id, display_name FROM persons WHERE family_group_id=? AND id IN (${path.map(() => '?').join(',')})`, [req.params.gid, ...path.map(p => p.id)])
   const nm = new Map(names.map(n => [n.id, n.display_name] as const))
   res.json({ success: true, data: { connected: true, path: path.map(p => ({ id: p.id, via: p.via, display_name: nm.get(p.id) ?? '' })) } })
+})
+
+// GET /:gid/persons/:pid/relation-to/:otherId?order=rank|age — cách gọi hai chiều (TASK-041)
+router.get('/:gid/persons/:pid/relation-to/:otherId', ...guard, async (req: Request, res: Response): Promise<void> => {
+  const order = req.query.order === 'age' ? 'age' : 'rank'
+  const g = await loadGraph(req.params.gid)
+  if (!g.nodes.has(req.params.pid) || !g.nodes.has(req.params.otherId)) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
+  const pair = kinshipPair(g, req.params.pid, req.params.otherId, { order })
+  const names = await query<{ id: string; display_name: string }>(
+    'SELECT id, display_name FROM persons WHERE family_group_id=? AND id IN (?, ?)', [req.params.gid, req.params.pid, req.params.otherId])
+  const nm = new Map(names.map(n => [n.id, n.display_name] as const))
+  res.json({ success: true, data: {
+    a: { id: req.params.pid, display_name: nm.get(req.params.pid) ?? '' }, b: { id: req.params.otherId, display_name: nm.get(req.params.otherId) ?? '' },
+    order, ...pair,
+  } })
 })
 
 export default router

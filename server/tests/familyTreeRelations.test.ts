@@ -52,7 +52,7 @@ function handler(sql: string, params: unknown[]): unknown[] {
   if (/SELECT id FROM family_groups WHERE id=\? FOR UPDATE/.test(sql)) return [{ id: params[0] }]
   // loadGraph
   if (/FROM persons WHERE family_group_id=\? AND deleted_at IS NULL/.test(sql) && /birth_year/.test(sql)) {
-    return P.filter(p => p.gid === params[0]).map(p => ({ id: p.id, gender: p.gender, family_id: p.family_id, birth_year: p.born, death_year: p.died }))
+    return P.filter(p => p.gid === params[0]).map(p => ({ id: p.id, gender: p.gender, family_id: p.family_id, birth_year: p.born, death_year: p.died, birth_date: p.born ? `${p.born}-01-01` : null, birth_precision: p.born ? 'year' : 'unknown' }))
   }
   if (/FROM person_parents pp/.test(sql)) { const ids = new Set(P.filter(p => p.gid === params[0]).map(p => p.id)); return E.filter(e => ids.has(e.child)).map(e => ({ child_id: e.child, parent_id: e.parent, kind: e.kind })) }
   if (/FROM person_unions u/.test(sql)) { const ids = new Set(P.filter(p => p.gid === params[0]).map(p => p.id)); return U.filter(u => ids.has(u.a)).map(u => ({ id: u.id, person_a_id: u.a, person_b_id: u.b, kind: u.kind, started_at: u.started, ended_at: u.ended, end_reason: u.reason })) }
@@ -272,4 +272,24 @@ test('GET /tree/path: đường nối + tên; không nối được → connecte
   assert.equal((await api('/tree/path?from=an&to=lone', 'u-m')).json.data.connected, false)
   assert.equal((await api('/tree/path?from=an', 'u-m')).status, 400)
   assert.equal((await api('/tree/path?from=an&to=pB1', 'u-m')).status, 404)
+})
+
+// ── Xưng hô ─────────────────────────────────────────────────────────────────
+test('GET /relation-to: hai chiều + tên; order=age; không tìm thấy → 404; người dòng họ khác → 403/404', async () => {
+  const r = await api('/persons/an/relation-to/ba', 'u-m')
+  assert.equal(r.status, 200)
+  assert.equal(r.json.data.a_calls_b.term, 'ông chú'); assert.equal(r.json.data.b_calls_a.term, 'cháu')
+  assert.equal(r.json.data.a.display_name, 'Nguyễn Văn An'); assert.equal(r.json.data.order, 'rank')
+  const cousin = await api('/persons/chau/relation-to/binh', 'u-m')
+  assert.equal(cousin.json.data.a_calls_b.term, 'chị họ')
+  assert.equal((await api('/persons/chau/relation-to/binh?order=age', 'u-m')).json.data.a_calls_b.term, 'em họ')
+  assert.equal((await api('/persons/an/relation-to/pB1', 'u-m')).status, 404)
+  assert.equal((await api('/persons/an/relation-to/ba', 'u-b')).status, 403)
+})
+
+test('GET /relation-to: thiếu giới tính → status insufficient (HTTP 200), không đoán', async () => {
+  P.find(p => p.id === 'duc')!.gender = 'unknown'
+  const r = await api('/persons/an/relation-to/duc', 'u-m')
+  assert.equal(r.status, 200); assert.equal(r.json.data.a_calls_b.status, 'insufficient'); assert.equal(r.json.data.a_calls_b.term, null)
+  assert.deepEqual(r.json.data.a_calls_b.missing, ['gender:duc'])
 })
