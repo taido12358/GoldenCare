@@ -18,7 +18,16 @@ export interface Memory {
 }
 export interface Photo { id: string; original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at: string | null; uploaded_by: { id: string; name: string } }
 /** Bản ghi âm "Kể chuyện" gắn vào kỷ niệm (ADR-0010). transcript do máy nhận dạng, có thể sai — cho sửa tay. */
-export interface MemoryAudio { id: string; audio_url: string; duration_sec: number; file_size_bytes: number; transcript: string | null; created_at: string; created_by: { id: string; name: string | null } }
+export type TranscriptSource = 'none' | 'browser' | 'ai' | 'manual'
+export type TranscriptStatus = 'none' | 'pending' | 'done' | 'failed'
+export interface MemoryAudio {
+  id: string; audio_url: string; duration_sec: number; file_size_bytes: number; transcript: string | null
+  /** Nguồn văn bản: trình duyệt nhận dạng / AI (OpenRouter) / người dùng sửa tay. AI không bao giờ ghi đè 'manual'. */
+  transcript_source?: TranscriptSource
+  transcript_status?: TranscriptStatus
+  transcript_error?: string | null
+  created_at: string; created_by: { id: string; name: string | null }
+}
 export interface MemoryDetail extends Memory {
   description: string | null
   photos: Photo[]
@@ -76,6 +85,10 @@ export const memoryService = {
 
   updateAudioTranscript: (fid: string, mid: string, aid: string, transcript: string) =>
     api.patch<{ success: boolean; data: { transcript: string | null } }>(`/families/${fid}/memories/${mid}/audio/${aid}`, { transcript }),
+
+  /** Nhờ AI tạo văn bản cho bản ghi âm (chạy nền → 202; theo dõi qua transcript_status). */
+  transcribeAudio: (fid: string, mid: string, aid: string, force = false) =>
+    api.post<{ success: boolean; data: { transcript_status: TranscriptStatus } }>(`/families/${fid}/memories/${mid}/audio/${aid}/transcribe`, { force }),
 
   deleteAudio: (fid: string, mid: string, aid: string) =>
     api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}/audio/${aid}`),

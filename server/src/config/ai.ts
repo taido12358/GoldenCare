@@ -19,8 +19,8 @@ const FEATURE_ENV: Record<AiFeature, string> = {
   digest: 'AI_DIGEST_ENABLED',
 }
 
-// Mặc định thận trọng cho ngân sách nhỏ (10 USD/tháng): STT 30 phút âm thanh/ngày/gia đình, còn lại tính theo lượt gọi.
-const DAILY_DEFAULTS: Record<AiFeature, number> = { stt: 30 * 60, photo: 20, greeting: 30, digest: 10 }
+// Mặc định thận trọng cho ngân sách nhỏ (10 USD/tháng): STT 10 phút âm thanh/ngày/gia đình, còn lại tính theo lượt gọi.
+const DAILY_DEFAULTS: Record<AiFeature, number> = { stt: 10 * 60, photo: 20, greeting: 30, digest: 10 }
 
 export function aiGloballyEnabled(): boolean {
   return process.env.AI_ENABLED === '1' && !!process.env.OPENROUTER_API_KEY

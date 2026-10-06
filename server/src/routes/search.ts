@@ -54,9 +54,11 @@ router.get('/:fid/search', requireAuth, requireFamilyMember, async (req: Request
     query<Record<string, unknown>>(
       `SELECT id, title, DATE_FORMAT(event_date,'%Y-%m-%d') AS event_date, cover_photo_url
        FROM memories
-       WHERE (family_id=? OR (visibility_scope='group' AND family_group_id=?)) AND (title LIKE ? OR description LIKE ?)
+       WHERE (family_id=? OR (visibility_scope='group' AND family_group_id=?))
+         AND (title LIKE ? OR description LIKE ?
+              OR EXISTS (SELECT 1 FROM memory_audio a WHERE a.memory_id = memories.id AND a.transcript LIKE ?))
        ORDER BY event_date DESC LIMIT 8`,
-      [fid, groupId, like, like],
+      [fid, groupId, like, like, like],
     ),
     eventsPromise,
     query<Record<string, unknown>>(

@@ -44,7 +44,7 @@ test('config: trần ngân sách mặc định 10 USD, đọc env, giá trị sa
   process.env.AI_MONTHLY_BUDGET_USD = '3.5'; assert.equal(c.monthlyBudgetUsd(), 3.5)
   process.env.AI_MONTHLY_BUDGET_USD = 'abc'; assert.equal(c.monthlyBudgetUsd(), 10)
   process.env.AI_MONTHLY_BUDGET_USD = '-1'; assert.equal(c.monthlyBudgetUsd(), 10)
-  assert.equal(c.dailyLimit('stt'), 1800)
+  assert.equal(c.dailyLimit('stt'), 600)
   process.env.AI_DAILY_LIMIT_PHOTO = '5'; assert.equal(c.dailyLimit('photo'), 5)
 })
 
@@ -88,9 +88,9 @@ test('guard: vượt hạn mức ngày → 429; còn lượt → ok; STT tính t
   assert.equal((await g.checkAiAllowed('f1', 'photo') as { status: number }).status, 429)
   g = usage({ used: 2 }).mod
   assert.equal((await g.checkAiAllowed('f1', 'photo')).ok, true)
-  g = usage({ used: 1700 }).mod
-  assert.equal((await g.checkAiAllowed('f1', 'stt', 120)).ok, false, '1700+120 > 1800 giây')
-  assert.equal((await g.checkAiAllowed('f1', 'stt', 60)).ok, true)
+  g = usage({ used: 560 }).mod
+  assert.equal((await g.checkAiAllowed('f1', 'stt', 120)).ok, false, '560+120 > 600 giây')
+  assert.equal((await g.checkAiAllowed('f1', 'stt', 30)).ok, true)
 })
 
 test('guard: truy vấn hạn mức dùng đồng hồ MySQL (NOW/CURDATE), không truyền Date của JS', async () => {
