@@ -574,6 +574,8 @@ router.post('/checkin', requireAuth, checkinLimiter, async (req: Request, res: R
 
   // Lưu trạng thái sức khỏe vào users (hiển thị Family Dashboard)
   await query('UPDATE users SET health_status=?, health_status_at=NOW() WHERE id=?', [healthStatus, req.user.id])
+  // Lịch sử báo trạng thái (cho bản tin tuần) — chỉ phục vụ thống kê, không bao giờ làm hỏng việc báo cho con cháu.
+  await query('INSERT INTO elder_checkins (user_id, family_id, status) VALUES (?, ?, ?)', [req.user.id, family_id, healthStatus]).catch(() => {})
 
   const statusLabel = healthStatus === 'tired' ? 'hơi mệt' : healthStatus === 'call_me' ? 'muốn được gọi lại' : 'khỏe'
   const defaultBody = healthStatus === 'call_me'

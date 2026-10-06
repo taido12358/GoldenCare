@@ -20,6 +20,7 @@ const TYPE_ICON: Record<NotificationType, IconName> = {
   inactive_elder: 'user-circle',
   assistant_alert: 'warning',
   assistant_question: 'chat-circle',
+  weekly_digest: 'file-text',
 }
 
 export default function NotificationsPage() {
@@ -57,6 +58,8 @@ export default function NotificationsPage() {
       navigate(`/memories/${memoryId}`)
     } else if (n.type === 'greeting' || n.type === 'heart') {
       navigate('/greetings')
+    } else if (n.type === 'weekly_digest') {
+      navigate('/digest')
     } else if (n.type === 'subscription_expired') {
       navigate('/subscription')
     } else if (n.type === 'medication_taken' || n.type === 'medication_missed' || n.type === 'inactive_elder' || n.type === 'assistant_alert' || n.type === 'assistant_question') {
