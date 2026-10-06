@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { Textarea, Select } from '../../components/Input'
+import { GreetingDraftPanel } from '../../components/GreetingDraftPanel'
 import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/PageHeader'
 import { useFamilyStore } from '../../store/useFamilyStore'
@@ -231,6 +232,16 @@ export default function SendGreetingPage() {
               ))}
             </div>
           </div>
+        )}
+
+        {currentFamily && (
+          <GreetingDraftPanel
+            familyId={currentFamily.id}
+            receiverId={selected[0]}
+            occasion={occasion || prefillEventTitle || undefined}
+            eventId={prefillEventId || undefined}
+            onPick={setContent}
+          />
         )}
 
         <Textarea
