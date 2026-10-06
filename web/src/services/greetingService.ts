@@ -3,6 +3,9 @@ import type { UserRole } from './authService'
 
 export interface GreetingTemplate { id: number; occasion: string; style: 'formal' | 'warm' | 'humorous' | 'poetry'; content: string }
 export type ReactionType = 'heart' | 'smile' | 'thanks'
+export type GreetingDraftStyle = 'warm' | 'formal' | 'humorous' | 'poetry'
+/** Cách xưng hô của người viết với người nhận (AI cần để xưng hô đúng văn hoá Việt). */
+export type GreetingDraftRelation = 'to_grandparent' | 'to_parent' | 'to_child' | 'to_sibling' | 'other'
 
 export interface Greeting {
   id: string; sender: { id: string; name: string; avatar_url: string | null }
@@ -42,6 +45,10 @@ export const greetingService = {
 
   getTemplates: (occasion?: string, style?: string) =>
     api.get<{ success: boolean; data: { templates: GreetingTemplate[] } }>('/greetings/templates', { params: { occasion, style } }),
+
+  /** AI soạn tối đa 3 bản NHÁP lời chúc (không tự gửi). Cần AI bật cho hệ thống + gia đình. */
+  draftGreeting: (fid: string, data: { receiver_id?: string; occasion?: string; style: GreetingDraftStyle; relation: GreetingDraftRelation; event_id?: string }) =>
+    api.post<{ success: boolean; data: { drafts: string[] } }>(`/families/${fid}/greetings/draft`, data, { timeout: 45_000 }),
 
   sendGreeting: (fid: string, data: { receiver_id: string; content: string; template_id?: number; occasion?: string; photo_url?: string | null; event_id?: string | null }) =>
     api.post<{ success: boolean; data: { greeting: Greeting } }>(`/families/${fid}/greetings`, data),
