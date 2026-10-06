@@ -559,6 +559,9 @@ router.delete('/me', requireAuth, async (req: Request, res: Response): Promise<v
     await conn.execute('DELETE FROM visit_logs WHERE user_id=?', [userId])
     await conn.execute('DELETE FROM upload_tokens WHERE created_by=?', [userId])
     await conn.execute('DELETE FROM refresh_tokens WHERE user_id=?', [userId])
+    // Cây dòng họ: gỡ liên kết tài khoản khỏi nút (GIỮ nút + tên đã nhập) và đóng yêu cầu nhận nút đang chờ.
+    await conn.execute('UPDATE persons SET user_id=NULL WHERE user_id=?', [userId])
+    await conn.execute("UPDATE person_claims SET status='rejected', decided_at=NOW() WHERE user_id=? AND status='pending'", [userId])
     await conn.execute('DELETE FROM family_members WHERE user_id=?', [userId])
     await conn.execute(
       `UPDATE users SET name='Người dùng đã xoá', phone=NULL, email=NULL, google_id=NULL, avatar_url=NULL,

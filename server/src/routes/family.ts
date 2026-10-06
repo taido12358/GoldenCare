@@ -6,6 +6,7 @@ import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middlewa
 import { rateLimit } from '../middleware/rateLimit'
 import { PLAN_META, effectivePlanLimits } from './subscription'
 import { todayISO } from '../utils/dateUtils'
+import { unlinkIfNoGroupAccess } from '../services/familyTree/claims'
 
 const router = Router()
 
@@ -261,6 +262,7 @@ router.delete('/:fid/members/me', requireAuth, requireFamilyMember, async (req: 
     }
   }
 
+  await unlinkIfNoGroupAccess(req.user!.id, req.params.fid) // cây dòng họ: gỡ liên kết nút nếu không còn quyền vào dòng họ (giữ nút)
   res.json({ success: true, data: { message: 'Đã rời gia đình' } })
 })
 
@@ -275,6 +277,7 @@ router.delete('/:fid/members/:mid', requireAuth, requireFamilyMember, requireFam
     [req.params.mid, req.params.fid])
   await query('DELETE FROM family_members WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   if (gone) {
+    await unlinkIfNoGroupAccess(gone.user_id, req.params.fid) // cây dòng họ: gỡ liên kết nút (giữ nút)
     await query('DELETE FROM pairing_tokens WHERE family_id=? AND elder_user_id=?', [req.params.fid, gone.user_id])
     if (gone.is_managed) await query('DELETE FROM refresh_tokens WHERE user_id=?', [gone.user_id])
   }
