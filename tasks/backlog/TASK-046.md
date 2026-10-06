@@ -41,4 +41,4 @@ OpenAPI; `docs/project/family-tree-plan.md`; `docs/project/requirements.md` mụ
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — migration 045, đồng bộ giỗ/sinh nhật (calendarSync), kỷ niệm ↔ người (memoryPersons), tab Kỷ niệm/Sự kiện trên hồ sơ, lọc dòng thời gian theo người; kiểm thử đầu-cuối trên MySQL tạm + trình duyệt thật. Chưa làm: hỏi gộp khi trùng sự kiện nhập tay (hiện bỏ qua không tạo trùng)

@@ -3,9 +3,10 @@ import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
 import { findOwnUpload } from '../utils/uploadedFile'
-import { treeGate, loadTreeViewer, treeWriteLimit, canEditBranch, TreeViewer } from '../services/familyTree/access'
+import { treeGate, loadTreeViewer, treeWriteLimit, withinLimit, canEditBranch, TreeViewer } from '../services/familyTree/access'
 import { validatePersonInput, foldVietnameseD, PersonColumns } from '../services/familyTree/persons'
 import { audit, getPerson, branchInGroup, buildInsertPerson, PERSON_WRITABLE } from '../services/familyTree/store'
+import { syncPersonEvents, syncPersonEventsSafe } from '../services/familyTree/calendarSync'
 import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTree/redact'
 
 /**
@@ -48,6 +49,20 @@ router.get('/:gid/persons', ...guard, async (req: Request, res: Response): Promi
   res.json({ success: true, data: { persons: rows.map(r => redactPerson(r, v)), page, limit, total: Number(total) } })
 })
 
+// POST /v1/family-groups/:gid/persons/sync-calendar — (group_admin) đồng bộ lại giỗ/sinh nhật của mọi người sang Lịch (dùng sau khi bật tính năng hoặc nhập hàng loạt)
+router.post('/:gid/persons/sync-calendar', ...guard, async (req: Request, res: Response): Promise<void> => {
+  const gid = req.params.gid; const v = req.treeViewer as TreeViewer
+  if (!v.isGroupAdmin) { res.status(403).json({ success: false, error: 'Chỉ quản trị dòng họ mới đồng bộ lịch' }); return }
+  if (!withinLimit(`sync:${v.userId}:${gid}`, 60 * 60_000, 5)) { res.status(429).json({ success: false, error: 'Bạn đã đồng bộ nhiều lần. Vui lòng thử lại sau.' }); return }
+  const rows = await query<{ id: string }>('SELECT id FROM persons WHERE family_group_id=? AND deleted_at IS NULL AND family_id IS NOT NULL ORDER BY id LIMIT 3000', [gid])
+  const total = { created: 0, updated: 0, removed: 0, skipped: 0 }
+  for (const r of rows) {
+    const s = await syncPersonEvents(gid, r.id, v.userId)
+    total.created += s.created; total.updated += s.updated; total.removed += s.removed; total.skipped += s.skipped
+  }
+  res.json({ success: true, data: { persons: rows.length, ...total } })
+})
+
 // GET /v1/family-groups/:gid/persons/:pid
 router.get('/:gid/persons/:pid', ...guard, async (req: Request, res: Response): Promise<void> => {
   const row = await getPerson(req.params.gid, req.params.pid)
@@ -73,6 +88,7 @@ router.post('/:gid/persons', ...guard, async (req: Request, res: Response): Prom
   const ins = buildInsertPerson(id, gid, v.userId, columns)
   await query(ins.sql, ins.params)
   await audit(gid, id, v.userId, 'person.create', { display_name: columns.display_name, family_id: familyId })
+  await syncPersonEventsSafe(gid, id, v.userId)
   const row = await getPerson(gid, id) as PersonRowDb
   res.status(201).json({ success: true, data: { ...redactPerson(row, v), can_edit: true } })
 })
@@ -114,6 +130,7 @@ router.patch('/:gid/persons/:pid', ...guard, async (req: Request, res: Response)
   const after: PersonColumns = {}
   for (const k of cols) after[k] = k === 'bio' ? `(${String(columns[k] ?? '').length} ký tự)` : columns[k]
   await audit(gid, existing.id, v.userId, 'person.update', { fields: cols, after, by: fullEdit ? 'admin' : 'self' })
+  await syncPersonEventsSafe(gid, existing.id, v.userId)
   const row = await getPerson(gid, existing.id) as PersonRowDb
   res.json({ success: true, data: { ...redactPerson(row, v), can_edit: canEditBranch(v, row.family_id) } })
 })
@@ -126,6 +143,7 @@ router.delete('/:gid/persons/:pid', ...guard, async (req: Request, res: Response
   if (!canEditBranch(v, existing.family_id)) { res.status(403).json({ success: false, error: 'Bạn không có quyền xoá người này' }); return }
   await query('UPDATE persons SET deleted_at=NOW() WHERE id=? AND family_group_id=? AND deleted_at IS NULL', [existing.id, gid])
   await audit(gid, existing.id, v.userId, 'person.delete', { display_name: existing.display_name })
+  await syncPersonEventsSafe(gid, existing.id, v.userId)
   res.json({ success: true, data: { id: existing.id, deleted: true } })
 })
 
@@ -138,6 +156,7 @@ router.post('/:gid/persons/:pid/restore', ...guard, async (req: Request, res: Re
   if (existing.deleted_at == null) { res.status(409).json({ success: false, error: 'Người này chưa bị xoá' }); return }
   await query('UPDATE persons SET deleted_at=NULL WHERE id=? AND family_group_id=?', [existing.id, gid])
   await audit(gid, existing.id, v.userId, 'person.restore', { display_name: existing.display_name })
+  await syncPersonEventsSafe(gid, existing.id, v.userId)
   const row = await getPerson(gid, existing.id) as PersonRowDb
   res.json({ success: true, data: { ...redactPerson(row, v), can_edit: true } })
 })

@@ -6,6 +6,7 @@ import { treeGate, loadTreeViewer, treeWriteLimit, withinLimit, canEditBranch, T
 import { validatePersonInput, PersonColumns } from '../services/familyTree/persons'
 import { getPerson, buildInsertPerson, connRunner, withGroupLock } from '../services/familyTree/store'
 import { claimApprovers, hasGroupAccess, notifyInGroup } from '../services/familyTree/claims'
+import { syncPersonEventsSafe } from '../services/familyTree/calendarSync'
 
 /**
  * Liên kết người trên cây ↔ tài khoản (ADR-0016, TASK-042). Một tài khoản liên kết tối đa MỘT nút trong một dòng họ
@@ -209,7 +210,7 @@ router.post('/:gid/persons/bootstrap', ...guard, async (req: Request, res: Respo
     }
     if (created.length) await conn.execute('INSERT INTO person_audit_log (family_group_id, person_id, actor_user_id, action, detail) VALUES (?, ?, ?, ?, ?)', [gid, null, v.userId, 'person.bootstrap', JSON.stringify({ created: created.length })])
     const [{ n }] = await run<{ n: number }>('SELECT COUNT(*) AS n FROM persons WHERE family_group_id=? AND user_id IS NOT NULL', [gid])
-    return ok({ created: created.length, candidates: members.length, skipped: members.length - created.length, linked_total: Number(n), persons: created.map(c => ({ id: c.id, display_name: c.display_name })), limit_reached: members.length >= BOOTSTRAP_LIMIT }, created.length ? 201 : 200)
+    return ok({ created: created.length, candidates: members.length, skipped: members.length - created.length, linked_total: Number(n), persons: created.map(c => ({ id: c.id, display_name: c.display_name })), limit_reached: members.length >= BOOTSTRAP_LIMIT }, created.length ? 201 : 200, async () => { for (const c of created) await syncPersonEventsSafe(gid, c.id, v.userId) })
   }))
 })
 

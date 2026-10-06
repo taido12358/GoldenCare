@@ -68,7 +68,7 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   const pageNum  = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  ?? '1'),  10) || 1))
   const limitNum = Math.min(100, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
   const offset   = (pageNum - 1) * limitNum
-  const { month, uploaded_by, event_id } = req.query as { month?: string; uploaded_by?: string; event_id?: string }
+  const { month, uploaded_by, event_id, person_id } = req.query as { month?: string; uploaded_by?: string; event_id?: string; person_id?: string }
 
   // Sắp xếp theo thời gian: 'oldest' = cũ→mới (ASC), mặc định 'newest' = mới→cũ (DESC).
   // Chỉ nhận đúng 2 giá trị → an toàn để nội suy trực tiếp vào ORDER BY (không SQL injection).
@@ -93,6 +93,11 @@ router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Reque
   if (event_id) {
     where += ' AND m.event_id=?'
     params.push(event_id)
+  }
+  // Lọc theo người trên cây (TASK-046): chỉ kỷ niệm đã gắn người này; phạm vi xem vẫn do mệnh đề WHERE ở trên quyết định.
+  if (typeof person_id === 'string' && person_id) {
+    where += ' AND EXISTS (SELECT 1 FROM memory_persons mp WHERE mp.memory_id = m.id AND mp.person_id = ?)'
+    params.push(person_id)
   }
 
   // Subquery for photo_count avoids GROUP BY so MySQL can use (family_id, event_date) index for sort+limit
