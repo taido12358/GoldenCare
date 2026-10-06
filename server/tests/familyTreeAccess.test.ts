@@ -23,11 +23,11 @@ type Routers = Array<{ name: string; router: express.Router }>
 const REVIEWED = [
   'DELETE /:gid/persons/:pid', 'DELETE /:gid/persons/:pid/link-user', 'DELETE /:gid/persons/:pid/parents/:parentId', 'DELETE /:gid/unions/:uid',
   'GET /:gid/claims', 'GET /:gid/me/person', 'GET /:gid/persons', 'GET /:gid/persons/:pid', 'GET /:gid/persons/:pid/history', 'GET /:gid/persons/:pid/invite',
-  'GET /:gid/persons/:pid/relation-to/:otherId', 'GET /:gid/persons/:pid/relatives', 'GET /:gid/tree', 'GET /:gid/tree/path',
+  'GET /:gid/persons/:pid/relation-to/:otherId', 'GET /:gid/persons/:pid/relatives', 'GET /:gid/tree', 'GET /:gid/tree/health', 'GET /:gid/tree/path',
   'PATCH /:gid/persons/:pid', 'PATCH /:gid/persons/:pid/parents/:parentId', 'PATCH /:gid/unions/:uid',
   'POST /:gid/claims/:cid/approve', 'POST /:gid/claims/:cid/reject', 'POST /:gid/persons', 'POST /:gid/persons/sync-calendar', 'POST /:gid/persons/:pid/add-child', 'POST /:gid/persons/:pid/add-parent',
   'POST /:gid/persons/:pid/add-sibling', 'POST /:gid/persons/:pid/add-spouse', 'POST /:gid/persons/:pid/children', 'POST /:gid/persons/:pid/claim',
-  'POST /:gid/persons/:pid/parents', 'POST /:gid/persons/:pid/restore', 'POST /:gid/persons/:pid/unions', 'POST /:gid/persons/bootstrap',
+  'POST /:gid/persons/:pid/parents', 'POST /:gid/persons/:pid/restore', 'POST /:gid/persons/:pid/unions', 'POST /:gid/persons/bootstrap', 'POST /:gid/persons/import',
   'PUT /:gid/persons/:pid/link-user',
 ].sort()
 
@@ -47,6 +47,7 @@ before(async () => {
     { name: 'familyTree', router: fresh<{ default: express.Router }>('src/routes/familyTree').default },
     { name: 'familyTreeRelations', router: fresh<{ default: express.Router }>('src/routes/familyTreeRelations').default },
     { name: 'familyTreeClaims', router: fresh<{ default: express.Router }>('src/routes/familyTreeClaims').default },
+    { name: 'familyTreeImport', router: fresh<{ default: express.Router }>('src/routes/familyTreeImport').default },
   ]
   const app = express(); app.set('trust proxy', 1); app.use(express.json())
   for (const r of routers) app.use('/v1/family-groups', r.router)
