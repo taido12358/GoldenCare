@@ -80,22 +80,59 @@ function sameEmail(a: string, b: string): boolean {
   return timingSafeEqual(ha, hb)
 }
 
-/** Kiểm tra email + mật khẩu admin (thời gian gần như không đổi dù email/mật khẩu sai chỗ nào). */
-export async function verifyAdminCredentials(email: string, password: string): Promise<boolean> {
+/**
+ * Vai trò admin: 'admin' = toàn quyền (khoá/mở khoá tài khoản…); 'viewer' = CHỈ XEM (thống kê, danh sách) —
+ * mọi thao tác ghi bị server từ chối (middleware requireAdminWriteAccess). Vai trò lấy từ CẤU HÌNH theo email,
+ * KHÔNG nằm trong token — đổi cấu hình là đổi quyền ngay, token cũ không thể "nâng quyền".
+ */
+export type AdminRole = 'admin' | 'viewer'
+export interface AdminAccount { email: string; passwordHash: string; role: AdminRole }
+
+/**
+ * Tài khoản đang cấu hình: tài khoản chính (ADMIN_LOGIN_EMAIL/ADMIN_PASSWORD_HASH, role 'admin') và tuỳ chọn
+ * 1 tài khoản chỉ xem (ADMIN_VIEWER_EMAIL/ADMIN_VIEWER_PASSWORD_HASH). Cấu hình viewer sai/trùng email tài khoản chính → bỏ qua.
+ */
+export function getAdminAccounts(): AdminAccount[] {
   const cfg = getAdminConfig()
-  if (!cfg) return false
-  const emailOk = sameEmail(email, cfg.email)
-  const passOk = await verifyPasswordHash(password, emailOk ? cfg.passwordHash : DUMMY_HASH)
-  return emailOk && passOk
+  if (!cfg) return []
+  const accounts: AdminAccount[] = [{ email: cfg.email, passwordHash: cfg.passwordHash, role: 'admin' }]
+  const viewerEmail = (process.env.ADMIN_VIEWER_EMAIL || '').trim().toLowerCase()
+  const viewerHash = (process.env.ADMIN_VIEWER_PASSWORD_HASH || '').trim()
+  if (viewerEmail && HASH_FORMAT.test(viewerHash) && viewerEmail !== cfg.email) {
+    accounts.push({ email: viewerEmail, passwordHash: viewerHash, role: 'viewer' })
+  }
+  return accounts
 }
 
-export interface AdminTokenPayload { email: string; sub: string; aud: string; iss: string; exp: number; jti?: string }
+export function adminAccountByEmail(email: string): AdminAccount | null {
+  let found: AdminAccount | null = null
+  for (const a of getAdminAccounts()) if (sameEmail(email, a.email)) found = a
+  return found
+}
 
-export function signAdminToken(): { token: string; expiresInSec: number } | null {
+/** Xác thực email + mật khẩu → tài khoản khớp (kèm vai trò) hoặc null. Thời gian gần như không đổi dù sai chỗ nào. */
+export async function authenticateAdmin(email: string, password: string): Promise<AdminAccount | null> {
+  if (getAdminAccounts().length === 0) return null
+  const match = adminAccountByEmail(email)
+  const passOk = await verifyPasswordHash(password, match ? match.passwordHash : DUMMY_HASH)
+  return match && passOk ? match : null
+}
+
+/** Kiểm tra email + mật khẩu admin (thời gian gần như không đổi dù email/mật khẩu sai chỗ nào). */
+export async function verifyAdminCredentials(email: string, password: string): Promise<boolean> {
+  return (await authenticateAdmin(email, password)) !== null
+}
+
+export interface AdminTokenPayload { email: string; sub: string; aud: string; iss: string; exp: number; jti?: string; role: AdminRole }
+
+/** Ký token cho tài khoản `email` (mặc định: tài khoản chính). Vai trò KHÔNG đưa vào token. */
+export function signAdminToken(email?: string): { token: string; expiresInSec: number } | null {
   const cfg = getAdminConfig()
   if (!cfg) return null
+  const account = email ? adminAccountByEmail(email) : getAdminAccounts()[0]
+  if (!account) return null
   const expiresInSec = cfg.ttlMinutes * 60
-  const token = jwt.sign({ email: cfg.email }, cfg.jwtSecret, {
+  const token = jwt.sign({ email: account.email }, cfg.jwtSecret, {
     algorithm: 'HS256',
     audience: ADMIN_AUDIENCE,
     issuer: ADMIN_ISSUER,
@@ -113,10 +150,12 @@ export function verifyAdminToken(token: string): AdminTokenPayload | null {
   try {
     const payload = jwt.verify(token, cfg.jwtSecret, {
       algorithms: ['HS256'], audience: ADMIN_AUDIENCE, issuer: ADMIN_ISSUER,
-    }) as AdminTokenPayload
-    if (payload.email !== cfg.email) return null
+    }) as Omit<AdminTokenPayload, 'role'>
+    // Tài khoản trong token phải CÒN được cấu hình; vai trò lấy từ cấu hình hiện tại (không tin token).
+    const account = typeof payload.email === 'string' ? adminAccountByEmail(payload.email) : null
+    if (!account) return null
     if (payload.jti && isAdminJtiRevoked(payload.jti)) return null
-    return payload
+    return { ...payload, email: account.email, role: account.role }
   } catch {
     return null
   }

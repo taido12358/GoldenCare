@@ -26,7 +26,7 @@ export default function AdminLoginPage() {
     setError('')
     try {
       const { data } = await adminService.login(email.trim(), password)
-      login(data.data.access_token, data.data.admin.email, data.data.expires_in)
+      login(data.data.access_token, data.data.admin.email, data.data.expires_in, data.data.admin.role)
       setPassword('')
       navigate('/', { replace: true })
     } catch (err) {

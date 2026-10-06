@@ -91,3 +91,16 @@ test('PAYMENT_PROVIDER=payos đủ cả 3 keys → không thoát', () => {
 test('PAYMENT_PROVIDER không set (không dùng payos) → không kiểm tra PayOS keys', () => {
   assert.equal(run({ ...GOOD }), null) // không có PAYMENT_PROVIDER → không check PayOS
 })
+
+const VIEWER_HASH = 'scrypt:16384:8:1:' + 'aa'.repeat(16) + ':' + 'bb'.repeat(64)
+
+test('admin chỉ xem: cấu hình đủ email + hash khác tài khoản chính → hợp lệ', () => {
+  assert.equal(run({ ...GOOD, ADMIN_VIEWER_EMAIL: 'analysis@example.vn', ADMIN_VIEWER_PASSWORD_HASH: VIEWER_HASH }), null)
+})
+
+test('admin chỉ xem: thiếu một trong hai biến, hash sai định dạng, hoặc trùng email tài khoản chính → thoát', () => {
+  assert.equal(run({ ...GOOD, ADMIN_VIEWER_EMAIL: 'analysis@example.vn' }), 1)
+  assert.equal(run({ ...GOOD, ADMIN_VIEWER_PASSWORD_HASH: VIEWER_HASH }), 1)
+  assert.equal(run({ ...GOOD, ADMIN_VIEWER_EMAIL: 'analysis@example.vn', ADMIN_VIEWER_PASSWORD_HASH: 'khong-phai-hash' }), 1)
+  assert.equal(run({ ...GOOD, ADMIN_VIEWER_EMAIL: 'ADMIN@example.vn', ADMIN_VIEWER_PASSWORD_HASH: VIEWER_HASH }), 1, 'trùng email (không phân biệt hoa thường)')
+})

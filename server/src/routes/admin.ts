@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express'
 import { query, queryOne } from '../config/db'
 import { invalidateLockCache } from '../middleware/auth'
-import { requireAdminToken } from '../middleware/adminAuth'
+import { requireAdminToken, requireAdminWriteAccess } from '../middleware/adminAuth'
 import { rateLimit } from '../middleware/rateLimit'
-import { signAdminToken, verifyAdminCredentials, getAdminConfig, revokeAdminJti } from '../config/adminAuth'
+import { signAdminToken, authenticateAdmin, getAdminConfig, revokeAdminJti } from '../config/adminAuth'
 import { checkLoginAllowed, recordLoginFailure, recordLoginSuccess } from '../services/adminLoginGuard'
 import { auditAdmin } from '../services/adminAudit'
 import { todayISO, addDaysISO, vnMidnightUTC } from '../utils/dateUtils'
@@ -33,25 +33,27 @@ router.post('/auth/login', loginBurstLimiter, async (req: Request, res: Response
   const { email, password } = (req.body ?? {}) as { email?: unknown; password?: unknown }
   const valid = typeof email === 'string' && typeof password === 'string' &&
     email.length > 0 && email.length <= 254 && password.length > 0 && password.length <= 200
-  const ok = valid && await verifyAdminCredentials(email as string, password as string)
-  if (!ok) {
+  const account = valid ? await authenticateAdmin(email as string, password as string) : null
+  if (!account) {
     recordLoginFailure(ip)
     auditAdmin('login_failed', ip)
     res.status(401).json({ success: false, error: 'Email hoặc mật khẩu không đúng' })
     return
   }
   recordLoginSuccess(ip)
-  auditAdmin('login_ok', ip)
-  const signed = signAdminToken()!
-  res.json({ success: true, data: { access_token: signed.token, expires_in: signed.expiresInSec, admin: { email: getAdminConfig()!.email } } })
+  auditAdmin('login_ok', ip, account.role === 'viewer' ? 'viewer' : undefined)
+  const signed = signAdminToken(account.email)!
+  res.json({ success: true, data: { access_token: signed.token, expires_in: signed.expiresInSec, admin: { email: account.email, role: account.role } } })
 })
 
 // Từ đây trở xuống: BẮT BUỘC token admin.
 router.use(requireAdminToken)
+// Tài khoản CHỈ XEM (ADMIN_VIEWER_*) bị chặn mọi thao tác ghi (vd khoá/mở khoá người dùng) — mặc định từ chối theo phương thức HTTP.
+router.use(requireAdminWriteAccess)
 
 // GET /v1/admin/auth/me — xác nhận phiên admin còn hiệu lực (web admin dùng khi tải trang).
 router.get('/auth/me', (req: Request, res: Response): void => {
-  res.json({ success: true, data: { admin: { email: req.admin!.email } } })
+  res.json({ success: true, data: { admin: { email: req.admin!.email, role: req.admin!.role } } })
 })
 
 // POST /v1/admin/auth/logout — revoke token hiện tại ngay lập tức (không cần đợi hết TTL).

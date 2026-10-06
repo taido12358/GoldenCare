@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Icon, IconName } from '../components/Icon'
 import { Logo } from '../components/Logo'
 import { useAdminAuth } from './adminAuthStore'
+import { adminService } from './adminService'
 
 const NAV: { to: string; icon: IconName; label: string; end?: boolean }[] = [
   { to: '/', icon: 'chart-bar', label: 'Tổng quan', end: true },
@@ -14,8 +15,13 @@ const NAV: { to: string; icon: IconName; label: string; end?: boolean }[] = [
 export function AdminLayout() {
   const navigate = useNavigate()
   const email = useAdminAuth(s => s.email)
+  const role = useAdminAuth(s => s.role)
+  const setRole = useAdminAuth(s => s.setRole)
   const logout = useAdminAuth(s => s.logout)
   const [open, setOpen] = useState(false)
+
+  // Vai trò do server quyết định — làm mới khi mở trang (phiên cũ chưa có role; đổi cấu hình có hiệu lực ngay).
+  useEffect(() => { adminService.me().then(r => setRole(r.data.data.admin.role)).catch(() => {}) }, [setRole])
 
   const handleLogout = () => { logout(); navigate('/login', { replace: true }) }
 
@@ -42,6 +48,7 @@ export function AdminLayout() {
   const footer = (
     <div className="px-[26px] pb-6 space-y-3 mt-auto">
       <p className="text-xs font-medium text-warm-200 break-all leading-snug">{email}</p>
+      {role === 'viewer' && <span className="inline-block text-[11px] font-bold uppercase tracking-wide bg-white/20 text-white rounded-full px-2.5 py-0.5">Chỉ xem</span>}
       <button onClick={handleLogout} className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
         <Icon name="logout" size={20} /> Đăng xuất
       </button>
