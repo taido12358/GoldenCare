@@ -2,6 +2,7 @@
 // Dùng native fetch — không cần SDK. Cần OPENROUTER_API_KEY trong .env.
 // Model cấu hình qua OPENROUTER_VISION_MODEL (default: google/gemini-flash-1.5).
 
+import fs from 'fs'
 import { logger } from '../utils/logger'
 
 export interface VisionMedication {
@@ -41,7 +42,15 @@ Quy tắc reminder_times:
 - "3 lần/ngày" → ["07:00","12:00","19:00"]
 - confidence: "high" nếu đọc rõ, "medium" nếu có suy luận, "low" nếu mờ/không chắc`
 
-export async function scanPrescriptionImage(imageUrl: string): Promise<ScanResult> {
+const MEDIA_TYPE_BY_EXT: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+/**
+ * Nhận dạng đơn thuốc từ file ảnh đã nằm TRONG uploads/ của máy chủ (đã xác thực quyền sở hữu ở route,
+ * xem utils/uploadedFile.ts). Trước đây nhận URL tuỳ ý rồi `fetch(url)` từ máy chủ → SSRF tới mạng nội bộ
+ * (mysql, api, cloudflared…) và thành "máy chủ proxy" cho mọi địa chỉ (F-017).
+ */
+export async function scanPrescriptionImage(file: { fullPath: string; ext: string }): Promise<ScanResult> {
   const apiKey = process.env.OPENROUTER_API_KEY
   if (!apiKey) {
     return { ok: false, error: 'Tính năng quét ảnh chưa được cấu hình (thiếu OPENROUTER_API_KEY). Hãy nhập tên thuốc thủ công.' }
@@ -49,21 +58,17 @@ export async function scanPrescriptionImage(imageUrl: string): Promise<ScanResul
 
   const model = process.env.OPENROUTER_VISION_MODEL ?? DEFAULT_MODEL
 
-  // Tải ảnh về dạng base64
+  // Đọc ảnh từ đĩa → base64
   let imageBase64: string
-  let mediaType: string
+  const mediaType = MEDIA_TYPE_BY_EXT[file.ext]
+  if (!mediaType) return { ok: false, error: 'Định dạng ảnh không được hỗ trợ.' }
   try {
-    const imgCtl = new AbortController()
-    const imgTimer = setTimeout(() => imgCtl.abort(), 15_000)
-    const imgRes = await fetch(imageUrl, { signal: imgCtl.signal }).finally(() => clearTimeout(imgTimer))
-    if (!imgRes.ok) throw new Error(`HTTP ${imgRes.status}`)
-    const contentType = imgRes.headers.get('content-type') ?? 'image/jpeg'
-    mediaType = contentType.split(';')[0].trim()
-    const buf = await imgRes.arrayBuffer()
-    imageBase64 = Buffer.from(buf).toString('base64')
+    const stat = await fs.promises.stat(file.fullPath)
+    if (stat.size === 0 || stat.size > MAX_IMAGE_BYTES) return { ok: false, error: 'Ảnh quá lớn hoặc rỗng. Hãy chụp lại.' }
+    imageBase64 = (await fs.promises.readFile(file.fullPath)).toString('base64')
   } catch (err) {
-    logger.warn('visionOcr: lỗi tải ảnh', err)
-    return { ok: false, error: 'Không tải được ảnh đơn thuốc. Thử lại hoặc nhập tay.' }
+    logger.warn('visionOcr: lỗi đọc ảnh', err)
+    return { ok: false, error: 'Không đọc được ảnh đơn thuốc. Thử lại hoặc nhập tay.' }
   }
 
   try {
