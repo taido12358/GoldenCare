@@ -8,6 +8,8 @@ export type NotificationType =
   | 'medication_taken' | 'medication_missed' | 'inactive_elder'
   // Trợ lý hỏi–đáp (ADR-0010 GĐ3B): ông bà hỏi về dấu hiệu nguy hiểm / chủ động nhắn con cháu
   | 'assistant_alert' | 'assistant_question'
+  // Bản tin tuần cho con cháu (docs/project/ai-integration-plan.md mục 5)
+  | 'weekly_digest'
 
 interface CreateNotificationParams {
   userId: string

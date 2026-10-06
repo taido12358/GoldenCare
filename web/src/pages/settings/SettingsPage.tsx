@@ -14,6 +14,7 @@ import { ConfirmModal } from '../../components/ConfirmModal'
 import { PushToggle } from '../../components/PushToggle'
 import { HealthSharingToggle } from '../../components/HealthSharingToggle'
 import { AiSettingsCard } from '../../components/AiSettingsCard'
+import { DigestToggle } from '../../components/DigestToggle'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 interface SettingItem { label: string; icon: IconName; to?: string; action?: () => void; danger?: boolean; badge?: string }
@@ -152,6 +153,7 @@ export default function SettingsPage() {
       {/* Thông báo đẩy (con cháu) + chia sẻ sức khỏe (mọi người, cho chính mình) — ADR-0010 */}
       {!isElder && <PushToggle />}
       <HealthSharingToggle />
+      {!isElder && <DigestToggle />}
       {!isElder && <AiSettingsCard />}
 
       {/* Sections List */}

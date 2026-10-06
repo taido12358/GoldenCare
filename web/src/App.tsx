@@ -42,6 +42,7 @@ const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
 const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
 const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
 const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
+const DigestPage = lazy(() => import('./pages/digest/DigestPage'))
 const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
 const MemberProfilePage = lazy(() => import('./pages/family/MemberProfilePage'))
 const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
@@ -182,6 +183,7 @@ export default function App() {
                   <Route path="/home" element={<GrandchildHomePage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/elder-care" element={<ElderCarePage />} />
+                  <Route path="/digest" element={<DigestPage />} />
                   <Route path="/getting-started" element={<GettingStartedPage />} />
                 </Route>
                 <Route path="/elder-home" element={<ElderHomePage />} />
