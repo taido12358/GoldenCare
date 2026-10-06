@@ -33,6 +33,7 @@ import { notificationRouter } from './routes/notification'
 import searchRouter             from './routes/search'
 import yearInReviewRouter       from './routes/yearInReview'
 import aiSettingsRouter         from './routes/aiSettings'
+import aiSuggestRouter          from './routes/aiSuggest'
 import { recoverPendingTranscriptions } from './services/ai/transcribeJob'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
@@ -141,6 +142,7 @@ app.use('/v1/assistant',     assistantRouter)         // trợ lý hỏi–đáp
 app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
 app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
 app.use('/v1/families',      aiSettingsRouter)        // bật/tắt AI cho gia đình (admin) — docs/project/ai-integration-plan.md
+app.use('/v1/families',      aiSuggestRouter)         // gợi ý tiêu đề/mô tả từ ảnh (AI)
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))
