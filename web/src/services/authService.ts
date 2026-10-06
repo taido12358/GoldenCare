@@ -32,6 +32,8 @@ export interface AuthConfig {
   email_login_enabled: boolean
   google_login_enabled: boolean
   payments_enabled: boolean
+  /** Tính năng AI hệ thống đã bật (ẩn/hiện nút AI). */
+  ai?: { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean }
 }
 
 export const authService = {

@@ -32,6 +32,7 @@ import trackRouter           from './routes/track'
 import { notificationRouter } from './routes/notification'
 import searchRouter             from './routes/search'
 import yearInReviewRouter       from './routes/yearInReview'
+import aiSettingsRouter         from './routes/aiSettings'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissedWithDetails } from './services/medicationLogs'
@@ -138,6 +139,7 @@ app.use('/v1/push',          pushRouter)              // Web Push: public-key, s
 app.use('/v1/assistant',     assistantRouter)         // trợ lý hỏi–đáp cho ông bà (ADR-0010 GĐ3B, không LLM)
 app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
 app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
+app.use('/v1/families',      aiSettingsRouter)        // bật/tắt AI cho gia đình (admin) — docs/project/ai-integration-plan.md
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))
@@ -288,6 +290,15 @@ cron.schedule('0 * * * *', async () => {
     if (n > 0) logger.info('[CRON] Đã downgrade', n, 'gia đình hết hạn gói về Free')
   } catch (e) {
     logger.error('[CRON SUBSCRIPTION EXPIRY ERROR]', e)
+  }
+}, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron mỗi ngày lúc 03:20 — dọn sổ chi phí AI cũ (> 90 ngày; chỉ lưu đếm/chi phí, không nội dung) ──
+cron.schedule('20 3 * * *', async () => {
+  try {
+    await query('DELETE FROM ai_usage WHERE created_at < (NOW() - INTERVAL 90 DAY)')
+  } catch (e) {
+    logger.error('[CRON AI USAGE CLEANUP ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
 

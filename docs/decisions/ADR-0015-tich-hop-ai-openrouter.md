@@ -26,6 +26,8 @@ Kiểm tra VPS ngày 2026-10-06: `TTS_PROVIDER=none`, **chưa đặt `OPENROUTER
 - Phải ghi rõ trong Chính sách quyền riêng tư trước khi bật cho người dùng thật; dữ liệu sức khoẻ chỉ gửi khi người dùng đã đồng ý (`health_consent_at`).
 - Không gửi dữ liệu thô nếu chỉ cần số liệu tổng hợp; không ghi khoá API hay nội dung nhạy cảm vào log.
 
+> Kế hoạch triển khai chi tiết từng hạng mục (API, dữ liệu, migration, test, hạn mức, quyền riêng tư): [docs/project/ai-integration-plan.md](../project/ai-integration-plan.md).
+
 ## Lộ trình tích hợp AI vào web (chưa làm — theo thứ tự đề xuất)
 
 | # | Hạng mục | Mô hình dữ liệu / điểm gắn | Rủi ro | Điều kiện trước |
