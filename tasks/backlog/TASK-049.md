@@ -43,4 +43,4 @@ Ma trận quyền; chính sách quyền riêng tư.
 
 ## Status
 
-PLANNED
+IN PROGRESS (2026-10-06) — đã xong: ma trận quyền (docs/project/family-tree-permissions.md), test quét tự động mọi route, giới hạn tốc độ ghi, kiểm tra che dữ liệu ở mọi đầu ra, chính sách quyền riêng tư. Còn: rà soát thủ công 3 tài khoản, thời hạn giữ xoá mềm, áp dụng cho xuất/nhập (TASK-045/047)

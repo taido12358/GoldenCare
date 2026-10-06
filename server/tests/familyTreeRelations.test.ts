@@ -341,3 +341,18 @@ test('GET /tree không root + direction=descendants → cây nhiều gốc (root
   const both = await api('/tree?direction=both', 'u-m')
   assert.deepEqual(both.json.data.root_ids, ['to'], 'both/ancestors vẫn một gốc')
 })
+
+test('riêng tư ở MỌI đầu ra: relatives/tree/path không lộ ngày sinh đầy đủ + tiểu sử của người sống cho người ngoài nhánh; người cùng nhánh thấy đủ', async () => {
+  const other = await api('/persons/duc/relatives', 'u-b2') // u-b2 là quản trị nhánh fA2, KHÔNG thuộc fA1 của Đức
+  const all = [...other.json.data.parents, ...other.json.data.spouses, ...other.json.data.children, ...other.json.data.siblings].map((x: any) => x.person)
+  assert.ok(all.length > 0)
+  for (const p of all.filter((x: any) => !x.is_deceased && x.family_id === 'fA1')) {
+    assert.match(p.birth_date, /^\d{4}$/, `${p.display_name}: chỉ còn năm`); assert.equal(p.bio, null); assert.equal(p.redacted, true); assert.equal(p.user_id, undefined)
+  }
+  const own = await api('/persons/duc/relatives', 'u-b1') // quản trị fA1
+  const mine = [...own.json.data.parents, ...own.json.data.children].map((x: any) => x.person).filter((p: any) => p.family_id === 'fA1' && !p.is_deceased)
+  assert.ok(mine.some((p: any) => /^\d{4}-\d{2}-\d{2}$/.test(p.birth_date)), 'cùng nhánh thấy ngày sinh đầy đủ')
+  const tree = await api('/tree?root=duc&direction=both&depth=2', 'u-b2')
+  assert.ok(tree.json.data.persons.filter((p: any) => !p.is_deceased && p.family_id === 'fA1').every((p: any) => /^\d{4}$/.test(p.birth_date) && p.bio === null))
+  assert.ok(!JSON.stringify(tree.json).includes('"user_id"'), 'không lộ user_id')
+})

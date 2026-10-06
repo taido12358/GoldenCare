@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 import type { PoolConnection } from 'mysql2/promise'
 import { query } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
-import { treeGate, loadTreeViewer, canEditBranch, TreeViewer } from '../services/familyTree/access'
+import { treeGate, loadTreeViewer, treeWriteLimit, canEditBranch, TreeViewer } from '../services/familyTree/access'
 import { validatePersonInput, parsePartialDate } from '../services/familyTree/persons'
 import { buildInsertPerson, connRunner, loadGraph, withTx } from '../services/familyTree/store'
 import {
@@ -20,7 +20,7 @@ import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTre
  * (hôn nhân thường nối hai nhánh).
  */
 const router = Router()
-const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer]
+const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer, treeWriteLimit]
 
 const KINDS = new Set(['biological', 'adopted', 'step'])
 const UNION_KINDS = new Set(['marriage', 'partnership'])

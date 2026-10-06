@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
-import { treeGate, loadTreeViewer, canEditBranch, TreeViewer } from '../services/familyTree/access'
+import { treeGate, loadTreeViewer, treeWriteLimit, withinLimit, canEditBranch, TreeViewer } from '../services/familyTree/access'
 import { validatePersonInput, PersonColumns } from '../services/familyTree/persons'
 import { getPerson, buildInsertPerson, connRunner, withGroupLock } from '../services/familyTree/store'
 import { claimApprovers, hasGroupAccess, notifyInGroup } from '../services/familyTree/claims'
@@ -12,7 +12,7 @@ import { claimApprovers, hasGroupAccess, notifyInGroup } from '../services/famil
  * (UNIQUE (family_group_id, user_id) ở migration 044). Mọi thao tác ghi chạy trong giao dịch có khoá dòng họ.
  */
 const router = Router()
-const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer]
+const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer, treeWriteLimit]
 
 const MAX_PENDING_PER_USER = 3
 const BOOTSTRAP_LIMIT = 500
@@ -179,6 +179,7 @@ router.get('/:gid/persons/:pid/invite', ...guard, async (req: Request, res: Resp
 router.post('/:gid/persons/bootstrap', ...guard, async (req: Request, res: Response): Promise<void> => {
   const gid = req.params.gid; const v = req.treeViewer as TreeViewer
   if (!v.isGroupAdmin) { res.status(403).json({ success: false, error: 'Chỉ quản trị dòng họ mới tạo cây từ danh sách thành viên' }); return }
+  if (!withinLimit(`bootstrap:${v.userId}:${gid}`, 60 * 60_000, 5)) { res.status(429).json({ success: false, error: 'Bạn đã tạo cây từ danh sách thành viên nhiều lần. Vui lòng thử lại sau.' }); return }
   await send(res, await withGroupLock(gid, async conn => {
     const run = connRunner(conn)
     const members = await run<{ id: string; name: string; birth_date: string | null; gender: string | null; avatar_url: string | null; family_id: string | null }>(
