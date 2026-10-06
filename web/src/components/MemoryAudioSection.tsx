@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from './Button'
 import { ConfirmModal } from './ConfirmModal'
 import { Icon } from './Icon'
@@ -42,13 +42,16 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
   }, [])
 
   // Đang tạo văn bản (chạy nền ở server) → tự tải lại mỗi 4 giây, tối đa 5 phút.
+  // onChanged của trang cha là hàm mới mỗi lần render → giữ qua ref để bộ đếm 5 phút không bị đặt lại.
+  const onChangedRef = useRef(onChanged)
+  onChangedRef.current = onChanged
   const hasPending = audio.some(a => a.transcript_status === 'pending')
   useEffect(() => {
     if (!hasPending) return
     let ticks = 0
-    const t = setInterval(() => { if (++ticks > 75) clearInterval(t); else onChanged() }, 4000)
+    const t = setInterval(() => { if (++ticks > 75) clearInterval(t); else onChangedRef.current() }, 4000)
     return () => clearInterval(t)
-  }, [hasPending, onChanged])
+  }, [hasPending])
 
   if (!currentFamily || !user) return null
   const fid = currentFamily.id

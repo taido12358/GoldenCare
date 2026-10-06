@@ -384,6 +384,36 @@ router.post('/:fid/memories/:mid/reaction', requireAuth, requireFamilyMember, as
   res.json({ success: true, data: { user_reaction: userReaction, reaction_count: countRow?.total ?? 0 } })
 })
 
+// PATCH /v1/families/:fid/memories/:mid { title?, description? } — sửa tiêu đề/mô tả (trước đây không có cách sửa
+// sau khi tạo). Chỉ người tạo hoặc quản trị gia đình (cùng quy tắc xoá, F-016). :mid phải thuộc đúng :fid.
+const MAX_MEMORY_DESCRIPTION = 5000
+router.patch('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const b = (req.body ?? {}) as { title?: unknown; description?: unknown }
+  const sets: string[] = []
+  const params: unknown[] = []
+  if (b.title !== undefined) {
+    const t = typeof b.title === 'string' ? b.title.trim() : ''
+    if (!t || t.length > 200) { res.status(400).json({ success: false, error: 'Tiêu đề phải từ 1 đến 200 ký tự' }); return }
+    sets.push('title=?'); params.push(t)
+  }
+  if (b.description !== undefined) {
+    if (b.description !== null && (typeof b.description !== 'string' || b.description.length > MAX_MEMORY_DESCRIPTION)) {
+      res.status(400).json({ success: false, error: `Mô tả tối đa ${MAX_MEMORY_DESCRIPTION} ký tự` }); return
+    }
+    sets.push('description=?'); params.push(typeof b.description === 'string' ? b.description.trim() || null : null)
+  }
+  if (sets.length === 0) { res.status(400).json({ success: false, error: 'Không có gì để cập nhật' }); return }
+
+  const row = await queryOne<{ created_by: string }>('SELECT created_by FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
+  if (row.created_by !== req.user!.id && req.familyRole !== 'admin') {
+    res.status(403).json({ success: false, error: 'Chỉ người tạo hoặc quản trị gia đình mới sửa được kỷ niệm' }); return
+  }
+  await query(`UPDATE memories SET ${sets.join(', ')} WHERE id=? AND family_id=?`, [...params, req.params.mid, req.params.fid])
+  const memory = await _memoryRow(req.params.mid, req.params.fid)
+  res.json({ success: true, data: { memory } })
+})
+
 // DELETE /v1/families/:fid/memories/:mid
 // Xoá cả memory (không phải từng ảnh) trước đây KHÔNG trừ storage_used_bytes — bảng photos có
 // ON DELETE CASCADE (xoá memory tự xoá theo photos ở tầng DB) nên hoàn toàn bỏ qua logic trừ dung
