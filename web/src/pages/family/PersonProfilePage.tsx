@@ -5,7 +5,7 @@ import { useAppConfig } from '../../hooks/useAppConfig'
 import { familyGroupService, FamilyBranch } from '../../services/familyGroupService'
 import { familyService, FamilyMember } from '../../services/familyService'
 import {
-  AddRelativeMode, ClaimItem, HistoryItem, ParentKind, RelationTo, Relatives, TreePerson, familyTreeService, lifeSpan,
+  AddRelativeMode, ClaimItem, HistoryItem, ParentKind, PersonEventItem, PersonMemoryItem, RelationTo, Relatives, TreePerson, familyTreeService, lifeSpan, memoryPeopleService,
 } from '../../services/familyTreeService'
 import { formatViDate } from '../../utils/dateInput'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -50,6 +50,8 @@ export default function PersonProfilePage() {
   const [claims, setClaims] = useState<ClaimItem[]>([])
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [relation, setRelation] = useState<RelationTo | null>(null)
+  const [pMemories, setPMemories] = useState<PersonMemoryItem[]>([])
+  const [pEvents, setPEvents] = useState<PersonEventItem[]>([])
   const [branches, setBranches] = useState<FamilyBranch[]>([])
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [loading, setLoading] = useState(true)
@@ -71,6 +73,10 @@ export default function PersonProfilePage() {
       const [p, r, me] = await Promise.all([familyTreeService.getPerson(gid, pid), familyTreeService.getRelatives(gid, pid), familyTreeService.getMyPerson(gid)])
       setPerson(p.data.data); setRel(r.data.data); setMyId(me.data.data.person_id); setMyPending(me.data.data.pending_claims)
       setDeleted(false)
+      if (currentFamily?.id) {
+        memoryPeopleService.getPersonMemories(currentFamily.id, pid).then(x => setPMemories(x.data.data.memories)).catch(() => setPMemories([]))
+        memoryPeopleService.getPersonEvents(currentFamily.id, pid).then(x => setPEvents(x.data.data.events)).catch(() => setPEvents([]))
+      }
       const canEdit = !!p.data.data.can_edit
       familyTreeService.listClaims(gid).then(c => setClaims(c.data.data.claims.filter(x => x.person_id === pid && x.status === 'pending'))).catch(() => setClaims([]))
       if (canEdit || p.data.data.is_me) familyTreeService.getHistory(gid, pid).then(h => setHistory(h.data.data.history)).catch(() => setHistory([]))
@@ -81,7 +87,7 @@ export default function PersonProfilePage() {
       const st = (e as { response?: { status?: number } })?.response?.status
       setError(st === 404 ? 'Không tìm thấy người này (có thể đã bị xoá khỏi cây).' : getFriendlyErrorMessage(e, 'Không tải được hồ sơ'))
     } finally { setLoading(false) }
-  }, [gid, pid])
+  }, [gid, pid, currentFamily?.id])
 
   useEffect(() => { void load() }, [load])
   useEffect(() => {
@@ -241,6 +247,34 @@ export default function PersonProfilePage() {
           </section>
         )}
       </Card>
+
+      {(pEvents.length > 0 || pMemories.length > 0) && (
+        <Card padding="lg" className="space-y-4">
+          {pEvents.length > 0 && (
+            <section aria-labelledby="p-events" className="space-y-2">
+              <h2 id="p-events" className="text-sm font-bold text-ink">Sự kiện</h2>
+              <ul className="text-sm text-ink-soft space-y-1">
+                {pEvents.map(e => (
+                  <li key={e.id} className="flex justify-between gap-3">
+                    <Link to={`/calendar/event/${e.id}`} className="font-semibold text-primary hover:underline">{e.title}</Link>
+                    <span className="text-xs text-muted">{e.recurrence === 'lunar_yearly' && e.lunar_day && e.lunar_month ? `${e.lunar_day}/${e.lunar_month}${e.is_leap_month ? ' nhuận' : ''} âm lịch hằng năm` : e.solar_date ? `${formatViDate(e.solar_date.slice(5))} hằng năm`.replace(/^(\d{2})-(\d{2})/, '$2/$1') : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {pMemories.length > 0 && (
+            <section aria-labelledby="p-memories" className="space-y-2">
+              <div className="flex items-center justify-between"><h2 id="p-memories" className="text-sm font-bold text-ink">Kỷ niệm có {person.display_name}</h2><Link to={`/memories?person=${person.id}`} className="text-xs font-semibold text-primary hover:underline">Xem tất cả</Link></div>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {pMemories.slice(0, 6).map(m => (
+                  <li key={m.id}><Link to={`/memories/${m.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2 hover:bg-primary-light"><span className="block text-sm font-semibold text-ink truncate">{m.title}</span><span className="block text-xs text-muted">{formatViDate(m.event_date)}</span></Link></li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </Card>
+      )}
 
       <Card padding="lg" className="space-y-3">
         <h2 className="text-sm font-bold text-ink">Tài khoản liên kết</h2>

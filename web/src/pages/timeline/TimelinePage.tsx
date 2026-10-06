@@ -8,6 +8,7 @@ import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
 import { PageHeader } from '../../components/PageHeader'
+import { familyTreeService } from '../../services/familyTreeService'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
@@ -43,6 +44,9 @@ export default function TimelinePage() {
   // qua nhiều năm, lọc nhanh theo tháng/năm đỡ phải bấm "Sau" nhiều lần mới tìm lại được kỷ niệm cũ
   // (góp ý Gemini UI/UX).
   const [month, setMonth] = useState(() => searchParams.get('month') ?? '')
+  // Lọc theo người trên cây (TASK-046): /memories?person=<id>
+  const personFilter = searchParams.get('person') ?? ''
+  const [personName, setPersonName] = useState('')
   const PER_PAGE = 12
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — trước đây nút "Trước/Sau"
   // chỉ disable theo biên trang, không theo `loading`, nên bấm liên tục lúc trang trước
@@ -54,7 +58,7 @@ export default function TimelinePage() {
     if (!currentFamily) { setLoading(false); return }
     const seq = ++requestSeqRef.current
     setLoading(true)
-    memoryService.getMemories(currentFamily.id, page, PER_PAGE, month || undefined, sort).then(r => {
+    memoryService.getMemories(currentFamily.id, page, PER_PAGE, month || undefined, sort, personFilter || undefined).then(r => {
       if (seq !== requestSeqRef.current) return
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
@@ -68,7 +72,13 @@ export default function TimelinePage() {
     }).finally(() => {
       if (seq === requestSeqRef.current) setLoading(false)
     })
-  }, [currentFamily, page, sort, month])
+  }, [currentFamily, page, sort, month, personFilter])
+
+  useEffect(() => {
+    setPersonName('')
+    if (!personFilter || !currentFamily?.family_group_id) return
+    familyTreeService.getPerson(currentFamily.family_group_id, personFilter).then(r => setPersonName(r.data.data.display_name)).catch(() => {})
+  }, [personFilter, currentFamily?.family_group_id])
 
   // Đổi cách sắp xếp → quay về trang 1 để không lệch phân trang.
   const changeSort = (next: MemorySort) => {
@@ -162,6 +172,7 @@ export default function TimelinePage() {
                 </button>
               )}
             </div>
+            {personFilter && (<div className="flex items-center gap-2 text-sm font-bold text-primary"><span>Kỷ niệm có {personName || 'người này'}</span><a href="/memories" className="text-ink-faint underline">Bỏ lọc</a></div>)}
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold text-ink-soft">Sắp xếp:</span>
               <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl border border-border/60">

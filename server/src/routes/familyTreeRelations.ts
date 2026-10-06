@@ -10,6 +10,7 @@ import {
   Graph, ParentKind, Direction, GNode, selectTree, selectForest, forestRoots, defaultRoot, computeGenerations, findPath, childIds,
 } from '../services/familyTree/graph'
 import { kinshipPair } from '../services/familyTree/kinship'
+import { syncPersonEventsSafe } from '../services/familyTree/calendarSync'
 import { checkParentEdge, checkUnion, normalizePair, resolveConflicts, Conflict } from '../services/familyTree/relations'
 import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTree/redact'
 
@@ -303,7 +304,11 @@ async function addRelative(req: Request, mode: Shortcut): Promise<Reply> {
 }
 
 for (const mode of ['add-parent', 'add-child', 'add-spouse', 'add-sibling'] as const) {
-  router.post(`/:gid/persons/:pid/${mode}`, ...guard, async (req: Request, res: Response): Promise<void> => { send(res, await addRelative(req, mode)) })
+  router.post(`/:gid/persons/:pid/${mode}`, ...guard, async (req: Request, res: Response): Promise<void> => {
+    const r = await addRelative(req, mode)
+    if (r.code === 201) await syncPersonEventsSafe(req.params.gid, String((r.body.data as { id: string }).id), req.user!.id)
+    send(res, r)
+  })
 }
 
 // ── Dữ liệu cây ──────────────────────────────────────────────────────────────

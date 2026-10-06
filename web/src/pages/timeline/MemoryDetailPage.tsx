@@ -19,6 +19,7 @@ import { resizePhotoForUpload } from '../../utils/imageResize'
 import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
 import { MemoryAudioSection } from '../../components/MemoryAudioSection'
 import { MemoryEditCard } from '../../components/MemoryEditCard'
+import { MemoryPeopleSection } from '../../components/familyTree/MemoryPeopleSection'
 import { subscriptionService } from '../../services/subscriptionService'
 
 export default function MemoryDetailPage() {
@@ -242,6 +243,15 @@ export default function MemoryDetailPage() {
           memory={memory}
           canEdit={memory.created_by.id === user?.id || currentFamily.my_role === 'admin'}
           onSaved={() => { if (id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
+        />
+      )}
+
+      {currentFamily && id && (
+        <MemoryPeopleSection
+          familyId={currentFamily.id}
+          groupId={currentFamily.family_group_id}
+          memoryId={id}
+          canEdit={memory.family_id === currentFamily.id && (memory.created_by.id === user?.id || currentFamily.my_role === 'admin')}
         />
       )}
 

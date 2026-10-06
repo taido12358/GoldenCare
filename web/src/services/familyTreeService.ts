@@ -175,3 +175,15 @@ const extraService = {
 }
 
 export const familyTreeService = { ...coreService, ...extraService }
+
+// ── Kỷ niệm / sự kiện ↔ người trên cây (TASK-046) ─────────────────────────────
+export interface PersonBrief { id: string; display_name: string; avatar_url: string | null; is_deceased: boolean }
+export interface PersonMemoryItem { id: string; title: string; event_date: string | null; cover_photo_url: string | null; family_id: string; visibility_scope: string }
+export interface PersonEventItem { id: string; title: string; event_type: string; solar_date: string | null; lunar_month: number | null; lunar_day: number | null; is_leap_month: number; recurrence: string; family_id: string }
+
+export const memoryPeopleService = {
+  getMemoryPersons: (fid: string, mid: string) => api.get<{ success: boolean; data: { people: PersonBrief[] } }>(`/families/${fid}/memories/${mid}/persons`),
+  setMemoryPersons: (fid: string, mid: string, personIds: string[]) => api.put<{ success: boolean }>(`/families/${fid}/memories/${mid}/persons`, { person_ids: personIds }),
+  getPersonMemories: (fid: string, pid: string) => api.get<{ success: boolean; data: { memories: PersonMemoryItem[] } }>(`/families/${fid}/persons/${pid}/memories`),
+  getPersonEvents: (fid: string, pid: string) => api.get<{ success: boolean; data: { events: PersonEventItem[] } }>(`/families/${fid}/persons/${pid}/events`),
+}
