@@ -10,7 +10,8 @@ import { ensureLogsForUser } from '../services/medicationLogs'
 import { notifyMedicationTaken } from '../services/careAlerts'
 import { pushToUsers } from '../services/webPush'
 import { notifyOtherFamilyMembers } from '../utils/notify'
-import { synthesizeToFile, isTTSEnabled } from '../services/ttsService'
+import { createHash } from 'crypto'
+import { synthesizeToFile, isTTSEnabled, findAudioFile } from '../services/ttsService'
 
 const router = Router()
 
@@ -455,13 +456,12 @@ router.get('/medications/logs/:logId/voice', requireAuth, async (req: Request, r
   if (isTTSEnabled()) {
     const uploadsDir = path.resolve(process.env.UPLOADS_DIR || './uploads')
     const base = (process.env.PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/$/, '')
-    const baseName = `med-voice-${log.med_id}-${log.scheduled_time.replace(':', '')}`
-    if (fs.existsSync(path.join(uploadsDir, `${baseName}.wav`))) {
-      audioUrl = `${base}/static/${baseName}.wav`
-    } else {
-      const fileName = await synthesizeToFile(text, uploadsDir, baseName)
-      audioUrl = fileName ? `${base}/static/${fileName}` : null
-    }
+    // Mã băm nội dung trong tên file: đổi tên thuốc/liều lượng thì sinh bản mới, không phát lại bản cũ.
+    const textHash = createHash('sha1').update(text).digest('hex').slice(0, 8)
+    const baseName = `med-voice-${log.med_id}-${log.scheduled_time.replace(':', '')}-${textHash}`
+    const cachedFile = findAudioFile(uploadsDir, baseName)
+    const fileName = cachedFile ?? await synthesizeToFile(text, uploadsDir, baseName)
+    audioUrl = fileName ? `${base}/static/${fileName}` : null
   }
   res.json({ success: true, data: { text, audio_url: audioUrl } })
 })
