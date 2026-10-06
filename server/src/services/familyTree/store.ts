@@ -41,12 +41,26 @@ export const PERSON_WRITABLE = new Set([
   'burial_place', 'bio', 'visibility',
 ])
 
-export function buildInsertPerson(id: string, gid: string, createdBy: string, columns: Record<string, string | number | null>): { sql: string; params: unknown[] } {
+/**
+ * Câu INSERT người mới. `opts.userId` chỉ dùng cho luồng tin cậy phía server (bootstrap từ thành viên) — KHÔNG bao giờ từ body client.
+ * `opts.ignore`: INSERT IGNORE (bỏ qua khi đụng UNIQUE (dòng họ, user) — chạy lại bootstrap không tạo trùng).
+ */
+export function buildInsertPerson(id: string, gid: string, createdBy: string, columns: Record<string, string | number | null>, opts: { userId?: string; ignore?: boolean } = {}): { sql: string; params: unknown[] } {
   const cols = Object.keys(columns).filter(k => PERSON_WRITABLE.has(k))
+  if (opts.userId) cols.push('user_id')
+  const val = (k: string): string | number | null => (k === 'user_id' ? (opts.userId as string) : columns[k])
   return {
-    sql: `INSERT INTO persons (id, family_group_id, created_by, ${cols.join(', ')}) VALUES (?, ?, ?, ${cols.map(() => '?').join(', ')})`,
-    params: [id, gid, createdBy, ...cols.map(k => columns[k])],
+    sql: `INSERT ${opts.ignore ? 'IGNORE ' : ''}INTO persons (id, family_group_id, created_by, ${cols.join(', ')}) VALUES (?, ?, ?, ${cols.map(() => '?').join(', ')})`,
+    params: [id, gid, createdBy, ...cols.map(val)],
   }
+}
+
+/** Giao dịch có khoá hàng dòng họ (tuần tự hoá mọi thay đổi cây/liên kết của cùng 1 dòng họ). */
+export async function withGroupLock<T>(gid: string, fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+  return withTx(async conn => {
+    await conn.execute('SELECT id FROM family_groups WHERE id=? FOR UPDATE', [gid])
+    return fn(conn)
+  })
 }
 
 /** Nạp toàn bộ đồ thị của 1 dòng họ (3 truy vấn). Người xoá mềm bị loại → cạnh nối tới họ cũng bị loại. */
