@@ -35,6 +35,8 @@ import yearInReviewRouter       from './routes/yearInReview'
 import aiSettingsRouter         from './routes/aiSettings'
 import aiSuggestRouter          from './routes/aiSuggest'
 import aiGreetingRouter         from './routes/aiGreeting'
+import { familyDigestRouter, digestSettingsRouter } from './routes/digest'
+import { runWeeklyDigest } from './services/weeklyDigest'
 import { recoverPendingTranscriptions } from './services/ai/transcribeJob'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
@@ -145,6 +147,8 @@ app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
 app.use('/v1/families',      aiSettingsRouter)        // bật/tắt AI cho gia đình (admin) — docs/project/ai-integration-plan.md
 app.use('/v1/families',      aiSuggestRouter)         // gợi ý tiêu đề/mô tả từ ảnh (AI)
 app.use('/v1/families',      aiGreetingRouter)        // soạn nháp lời chúc bằng AI
+app.use('/v1/families',      familyDigestRouter)      // bản tin tuần cho con cháu
+app.use('/v1/digest',        digestSettingsRouter)    // bật/tắt nhận bản tin tuần
 
 // ── Health check ─────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ status: 'ok', uptime: process.uptime() }))
@@ -297,6 +301,18 @@ cron.schedule('0 * * * *', async () => {
     logger.error('[CRON SUBSCRIPTION EXPIRY ERROR]', e)
   }
 }, { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron Chủ Nhật 19:00 (giờ VN) — bản tin tuần cho con cháu ───────────────────
+// Số liệu do code tính; AI (nếu bật) chỉ diễn đạt, luôn có bản mẫu. Idempotent theo (gia đình, tuần) nên chạy lại không nhân đôi.
+// Tắt khẩn cấp: WEEKLY_DIGEST_DISABLED=1. Xem services/weeklyDigest.ts.
+cron.schedule('0 19 * * 0', guarded('digest', async () => {
+  try {
+    const r = await runWeeklyDigest(todayISO())
+    logger.info('[CRON DIGEST] gia đình:', r.families, '— tạo mới:', r.created, '— thông báo:', r.notified)
+  } catch (e) {
+    logger.error('[CRON DIGEST ERROR]', e)
+  }
+}), { timezone: 'Asia/Ho_Chi_Minh' })
 
 // ── Cron mỗi ngày lúc 03:20 — dọn sổ chi phí AI cũ (> 90 ngày; chỉ lưu đếm/chi phí, không nội dung) ──
 cron.schedule('20 3 * * *', async () => {
