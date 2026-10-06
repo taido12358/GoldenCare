@@ -74,7 +74,7 @@ function mockPairing() {
 
 function mockFeatures() {
   const id = require.resolve(path.join(__dirname, '../src/config/features'))
-  require.cache[id] = { id, filename: id, loaded: true, exports: { PAYMENTS_ENABLED: false } } as unknown as NodeModule
+  require.cache[id] = { id, filename: id, loaded: true, exports: { PAYMENTS_ENABLED: false, familyTreeEnabled: () => true } } as unknown as NodeModule
 }
 
 function loadAuthRouter() {
@@ -359,6 +359,7 @@ test('GET /auth/config trả đúng cờ tính năng', async () => {
     assert.equal(res.status, 200)
     assert.equal(json.data.sms_login_enabled, false, 'SMS phải tắt khi ALLOW_DEV_OTP chưa đặt')
     assert.equal(json.data.google_login_enabled, false, 'Google phải tắt khi GOOGLE_CLIENT_ID chưa đặt')
+    assert.equal((json.data as unknown as Record<string, unknown>).family_tree, true, 'cờ cây dòng họ phải có trong config')
   } finally {
     server.close()
   }
