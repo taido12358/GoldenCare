@@ -2,6 +2,7 @@ import type { PoolConnection } from 'mysql2/promise'
 import { pool, query, queryOne } from '../../config/db'
 import { buildGraph, Graph, GNode, GParentEdge, GUnion, ParentKind } from './graph'
 import { PERSON_COLUMNS, PersonRowDb } from './redact'
+import { formatPartialDate } from './persons'
 
 /** Truy cập DB dùng chung cho các route cây (người, đồ thị, nhật ký, giao dịch). */
 
@@ -24,7 +25,7 @@ export async function branchInGroup(gid: string, familyId: string): Promise<bool
   return !!(await queryOne('SELECT id FROM families WHERE id=? AND family_group_id=?', [familyId, gid]))
 }
 
-interface NodeRow { id: string; gender: string; family_id: string | null; birth_year: number | null; death_year: number | null }
+interface NodeRow { id: string; gender: string; family_id: string | null; birth_year: number | null; death_year: number | null; birth_date?: string | null; birth_precision?: string | null }
 
 type Runner = <T>(sql: string, params: unknown[]) => Promise<T[]>
 const defaultRunner: Runner = <T>(sql: string, params: unknown[]) => query<T>(sql, params)
@@ -54,7 +55,7 @@ export async function loadGraph(gid: string, run: Runner = defaultRunner): Promi
   const [people, parents, unions] = await Promise.all([
     q<NodeRow>(
       `SELECT id, gender, family_id,
-         IF(birth_precision='unknown', NULL, YEAR(birth_date)) AS birth_year,
+         IF(birth_precision='unknown', NULL, YEAR(birth_date)) AS birth_year, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, birth_precision,
          IF(death_precision='unknown', NULL, YEAR(death_date)) AS death_year
        FROM persons WHERE family_group_id=? AND deleted_at IS NULL`, [gid]),
     q<{ child_id: string; parent_id: string; kind: ParentKind }>(
@@ -68,6 +69,7 @@ export async function loadGraph(gid: string, run: Runner = defaultRunner): Promi
   const nodes: GNode[] = people.map(p => ({
     id: p.id, gender: p.gender, familyId: p.family_id,
     birthYear: p.birth_year === null ? null : Number(p.birth_year), deathYear: p.death_year === null ? null : Number(p.death_year),
+    birthKey: formatPartialDate(p.birth_date, p.birth_precision),
   }))
   const edges: GParentEdge[] = parents.map(e => ({ childId: e.child_id, parentId: e.parent_id, kind: e.kind }))
   const us: GUnion[] = unions.map(u => ({ id: u.id, aId: u.person_a_id, bId: u.person_b_id, kind: u.kind, startedAt: u.started_at, endedAt: u.ended_at, endReason: u.end_reason }))
