@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSampleTree, buildLargeTree, FxTree } from './fixtures/familyTree'
 import {
-  buildGraph, Graph, isAncestor, wouldCreateCycle, areSiblings, computeGenerations, defaultRoot, selectTree, findPath,
+  buildGraph, Graph, isAncestor, wouldCreateCycle, areSiblings, computeGenerations, defaultRoot, selectTree, selectForest, forestRoots, findPath,
 } from '../src/services/familyTree/graph'
 import { checkParentEdge, checkUnion, resolveConflicts, normalizePair } from '../src/services/familyTree/relations'
 
@@ -162,4 +162,18 @@ test('cây lớn 2000 người: dựng đồ thị + chọn cây depth 4 + đờ
   const ms = performance.now() - t0
   assert.ok(sel.nodes.length > 0 && sel.nodes.length <= 500)
   assert.ok(ms < 300, `mất ${ms.toFixed(0)} ms`)
+})
+
+test('forestRoots/selectForest: nhiều gốc — người chưa nối vẫn hiện; vợ/chồng và hậu duệ không bị tính là gốc riêng', () => {
+  const extra = buildGraph(
+    [...g.nodes.values(), { id: 'x', gender: 'male', familyId: null, birthYear: 1990, deathYear: null, birthKey: '1990' }, { id: 'y', gender: 'female', familyId: null, birthYear: 1991, deathYear: null, birthKey: '1991' }],
+    [...g.parentsOf.values()].flat(), [...g.unions, { id: 'uxy', aId: 'x', bId: 'y', kind: 'marriage', startedAt: null, endedAt: null, endReason: null }])
+  const roots = forestRoots(extra)
+  assert.ok(['to', 'hoa'].includes(roots[0]), 'cặp Tổ–Hoa (cây lớn nhất) đứng đầu')
+  const s = selectForest(extra, roots, 6)
+  assert.equal(s.rootIds.length, 2, 'chỉ 2 gốc: cặp Tổ–Hoa (kéo theo con cháu) và cặp x–y'); assert.equal(s.rootIds[1], 'x')
+  assert.ok(s.nodes.includes('y') && s.nodes.includes('lan') && s.nodes.includes('an'))
+  assert.equal(new Set(s.nodes).size, s.nodes.length)
+  const capped = selectForest(extra, roots, 6, 5)
+  assert.equal(capped.truncated, true)
 })

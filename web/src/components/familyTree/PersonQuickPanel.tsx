@@ -3,7 +3,9 @@ import { Avatar } from '../Avatar'
 import { Badge } from '../Badge'
 import { Button } from '../Button'
 import { Spinner } from '../Spinner'
-import { KinshipResult, RelationTo, TreePerson, familyTreeService, lifeSpan } from '../../services/familyTreeService'
+import { AddRelativeMode, KinshipResult, RelationTo, TreePerson, familyTreeService, lifeSpan } from '../../services/familyTreeService'
+import { AddRelativeMenu } from './AddRelativeMenu'
+import { AddRelativeModal } from './AddRelativeModal'
 
 interface PersonQuickPanelProps {
   gid: string
@@ -12,6 +14,14 @@ interface PersonQuickPanelProps {
   branchName?: string
   onFocus: (personId: string) => void
   onClose: () => void
+  /** mở hồ sơ đầy đủ */
+  onOpenProfile?: (personId: string) => void
+  /** có cha/mẹ trên cây? (để bật nút thêm anh/chị/em) */
+  hasParents?: boolean
+  /** sau khi thêm người thân: tải lại cây */
+  onChanged?: () => void
+  /** đổi giá trị này (vd. dữ liệu cây vừa tải lại) để làm mới xưng hô */
+  version?: unknown
 }
 
 const lunarText = (d: number | null, m: number | null, leap: boolean): string | null => (d && m ? `${d}/${m}${leap ? ' nhuận' : ''} âm lịch` : null)
@@ -23,9 +33,20 @@ function relationLine(who: 'Bạn' | 'Người này', k: KinshipResult, other: s
 }
 
 /** Ngăn thông tin nhanh khi chọn một người trên cây (hồ sơ đầy đủ ở TASK-044). */
-export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus, onClose }: PersonQuickPanelProps) {
+export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus, onClose, onOpenProfile, hasParents = false, onChanged, version }: PersonQuickPanelProps) {
   const [rel, setRel] = useState<RelationTo | null>(null)
   const [relBusy, setRelBusy] = useState(false)
+  const [canEdit, setCanEdit] = useState(false)
+  const [addMode, setAddMode] = useState<AddRelativeMode | null>(null)
+
+  // Quyền sửa do server quyết định (chỉ dùng để ẩn/hiện nút).
+  useEffect(() => {
+    setCanEdit(false)
+    if (gid === 'dev') return
+    let alive = true
+    familyTreeService.getPerson(gid, person.id).then(r => { if (alive) setCanEdit(!!r.data.data.can_edit) }).catch(() => {})
+    return () => { alive = false }
+  }, [gid, person.id])
 
   useEffect(() => {
     setRel(null)
@@ -37,7 +58,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       .catch(() => { /* không có xưng hô cũng không sao */ })
       .finally(() => { if (alive) setRelBusy(false) })
     return () => { alive = false }
-  }, [gid, myPersonId, person.id])
+  }, [gid, myPersonId, person.id, version])
 
   const birthLunar = lunarText(person.birth_lunar_day, person.birth_lunar_month, person.birth_lunar_is_leap)
   const deathLunar = lunarText(person.death_lunar_day, person.death_lunar_month, person.death_lunar_is_leap)
@@ -88,8 +109,18 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       )}
 
       <div className="flex flex-wrap gap-2">
+        {onOpenProfile && <Button size="sm" onClick={() => onOpenProfile(person.id)}>Xem hồ sơ</Button>}
         <Button size="sm" variant="outline" onClick={() => onFocus(person.id)}>Tập trung vào người này</Button>
       </div>
+      {canEdit && (
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-muted">Thêm người thân</p>
+          <AddRelativeMenu hasParents={hasParents} onPick={setAddMode} />
+        </div>
+      )}
+      {addMode && (
+        <AddRelativeModal open gid={gid} anchor={person} mode={addMode} onClose={() => setAddMode(null)} onDone={() => onChanged?.()} onOpenProfile={onOpenProfile} />
+      )}
     </aside>
   )
 }

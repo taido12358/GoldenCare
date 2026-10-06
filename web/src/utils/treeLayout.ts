@@ -252,6 +252,8 @@ export interface LayoutInput {
   parents: LayoutParentEdge[]
   unions: LayoutUnion[]
   rootId: string
+  /** cây nhiều gốc (chỉ chiều hậu duệ): các gốc xếp cạnh nhau */
+  rootIds?: string[]
   direction: LayoutDirection
   /** người có con cháu bị thu gọn */
   collapsed?: ReadonlySet<string>
@@ -267,17 +269,18 @@ export function layoutTree(input: LayoutInput): TreeLayout {
   if (!idx.ids.has(input.rootId)) return { nodes: [], edges: [], width: 0, height: 0, byPerson: new Map() }
   const collapsed = input.collapsed ?? new Set<string>()
 
-  // 1) hậu duệ (đơn vị gốc ở y = 0)
+  // 1) hậu duệ (đơn vị gốc ở y = 0). Nhiều gốc (người chưa nối với nhau) xếp cạnh nhau từ trái sang phải.
   const placedD = new Set<string>([input.rootId])
-  let rootUnit: Unit | null = null
-  if (input.direction !== 'ancestors') {
-    rootUnit = buildDescendants(idx, input.rootId, collapsed, placedD)
-    measure(rootUnit, o); placeDescendants(rootUnit, 0, 0, o, out)
-  } else {
+  const roots = input.direction === 'descendants' && input.rootIds?.length ? input.rootIds : [input.rootId]
+  let x0 = 0
+  roots.forEach((rid, i) => {
+    if (i > 0 && placedD.has(rid)) return // đã nằm trong một nhánh trước (vợ/chồng, hậu duệ)
+    placedD.add(rid)
     // chỉ tổ tiên: vẫn hiện người gốc + vợ/chồng ở dưới cùng (thu gọn con cháu)
-    rootUnit = buildDescendants(idx, input.rootId, new Set([input.rootId]), placedD)
-    measure(rootUnit, o); placeDescendants(rootUnit, 0, 0, o, out)
-  }
+    const unit = buildDescendants(idx, rid, input.direction === 'ancestors' ? new Set([rid]) : collapsed, placedD)
+    measure(unit, o); placeDescendants(unit, x0, 0, o, out)
+    x0 += unit.subW + o.groupGap * 2
+  })
   const rootCard = out.cardX.get(input.rootId) as { x: number; y: number }
 
   // 2) tổ tiên (nằm phía trên, căn theo thẻ gốc)

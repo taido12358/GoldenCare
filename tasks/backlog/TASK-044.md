@@ -42,4 +42,4 @@ Chạy thật trên trình duyệt (luồng thêm 3 đời), kiểm thử A-vs-B
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — hồ sơ, thêm nhanh, nối người đã có, quản lý quan hệ, liên kết tài khoản; kiểm thử đầu-cuối trên trình duyệt thật + API thật + MySQL tạm
