@@ -76,4 +76,4 @@ Nguyên tắc:
 | D-TREE-5 | Bản đầu có app di động? | Web trước; di động **chỉ xem** sau (TASK-048) |
 | D-TREE-6 | GEDCOM? | Nhập + xuất ở giai đoạn 3 (TASK-047) |
 | D-TREE-7 | Tên người: một ô hay tách họ/tên đệm/tên + tên húy/hiệu? | Tách họ + tên, thêm `alias_names`; hiển thị `display_name` |
-| D-TREE-8 | Thư viện bố cục cây | Quyết sau spike TASK-037 (d3-hierarchy / dagre / elkjs / reactflow) |
+| D-TREE-8 | Thư viện bố cục cây | **Đã chọn (2026-10-06): tự dựng** — thuật toán cây gọn theo bề rộng trong `web/src/utils/treeLayout.ts` (đơn vị gia đình = người + các vợ/chồng; thẻ mờ cho người xuất hiện 2 lần), thẻ HTML + một SVG đường nối, kéo/thu phóng tự viết; không thêm phụ thuộc (bundle trang cây 12 kB gzip). Đo trên máy dev: bố cục 500 nút < 300 ms, 2000 nút < 800 ms (test `treeLayout.test.ts`), không chồng lấn ở 500 nút. Di động (TASK-048): dùng lại hàm bố cục (thuần TS) + `react-native-svg`. Chưa đo FPS trên Android thật. |

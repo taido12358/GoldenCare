@@ -1,3 +1,4 @@
+import { useAppConfig } from '../../hooks/useAppConfig'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { familyGroupService, FamilyGroup, FamilyBranch } from '../../services/familyGroupService'
@@ -41,6 +42,7 @@ const PAGE_SIZE = 20
 // vẫn CHỈ của nhánh người dùng đang thuộc về — KHÔNG cho chọn xem thành viên nhánh khác (mở quyền đó
 // cần thay đổi backend mới, ngoài phạm vi yêu cầu gốc, xem ADR-0014 mục Alternatives).
 export default function FamilyGroupPage() {
+  const appConfig = useAppConfig()
   const navigate = useNavigate()
   const { currentFamily, setCurrentFamily, setMembers } = useFamilyStore()
   const { user } = useAuthStore()
@@ -276,14 +278,21 @@ export default function FamilyGroupPage() {
               <p className="text-xs font-medium text-white/70 mt-1">Gói: {planLabel}</p>
             )}
           </div>
-          {isGroupAdmin && (
+          {(isGroupAdmin || appConfig?.family_tree) && (
             <div className="flex flex-col sm:flex-row gap-2.5 flex-shrink-0">
+              {appConfig?.family_tree && (
+                <Button onClick={() => navigate('/family-tree')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
+                  <Icon name="share" size={16} /> Cây dòng họ
+                </Button>
+              )}
+              {isGroupAdmin && (<>
               <Button onClick={() => navigate('/family-group/create-branch')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
                 <Icon name="user-plus" size={16} /> Thêm nhánh mới
               </Button>
               <Button onClick={() => navigate('/family-group/stats')} variant="outline" className="!bg-white/10 !text-white !border-white/40 hover:!bg-white/20">
                 <Icon name="chart-bar" size={16} /> Xem thống kê
               </Button>
+              </>)}
             </div>
           )}
         </div>

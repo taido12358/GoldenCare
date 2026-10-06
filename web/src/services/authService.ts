@@ -34,6 +34,8 @@ export interface AuthConfig {
   payments_enabled: boolean
   /** Tính năng AI hệ thống đã bật (ẩn/hiện nút AI). */
   ai?: { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean }
+  /** Cây dòng họ (ADR-0016) đã mở cho môi trường này. */
+  family_tree?: boolean
 }
 
 export const authService = {
