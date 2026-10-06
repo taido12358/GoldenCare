@@ -8,6 +8,7 @@ import { toast } from '../../store/useToastStore'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { adminService, type AdminUser } from '../adminService'
 import { fmt } from '../adminUtils'
+import { useAdminAuth } from '../adminAuthStore'
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -16,6 +17,8 @@ export default function AdminUsersPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [target, setTarget] = useState<AdminUser | null>(null)
+  // Tài khoản CHỈ XEM không có quyền khoá/mở khoá (server cũng từ chối) — ẩn nút, hiện nhãn.
+  const canManage = useAdminAuth(s => s.role) === 'admin'
 
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — gõ nhanh không để kết quả của từ khoá
   // CŨ hiện đè lên kết quả của từ khoá MỚI.
@@ -106,15 +109,19 @@ export default function AdminUsersPage() {
                   <td className="py-3 pr-3 font-semibold text-ink-soft">{u.family_count}</td>
                   <td className="py-3 pr-3 text-xs font-medium text-ink-soft">{u.last_active_at ?? '—'}</td>
                   <td className="py-3">
-                    <button
-                      disabled={busy === u.id}
-                      onClick={() => setTarget(u)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 ${
-                        u.is_locked ? 'bg-success-light text-success hover:brightness-95' : 'bg-danger-light text-danger hover:brightness-95'
-                      }`}
-                    >
-                      {u.is_locked ? 'Mở khoá' : 'Khoá'}
-                    </button>
+                    {canManage ? (
+                      <button
+                        disabled={busy === u.id}
+                        onClick={() => setTarget(u)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 ${
+                          u.is_locked ? 'bg-success-light text-success hover:brightness-95' : 'bg-danger-light text-danger hover:brightness-95'
+                        }`}
+                      >
+                        {u.is_locked ? 'Mở khoá' : 'Khoá'}
+                      </button>
+                    ) : (
+                      <span className="text-xs font-medium text-ink-faint">Chỉ xem</span>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -31,6 +31,16 @@ export function validateProductionEnv(): void {
   if (!/^scrypt:\d+:\d+:\d+:[0-9a-f]+:[0-9a-f]+$/.test(process.env.ADMIN_PASSWORD_HASH || '')) {
     problems.push('ADMIN_PASSWORD_HASH chưa đặt hoặc sai định dạng — tạo bằng "npm run admin:hash:prod" (chuỗi scrypt:N:r:p:salt:hash).')
   }
+  // Tài khoản admin CHỈ XEM (tuỳ chọn): đặt cả email lẫn hash, và email phải khác tài khoản chính.
+  const viewerEmail = (process.env.ADMIN_VIEWER_EMAIL || '').trim().toLowerCase()
+  const viewerHash = process.env.ADMIN_VIEWER_PASSWORD_HASH || ''
+  if (viewerEmail || viewerHash) {
+    if (!viewerEmail || !/^scrypt:\d+:\d+:\d+:[0-9a-f]+:[0-9a-f]+$/.test(viewerHash)) {
+      problems.push('ADMIN_VIEWER_EMAIL và ADMIN_VIEWER_PASSWORD_HASH (dạng scrypt:N:r:p:salt:hash) phải đặt ĐỒNG THỜI.')
+    } else if (viewerEmail === (process.env.ADMIN_LOGIN_EMAIL || '').trim().toLowerCase()) {
+      problems.push('ADMIN_VIEWER_EMAIL phải KHÁC ADMIN_LOGIN_EMAIL — tài khoản chỉ xem không được trùng tài khoản toàn quyền.')
+    }
+  }
   const adminSecret = process.env.ADMIN_JWT_SECRET || ''
   if (adminSecret.length < 32) {
     problems.push('ADMIN_JWT_SECRET phải dài ít nhất 32 ký tự.')

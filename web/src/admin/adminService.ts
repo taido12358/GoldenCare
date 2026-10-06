@@ -42,14 +42,14 @@ export interface AdminFamily {
   expires_at: string | null
 }
 
-export interface AdminLoginResult { access_token: string; expires_in: number; admin: { email: string } }
+export interface AdminLoginResult { access_token: string; expires_in: number; admin: { email: string; role: 'admin' | 'viewer' } }
 
 type Res<T> = { success: boolean; data: T }
 
 export const adminService = {
   login: (email: string, password: string) =>
     adminApi.post<Res<AdminLoginResult>>('/admin/auth/login', { email, password }),
-  me: () => adminApi.get<Res<{ admin: { email: string } }>>('/admin/auth/me'),
+  me: () => adminApi.get<Res<{ admin: { email: string; role: 'admin' | 'viewer' } }>>('/admin/auth/me'),
   getOverview: () => adminApi.get<Res<AdminOverview>>('/admin/overview'),
   getTimeseries: (days = 14) => adminApi.get<Res<{ days: number; series: AdminSeriesPoint[] }>>(`/admin/timeseries?days=${days}`),
   getUsers: (search = '') =>

@@ -71,7 +71,7 @@ test('đăng nhập đúng → 200 kèm access_token aud=admin; token gọi đư
 
   const me = await api('/auth/me', { token: json.data.access_token })
   assert.equal(me.status, 200)
-  assert.deepEqual((me.json.data as { admin: { email: string } }).admin, { email: 'admin@example.vn' })
+  assert.deepEqual((me.json.data as { admin: { email: string; role: string } }).admin, { email: 'admin@example.vn', role: 'admin' })
 })
 
 test('mọi route quản trị (trừ login) từ chối khi không có token / token người dùng', async () => {

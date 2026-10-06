@@ -7,7 +7,7 @@ import { logger } from '../utils/logger'
  */
 export type AdminAuditEvent =
   | 'login_ok' | 'login_failed' | 'login_blocked' | 'logout'
-  | 'user_lock' | 'user_unlock'
+  | 'user_lock' | 'user_unlock' | 'write_denied'
 
 export function auditAdmin(event: AdminAuditEvent, ip: string, detail?: string): void {
   void query(
