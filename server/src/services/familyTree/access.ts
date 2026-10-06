@@ -44,3 +44,29 @@ export function canEditBranch(v: TreeViewer, familyId: string | null): boolean {
   if (v.isGroupAdmin) return true
   return familyId !== null && v.branchRoles.get(familyId) === 'admin'
 }
+
+// ── Giới hạn tốc độ thao tác GHI (chống nhập hàng loạt/gây tràn; theo người dùng + dòng họ) ─────────────────
+interface Bucket { count: number; resetAt: number }
+const limitBuckets = new Map<string, Bucket>()
+setInterval(() => { const now = Date.now(); for (const [k, b] of limitBuckets) if (b.resetAt < now) limitBuckets.delete(k) }, 10 * 60_000).unref()
+
+/** true = còn trong hạn mức. */
+export function withinLimit(key: string, windowMs: number, max: number): boolean {
+  const now = Date.now(); const b = limitBuckets.get(key)
+  if (!b || b.resetAt < now) { limitBuckets.set(key, { count: 1, resetAt: now + windowMs }); return true }
+  b.count += 1
+  return b.count <= max
+}
+export function resetTreeLimits(): void { limitBuckets.clear() }
+
+const WRITE_WINDOW_MS = 10 * 60_000
+const WRITE_MAX = 300 // 300 thao tác ghi / 10 phút / người / dòng họ — đủ cho nhập tay nhanh, chặn script
+
+/** Chạy SAU loadTreeViewer. Chỉ đếm request ghi (không phải GET). */
+export function treeWriteLimit(req: Request, res: Response, next: NextFunction): void {
+  if (req.method === 'GET') { next(); return }
+  if (!withinLimit(`w:${req.user!.id}:${req.params.gid}`, WRITE_WINDOW_MS, WRITE_MAX)) {
+    res.status(429).json({ success: false, error: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.' }); return
+  }
+  next()
+}

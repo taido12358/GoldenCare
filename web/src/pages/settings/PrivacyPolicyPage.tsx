@@ -11,7 +11,8 @@ export default function PrivacyPolicyPage() {
     { title: '4. Quyền của bạn', content: 'Bạn có quyền xem, sửa, tải xuống hoặc yêu cầu xoá dữ liệu cá nhân bất kỳ lúc nào, bằng cách xoá tài khoản trong Cài đặt hoặc liên hệ trang Hỗ trợ.' },
     { title: '5. Chia sẻ trong gia đình', content: 'Kỷ niệm và lời chúc được chia sẻ với tất cả thành viên cùng nhóm gia đình. Dữ liệu sức khỏe của Ông bà có thể được xem bởi Con cháu cùng nhóm.' },
     { title: '6. Tính năng AI (tùy chọn)', content: 'Mặc định tắt; chỉ hoạt động khi quản trị viên gia đình bật trong Cài đặt. Khi bật, tùy tính năng bạn dùng, nội dung cần xử lý (bản ghi âm "Kể chuyện", ảnh thu nhỏ của kỷ niệm khi bạn bấm "Gợi ý từ ảnh", tên người nhận và dịp lễ khi nhờ soạn nháp lời chúc, ảnh đơn thuốc khi quét, số liệu tổng hợp của bản tin tuần) được gửi qua OpenRouter tới nhà cung cấp mô hình AI để xử lý. Kết quả chỉ là gợi ý và luôn chỉnh sửa được; chúng tôi không dùng AI để chẩn đoán hay tư vấn y tế. Chúng tôi chỉ ghi số lượt dùng và chi phí (không ghi nội dung); ảnh đơn thuốc được xóa sau khi quét thành công.' },
-    { title: '7. Liên hệ', content: SUPPORT_EMAIL ? `Mọi câu hỏi về bảo mật, liên hệ: ${SUPPORT_EMAIL}` : 'Mọi câu hỏi về bảo mật, vui lòng dùng trang Hỗ trợ trong ứng dụng.' },
+    { title: '7. Cây dòng họ', content: 'Cây dòng họ (khi được mở cho dòng họ của bạn) có thể chứa tên, giới tính, ngày/năm sinh, ảnh và tiểu sử của người thân, kể cả người chưa dùng ứng dụng và người đã mất. Người đang sống chỉ hiện tên, ảnh và quan hệ cho cả dòng họ; ngày sinh đầy đủ, âm lịch, tiểu sử chỉ hiện cho chính chủ, quản trị và thành viên cùng nhánh. Chỉ quản trị dòng họ và quản trị nhánh được thêm, sửa, xoá; mọi thay đổi được ghi nhật ký. Bất kỳ ai có tên trên cây có quyền yêu cầu ẩn hoặc xoá hồ sơ của mình (nhờ quản trị hoặc liên hệ chúng tôi, xử lý trong 7 ngày). Khi bạn xoá tài khoản, liên kết với hồ sơ được gỡ nhưng hồ sơ vẫn giữ tên đã nhập, trừ khi bạn yêu cầu xoá.' },
+    { title: '8. Liên hệ', content: SUPPORT_EMAIL ? `Mọi câu hỏi về bảo mật, liên hệ: ${SUPPORT_EMAIL}` : 'Mọi câu hỏi về bảo mật, vui lòng dùng trang Hỗ trợ trong ứng dụng.' },
   ]
 
   return (
@@ -19,7 +20,7 @@ export default function PrivacyPolicyPage() {
       <PageHeader
         icon={<Icon name="shield" size={22} />}
         title="Chính sách bảo mật"
-        subtitle="Cập nhật lần cuối: 24/06/2026"
+        subtitle="Cập nhật lần cuối: 06/10/2026"
         backTo="/settings"
       />
 

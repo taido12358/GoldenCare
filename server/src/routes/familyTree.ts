@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
 import { findOwnUpload } from '../utils/uploadedFile'
-import { treeGate, loadTreeViewer, canEditBranch, TreeViewer } from '../services/familyTree/access'
+import { treeGate, loadTreeViewer, treeWriteLimit, canEditBranch, TreeViewer } from '../services/familyTree/access'
 import { validatePersonInput, foldVietnameseD, PersonColumns } from '../services/familyTree/persons'
 import { audit, getPerson, branchInGroup, buildInsertPerson, PERSON_WRITABLE } from '../services/familyTree/store'
 import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTree/redact'
@@ -13,7 +13,7 @@ import { redactPerson, PERSON_COLUMNS, PersonRowDb } from '../services/familyTre
  * thuộc dòng họ :gid → nạp quyền nhánh. Mọi truy vấn người LUÔN kèm family_group_id = :gid (chống IDOR giữa dòng họ).
  */
 const router = Router()
-const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer]
+const guard = [treeGate, requireAuth, requireGroupAccess, loadTreeViewer, treeWriteLimit]
 
 const PAGE_MAX = 100
 // Cột client được sửa khi là CHÍNH CHỦ (không phải quản trị): chỉ tiểu sử + ảnh.
