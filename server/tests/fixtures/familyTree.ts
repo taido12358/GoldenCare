@@ -114,12 +114,12 @@ export function buildLargeTree(target: number, seed = 1): FxTree {
   while (n < target && couples.length) {
     const next: typeof couples = []
     for (const c of couples) {
-      const kids = 1 + Math.floor(rnd() * 5)
+      const kids = 2 + Math.floor(rnd() * 4)
       for (let i = 0; i < kids && n < target; i++) {
         const born = c.born + 24 + i * 2 + Math.floor(rnd() * 4)
         const kid = add(rnd() < 0.5 ? 'male' : 'female', born)
         parents.push({ child: kid, parent: c.a, kind: 'biological' }, { child: kid, parent: c.b, kind: 'biological' })
-        if (n < target - 1 && rnd() < 0.75) {
+        if (n < target - 1 && (rnd() < 0.85 || (couples.length === 1 && i === 0))) { // luôn có ít nhất 1 cặp nối đời khi chỉ còn 1 cặp
           const spouse = add(persons[persons.length - 1].gender === 'male' ? 'female' : 'male', born + Math.floor(rnd() * 5) - 2)
           unions.push({ a: kid, b: spouse, ended: null })
           next.push({ a: kid, b: spouse, born })

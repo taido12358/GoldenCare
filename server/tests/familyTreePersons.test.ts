@@ -276,3 +276,8 @@ test('route: người sống bị che với thành viên nhánh khác (ngày sin
   const same = await api('/family-groups/gA/persons/pA1', 'u-member')
   assert.equal(same.json.data.birth_date, '1980-04-05'); assert.equal(same.json.data.can_edit, false)
 })
+
+test('foldVietnameseD: đ/Đ → d/D, giữ nguyên phần còn lại', () => {
+  const { foldVietnameseD } = require('../src/services/familyTree/persons') as typeof import('../src/services/familyTree/persons')
+  assert.equal(foldVietnameseD('Đào Đức đồng'), 'Dào Dức dồng'); assert.equal(foldVietnameseD('Nguyễn'), 'Nguyễn')
+})

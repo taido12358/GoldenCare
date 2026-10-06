@@ -16,6 +16,7 @@ import authRouter            from './routes/auth'
 import familyRouter          from './routes/family'
 import familyGroupsRouter    from './routes/familyGroups'
 import familyTreeRouter      from './routes/familyTree'
+import familyTreeRelationsRouter from './routes/familyTreeRelations'
 import { familyRouter as pairingFamilyRouter, authRouter as pairingAuthRouter } from './routes/pairing'
 import todayRouter           from './routes/today'
 import memoryRouter, { uploadPresignedRouter } from './routes/memory'
@@ -124,6 +125,7 @@ app.use('/v1/auth',          pairingAuthRouter)       // POST /auth/pair/redeem 
 app.use('/v1/families',      familyRouter)
 app.use('/v1/family-groups', familyGroupsRouter)      // dòng họ (ADR-0011, mô hình gia đình 2 cấp)
 app.use('/v1/family-groups', familyTreeRouter)        // cây dòng họ (ADR-0016) — cờ FAMILY_TREE_ENABLED
+app.use('/v1/family-groups', familyTreeRelationsRouter) // quan hệ + dữ liệu cây (TASK-040)
 app.use('/v1/families',      pairingFamilyRouter)     // POST /:fid/elders, /:fid/elders/:uid/pairing
 app.use('/v1/families',      todayRouter)             // GET /:fid/members/:uid/today — màn "Hôm nay"
 app.use('/v1/families',      memoryRouter)

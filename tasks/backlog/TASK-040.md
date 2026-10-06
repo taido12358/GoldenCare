@@ -46,4 +46,4 @@ OpenAPI; mô tả luật ràng buộc trong `docs/project/family-tree-plan.md`.
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — xem commit; verify trên MySQL tạm + test tự động

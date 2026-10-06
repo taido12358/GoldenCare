@@ -163,3 +163,6 @@ export function validatePersonInput(raw: unknown, mode: 'create' | 'update', now
 
   return { errors, columns }
 }
+
+/** utf8mb4_unicode_ci bỏ qua dấu thanh/mũ nhưng KHÔNG coi đ = d → gấp đ/Đ về d/D ở cả dữ liệu (trong SQL) lẫn từ khoá (ở đây). */
+export function foldVietnameseD(s: string): string { return s.replace(/đ/g, 'd').replace(/Đ/g, 'D') }
