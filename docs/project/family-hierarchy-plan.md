@@ -52,7 +52,7 @@ Chọn giữ nguyên bảng `families` = "gia đình nhỏ" (không đổi tên,
 
 ## 3. Không làm ở bản này
 
-- Bảng `relationships` (quan hệ cha-con/vợ-chồng thật, cây phả hệ huyết thống đầy đủ) — xem ADR-0011 mục Alternatives, lý do không chọn cho đồ án.
+- ~~Bảng `relationships` (quan hệ cha-con/vợ-chồng thật, cây phả hệ huyết thống đầy đủ)~~ — **nay được nhặt lại** thành sáng kiến riêng: [ADR-0016](../decisions/ADR-0016-cay-gia-pha.md) và [family-tree-plan.md](family-tree-plan.md) (TASK-036…052).
 - Sửa `docs/project/requirements.md` mục "Nhóm gia đình" — chỉ cập nhật khi TASK-013/014 thực sự IMPLEMENTED, để tài liệu "nguồn chính thức" luôn khớp code thật.
 
 ## 4. Tiếp nối — xem sức khỏe cross-nhánh trong cùng dòng họ (ADR-0012, 2026-09-22)
