@@ -41,4 +41,4 @@ Kịch bản đầu-cuối trên dữ liệu mẫu; test phân tích dòng dán 
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-06) — nhập bảng dán (POST /persons/import, dry_run, một giao dịch, gộp người đã có, idempotent), trình dựng cây 4 bước (/family-tree/build) + GET /tree/health; chạy thật: 500 dòng ≈ 1 giây, nhập lại không tạo trùng. Chưa làm: xem trước bảng bootstrap có bỏ chọn, câu hỏi "ai là cha/mẹ của …" theo từng người (hiện: nút nối nhanh cho người chưa nối)

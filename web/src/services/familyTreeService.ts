@@ -174,7 +174,23 @@ const extraService = {
     api.get<{ success: boolean; data: { family_name: string; invite_code: string; join_path: string; hint: string } }>(`${base(gid)}/persons/${pid}/invite`),
 }
 
-export const familyTreeService = { ...coreService, ...extraService }
+export interface ImportIssue { line: number; level: 'error' | 'warning'; message: string }
+export interface ImportResult { ok: boolean; applied: boolean; needs_confirmation?: boolean; issues: ImportIssue[]; confirmations: ImportIssue[]; summary: { people: number; parents: number; unions: number } }
+export interface TreeHealth {
+  persons: number; roots: number; max_import_rows: number
+  isolated: Array<{ id: string; display_name: string }>; isolated_total: number
+  age_warnings: Array<{ child_id: string; child_name: string; parent_id: string; parent_name: string; years: number }>; age_warnings_total: number
+  possible_duplicates: Array<{ name: string; people: Array<{ id: string; birth_year: number | null }> }>
+}
+
+const importService = {
+  /** Nhập hàng loạt từ bảng dán. `dry_run` = chỉ kiểm tra. Lỗi dòng → HTTP 422 (kèm `data.issues`); cần xác nhận → 409. */
+  importPersons: (gid: string, body: { text: string; family_id?: string; dry_run?: boolean; force?: boolean }) =>
+    api.post<{ success: boolean; data: ImportResult }>(`${base(gid)}/persons/import`, body, { validateStatus: s => s === 200 || s === 201 || s === 409 || s === 422 }),
+  getTreeHealth: (gid: string) => api.get<{ success: boolean; data: TreeHealth }>(`${base(gid)}/tree/health`),
+}
+
+export const familyTreeService = { ...coreService, ...extraService, ...importService }
 
 // ── Kỷ niệm / sự kiện ↔ người trên cây (TASK-046) ─────────────────────────────
 export interface PersonBrief { id: string; display_name: string; avatar_url: string | null; is_deceased: boolean }

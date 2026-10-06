@@ -175,6 +175,7 @@ export default function FamilyTreePage() {
         backTo="/family-group"
         backLabel="Dòng họ"
         icon={<Icon name="users" size={28} />}
+        actions={isGroupAdmin ? <Button variant="outline" size="sm" onClick={() => navigate('/family-tree/build')}>Dựng cây</Button> : undefined}
       />
 
       <TreeToolbar
@@ -205,7 +206,7 @@ export default function FamilyTreePage() {
           icon="🌱"
           title="Cây dòng họ còn trống"
           message={isGroupAdmin ? 'Bắt đầu bằng cách tạo cây từ danh sách thành viên đang có trong dòng họ. Sau đó bạn nối cha mẹ, con cái, vợ chồng.' : 'Quản trị dòng họ chưa dựng cây. Bạn sẽ thấy cây ở đây khi đã có người.'}
-          action={isGroupAdmin ? <div className="flex flex-wrap justify-center gap-2"><Button loading={bootstrapBusy} onClick={() => void bootstrap()}>Bắt đầu dựng cây</Button><Button variant="outline" onClick={() => setAddFirst(true)}>Thêm người đầu tiên</Button></div> : undefined}
+          action={isGroupAdmin ? <div className="flex flex-wrap justify-center gap-2"><Button loading={bootstrapBusy} onClick={() => void bootstrap()}>Bắt đầu dựng cây</Button><Button variant="outline" onClick={() => setAddFirst(true)}>Thêm người đầu tiên</Button><Button variant="outline" onClick={() => navigate('/family-tree/build')}>Dựng cây từng bước</Button></div> : undefined}
         />
       )}
 
