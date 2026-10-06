@@ -10,7 +10,8 @@ export default function PrivacyPolicyPage() {
     { title: '3. Lưu trữ & bảo mật', content: 'Dữ liệu và ảnh được lưu trên máy chủ do chúng tôi quản lý và được sao lưu định kỳ. Kết nối sử dụng HTTPS. Phiên đăng nhập dùng token có thời hạn.' },
     { title: '4. Quyền của bạn', content: 'Bạn có quyền xem, sửa, tải xuống hoặc yêu cầu xoá dữ liệu cá nhân bất kỳ lúc nào, bằng cách xoá tài khoản trong Cài đặt hoặc liên hệ trang Hỗ trợ.' },
     { title: '5. Chia sẻ trong gia đình', content: 'Kỷ niệm và lời chúc được chia sẻ với tất cả thành viên cùng nhóm gia đình. Dữ liệu sức khỏe của Ông bà có thể được xem bởi Con cháu cùng nhóm.' },
-    { title: '6. Liên hệ', content: SUPPORT_EMAIL ? `Mọi câu hỏi về bảo mật, liên hệ: ${SUPPORT_EMAIL}` : 'Mọi câu hỏi về bảo mật, vui lòng dùng trang Hỗ trợ trong ứng dụng.' },
+    { title: '6. Tính năng AI (tùy chọn)', content: 'Mặc định tắt; chỉ hoạt động khi quản trị viên gia đình bật trong Cài đặt. Khi bật, tùy tính năng bạn dùng, nội dung cần xử lý (bản ghi âm "Kể chuyện", ảnh thu nhỏ của kỷ niệm khi bạn bấm "Gợi ý từ ảnh", tên người nhận và dịp lễ khi nhờ soạn nháp lời chúc, ảnh đơn thuốc khi quét, số liệu tổng hợp của bản tin tuần) được gửi qua OpenRouter tới nhà cung cấp mô hình AI để xử lý. Kết quả chỉ là gợi ý và luôn chỉnh sửa được; chúng tôi không dùng AI để chẩn đoán hay tư vấn y tế. Chúng tôi chỉ ghi số lượt dùng và chi phí (không ghi nội dung); ảnh đơn thuốc được xóa sau khi quét thành công.' },
+    { title: '7. Liên hệ', content: SUPPORT_EMAIL ? `Mọi câu hỏi về bảo mật, liên hệ: ${SUPPORT_EMAIL}` : 'Mọi câu hỏi về bảo mật, vui lòng dùng trang Hỗ trợ trong ứng dụng.' },
   ]
 
   return (
