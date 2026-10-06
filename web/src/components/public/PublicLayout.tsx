@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '../Icon'
 import { Logo } from '../Logo'
 import { Button } from '../Button'
-import { APP_NAME, APP_TAGLINE } from '../../config/constants'
+import { APP_NAME, APP_TAGLINE, FACEBOOK_PAGE_URL } from '../../config/constants'
 
 const NAV_LINKS = [
   { label: 'Trang chủ', href: '/' },
@@ -86,6 +86,16 @@ export function PublicFooter() {
                 {link.label}
               </button>
             ))}
+            <a
+              href={FACEBOOK_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Fanpage Facebook ${APP_NAME} (mở tab mới)`}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-faint hover:text-primary transition-colors"
+            >
+              <Icon name="facebook" size={16} />
+              Fanpage Facebook
+            </a>
           </div>
         </div>
         <div className="mt-8 pt-6 border-t border-border/60 text-center text-xs text-ink-faint">
