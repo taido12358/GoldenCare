@@ -163,6 +163,8 @@ let audioRow: { created_by: string; duration_sec: number; transcript: string | n
 let dbCalls: { sql: string; params: unknown[] }[]
 let server: Server
 let base = ''
+// Thể hiện hàng đợi mà router đang dùng (fresh() tạo bản mới nên không thể "drain" bằng bản khác).
+let routerJob: Job
 
 function handler(sql: string): unknown[] {
   if (/SELECT is_locked FROM users/.test(sql)) return [{ is_locked: 0 }]
@@ -183,6 +185,8 @@ function handler(sql: string): unknown[] {
 before(async () => {
   dbCalls = mockDb(handler).calls
   const memory = fresh<{ default: express.Router }>('src/routes/memory')
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  routerJob = require('../src/services/ai/transcribeJob') as Job
   const app = express()
   app.set('trust proxy', 1)
   app.use(express.json())
@@ -214,7 +218,7 @@ test('route transcribe: đủ điều kiện → 202, đặt pending và chạy 
   assert.equal(r.status, 202)
   assert.equal(r.json.data.transcript_status, 'pending')
   assert.ok(dbCalls.some(c => /SET transcript_status='pending'/.test(c.sql)))
-  const job = fresh<Job>('src/services/ai/transcribeJob'); await job.drainTranscriptionQueue()
+  await routerJob.drainTranscriptionQueue()
 
   delete process.env.AI_STT_ENABLED
   assert.equal((await api(T, { method: 'POST', body: {} })).status, 503)
@@ -251,14 +255,14 @@ test('POST audio: không có chữ từ trình duyệt + đủ dài + AI bật �
   assert.equal(a.status, 201); assert.equal(a.json.data.audio.transcript_status, 'pending'); assert.equal(a.json.data.audio.transcript_source, 'none')
   const ins = dbCalls.find(c => /INSERT INTO memory_audio/.test(c.sql))!
   assert.deepEqual([ins.params[8], ins.params[9]], ['none', 'pending'])
-  const job = fresh<Job>('src/services/ai/transcribeJob'); await job.drainTranscriptionQueue()
+  await routerJob.drainTranscriptionQueue()
 
   fetchCalls = []; dbCalls.length = 0
   const b = await api(`/families/${FAM}/memories/${MID}/audio`, { method: 'POST', body: good({ transcript: 'Ngày xưa bà ở quê rất vui và yên bình' }) })
   assert.equal(b.json.data.audio.transcript_status, 'none'); assert.equal(b.json.data.audio.transcript_source, 'browser')
   const c = await api(`/families/${FAM}/memories/${MID}/audio`, { method: 'POST', body: good({ duration_sec: 5 }) })
   assert.equal(c.json.data.audio.transcript_status, 'none')
-  await job.drainTranscriptionQueue()
+  await routerJob.drainTranscriptionQueue()
   assert.equal(fetchCalls.length, 0, 'không gọi OpenRouter')
 })
 
