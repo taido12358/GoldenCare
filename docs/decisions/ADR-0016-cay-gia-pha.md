@@ -1,6 +1,6 @@
 # ADR-0016: Cây dòng họ (phả hệ) — mô hình "người" + quan hệ cha/mẹ–con và vợ/chồng
 
-- **Trạng thái:** Proposed (chờ chủ dự án chốt các câu hỏi ở mục "Quyết định cần chốt"; chưa có dòng code nào)
+- **Trạng thái:** Accepted (2026-10-06) — chủ dự án yêu cầu bắt đầu code; các quyết định D-TREE-1…4, 7 chưa được trả lời riêng nên **áp dụng đúng khuyến nghị trong bảng cuối ADR** (có thể đổi sau; mô hình dữ liệu cho phép). Tiến độ: xem [family-tree-plan.md](../project/family-tree-plan.md).
 - **Ngày:** 2026-10-06
 - **Liên quan:** [ADR-0011](ADR-0011-mo-hinh-gia-dinh-2-cap.md) (Phương án C đã hoãn — nay được nhặt lại), [`../project/family-tree-plan.md`](../project/family-tree-plan.md), TASK-036 → TASK-052
 
