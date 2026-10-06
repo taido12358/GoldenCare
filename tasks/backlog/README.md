@@ -11,6 +11,7 @@ Việc đã xác định, chưa bắt đầu (chưa có file task riêng — t�
 > Sáng kiến tiếp nối — gắn nhãn nhánh cho nội dung cross-nhánh + thống kê dòng họ, theo yêu cầu người dùng: `TASK-022`/`023` **VERIFIED trên production thật**; `TASK-024` (mobile) IMPLEMENTED, chưa test thiết bị thật. Xem [ADR-0013](../../docs/decisions/ADR-0013-hien-thi-nhanh-thong-ke.md).
 
 > Sáng kiến tiếp nối — gộp trang Dòng họ + Thành viên, đưa lên điều hướng chính, theo yêu cầu người dùng: `TASK-025` (web) **VERIFIED trên production thật**; `TASK-026` (mobile) IMPLEMENTED, chưa test thiết bị thật. Xem [ADR-0014](../../docs/decisions/ADR-0014-gop-trang-dong-ho-thanh-vien.md).
+> Sáng kiến mới — **Quản lý dòng họ bằng cây dòng họ (phả hệ)**: `TASK-036` → `TASK-052` (17 task, **PLANNED — chưa code**), nhặt lại "Phương án C" đã hoãn ở ADR-0011. Quyết định đề xuất: [ADR-0016](../../docs/decisions/ADR-0016-cay-gia-pha.md); kế hoạch, thứ tự, rủi ro, ước lượng: [`family-tree-plan.md`](../../docs/project/family-tree-plan.md). MVP = 036, 037, 038, 039, 040, 042, 043, 044 (+ phần đầu 049).
 
 Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có (theo [current-state.md](../state/current-state.md)):
 
