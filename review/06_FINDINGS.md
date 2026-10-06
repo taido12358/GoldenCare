@@ -24,6 +24,12 @@ Các finding sau đã được sửa trong codebase. Đã chạy thật (Node 20
 | F-024 (P2) | **FIXED** | `emailService.ts` (`isEmailEnabled` trả false khi console ở production) |
 | F-027 (P2) | **PATCH READY — CHƯA MERGE** | nhánh `fix/migration-ledger` (`scripts/migrate.ts`). Chưa thử với MySQL thật; entrypoint lặp migrate đến khi thành công nên lỗi sẽ chặn API khởi động — cần thử trên bản sao DB trước khi merge |
 
+## Xác minh trên VPS production (2026-10-06, chỉ đọc)
+- **F-011 → CONFIRMED.** MySQL chạy UTC (`@@global.time_zone=SYSTEM`, `NOW()`=`UTC_TIMESTAMP()`) trong khi VPS/`db.ts` dùng +07:00. Bảng `email_otp_codes` trên production: `expires_at - created_at` = **430 phút** (đáng lẽ 10). **Đã sửa riêng OTP/magic-link** (hạn tính bằng `NOW() + INTERVAL 10 MINUTE`, có test hồi quy); **chưa sửa** gốc rễ (đồng bộ múi giờ toàn hệ thống): các cột ghi `NOW()` rồi đọc qua mysql2 vẫn lệch 7 giờ khi hiển thị (vd `health_status_at`), và `refresh_tokens.expires_at` (JS) vẫn dài hơn 7 giờ. Cần quyết định + thử trên bản sao DB (kế hoạch 4.1).
+- **F-001 → hiệu chỉnh.** Production đặt `PAYMENTS_ENABLED=1` (không phải mặc định tắt như báo cáo giả định) nên bản vá `effectivePlanLimits` **không có tác dụng ở production** (chỉ áp khi thanh toán tắt). Dữ liệu hiện tại: 12 gia đình, 25 người dùng, gói: basic 8, premium 1, family_plus 3, **không có gói free**; nhóm lớn nhất 12 thành viên. Cột `subscriptions.plan` mặc định vẫn `free` (hạn mức 1 thành viên), nên **gia đình tạo mới** sẽ bị chặn thêm thành viên cho tới khi nâng gói — cần quyết định sản phẩm (D1): giữ paywall này hay cấp hạn mức beta độc lập với `PAYMENTS_ENABLED`.
+- **Đã xác nhận ổn:** bản vá `79409f0` chạy thành công lúc 09:40:21 (autodeploy), 5 container healthy; `EMAIL_PROVIDER=smtp` (F-024 không còn rủi ro cấu hình); backup `02:00` hằng ngày chạy (đã có file ngày 06/10; vẫn chỉ nằm trên VPS — F-028 còn nguyên); disk 17%.
+- **Chưa đặt `OPENROUTER_API_KEY`** → quét đơn thuốc bằng ảnh và TTS qua OpenRouter đang tắt (xem ADR-0015).
+
 **Chưa sửa trong lần này:** F-011 (timezone MySQL — cần xác minh trước), F-017 (SSRF scan-image), F-018 (validateUploadedUrl), F-019 (quota thật), F-020 (ảnh đơn thuốc qua /static), F-021 (access token TTL), F-025/026 (TTS cache, parser), F-028 (backup offsite), F-029 (error monitoring), F-030 (CI gate), F-031…F-047 (P3 backlog).
 
 ---

@@ -281,7 +281,11 @@ test('email/request: chưa gửi gần đây → 200, tạo mã mới', async ()
   try {
     const r = await api(base, '/email/request', { body: { email: 'b@test.vn' } })
     assert.equal(r.status, 200)
-    assert.ok(dbCalls.some(c => c.sql.includes('INSERT INTO email_otp_codes')), 'phải tạo mã mới')
+    const insert = dbCalls.find(c => c.sql.includes('INSERT INTO email_otp_codes'))
+    assert.ok(insert, 'phải tạo mã mới')
+    // F-011: hạn phải do MySQL tính (cùng đồng hồ với `expires_at > NOW()`), không truyền Date của JS.
+    assert.match(insert!.sql, /expires_at\)\s*VALUES \(\?, \?, \?, NOW\(\) \+ INTERVAL 10 MINUTE\)/)
+    assert.ok(!insert!.params.some(p => p instanceof Date), 'không được truyền Date vào expires_at')
   } finally {
     server.close()
   }
