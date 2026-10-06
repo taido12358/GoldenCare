@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from './Button'
 import { ConfirmModal } from './ConfirmModal'
 import { Icon } from './Icon'
 import { VoiceRecorder, type RecordedStory } from './VoiceRecorder'
 import { memoryService, type MemoryAudio } from '../services/memoryService'
 import { saveStoryAudio } from '../services/storyService'
+import { authService } from '../services/authService'
 import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { toast } from '../store/useToastStore'
@@ -29,6 +30,25 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
   const [savingText, setSavingText] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  // AI nhận dạng giọng nói: cờ hệ thống (ẩn nút khi chưa bật) + trạng thái đang chạy của từng bản ghi
+  const [aiStt, setAiStt] = useState(false)
+  const [busyAiId, setBusyAiId] = useState<string | null>(null)
+  const [regenId, setRegenId] = useState<string | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    authService.getConfig().then(r => { if (alive) setAiStt(!!r.data.data.ai?.stt) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
+  // Đang tạo văn bản (chạy nền ở server) → tự tải lại mỗi 4 giây, tối đa 5 phút.
+  const hasPending = audio.some(a => a.transcript_status === 'pending')
+  useEffect(() => {
+    if (!hasPending) return
+    let ticks = 0
+    const t = setInterval(() => { if (++ticks > 75) clearInterval(t); else onChanged() }, 4000)
+    return () => clearInterval(t)
+  }, [hasPending, onChanged])
 
   if (!currentFamily || !user) return null
   const fid = currentFamily.id
@@ -58,6 +78,20 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
       toast.error(getFriendlyErrorMessage(err, 'Không lưu được văn bản, vui lòng thử lại.'))
     } finally {
       setSavingText(false)
+    }
+  }
+
+  const runTranscribe = async (a: MemoryAudio, force: boolean) => {
+    setBusyAiId(a.id)
+    try {
+      await memoryService.transcribeAudio(fid, memoryId, a.id, force)
+      toast.success('Đang tạo văn bản, vui lòng chờ một chút.')
+      setRegenId(null)
+      onChanged()
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Chưa tạo được văn bản bằng AI, vui lòng thử lại.'))
+    } finally {
+      setBusyAiId(null)
     }
   }
 
@@ -100,6 +134,11 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
         const mine = a.created_by.id === user.id
         const canEdit = mine || !isElder
         const canDelete = mine || currentFamily.my_role === 'admin'
+        const src = a.transcript_source ?? 'none'
+        const pending = a.transcript_status === 'pending'
+        const failed = a.transcript_status === 'failed'
+        // Không cho AI đè chữ người dùng đã sửa tay (server cũng chặn).
+        const canAi = aiStt && canEdit && !pending && src !== 'manual'
         return (
           <article key={a.id} className="rounded-3xl border border-border bg-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -120,19 +159,46 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
               </div>
             ) : (
               <>
+                {pending && (
+                  <p role="status" className="text-sm font-semibold text-primary flex items-center gap-2">
+                    <Icon name="sparkles" size={16} /> Đang tạo văn bản bằng AI… thường mất vài phút.
+                  </p>
+                )}
+                {failed && <p className="text-sm font-medium text-danger">{a.transcript_error ?? 'Chưa tạo được văn bản bằng AI.'}</p>}
                 {a.transcript
                   ? <p className="text-ink-soft leading-relaxed whitespace-pre-wrap text-[15px]">{a.transcript}</p>
-                  : <p className="text-sm text-muted italic">Chưa có văn bản cho lời kể này.</p>}
-                {canEdit && (
-                  <button type="button" className="text-sm font-semibold text-primary underline underline-offset-4" onClick={() => { setDraft(a.transcript ?? ''); setEditingId(a.id) }}>
-                    {a.transcript ? 'Sửa văn bản' : 'Thêm văn bản'}
-                  </button>
-                )}
+                  : !pending && <p className="text-sm text-muted italic">Chưa có văn bản cho lời kể này.</p>}
+                {a.transcript && src === 'ai' && <p className="text-xs font-medium text-muted">Do AI tạo — có thể sai, hãy kiểm tra lại.</p>}
+                {a.transcript && src === 'browser' && <p className="text-xs font-medium text-muted">Do máy nhận dạng — có thể sai, hãy kiểm tra lại.</p>}
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                  {canEdit && !pending && (
+                    <button type="button" className="text-sm font-semibold text-primary underline underline-offset-4" onClick={() => { setDraft(a.transcript ?? ''); setEditingId(a.id) }}>
+                      {a.transcript ? 'Sửa văn bản' : 'Thêm văn bản'}
+                    </button>
+                  )}
+                  {canAi && (
+                    <button type="button" disabled={busyAiId === a.id}
+                      className="text-sm font-semibold text-primary underline underline-offset-4 disabled:opacity-60 inline-flex items-center gap-1"
+                      onClick={() => (a.transcript ? setRegenId(a.id) : void runTranscribe(a, false))}>
+                      <Icon name="sparkles" size={14} /> {a.transcript ? 'Tạo lại bằng AI' : failed ? 'Thử lại bằng AI' : 'Tạo văn bản bằng AI'}
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </article>
         )
       })}
+
+      <ConfirmModal
+        open={regenId !== null}
+        title="Tạo lại văn bản bằng AI"
+        message="Thay văn bản hiện tại bằng văn bản do AI tạo? Văn bản cũ sẽ mất, không khôi phục được."
+        confirmLabel="Tạo lại"
+        loading={busyAiId !== null}
+        onConfirm={() => { const a = audio.find(x => x.id === regenId); if (a) void runTranscribe(a, true) }}
+        onCancel={() => setRegenId(null)}
+      />
 
       <ConfirmModal
         open={deleteId !== null}
