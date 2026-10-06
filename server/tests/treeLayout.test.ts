@@ -1,21 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSampleTree, buildLargeTree, FxTree } from './fixtures/familyTree'
-import fs from 'fs'
-import path from 'path'
-import Module from 'module'
-import ts from 'typescript'
 import type * as TL from '../../web/src/utils/treeLayout'
+import path from 'path'
+import { loadWebModule } from './webLoader'
 
-// web/package.json có "type":"module" nên ts-node không require() được file .ts của web → biên dịch sang CommonJS tại chỗ.
-function loadWebModule<T>(rel: string): T {
-  const file = path.resolve(__dirname, rel)
-  const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText
-  const m = new Module(file) as Module & { _compile(code: string, filename: string): void }
-  m.filename = file; m._compile(js, file)
-  return m.exports as T
-}
-const { layoutTree, findOverlaps, nodeCenter, DEFAULT_LAYOUT } = loadWebModule<typeof TL>('../../web/src/utils/treeLayout.ts')
+const { layoutTree, findOverlaps, nodeCenter, DEFAULT_LAYOUT } = loadWebModule<typeof TL>(path.resolve(__dirname, '../../web/src/utils/treeLayout.ts'))
 type LayoutInput = TL.LayoutInput
 
 // Bố cục là mã THUẦN của web (web/src/utils/treeLayout.ts) — được kiểm thử ở đây vì web chưa có bộ chạy test riêng.
@@ -119,4 +109,20 @@ test('nodeCenter trả tâm thẻ', () => {
   const c = nodeCenter(l, 'to') as { x: number; y: number }
   const n = l.byPerson.get('to') as P
   assert.deepEqual(c, { x: n.x + n.w / 2, y: n.y + n.h / 2 }); assert.equal(nodeCenter(l, 'zzz'), null)
+})
+
+test('nhiều gốc: các cây độc lập xếp cạnh nhau, không chồng lấn, mỗi người một thẻ', () => {
+  const t: FxTree = {
+    ...sample,
+    persons: [...sample.persons, { id: 'x', name: 'Chưa nối', gender: 'male', born: 1990, died: null }, { id: 'y', name: 'Vợ x', gender: 'female', born: 1991, died: null }, { id: 'z', name: 'Con x', gender: 'male', born: 2015, died: null }],
+    parents: [...sample.parents, { child: 'z', parent: 'x', kind: 'biological' }, { child: 'z', parent: 'y', kind: 'biological' }],
+    unions: [...sample.unions, { a: 'x', b: 'y', ended: null }],
+  }
+  const l = layoutTree(input(t, 'to', 'descendants', { rootIds: ['to', 'x', 'y', 'to'] }))
+  assert.deepEqual(findOverlaps(l), [])
+  const real = l.nodes.filter(n => !n.ghost)
+  assert.equal(real.length, t.persons.length); assert.equal(new Set(real.map(n => n.personId)).size, real.length)
+  const x = l.byPerson.get('x') as P; const an = l.byPerson.get('an') as P; const chauNode = l.byPerson.get('binh') as P
+  assert.ok(x.x > Math.max(an.x, chauNode.x), 'cây thứ hai nằm bên phải cây thứ nhất')
+  assert.ok((l.byPerson.get('z') as P).y > x.y)
 })

@@ -45,6 +45,7 @@ const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
 const DigestPage = lazy(() => import('./pages/digest/DigestPage'))
 const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
 const FamilyTreePage = lazy(() => import('./pages/family/FamilyTreePage'))
+const PersonProfilePage = lazy(() => import('./pages/family/PersonProfilePage'))
 const TreePreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/dev/TreePreviewPage')) : null
 const MemberProfilePage = lazy(() => import('./pages/family/MemberProfilePage'))
 const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
@@ -228,6 +229,7 @@ export default function App() {
                 <Route path="/family-group/elders-today" element={<GroupEldersTodayPage />} />
                 <Route path="/family-group/stats" element={<GroupStatsPage />} />
                 <Route path="/family-tree" element={<FamilyTreePage />} />
+                <Route path="/family-tree/people/:pid" element={<PersonProfilePage />} />
 
                 {/* Subscription — chỉ Con cháu (RequireNotElder) */}
                 <Route element={<RequireNotElder />}>

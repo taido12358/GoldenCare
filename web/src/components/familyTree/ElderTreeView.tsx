@@ -56,7 +56,7 @@ export function ElderTreeView({ gid }: { gid: string }) {
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
-      <h1 className="text-3xl font-extrabold text-ink">Cây gia đình của {me?.display_name ?? 'bạn'}</h1>
+      <h2 className="text-2xl font-extrabold text-ink">Người thân của {me?.display_name ?? 'bạn'}</h2>
       {groups.length === 0 && <EmptyState icon="🌳" title="Chưa có người thân trên cây" message="Con cháu sẽ thêm người thân vào cây giúp bạn." />}
       {groups.map(g => (
         <section key={g.title} aria-labelledby={`g-${g.title}`}>

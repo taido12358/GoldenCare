@@ -67,6 +67,9 @@ function handler(sql: string, params: unknown[]): unknown[] {
   }
   if (/^INSERT INTO person_parents/.test(sql)) { if (failParentInsert) throw new Error('boom'); E.push({ child: String(params[0]), parent: String(params[1]), kind: String(params[2]) }); return [] }
   if (/^INSERT INTO person_unions/.test(sql)) { U.push({ id: String(params[0]), a: String(params[1]), b: String(params[2]), kind: String(params[3]), started: params[4] as string | null, ended: null, reason: null }); return [] }
+  if (/^UPDATE person_parents SET kind=\?/.test(sql)) { const e = E.find(x => x.child === params[1] && x.parent === params[2]); if (e) e.kind = String(params[0]); return [] }
+  if (/^SELECT id, family_id, user_id FROM persons WHERE id=\? AND family_group_id=\?/.test(sql)) { const p = P.find(x => x.id === params[0] && x.gid === params[1]); return p ? [{ id: p.id, family_id: p.family_id, user_id: null }] : [] }
+  if (/FROM person_audit_log a LEFT JOIN users u/.test(sql)) return [{ action: 'person.update', created_at: null, actor_name: 'Quản trị' }]
   if (/^DELETE FROM person_parents/.test(sql)) { E = E.filter(e => !(e.child === params[0] && e.parent === params[1])); return [] }
   if (/^DELETE FROM person_unions/.test(sql)) { U = U.filter(u => u.id !== params[0]); return [] }
   return []
@@ -292,4 +295,49 @@ test('GET /relation-to: thiếu giới tính → status insufficient (HTTP 200),
   const r = await api('/persons/an/relation-to/duc', 'u-m')
   assert.equal(r.status, 200); assert.equal(r.json.data.a_calls_b.status, 'insufficient'); assert.equal(r.json.data.a_calls_b.term, null)
   assert.deepEqual(r.json.data.a_calls_b.missing, ['gender:duc'])
+})
+
+// ── Hồ sơ: đổi loại quan hệ, người thân, nhật ký ───────────────────────────────
+test('PATCH parents/:id đổi loại: ruột → nuôi ok; thành ruột khi đã đủ 2 ruột bị chặn; quyền theo nhánh người con', async () => {
+  assert.equal((await api('/persons/an/parents/duc', 'u-gadmin', { method: 'PATCH', body: { kind: 'adopted' } })).status, 200)
+  assert.equal(E.find(e => e.child === 'an' && e.parent === 'duc')!.kind, 'adopted')
+  assert.equal((await api('/persons/an/parents/duc', 'u-gadmin', { method: 'PATCH', body: { kind: 'biological' } })).status, 200, 'còn 1 ruột (Yến) → được')
+  await api('/persons/an/parents', 'u-gadmin', { method: 'POST', body: { parent_id: 'ca', kind: 'adopted' } })
+  assert.equal((await api('/persons/an/parents/ca', 'u-gadmin', { method: 'PATCH', body: { kind: 'biological' } })).status, 409)
+  assert.equal((await api('/persons/an/parents/duc', 'u-gadmin', { method: 'PATCH', body: { kind: 'x' } })).status, 400)
+  assert.equal((await api('/persons/an/parents/duc', 'u-m', { method: 'PATCH', body: { kind: 'step' } })).status, 403)
+  assert.equal((await api('/persons/khoa/parents/ba', 'u-b1', { method: 'PATCH', body: { kind: 'step' } })).status, 403, 'Khoa ở nhánh fA2')
+  assert.equal((await api('/persons/an/parents/to', 'u-gadmin', { method: 'PATCH', body: { kind: 'step' } })).status, 404)
+})
+
+test('GET relatives: cha mẹ, vợ/chồng, con, anh chị em (cùng cha khác mẹ = half); người dòng họ khác → 404/403', async () => {
+  const r = await api('/persons/khoa/relatives', 'u-m')
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.json.data.parents.map((x: any) => x.person.id).sort(), ['ba', 'mai'])
+  const sib = r.json.data.siblings.find((x: any) => x.person.id === 'linh')
+  assert.ok(sib && sib.half === true, 'Linh là em cùng cha khác mẹ')
+  const ba = await api('/persons/ba/relatives', 'u-m')
+  assert.deepEqual(ba.json.data.spouses.map((x: any) => x.person.id).sort(), ['mai', 'nga'])
+  assert.equal(ba.json.data.spouses.find((x: any) => x.person.id === 'mai').union.end_reason, 'divorce')
+  assert.deepEqual(ba.json.data.children.map((x: any) => x.person.id).sort(), ['khoa', 'linh'])
+  const duc = await api('/persons/duc/relatives', 'u-m')
+  assert.equal(duc.json.data.siblings.find((x: any) => x.person.id === 'hanh').half, false)
+  assert.equal((await api('/persons/pB1/relatives', 'u-m')).status, 404)
+  assert.equal((await api('/persons/an/relatives', 'u-b')).status, 403)
+})
+
+test('GET history: quản trị nhánh xem được; thành viên thường 403; người không tồn tại 404', async () => {
+  assert.equal((await api('/persons/an/history', 'u-b1')).json.data.history[0].action, 'person.update')
+  assert.equal((await api('/persons/an/history', 'u-m')).status, 403)
+  assert.equal((await api('/persons/pB1/history', 'u-gadmin')).status, 404)
+})
+
+test('GET /tree không root + direction=descendants → cây nhiều gốc (root_ids), gồm cả người chưa nối', async () => {
+  P.push({ id: 'lone', gid: 'gA', family_id: null, name: 'Chưa nối', gender: 'male', born: 1999, died: null })
+  const r = await api('/tree?direction=descendants&depth=6', 'u-m')
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.json.data.root_ids, ['to', 'lone']); assert.equal(r.json.data.root_id, 'to')
+  assert.ok(r.json.data.persons.some((p: any) => p.id === 'lone') && r.json.data.persons.some((p: any) => p.id === 'an'))
+  const both = await api('/tree?direction=both', 'u-m')
+  assert.deepEqual(both.json.data.root_ids, ['to'], 'both/ancestors vẫn một gốc')
 })

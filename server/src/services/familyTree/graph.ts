@@ -176,3 +176,30 @@ export function findPath(g: Graph, from: string, to: string, maxNodes = 5000): P
   out.push({ id: from, via: 'start' })
   return out.reverse()
 }
+
+/** Mọi "gốc" (người không có cha/mẹ trong cây), nhiều hậu duệ nhất trước — dùng cho cây nhiều gốc (người chưa nối với nhau). */
+export function forestRoots(g: Graph): string[] {
+  const roots: Array<{ id: string; n: number; birth: string }> = []
+  for (const [id, node] of g.nodes) {
+    if (parentIds(g, id).length) continue
+    roots.push({ id, n: descendantCount(g, id), birth: node.birthKey ?? '9999' })
+  }
+  roots.sort((a, b) => b.n - a.n || a.birth.localeCompare(b.birth) || a.id.localeCompare(b.id))
+  return roots.map(r => r.id)
+}
+
+/** Chọn hậu duệ của NHIỀU gốc (bỏ qua gốc đã nằm trong nhóm đã chọn, vd. là vợ/chồng hay hậu duệ của gốc trước). */
+export function selectForest(g: Graph, roots: string[], depth: number, maxNodes = 500): TreeSelection & { rootIds: string[] } {
+  const included = new Set<string>(); const expandable = new Set<string>(); const rootIds: string[] = []
+  let truncated = false
+  for (const r of roots) {
+    if (included.has(r)) continue
+    if (included.size >= maxNodes) { truncated = true; break }
+    const s = selectTree(g, r, 'descendants', depth, maxNodes - included.size)
+    rootIds.push(r)
+    for (const n of s.nodes) included.add(n)
+    for (const e of s.expandable) expandable.add(e)
+    if (s.truncated) truncated = true
+  }
+  return { rootId: rootIds[0] ?? '', rootIds, nodes: [...included], expandable: [...expandable].filter(id => included.has(id)), truncated }
+}

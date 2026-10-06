@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
@@ -15,6 +15,7 @@ import { TreeCanvas } from '../../components/familyTree/TreeCanvas'
 import { TreeToolbar } from '../../components/familyTree/TreeToolbar'
 import { PersonQuickPanel } from '../../components/familyTree/PersonQuickPanel'
 import { ElderTreeView } from '../../components/familyTree/ElderTreeView'
+import { PersonForm } from '../../components/familyTree/PersonForm'
 
 const DEFAULT_DEPTH = 4
 
@@ -26,6 +27,7 @@ function errText(e: unknown, fallback: string): string {
 /** Cây dòng họ — xem (TASK-043). Chỉ hiện khi cờ `family_tree` bật (GET /auth/config). */
 export default function FamilyTreePage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const user = useAuthStore(s => s.user)
   const currentFamily = useFamilyStore(s => s.currentFamily)
   const gid = currentFamily?.family_group_id
@@ -49,6 +51,7 @@ export default function FamilyTreePage() {
   const [focus, setFocus] = useState<{ personId: string | null; nonce: number }>({ personId: null, nonce: 0 })
   const [bootstrapBusy, setBootstrapBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [addFirst, setAddFirst] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -67,6 +70,13 @@ export default function FamilyTreePage() {
       setError(errText(e, 'Không tải được cây dòng họ. Kiểm tra mạng rồi thử lại.'))
     } finally { setLoading(false) }
   }, [gid])
+
+  // Từ hồ sơ bấm "Xem trên cây" → tập trung vào người đó
+  useEffect(() => {
+    const target = (location.state as { focus?: string } | null)?.focus
+    if (target && gid && enabled === true && !isElder) { setFocusRoot(target); setDirection('both'); setDepth(3); setSelectedId(target); navigate(location.pathname, { replace: true, state: null }) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gid, enabled, isElder])
 
   // Nạp lần đầu + khi đổi hướng/số đời/gốc tập trung
   useEffect(() => {
@@ -93,7 +103,7 @@ export default function FamilyTreePage() {
     return layoutTree({
       persons: data.persons.map(p => ({ id: p.id, gender: p.gender, birthKey: p.birth_date })),
       parents: data.parents, unions: data.unions,
-      rootId: data.root_id, direction, collapsed, expandable,
+      rootId: data.root_id, rootIds: data.root_ids, direction, collapsed, expandable,
     })
   }, [data, direction, collapsed, expandable])
 
@@ -195,7 +205,7 @@ export default function FamilyTreePage() {
           icon="🌱"
           title="Cây dòng họ còn trống"
           message={isGroupAdmin ? 'Bắt đầu bằng cách tạo cây từ danh sách thành viên đang có trong dòng họ. Sau đó bạn nối cha mẹ, con cái, vợ chồng.' : 'Quản trị dòng họ chưa dựng cây. Bạn sẽ thấy cây ở đây khi đã có người.'}
-          action={isGroupAdmin ? <Button loading={bootstrapBusy} onClick={() => void bootstrap()}>Bắt đầu dựng cây</Button> : undefined}
+          action={isGroupAdmin ? <div className="flex flex-wrap justify-center gap-2"><Button loading={bootstrapBusy} onClick={() => void bootstrap()}>Bắt đầu dựng cây</Button><Button variant="outline" onClick={() => setAddFirst(true)}>Thêm người đầu tiên</Button></div> : undefined}
         />
       )}
 
@@ -225,6 +235,10 @@ export default function FamilyTreePage() {
                 branchName={branchName(selected.family_id)}
                 onFocus={focusOn}
                 onClose={() => setSelectedId(null)}
+                onOpenProfile={id => navigate(`/family-tree/people/${id}`)}
+                hasParents={data?.parents.some(e => e.child_id === selected.id) ?? false}
+                onChanged={() => void load({ root: focusRoot, direction, depth })}
+                version={data}
               />
             ) : (
               <div className="bg-surface border border-border rounded-2xl p-4 text-sm text-muted space-y-1.5">
@@ -237,6 +251,7 @@ export default function FamilyTreePage() {
           </div>
         </div>
       )}
+<PersonForm open={addFirst} gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onClose={() => setAddFirst(false)} onSaved={() => void load({ root: null, direction, depth })} />
     </div>
   )
 }
