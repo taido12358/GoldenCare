@@ -7,6 +7,8 @@ import { scanPrescriptionImage } from '../services/visionOcr'
 import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { rateLimit } from '../middleware/rateLimit'
 import { validateReminderTimes, YMD_RE } from '../utils/reminderTimes'
+import { findOwnUpload } from '../utils/uploadedFile'
+import fs from 'fs'
 
 const router = Router()
 
@@ -114,11 +116,20 @@ router.post('/prescriptions/scan-image', requireAuth, scanImageLimiter, async (r
     res.status(403).json({ success: false, error: 'Bạn không có quyền quét đơn thuốc cho người này' }); return
   }
 
+  // F-017/F-018: chỉ nhận ảnh do CHÍNH người gọi vừa upload lên máy chủ này; không bao giờ fetch URL ngoài.
+  const file = await findOwnUpload(image_url, req.user!.id, 'image')
+  if (!file) {
+    res.status(400).json({ success: false, error: 'Ảnh không hợp lệ hoặc đã hết hạn. Hãy tải ảnh đơn thuốc lên lại.' }); return
+  }
+
   const start_date = todayISO()
-  const result = await scanPrescriptionImage(image_url)
+  const result = await scanPrescriptionImage(file)
   if (!result.ok) {
     res.status(422).json({ success: false, error: result.error }); return
   }
+  // D5: ảnh đơn thuốc là dữ liệu sức khoẻ — đã trích xong thì xoá file (kết quả thuốc đã nằm trong DB);
+  // giữ lại khi lỗi để người dùng bấm thử lại không phải tải lại.
+  fs.unlink(file.fullPath, () => {})
 
   const medications = result.medications.map(m => ({
     ...m,
