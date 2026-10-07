@@ -23,6 +23,12 @@ GoldenCare/
 
 `pages/` (theo domain, tương đương `screens/`) · `components/` · `store/` · `services/` · `utils/` · `styles/index.css` + `tailwind.config.ts` (token màu/shadow/font).
 
+## Cây dòng họ (ADR-0016)
+
+- `server/src/routes/familyTree*.ts` + `memoryPersons.ts` (mỏng) → `server/src/services/familyTree/` (`access`, `redact`, `persons`, `graph`, `relations`, `kinship`, `store`, `claims`, `calendarSync`, `import`, `gedcom`, `purge`).
+- `web/src/pages/family/{FamilyTreePage,PersonProfilePage,BuildTreePage}.tsx` + `web/src/components/familyTree/` + `web/src/utils/treeLayout.ts` (bố cục cây tự viết).
+- Chi tiết: [family-tree-plan.md](../project/family-tree-plan.md), [OpenAPI tag `FamilyTree`](../api/openapi/openapi.yaml).
+
 ## `server/` (backend)
 
 `src/routes/` (mỏng, theo domain: `auth`, `family`, `memory`, `calendar`, `health`, `greeting`, `subscription`, `widget`, `admin`...) · `src/services/` (logic nghiệp vụ) · `src/middleware/` · `migrations/` · `seeds/`.

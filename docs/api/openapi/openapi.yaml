@@ -559,7 +559,7 @@ components:
         death_lunar_is_leap: { type: boolean }
         burial_place: { type: string, nullable: true }
         bio: { type: string, nullable: true }
-        visibility: { type: string, enum: [group, private_details], description: "private_details = chỉ quản trị/chính chủ thấy chi tiết" }
+        visibility: { type: string, enum: [group, branch, private_details], description: "group = cả dòng họ; branch = chỉ trong nhánh; private_details = chỉ quản trị và chính chủ thấy chi tiết" }
         has_account: { type: boolean, description: "Đã liên kết với một tài khoản (không lộ tài khoản nào)" }
         is_me: { type: boolean }
         deleted: { type: boolean }
@@ -588,7 +588,7 @@ components:
         death_lunar_is_leap: { type: boolean }
         burial_place: { type: string, maxLength: 255, nullable: true }
         bio: { type: string, maxLength: 5000, nullable: true }
-        visibility: { type: string, enum: [group, private_details] }
+        visibility: { type: string, enum: [group, branch, private_details] }
     AddRelativeInput:
       type: object
       required: [person]
