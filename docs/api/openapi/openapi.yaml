@@ -56,6 +56,8 @@ tags:
     description: Tổng hợp hoạt động 1 năm của gia đình
   - name: Track
     description: Ghi nhận lượt truy cập (public, không cần đăng nhập)
+  - name: FamilyTree
+    description: "Cây dòng họ / phả hệ (ADR-0016): người, quan hệ cha mẹ–con, vợ/chồng, nhận nút, xưng hô, nhập/xuất. Cờ FAMILY_TREE_ENABLED / FAMILY_TREE_GROUP_ALLOWLIST; chưa bật cho dòng họ → 404."
 
 security:
   - bearerAuth: []
@@ -85,6 +87,18 @@ components:
       name: limit
       in: query
       schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    GroupId:
+      name: gid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID dòng họ (family_groups) — người gọi phải thuộc một gia đình nhỏ của dòng họ hoặc là quản trị dòng họ.
+    PersonId:
+      name: pid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID người trên cây (persons) — phải thuộc đúng dòng họ `gid`.
 
   responses:
     BadRequest:
@@ -107,6 +121,21 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
+    FeatureOff:
+      description: "Cây dòng họ chưa bật cho dòng họ này (cờ tắt hoặc ngoài danh sách beta) — trả 404 như thể route không tồn tại"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooMany:
+      description: "Vượt giới hạn thao tác (ghi 300/10 phút/người/dòng họ; nhập, xuất, đồng bộ lịch… có hạn mức riêng)"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    RelationConflict:
+      description: "Quan hệ bị chặn (block) hoặc cần xác nhận (confirm) — xem schema RelationConflict"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RelationConflict' }
 
   schemas:
     ErrorResponse:
@@ -505,6 +534,102 @@ components:
               event_date: { type: string, format: date, nullable: true }
               cover_photo_url: { type: string, nullable: true }
               photo_count: { type: integer }
+
+    # ── Cây dòng họ (ADR-0016) ──
+    TreePerson:
+      type: object
+      description: "Một người trên cây. Người CÒN SỐNG bị che với người xem không đủ quyền (không phải quản trị dòng họ/nhánh, không phải chính chủ): `birth_date` chỉ còn năm, không âm lịch/tiểu sử/nơi an táng/biệt danh, `redacted=true`. `user_id` không bao giờ được trả về. Ngày là chuỗi khuyết: `YYYY` | `YYYY-MM` | `YYYY-MM-DD` (hoặc null)."
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid, nullable: true, description: "Nhánh (gia đình nhỏ) của người này" }
+        family_name: { type: string, nullable: true, description: "Họ" }
+        given_name: { type: string, nullable: true, description: "Tên đệm + tên" }
+        display_name: { type: string }
+        alias_names: { type: array, items: { type: string }, description: "Biệt danh/tên húy/tên thường gọi (rỗng với người sống bị che)" }
+        gender: { type: string, enum: [male, female, unknown] }
+        avatar_url: { type: string, nullable: true }
+        birth_date: { type: string, nullable: true, example: "1950-03" }
+        birth_lunar_day: { type: integer, nullable: true }
+        birth_lunar_month: { type: integer, nullable: true }
+        birth_lunar_is_leap: { type: boolean }
+        is_deceased: { type: boolean }
+        death_date: { type: string, nullable: true }
+        death_lunar_day: { type: integer, nullable: true }
+        death_lunar_month: { type: integer, nullable: true }
+        death_lunar_is_leap: { type: boolean }
+        burial_place: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        visibility: { type: string, enum: [group, private_details], description: "private_details = chỉ quản trị/chính chủ thấy chi tiết" }
+        has_account: { type: boolean, description: "Đã liên kết với một tài khoản (không lộ tài khoản nào)" }
+        is_me: { type: boolean }
+        deleted: { type: boolean }
+        redacted: { type: boolean }
+        can_edit: { type: boolean, description: "Chỉ ở GET/POST/PATCH một người" }
+        generation: { type: integer, description: "Chỉ trong /tree: số đời tính từ tổ tiên xa nhất (0 = đời đầu)" }
+    TreePersonInput:
+      type: object
+      description: "POST: `display_name`, hoặc `family_name`+`given_name`, là bắt buộc. PATCH: chỉ gửi trường cần sửa (chính chủ chỉ sửa được `bio`, `avatar_url`). Ngày dạng `YYYY` | `YYYY-MM` | `YYYY-MM-DD` hoặc null (độ chính xác suy ra từ độ dài); ngày mất không được trước ngày sinh."
+      properties:
+        family_id: { type: string, format: uuid, nullable: true }
+        family_name: { type: string, maxLength: 60 }
+        given_name: { type: string, maxLength: 100 }
+        display_name: { type: string, maxLength: 160 }
+        alias_names: { type: array, nullable: true, maxItems: 10, items: { type: string, maxLength: 100 } }
+        gender: { type: string, enum: [male, female, unknown] }
+        avatar_url: { type: string, nullable: true, description: "Phải là ảnh người gọi vừa tải lên" }
+        birth_date: { type: string, nullable: true }
+        birth_lunar_day: { type: integer, minimum: 1, maximum: 30, nullable: true }
+        birth_lunar_month: { type: integer, minimum: 1, maximum: 12, nullable: true }
+        birth_lunar_is_leap: { type: boolean }
+        is_deceased: { type: boolean }
+        death_date: { type: string, nullable: true }
+        death_lunar_day: { type: integer, minimum: 1, maximum: 30, nullable: true }
+        death_lunar_month: { type: integer, minimum: 1, maximum: 12, nullable: true }
+        death_lunar_is_leap: { type: boolean }
+        burial_place: { type: string, maxLength: 255, nullable: true }
+        bio: { type: string, maxLength: 5000, nullable: true }
+        visibility: { type: string, enum: [group, private_details] }
+    AddRelativeInput:
+      type: object
+      required: [person]
+      properties:
+        person: { $ref: '#/components/schemas/TreePersonInput' }
+        kind: { type: string, enum: [biological, adopted, step], description: "Loại quan hệ cha mẹ–con (add-parent/add-child/add-sibling; mặc định biological). `avatar_url` trong `person` bị bỏ qua — thêm ảnh sau bằng PATCH." }
+        union_kind: { type: string, enum: [marriage, partner], description: "Chỉ add-spouse (mặc định marriage)" }
+        started_at: { type: string, description: "Chỉ add-spouse: ngày bắt đầu hôn nhân" }
+        force: { type: boolean, description: "Xác nhận bỏ qua cảnh báo mức confirm (mức block không bao giờ bỏ qua được)" }
+    TreeData:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            root_id: { type: string, format: uuid, nullable: true }
+            root_ids: { type: array, items: { type: string, format: uuid }, description: "Rừng: nhiều gốc; còn lại là [root_id]" }
+            total_persons: { type: integer, description: "Tổng số người của dòng họ (không chỉ phần được trả về)" }
+            persons: { type: array, items: { $ref: '#/components/schemas/TreePerson' } }
+            parents: { type: array, items: { type: object, properties: { child_id: { type: string }, parent_id: { type: string }, kind: { type: string, enum: [biological, adopted, step] } } } }
+            unions: { type: array, items: { type: object, properties: { id: { type: string }, person_a_id: { type: string }, person_b_id: { type: string }, kind: { type: string }, started_at: { type: string, nullable: true }, ended_at: { type: string, nullable: true }, end_reason: { type: string, nullable: true } } } }
+            expandable: { type: array, items: { type: string, format: uuid }, description: "Nút còn nhánh chưa trả về — gọi lại với root=<id>" }
+            truncated: { type: boolean, description: "true khi chạm giới hạn 500 nút" }
+    ImportInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, description: "Bảng dán (cột: tên | giới | sinh | mất | cha | mẹ | vợ/chồng) hoặc nội dung GEDCOM" }
+        family_id: { type: string, format: uuid, description: "Nhánh gán cho người mới (tuỳ chọn)" }
+        dry_run: { type: boolean, description: "Chỉ báo cáo kế hoạch, không ghi (cũng nhận ?dry_run=1)" }
+        force: { type: boolean, description: "Chấp nhận các cảnh báo cần xác nhận" }
+    RelationConflict:
+      type: object
+      description: "409 — `error` là câu đọc được. `needs_confirmation=true` khi chỉ có cảnh báo mức confirm (gửi lại với force=true); false = bị chặn hẳn (block)."
+      properties:
+        success: { type: boolean, enum: [false] }
+        error: { type: string }
+        code: { type: string }
+        needs_confirmation: { type: boolean }
+        conflicts: { type: array, items: { type: object, properties: { code: { type: string }, message: { type: string } } } }
 
 paths:
   # ── Auth ──────────────────────────────────────────────────────────────────
@@ -2067,3 +2192,398 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/YearInReview' } } } } } }
         '400': { description: "year không hợp lệ" }
         '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── Cây dòng họ / phả hệ (ADR-0016) ─────────────────────────────────────────────────────────────
+  # Mọi route dưới đây trả 404 {error:'Không tìm thấy'} khi tính năng chưa bật cho dòng họ (FAMILY_TREE_ENABLED / FAMILY_TREE_GROUP_ALLOWLIST).
+  # Ghi (POST/PUT/PATCH/DELETE) tối đa 300 lần / 10 phút / người / dòng họ → 429. Người còn sống bị che theo quyền người xem (xem schema TreePerson).
+  /family-groups/{gid}/persons:
+    get:
+      tags: [FamilyTree]
+      summary: Danh sách/tìm người trong cây (phân trang)
+      description: "Thành viên dòng họ. Tìm theo tên/biệt danh không phân biệt dấu (`dao` ra `Đào`). Người đã xoá mềm không có trong danh sách."
+      parameters:
+        - { $ref: '#/components/parameters/GroupId' }
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: family_id, in: query, schema: { type: string, format: uuid }, description: "Lọc theo nhánh" }
+        - { $ref: '#/components/parameters/Page' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200': { description: "OK — data: { persons: TreePerson[], page, limit, total }", content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { persons: { type: array, items: { $ref: '#/components/schemas/TreePerson' } }, page: { type: integer }, limit: { type: integer }, total: { type: integer } } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+    post:
+      tags: [FamilyTree]
+      summary: Thêm một người vào cây
+      description: "Quản trị dòng họ, hoặc quản trị nhánh khi `family_id` là nhánh của mình. Ngày khuyết (năm / tháng-năm / đầy đủ / không rõ) qua `*_precision`. `avatar_url` phải là ảnh người gọi vừa tải lên. Tự đồng bộ giỗ/sinh nhật vào Lịch."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TreePersonInput' } } } }
+      responses:
+        '201': { description: "Đã tạo — data: TreePerson (+ can_edit)" }
+        '400': { description: "Dữ liệu không hợp lệ (errors[]: tên trống, ngày sai, ngày mất trước ngày sinh…)" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/persons/{pid}:
+    parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+    get:
+      tags: [FamilyTree]
+      summary: Hồ sơ một người
+      description: "Người còn sống bị che với người xem không đủ quyền: chỉ năm sinh, không âm lịch/tiểu sử/nơi an táng/biệt danh. `user_id` không bao giờ được trả về."
+      responses:
+        '200': { description: "OK — data: TreePerson (+ can_edit)" }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [FamilyTree]
+      summary: Sửa hồ sơ
+      description: "Quản trị dòng họ/nhánh sửa mọi trường; chính chủ (đã nhận nút) chỉ sửa `bio` và `avatar_url`. Ghi nhật ký thay đổi."
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TreePersonInput' } } } }
+      responses:
+        '200': { description: "OK — data: TreePerson" }
+        '400': { description: "Dữ liệu không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [FamilyTree]
+      summary: Xoá mềm
+      description: "Người bị ẩn khỏi cây, cạnh quan hệ giữ nguyên để khôi phục; liên kết tài khoản bị gỡ; giỗ/sinh nhật tự sinh bị xoá khỏi Lịch."
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/restore:
+    post:
+      tags: [FamilyTree]
+      summary: Khôi phục người đã xoá mềm
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/sync-calendar:
+    post:
+      tags: [FamilyTree]
+      summary: Đồng bộ lại giỗ/sinh nhật của cả cây sang Lịch
+      description: "Chỉ quản trị dòng họ; 5 lần/giờ. Không đụng sự kiện do người dùng tự tạo."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { persons, created, updated, removed, skipped }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/persons/{pid}/add-parent:
+    post:
+      tags: [FamilyTree]
+      summary: "Thêm nhanh người mới làm cha/mẹ (tạo người + cạnh trong một giao dịch)"
+      description: "Cùng 3 route `add-child`, `add-spouse`, `add-sibling` (cùng body). Quy tắc ràng buộc: block (409 + `conflicts`) / confirm (409 `needs_confirmation`, gửi lại `force: true`) / info (trong `warnings`)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo — data: { id, display_name, family_id, relation, warnings[] }" }
+        '400': { description: "Dữ liệu không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/add-child:
+    post:
+      tags: [FamilyTree]
+      summary: Thêm nhanh người mới làm con (xem add-parent)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/add-spouse:
+    post:
+      tags: [FamilyTree]
+      summary: Thêm nhanh người mới làm vợ/chồng (xem add-parent)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/add-sibling:
+    post:
+      tags: [FamilyTree]
+      summary: Thêm nhanh anh/chị/em (nối vào cha mẹ hiện có) (xem add-parent)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/parents:
+    post:
+      tags: [FamilyTree]
+      summary: Nối cha/mẹ cho người đã có
+      description: "Quyền theo nhánh của NGƯỜI CON. Chặn: vòng lặp tổ tiên, tự làm cha mẹ của mình, quá 2 cha mẹ ruột, trùng cạnh…"
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [parent_id], properties: { parent_id: { type: string, format: uuid }, kind: { type: string, enum: [biological, adopted, step], default: biological }, force: { type: boolean } } } } } }
+      responses:
+        '201': { description: "OK — data: { child_id, parent_id, kind, warnings[] }" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/children:
+    post:
+      tags: [FamilyTree]
+      summary: Nối con cho người đã có
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [child_id], properties: { child_id: { type: string, format: uuid }, kind: { type: string, enum: [biological, adopted, step], default: biological }, force: { type: boolean } } } } } }
+      responses:
+        '201': { description: "OK" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/parents/{parentId}:
+    parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' }, { name: parentId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [FamilyTree]
+      summary: Đổi loại quan hệ cha/mẹ–con (ruột / nuôi / kế)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [kind], properties: { kind: { type: string, enum: [biological, adopted, step] } } } } } }
+      responses:
+        '200': { description: "OK — data: { child_id, parent_id, kind }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+    delete:
+      tags: [FamilyTree]
+      summary: Gỡ quan hệ cha/mẹ–con (không xoá người)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/unions:
+    post:
+      tags: [FamilyTree]
+      summary: Nối vợ/chồng (hôn nhân) giữa hai người đã có
+      description: "Quyền theo nhánh của MỘT trong hai người. Cho phép nhiều hôn nhân (tái hôn); chặn cùng cha mẹ/ông bà–cháu, tự kết hôn, trùng cặp…"
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [partner_id], properties: { partner_id: { type: string, format: uuid }, kind: { type: string, enum: [marriage, partner], default: marriage }, started_at: { type: string, example: "1975-05" }, force: { type: boolean } } } } } }
+      responses:
+        '201': { description: "OK — data: { id, person_a_id, person_b_id, kind, warnings[] }" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/unions/{uid}:
+    parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: uid, in: path, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [FamilyTree]
+      summary: Sửa thông tin hôn nhân (ngày bắt đầu/kết thúc, lý do kết thúc)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { kind: { type: string, enum: [marriage, partner] }, started_at: { type: string, nullable: true }, ended_at: { type: string, nullable: true }, end_reason: { type: string, enum: [death, divorce, separated, other], nullable: true } } } } } }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [FamilyTree]
+      summary: Gỡ quan hệ vợ/chồng
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/relatives:
+    get:
+      tags: [FamilyTree]
+      summary: Cha mẹ, vợ/chồng (kể cả cũ), con, anh chị em của một người
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { parents: [{person, kind}], spouses: [{person, union}], children: [{person, kind}], siblings: [{person, half}] } (người sống bị che theo quyền)" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/history:
+    get:
+      tags: [FamilyTree]
+      summary: Nhật ký thay đổi của một người
+      description: "Chỉ quản trị dòng họ/nhánh của người đó."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { history: [...] } (nhật ký gần đây)" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/persons/{pid}/relation-to/{otherId}:
+    get:
+      tags: [FamilyTree]
+      summary: "Xưng hô giữa hai người (vd: \"Bác ruột\", \"Cháu họ\")"
+      description: "`a_calls_b`: người ở `{pid}` gọi `{otherId}` là gì (và chiều ngược lại). `order=rank|age` chọn cách xếp bậc anh/em họ. Không đủ dữ kiện (thiếu thứ tự anh/em, nhánh nội/ngoại…) thì trả `insufficient` thay vì đoán. Quy tắc: docs/project/kinship-rules.md."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' }, { name: otherId, in: path, required: true, schema: { type: string, format: uuid } }, { name: order, in: query, schema: { type: string, enum: [rank, age], default: rank } } ]
+      responses:
+        '200': { description: "OK — data: { a, b, order, a_calls_b: Kinship, b_calls_a: Kinship } — Kinship: { status (ok|insufficient|…), term, side, relation, degree, explanation, missing[] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/tree:
+    get:
+      tags: [FamilyTree]
+      summary: Dữ liệu để vẽ cây (một đoạn của đồ thị quanh người gốc)
+      description: "Không có `root` + `direction=descendants` → rừng (mọi tổ tiên gốc của dòng họ). Tối đa 500 nút/lần: vượt thì `truncated=true`, `expandable` liệt kê nút còn nhánh con để tải tiếp bằng `root=<id>`. Người sống bị che."
+      parameters:
+        - { $ref: '#/components/parameters/GroupId' }
+        - { name: root, in: query, schema: { type: string, format: uuid } }
+        - { name: direction, in: query, schema: { type: string, enum: [descendants, ancestors, both], default: both } }
+        - { name: depth, in: query, schema: { type: integer, minimum: 1, maximum: 6, default: 3 } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/TreeData' } } } }
+        '400': { description: "direction không hợp lệ" }
+        '404': { description: "Tính năng chưa bật, hoặc `root` không có trong cây" }
+  /family-groups/{gid}/tree/path:
+    get:
+      tags: [FamilyTree]
+      summary: Đường nối giữa hai người (dùng để giải thích xưng hô)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: from, in: query, required: true, schema: { type: string, format: uuid } }, { name: to, in: query, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: "OK — data: { connected: boolean, path: [{ id, via, display_name }] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/tree/health:
+    get:
+      tags: [FamilyTree]
+      summary: Gợi ý rà soát cây (người chưa nối, cha mẹ nhỏ tuổi hơn con, nghi trùng tên)
+      description: "Chỉ quản trị dòng họ/nhánh."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { persons, roots, max_import_rows, isolated[], isolated_total, age_warnings[], age_warnings_total, possible_duplicates[] }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/me/person:
+    get:
+      tags: [FamilyTree]
+      summary: Người trên cây mà tôi đã được liên kết (nếu có)
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { person_id | null, display_name | null, pending_claims: [person_id] }" }
+  /family-groups/{gid}/claims:
+    get:
+      tags: [FamilyTree]
+      summary: Yêu cầu "đây là tôi" (chờ duyệt, hoặc tất cả)
+      description: "Người duyệt (quản trị dòng họ; quản trị nhánh với người thuộc nhánh mình) thấy yêu cầu và người gửi; người gửi chỉ thấy yêu cầu của chính mình."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: status, in: query, schema: { type: string, enum: [pending, all], default: pending } } ]
+      responses:
+        '200': { description: "OK — data: { claims: [{ id, person_id, person_name, user_id?, user_name?, status, message, created_at, decided_at, can_decide, mine }] }" }
+  /family-groups/{gid}/persons/{pid}/claim:
+    post:
+      tags: [FamilyTree]
+      summary: "Gửi yêu cầu nhận một người trên cây là mình"
+      description: "Tối đa 3 yêu cầu chờ duyệt/người. Người duyệt nhận thông báo (type `tree_claim`)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { message: { type: string, maxLength: 500 } } } } } }
+      responses:
+        '201': { description: "OK — data: { id, person_id, status: pending }" }
+        '409': { description: "Người đã được liên kết / bạn đã liên kết với người khác / đã gửi yêu cầu" }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/claims/{cid}/approve:
+    post:
+      tags: [FamilyTree]
+      summary: Duyệt yêu cầu nhận người
+      description: "Một tài khoản chỉ gắn với một người/dòng họ và ngược lại (ràng buộc UNIQUE ở DB, an toàn khi hai quản trị duyệt đồng thời)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: cid, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: "OK — data: { id, status: approved, person_id }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: "Đã được xử lý / người đã có chủ" }
+  /family-groups/{gid}/claims/{cid}/reject:
+    post:
+      tags: [FamilyTree]
+      summary: Từ chối yêu cầu nhận người
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: cid, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/link-user:
+    put:
+      tags: [FamilyTree]
+      summary: Quản trị gắn trực tiếp một thành viên với một người trên cây
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [user_id], properties: { user_id: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: "Đã có liên kết" }
+    delete:
+      tags: [FamilyTree]
+      summary: Gỡ liên kết tài khoản khỏi người trên cây
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/persons/{pid}/invite:
+    get:
+      tags: [FamilyTree]
+      summary: Mã mời nhánh của một người chưa có tài khoản (để gửi cho họ)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { family_id, family_name, invite_code, join_path, person_id, hint }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/persons/bootstrap:
+    post:
+      tags: [FamilyTree]
+      summary: Tạo cây khởi đầu từ danh sách thành viên hiện có
+      description: "Chỉ quản trị dòng họ; 5 lần/giờ. Mỗi thành viên có tên → một người trên cây (gắn sẵn tài khoản). Chạy lại không tạo trùng (UNIQUE dòng họ+tài khoản)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { created, candidates, skipped, linked_total, persons[], limit_reached }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/persons/import:
+    post:
+      tags: [FamilyTree]
+      summary: Nhập hàng loạt từ bảng dán (tên | giới | sinh | mất | cha | mẹ | vợ/chồng)
+      description: "Một giao dịch duy nhất (lỗi → không ghi gì). `dry_run=true` chỉ báo cáo kế hoạch. Gộp với người đã có (cùng tên chuẩn hoá + năm sinh tương thích) thay vì tạo trùng; chạy lại cùng dữ liệu là idempotent. 20 lần/giờ (dry-run 120)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportInput' } } } }
+      responses:
+        '200': { description: "Chỉ khi dry_run — data: { issues[], confirmations[], summary: { people, parents, unions }, applied: false, ok, needs_confirmation }" }
+        '201': { description: "Đã ghi — data: { issues[], confirmations[], summary, applied: true, ok: true }" }
+        '400': { description: "Thiếu `text` / nhánh không thuộc dòng họ" }
+        '409': { description: "Cần xác nhận (confirmations[]) — gửi lại với force: true" }
+        '422': { description: "Có lỗi dữ liệu (issues[] kèm số dòng); KHÔNG ghi gì" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/import/gedcom:
+    post:
+      tags: [FamilyTree]
+      summary: Nhập GEDCOM 5.5.1 (UTF-8, tối đa 5 MB / 5000 người)
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportInput' } } } }
+      responses:
+        '200': { description: "dry_run — như /persons/import" }
+        '201': { description: "Đã ghi — như /persons/import" }
+        '409': { description: "Cần xác nhận — gửi lại với force: true" }
+        '413': { description: "Tệp quá lớn" }
+        '422': { description: "Tệp không hợp lệ; KHÔNG ghi gì" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/export/gedcom:
+    get:
+      tags: [FamilyTree]
+      summary: Xuất GEDCOM 5.5.1 (UTF-8) — đầy đủ dữ liệu, chỉ quản trị dòng họ
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "Tệp gia-pha.ged", content: { text/plain: { schema: { type: string } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/export/tree:
+    get:
+      tags: [FamilyTree]
+      summary: Dữ liệu để in sách/sơ đồ phả hệ (PDF dựng ở trình duyệt)
+      description: "Mọi thành viên; người sống đã bị che theo quyền người xem."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { group_name, persons[], parents[], unions[] }" }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /families/{fid}/memories/{mid}/persons:
+    parameters: [ { $ref: '#/components/parameters/FamilyId' }, { name: mid, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [FamilyTree]
+      summary: Những người trên cây được gắn vào một kỷ niệm
+      responses:
+        '200': { description: "OK — data: { people: [{ id, display_name, avatar_url, is_deceased }] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [FamilyTree]
+      summary: Thay toàn bộ danh sách người được gắn vào kỷ niệm (tối đa 20)
+      description: "Người tạo kỷ niệm hoặc quản trị gia đình. Chỉ gắn được người CÙNG dòng họ với gia đình của kỷ niệm."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [person_ids], properties: { person_ids: { type: array, maxItems: 20, items: { type: string, format: uuid } } } } } } }
+      responses:
+        '200': { description: "OK — data: { person_ids }" }
+        '400': { description: "Danh sách không hợp lệ / người thuộc dòng họ khác" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /families/{fid}/persons/{pid}/memories:
+    get:
+      tags: [FamilyTree]
+      summary: Kỷ niệm có một người trên cây (chỉ những kỷ niệm người xem được thấy)
+      parameters: [ { $ref: '#/components/parameters/FamilyId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { memories[] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /families/{fid}/persons/{pid}/events:
+    get:
+      tags: [FamilyTree]
+      summary: Giỗ/sinh nhật (sự kiện Lịch tự sinh) của một người
+      parameters: [ { $ref: '#/components/parameters/FamilyId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { events[] }" }
+        '404': { $ref: '#/components/responses/NotFound' }

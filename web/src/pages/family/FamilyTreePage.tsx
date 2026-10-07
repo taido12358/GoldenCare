@@ -21,8 +21,10 @@ import { ExportDialog } from '../../components/familyTree/ExportDialog'
 const DEFAULT_DEPTH = 4
 
 function errText(e: unknown, fallback: string): string {
-  const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error
-  return msg || fallback
+  const r = (e as { response?: { status?: number; data?: { error?: string } } })?.response
+  // 404 từ cổng tính năng: đang thử nghiệm có kiểm soát (beta), dòng họ này chưa nằm trong danh sách
+  if (r?.status === 404 && r.data?.error === 'Không tìm thấy') return 'Cây dòng họ đang thử nghiệm và chưa mở cho dòng họ của bạn. Vui lòng quay lại sau.'
+  return r?.data?.error || fallback
 }
 
 /** Cây dòng họ — xem (TASK-043). Chỉ hiện khi cờ `family_tree` bật (GET /auth/config). */

@@ -36,6 +36,8 @@ export interface AuthConfig {
   ai?: { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean }
   /** Cây dòng họ (ADR-0016) đã mở cho môi trường này. */
   family_tree?: boolean
+  /** true = thử nghiệm có kiểm soát: chỉ một số dòng họ được mở (dòng họ khác nhận 404). */
+  family_tree_beta?: boolean
 }
 
 export const authService = {

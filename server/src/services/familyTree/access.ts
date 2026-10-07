@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
-import { query } from '../../config/db'
-import { familyTreeEnabled } from '../../config/features'
+import { query, queryOne } from '../../config/db'
+import { familyTreeEnabledFor, familyTreeMode } from '../../config/features'
 import type { ViewerCtx } from './redact'
 import { invalidateGraph } from './store'
 
@@ -14,10 +14,30 @@ declare global {
   namespace Express { interface Request { treeViewer?: TreeViewer } }
 }
 
-/** Cờ FAMILY_TREE_ENABLED tắt → 404 như thể route không tồn tại (không lộ tính năng đang phát triển). */
-export function treeGate(_req: Request, res: Response, next: NextFunction): void {
-  if (!familyTreeEnabled()) { res.status(404).json({ success: false, error: 'Không tìm thấy' }); return }
+/** Cây chưa bật cho dòng họ `:gid` (cờ tắt / ngoài danh sách beta) → 404 như thể route không tồn tại (không lộ tính năng đang phát triển). */
+export function treeGate(req: Request, res: Response, next: NextFunction): void {
+  if (!familyTreeEnabledFor(req.params.gid)) { res.status(404).json({ success: false, error: 'Không tìm thấy' }); return }
   next()
+}
+
+/** Cổng sớm cho route không có `:gid`: cây tắt hẳn → 404 (trước cả đăng nhập). */
+export function treeGateAny(_req: Request, res: Response, next: NextFunction): void {
+  if (familyTreeMode() === 'off') { res.status(404).json({ success: false, error: 'Không tìm thấy' }); return }
+  next()
+}
+
+/** Như treeGate nhưng cho route theo gia đình nhỏ `:fid` (kỷ niệm): ở chế độ beta thì tra dòng họ của gia đình. Đặt SAU requireFamilyMember. */
+export async function treeGateByFamily(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const mode = familyTreeMode()
+    let ok = mode === 'all'
+    if (mode === 'beta') {
+      const row = await queryOne<{ family_group_id: string | null }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+      ok = familyTreeEnabledFor(row?.family_group_id ?? undefined)
+    }
+    if (!ok) { res.status(404).json({ success: false, error: 'Không tìm thấy' }); return }
+    next()
+  } catch (err) { next(err) }
 }
 
 /** Chạy SAU requireGroupAccess (đã có req.groupRole). Nạp danh sách nhánh của người gọi trong dòng họ. */
