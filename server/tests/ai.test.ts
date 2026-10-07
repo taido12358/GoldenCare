@@ -35,7 +35,7 @@ test('config: mặc định tắt hết; cần AI_ENABLED + khoá + cờ riêng'
   process.env.OPENROUTER_API_KEY = 'k'
   assert.equal(c.aiFeatureEnabled('stt'), true)
   assert.equal(c.aiFeatureEnabled('photo'), false, 'cờ khác vẫn tắt')
-  assert.deepEqual(c.publicAiFlags(), { stt: true, photo_suggest: false, greeting_draft: false, digest: false })
+  assert.deepEqual(c.publicAiFlags(), { stt: true, photo_suggest: false, greeting_draft: false, digest: false, prescription_scan: false })
 })
 
 test('config: trần ngân sách mặc định 10 USD, đọc env, giá trị sai → 10; hạn mức ngày có mặc định', () => {

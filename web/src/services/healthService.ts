@@ -87,8 +87,8 @@ export const healthService = {
     api.get<{ success: boolean; data: { records: BMIRecord[] } }>('/health/bmi-records', { params: limit ? { limit } : undefined }),
 
   /** Quét ảnh đơn thuốc bằng Claude Vision (web) — trả về danh sách thuốc gợi ý để review. */
-  scanPrescriptionImage: (user_id: string, image_url: string) =>
-    api.post<{ success: boolean; data: PrescriptionScanResult }>('/health/prescriptions/scan-image', { user_id, image_url }),
+  scanPrescriptionImage: (user_id: string, image_url: string, family_id?: string) =>
+    api.post<{ success: boolean; data: PrescriptionScanResult }>('/health/prescriptions/scan-image', { user_id, image_url, family_id }),
 
   /** Xác nhận danh sách thuốc sau khi đã review/sửa — tạo lịch uống thuốc thật. */
   confirmPrescriptionScan: (scanId: string, medications: PrescriptionMedication[]) =>

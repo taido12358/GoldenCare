@@ -86,13 +86,13 @@ router.post('/:fid/memories/:mid/ai/suggest', requireAuth, requireFamilyMember, 
   // Tiêu đề hiện có chỉ là gợi ý ngữ cảnh (cắt ngắn, coi như dữ liệu).
   const hint = String(memory.title ?? '').slice(0, 100)
   const cacheKey = createHash('sha1').update(images.map(i => i.id).join(',') + '|' + hint).digest('hex')
+  // Kiểm cờ/đồng ý/hạn mức TRƯỚC khi trả cache: gia đình đã tắt AI (hoặc hết hạn mức) thì không nhận gợi ý cũ nữa.
+  const guard = await checkAiAllowed(fid, 'photo', 1)
+  if (!guard.ok) { res.status(guard.status).json({ success: false, error: guard.error }); return }
   const hit = cache.get(cacheKey)
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
     res.json({ success: true, data: { ...hit.value, cached: true } }); return
   }
-
-  const guard = await checkAiAllowed(fid, 'photo', 1)
-  if (!guard.ok) { res.status(guard.status).json({ success: false, error: guard.error }); return }
 
   const model = photoModel()
   try {

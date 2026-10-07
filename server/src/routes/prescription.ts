@@ -8,6 +8,7 @@ import { todayISO, addDaysISO } from '../utils/dateUtils'
 import { rateLimit } from '../middleware/rateLimit'
 import { validateReminderTimes, YMD_RE } from '../utils/reminderTimes'
 import { findOwnUpload } from '../utils/uploadedFile'
+import { checkAiAllowed, recordAiUsage } from '../services/ai/usage'
 import fs from 'fs'
 
 const router = Router()
@@ -106,15 +107,37 @@ router.post('/prescriptions/:scanId/confirm', requireAuth, async (req: Request, 
   res.status(201).json({ success: true, data: { medications: created } })
 })
 
-// POST /v1/health/prescriptions/scan-image — quét ảnh đơn thuốc bằng Claude Vision (web app).
+/**
+ * Gia đình dùng để tính hạn mức AI cho lượt quét: gia đình CHUNG của người gọi và người được quét.
+ * Ưu tiên `hint` (web gửi gia đình đang chọn) nếu hợp lệ, rồi tới gia đình đã bật AI, rồi bất kỳ.
+ */
+async function sharedFamilyForScan(caller: string, target: string, hint?: string): Promise<string | null> {
+  const rows = await query<{ family_id: string; ai_enabled: number }>(
+    `SELECT a.family_id, f.ai_enabled FROM family_members a
+     INNER JOIN family_members b ON a.family_id = b.family_id
+     INNER JOIN families f ON f.id = a.family_id
+     WHERE a.user_id=? AND b.user_id=? AND a.status='active' AND b.status='active'`,
+    [caller, target],
+  )
+  if (!rows.length) return null
+  if (hint && rows.some(r => r.family_id === hint)) return hint
+  return (rows.find(r => r.ai_enabled) ?? rows[0]).family_id
+}
+
+// POST /v1/health/prescriptions/scan-image — quét ảnh đơn thuốc bằng AI vision (web app).
 // Khác /scan: không cần raw_text client-side; server tự gọi AI để nhận dạng + tách thuốc.
+// Ảnh đơn thuốc là dữ liệu SỨC KHOẺ gửi tới bên thứ ba → cần: AI_OCR_ENABLED, gia đình đã bật AI, còn hạn mức (ngày/gia đình + trần tháng).
 router.post('/prescriptions/scan-image', requireAuth, scanImageLimiter, async (req: Request, res: Response): Promise<void> => {
-  const { user_id, image_url } = req.body as { user_id?: string; image_url?: string }
+  const { user_id, image_url, family_id } = req.body as { user_id?: string; image_url?: string; family_id?: string }
   if (!user_id) { res.status(400).json({ success: false, error: 'user_id là bắt buộc' }); return }
   if (!image_url) { res.status(400).json({ success: false, error: 'image_url là bắt buộc' }); return }
   if (!(await sameFamily(req.user!.id, user_id))) {
     res.status(403).json({ success: false, error: 'Bạn không có quyền quét đơn thuốc cho người này' }); return
   }
+  const fid = await sharedFamilyForScan(req.user!.id, user_id, typeof family_id === 'string' ? family_id : undefined)
+  if (!fid) { res.status(403).json({ success: false, error: 'Bạn không có quyền quét đơn thuốc cho người này' }); return }
+  const guard = await checkAiAllowed(fid, 'ocr', 1)
+  if (!guard.ok) { res.status(guard.status).json({ success: false, error: guard.error }); return }
 
   // F-017/F-018: chỉ nhận ảnh do CHÍNH người gọi vừa upload lên máy chủ này; không bao giờ fetch URL ngoài.
   const file = await findOwnUpload(image_url, req.user!.id, 'image')
@@ -125,8 +148,10 @@ router.post('/prescriptions/scan-image', requireAuth, scanImageLimiter, async (r
   const start_date = todayISO()
   const result = await scanPrescriptionImage(file)
   if (!result.ok) {
+    if (result.called) await recordAiUsage({ familyId: fid, userId: req.user!.id, feature: 'ocr', model: result.model, status: 'error', units: 1, costUsd: 0 })
     res.status(422).json({ success: false, error: result.error }); return
   }
+  await recordAiUsage({ familyId: fid, userId: req.user!.id, feature: 'ocr', model: result.model, status: 'ok', units: 1, costUsd: result.costUsd, estimateUsd: 0.001 })
   // D5: ảnh đơn thuốc là dữ liệu sức khoẻ — đã trích xong thì xoá file (kết quả thuốc đã nằm trong DB);
   // giữ lại khi lỗi để người dùng bấm thử lại không phải tải lại.
   fs.unlink(file.fullPath, () => {})

@@ -19,6 +19,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { useAppConfig } from '../../hooks/useAppConfig'
 
 // Ngày LOCAL "YYYY-MM-DD" — không dùng toISOString() (ngày UTC, lệch 1 ngày lúc 0h–7h sáng VN)
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -69,7 +70,9 @@ export default function MedicationPage() {
   // đã dùng đúng pattern `busy` này).
   const [busy, setBusy] = useState<string | null>(null)
 
-  // Quét đơn thuốc bằng ảnh
+  // Quét đơn thuốc bằng ảnh (chỉ hiện khi hệ thống đã bật tính năng — dữ liệu sức khoẻ gửi tới AI)
+  const appConfig = useAppConfig()
+  const scanAvailable = !!appConfig?.ai?.prescription_scan
   const [showScan, setShowScan] = useState(false)
   const [scanFile, setScanFile] = useState<File | null>(null)
   const [scanLoading, setScanLoading] = useState(false)
@@ -214,7 +217,7 @@ export default function MedicationPage() {
       })
       const { upload_url, public_url } = presigned.data.data
       await putToPresignedUrl(upload_url, thumbnail.blob)
-      const res = await healthService.scanPrescriptionImage(selectedUserId, public_url)
+      const res = await healthService.scanPrescriptionImage(selectedUserId, public_url, currentFamily.id)
       const { scan_id, medications } = res.data.data
       setScanResult({ scanId: scan_id })
       setReviewMeds(medications.map(m => ({ ...m, start_date: m.start_date ?? ymd(new Date()) })))
@@ -254,9 +257,11 @@ export default function MedicationPage() {
         backLabel="Quay lại Sức khỏe"
         actions={
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setShowScan(true)}>
-              📷 Quét đơn thuốc
-            </Button>
+            {scanAvailable && (
+              <Button size="sm" variant="outline" onClick={() => setShowScan(true)}>
+                📷 Quét đơn thuốc
+              </Button>
+            )}
             <Button size="sm" onClick={() => setShowAdd(true)} disabled={atMedLimit}>
               <span>+</span> Thêm
             </Button>
