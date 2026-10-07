@@ -1,14 +1,14 @@
 import { Router, Request, Response } from 'express'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
-import { treeGate, withinLimit } from '../services/familyTree/access'
+import { treeGateAny, treeGateByFamily, withinLimit } from '../services/familyTree/access'
 
 /**
  * Kỷ niệm ↔ người trên cây (ADR-0016, TASK-046) — mount ở /v1/families. Cờ FAMILY_TREE_ENABLED tắt → 404.
  * Chỉ gắn được người CÙNG DÒNG HỌ với gia đình của kỷ niệm (chặn gắn người của dòng họ khác).
  */
 const router = Router()
-const guard = [treeGate, requireAuth, requireFamilyMember]
+const guard = [treeGateAny, requireAuth, requireFamilyMember, treeGateByFamily]
 const MAX_PEOPLE = 20
 
 async function groupOf(fid: string): Promise<string | null> {

@@ -40,3 +40,15 @@ Mô hình **2 cấp** (từ TASK-013/014, xem [ADR-0011](../decisions/ADR-0011-m
 ## UX cho Ông bà
 
 Luật đầy đủ (bắt buộc): [`../../Rule/05-ux-ong-ba.md`](../../Rule/05-ux-ong-ba.md).
+
+## Cây dòng họ / phả hệ
+
+Quyết định: [ADR-0016](../decisions/ADR-0016-cay-gia-pha.md). Kế hoạch & số đo: [family-tree-plan.md](family-tree-plan.md). Quyền & riêng tư: [family-tree-permissions.md](family-tree-permissions.md). Xưng hô: [kinship-rules.md](kinship-rules.md). Triển khai/đường lui: [family-tree-rollout.md](family-tree-rollout.md).
+
+- **Phạm vi**: mỗi dòng họ (`family_groups`) có MỘT cây. Người trên cây (`persons`) KHÁC tài khoản (`users`): có thể đã mất hoặc chưa có tài khoản; nối với tài khoản qua "nhận nút" (có duyệt). `persons.family_id` là **nhánh** (gia đình nhỏ) — chỉ là nhãn, không phải thêm một cây.
+- **Quan hệ**: cha mẹ–con (`biological` / `adopted` / `step`) và vợ/chồng (nhiều đời vợ/chồng, có ngày bắt đầu/kết thúc/lý do). Chặn vòng lặp tổ tiên, tự làm cha mẹ của mình, quá 2 cha mẹ ruột; các trường hợp đáng ngờ (chênh tuổi bất thường, hôn nhân gần huyết thống…) yêu cầu xác nhận. Ngày khuyết (chỉ năm / năm-tháng / không rõ) và âm lịch được lưu — không bịa ngày.
+- **Quyền**: xem = mọi thành viên dòng họ; sửa = quản trị dòng họ + quản trị nhánh (quan hệ cha mẹ–con theo nhánh của người CON, vợ/chồng theo nhánh của MỘT trong hai người); chính chủ chỉ sửa tiểu sử + ảnh của mình. **Người đang sống bị che** với người không đủ quyền (chỉ năm sinh; ẩn âm lịch/tiểu sử/nơi an táng/biệt danh). Admin hệ thống không có đường đọc cây.
+- **Liên kết Lịch/Kỷ niệm**: giỗ (âm lịch, hằng năm) và sinh nhật (chỉ khi biết đủ ngày sinh, và không đặt "chỉ quản trị thấy chi tiết") tự sinh vào Lịch, không đụng sự kiện người dùng tự tạo; kỷ niệm gắn được tới 20 người cùng dòng họ.
+- **Nhập/xuất**: nhập bảng dán và GEDCOM 5.5.1 (một giao dịch, xem trước, gộp thay vì nhân đôi, chạy lại không nhân đôi); xuất GEDCOM (quản trị dòng họ) và bản in sách/sơ đồ (mọi thành viên, đã che).
+- **Bật/tắt**: `FAMILY_TREE_ENABLED` (=1 tất cả, =0 tắt hẳn/khẩn cấp) và `FAMILY_TREE_GROUP_ALLOWLIST` (beta theo dòng họ). Mặc định production = tắt; tắt không mất dữ liệu.
+- **Giới hạn**: `/tree` trả tối đa 500 nút mỗi lần (`truncated`, mở rộng từng nhánh / chế độ tập trung); ghi tối đa 300 lần/10 phút/người/dòng họ; nhập ≤ 5000 người / 5 MB; hồ sơ đã xoá mềm giữ nguyên cho tới khi có quyết định về thời hạn lưu.

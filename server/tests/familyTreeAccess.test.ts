@@ -141,7 +141,7 @@ test('router kỷ niệm/sự kiện ↔ người (memoryPersons): mọi route c
     assert.deepEqual(layers.map(l => `${Object.keys(l.route!.methods)[0].toUpperCase()} ${l.route!.path}`).sort(),
       ['GET /:fid/memories/:mid/persons', 'GET /:fid/persons/:pid/events', 'GET /:fid/persons/:pid/memories', 'PUT /:fid/memories/:mid/persons'])
     for (const l of layers) {
-      assert.deepEqual(l.route!.stack.slice(0, 3).map(s => s.handle.name), ['treeGate', 'requireAuth', 'requireFamilyMember'], l.route!.path)
+      assert.deepEqual(l.route!.stack.slice(0, 4).map(s => s.handle.name), ['treeGateAny', 'requireAuth', 'requireFamilyMember', 'treeGateByFamily'], l.route!.path)
       const method = Object.keys(l.route!.methods)[0].toUpperCase()
       const u = b + l.route!.path.replace(/:[A-Za-z]+/g, 'x')
       const call = (): Promise<number> => fetch(u, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: method === 'PUT' ? '{}' : undefined }).then(r => r.status)

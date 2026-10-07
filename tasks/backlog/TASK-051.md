@@ -42,4 +42,17 @@ OpenAPI, requirements, hướng dẫn, nhật ký vận hành.
 
 ## Status
 
-PLANNED
+IMPLEMENTED (phần mã + tài liệu + công cụ, 2026-10-07) — **chưa VERIFIED** (còn các mục chỉ người/production làm được).
+
+Đã làm và đã chạy thật:
+- Danh sách cho phép beta theo dòng họ (`FAMILY_TREE_GROUP_ALLOWLIST`; `FAMILY_TREE_ENABLED=0` là công tắc khẩn; `family_tree_beta` trong `/auth/config`) — test đơn vị + chạy thật trên API + MySQL 8 tạm ở 4 chế độ (beta trong/ngoài danh sách, =0, =1).
+- OpenAPI đủ 41 route cây (tag `FamilyTree`), có test chặn lệch giữa code và tài liệu.
+- Script xoá dữ liệu cây của một dòng họ (`purgeFamilyTree.ts`: mặc định chỉ đếm; xoá thật cần `--execute`, `--confirm <id>`, file sao lưu < 24 giờ) — đã kiểm trên MySQL thật: dòng họ khác nguyên vẹn, sự kiện người dùng tự tạo còn nguyên.
+- Smoke test `server/scripts/smoke-family-tree.sh` (cờ tắt / bật) — đã chạy thật như trên.
+- Migration 044/045 chạy 2 lần liên tiếp trên MySQL 8 tạm: OK.
+- Tài liệu: `docs/project/family-tree-rollout.md` (triển khai + theo dõi + đường lui), `family-tree-user-guide.md`, requirements, sơ đồ DB, module map, `.env.production.example`.
+
+CHƯA làm (không tự động hoá được / cần quyết định của chủ dự án):
+- QA thủ công 3 vai trò trên dữ liệu thật; ảnh chụp cho hướng dẫn người dùng.
+- Merge `autodeploy`, deploy với cờ tắt, bật beta 1–2 dòng họ, theo dõi ≥ 7 ngày (tiêu chí nghiệm thu đầu tiên).
+- Hồi quy "cờ bật" của các luồng cũ ngoài phần đã có test tự động; mobile (TASK-048) đang tạm dừng.
