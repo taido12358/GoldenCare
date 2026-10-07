@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 import { query } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
 import { treeGate, loadTreeViewer, treeWriteLimit, withinLimit, TreeViewer } from '../services/familyTree/access'
-import { branchInGroup, connRunner, loadGraph, withGroupLock } from '../services/familyTree/store'
+import { branchInGroup, connRunner, loadGraph, loadGraphCached, withGroupLock } from '../services/familyTree/store'
 import { validatePersonInput } from '../services/familyTree/persons'
 import { parseImportText, planImport, checkPlan, normName, ExistingPerson, Issue, ImportPlan, MAX_IMPORT_ROWS } from '../services/familyTree/import'
 import { exportGedcom, parseGedcom, planFromGedcom, GPerson, MAX_GEDCOM_CHARS, MAX_GEDCOM_PERSONS } from '../services/familyTree/gedcom'
@@ -182,7 +182,7 @@ function name(names: Map<string, string>, id: string): string { return names.get
 router.get('/:gid/tree/health', ...guard, async (req: Request, res: Response): Promise<void> => {
   const gid = req.params.gid; const v = req.treeViewer as TreeViewer
   if (!v.isGroupAdmin && ![...v.branchRoles.values()].includes('admin')) { res.status(403).json({ success: false, error: 'Chỉ quản trị mới xem được phần rà soát cây' }); return }
-  const g: Graph = await loadGraph(gid)
+  const g: Graph = await loadGraphCached(gid)
   const isolated: string[] = []; let noParents = 0
   for (const id of g.nodes.keys()) {
     const hasP = parentIds(g, id).length > 0
