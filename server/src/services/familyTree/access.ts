@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import { query } from '../../config/db'
 import { familyTreeEnabled } from '../../config/features'
 import type { ViewerCtx } from './redact'
+import { invalidateGraph } from './store'
 
 /** Người xem cây trong 1 dòng họ: quyền cấp dòng họ + các nhánh (gia đình nhỏ) mình thuộc và vai trò ở từng nhánh. */
 export interface TreeViewer extends ViewerCtx {
@@ -65,6 +66,9 @@ const WRITE_MAX = 300 // 300 thao tác ghi / 10 phút / người / dòng họ �
 /** Chạy SAU loadTreeViewer. Chỉ đếm request ghi (không phải GET). */
 export function treeWriteLimit(req: Request, res: Response, next: NextFunction): void {
   if (req.method === 'GET') { next(); return }
+  // Mọi ghi (kể cả bị từ chối giữa chừng) → xoá bộ nhớ đệm đồ thị của dòng họ khi xong, để người vừa sửa không thấy dữ liệu cũ.
+  const gid = req.params.gid
+  res.on('finish', () => invalidateGraph(gid))
   if (!withinLimit(`w:${req.user!.id}:${req.params.gid}`, WRITE_WINDOW_MS, WRITE_MAX)) {
     res.status(429).json({ success: false, error: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.' }); return
   }
