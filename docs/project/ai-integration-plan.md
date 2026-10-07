@@ -1,5 +1,8 @@
 # Kế hoạch tích hợp AI sâu vào web (OpenRouter)
 
+> **Cập nhật 2026-10-08 (quyết định chủ dự án):** tính năng **AI chép lời "Kể chuyện" (mục 2) đã bị GỠ** — phần ông bà thu âm lời kể giữ nguyên (nghe lại, chữ do trình duyệt nhận dạng, người dùng tự sửa), nhưng không còn nút/ tự động "Tạo văn bản bằng AI", không còn route `/audio/:aid/transcribe`, hàng đợi STT, cờ `AI_STT_ENABLED`; bản ghi âm không bao giờ gửi tới OpenRouter. Cột `transcript_source/status/model/error` giữ nguyên (nhãn cũ `ai` còn hiển thị nếu có). Các mục 2.x bên dưới chỉ còn giá trị lịch sử.
+
+
 Ngày lập: 2026-10-06 · Trạng thái: **kế hoạch, chưa code** (trừ TTS đã làm — xem [ADR-0015](../decisions/ADR-0015-tich-hop-ai-openrouter.md))
 Liên quan: `review/06_FINDINGS.md` (F-017, F-018, F-019, F-011), `docs/project/overview.md` (rule bất biến: ông bà không thấy thanh toán/dung lượng).
 

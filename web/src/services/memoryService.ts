@@ -94,9 +94,6 @@ export const memoryService = {
   updateAudioTranscript: (fid: string, mid: string, aid: string, transcript: string) =>
     api.patch<{ success: boolean; data: { transcript: string | null } }>(`/families/${fid}/memories/${mid}/audio/${aid}`, { transcript }),
 
-  /** Nhờ AI tạo văn bản cho bản ghi âm (chạy nền → 202; theo dõi qua transcript_status). */
-  transcribeAudio: (fid: string, mid: string, aid: string, force = false) =>
-    api.post<{ success: boolean; data: { transcript_status: TranscriptStatus } }>(`/families/${fid}/memories/${mid}/audio/${aid}/transcribe`, { force }),
 
   deleteAudio: (fid: string, mid: string, aid: string) =>
     api.delete<{ success: boolean }>(`/families/${fid}/memories/${mid}/audio/${aid}`),
