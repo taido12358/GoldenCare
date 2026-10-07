@@ -13,9 +13,10 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { Icon } from '../../components/Icon'
 import { BulkPasteImport } from '../../components/familyTree/BulkPasteImport'
+import { GedcomImport } from '../../components/familyTree/GedcomImport'
 import { AddRelativeModal } from '../../components/familyTree/AddRelativeModal'
 
-const STEPS = ['Thành viên', 'Nối quan hệ', 'Nhập bảng', 'Rà soát'] as const
+const STEPS = ['Thành viên', 'Nối quan hệ', 'Nhập thêm', 'Rà soát'] as const
 
 /**
  * Trình hướng dẫn dựng cây (TASK-045). Trạng thái nằm trong dữ liệu (không có bản nháp riêng): rời đi rồi quay lại vẫn thấy đúng
@@ -31,6 +32,7 @@ export default function BuildTreePage() {
   const [branches, setBranches] = useState<FamilyBranch[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [importKind, setImportKind] = useState<'paste' | 'gedcom'>('paste')
   const [link, setLink] = useState<{ person: TreePerson; mode: AddRelativeMode } | null>(null)
 
   const refresh = useCallback(async () => {
@@ -110,8 +112,15 @@ export default function BuildTreePage() {
 
       {step === 2 && (
         <Card padding="lg" className="space-y-3">
-          <h2 className="text-lg font-bold text-ink">Nhập thêm bằng bảng</h2>
-          <BulkPasteImport gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onDone={() => void refresh()} />
+          <h2 className="text-lg font-bold text-ink">Nhập thêm</h2>
+          <div className="inline-flex rounded-xl border border-border bg-surface p-0.5" role="group" aria-label="Cách nhập">
+            {([['paste', 'Dán bảng'], ['gedcom', 'Tệp GEDCOM']] as const).map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={importKind === k} onClick={() => setImportKind(k)} className={`px-3 py-1.5 text-xs font-semibold rounded-[10px] ${importKind === k ? 'bg-primary text-white' : 'text-ink-soft hover:bg-primary-light'}`}>{l}</button>
+            ))}
+          </div>
+          {importKind === 'paste'
+            ? <BulkPasteImport gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onDone={() => void refresh()} />
+            : <GedcomImport gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onDone={() => void refresh()} />}
         </Card>
       )}
 

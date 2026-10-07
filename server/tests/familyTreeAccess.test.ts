@@ -22,12 +22,12 @@ type Routers = Array<{ name: string; router: express.Router }>
 // Danh sách route đã rà soát (thêm route mới → phải thêm vào đây SAU KHI có test A-vs-B/quyền riêng cho nó).
 const REVIEWED = [
   'DELETE /:gid/persons/:pid', 'DELETE /:gid/persons/:pid/link-user', 'DELETE /:gid/persons/:pid/parents/:parentId', 'DELETE /:gid/unions/:uid',
-  'GET /:gid/claims', 'GET /:gid/me/person', 'GET /:gid/persons', 'GET /:gid/persons/:pid', 'GET /:gid/persons/:pid/history', 'GET /:gid/persons/:pid/invite',
+  'GET /:gid/claims', 'GET /:gid/export/gedcom', 'GET /:gid/export/tree', 'GET /:gid/me/person', 'GET /:gid/persons', 'GET /:gid/persons/:pid', 'GET /:gid/persons/:pid/history', 'GET /:gid/persons/:pid/invite',
   'GET /:gid/persons/:pid/relation-to/:otherId', 'GET /:gid/persons/:pid/relatives', 'GET /:gid/tree', 'GET /:gid/tree/health', 'GET /:gid/tree/path',
   'PATCH /:gid/persons/:pid', 'PATCH /:gid/persons/:pid/parents/:parentId', 'PATCH /:gid/unions/:uid',
   'POST /:gid/claims/:cid/approve', 'POST /:gid/claims/:cid/reject', 'POST /:gid/persons', 'POST /:gid/persons/sync-calendar', 'POST /:gid/persons/:pid/add-child', 'POST /:gid/persons/:pid/add-parent',
   'POST /:gid/persons/:pid/add-sibling', 'POST /:gid/persons/:pid/add-spouse', 'POST /:gid/persons/:pid/children', 'POST /:gid/persons/:pid/claim',
-  'POST /:gid/persons/:pid/parents', 'POST /:gid/persons/:pid/restore', 'POST /:gid/persons/:pid/unions', 'POST /:gid/persons/bootstrap', 'POST /:gid/persons/import',
+  'POST /:gid/persons/:pid/parents', 'POST /:gid/persons/:pid/restore', 'POST /:gid/persons/:pid/unions', 'POST /:gid/import/gedcom', 'POST /:gid/persons/bootstrap', 'POST /:gid/persons/import',
   'PUT /:gid/persons/:pid/link-user',
 ].sort()
 
