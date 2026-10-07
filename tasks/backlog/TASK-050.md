@@ -40,4 +40,4 @@ Chạy script đo trên MySQL tạm với dữ liệu giả; đo trình duyệt 
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-07) — đo trên MySQL thật 500/2000/5000 người; sửa truy vấn unions (JOIN_ORDER) + bộ nhớ đệm đồ thị; số liệu trong docs/project/family-tree-plan.md mục 7. Chưa: đo FPS trên thiết bị thật, cache theo (root,direction,depth) cho phản hồi JSON (hiện chỉ cache đồ thị)

@@ -74,7 +74,7 @@ function mockPairing() {
 
 function mockFeatures() {
   const id = require.resolve(path.join(__dirname, '../src/config/features'))
-  require.cache[id] = { id, filename: id, loaded: true, exports: { PAYMENTS_ENABLED: false, familyTreeEnabled: () => true } } as unknown as NodeModule
+  require.cache[id] = { id, filename: id, loaded: true, exports: { PAYMENTS_ENABLED: false, familyTreeEnabled: () => true, familyTreeMode: () => 'all' } } as unknown as NodeModule
 }
 
 function loadAuthRouter() {

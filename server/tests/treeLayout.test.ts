@@ -126,3 +126,9 @@ test('nhiều gốc: các cây độc lập xếp cạnh nhau, không chồng l�
   assert.ok(x.x > Math.max(an.x, chauNode.x), 'cây thứ hai nằm bên phải cây thứ nhất')
   assert.ok((l.byPerson.get('z') as P).y > x.y)
 })
+
+test('hồi quy (bắt được khi in dữ liệu thật): rootId là một hậu duệ nhưng rootIds liệt kê các gốc thật → không bỏ sót ai', () => {
+  const l = layoutTree(input(sample, 'duc', 'descendants', { rootIds: ['to', 'hoa'] }))
+  assert.equal(l.nodes.filter(n => !n.ghost).length, sample.persons.length, 'đủ mọi người, kể cả rootId = Đức')
+  assert.deepEqual(findOverlaps(l), [])
+})

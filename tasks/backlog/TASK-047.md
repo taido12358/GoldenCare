@@ -40,4 +40,4 @@ Test vòng khứ hồi + test phân tích GEDCOM mẫu (bao gồm file thật �
 
 ## Status
 
-PLANNED
+IMPLEMENTED (2026-10-07) — GEDCOM 5.5.1 xuất/nhập (dry_run, gộp người đã có, khứ hồi đã kiểm trên MySQL thật), sổ gia phả + sơ đồ in/lưu PDF ở trình duyệt (client), dữ liệu in đã che theo quyền. Chưa làm: PDF nhiều trang A3/A4 cắt thẻ theo trang (hiện sơ đồ vừa 1 trang A3), kiểm tra mở file .ged bằng phần mềm phả hệ khác (cần kiểm tay)

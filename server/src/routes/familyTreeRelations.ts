@@ -5,7 +5,7 @@ import { query } from '../config/db'
 import { requireAuth, requireGroupAccess } from '../middleware/auth'
 import { treeGate, loadTreeViewer, treeWriteLimit, canEditBranch, TreeViewer } from '../services/familyTree/access'
 import { validatePersonInput, parsePartialDate } from '../services/familyTree/persons'
-import { buildInsertPerson, connRunner, loadGraph, withTx } from '../services/familyTree/store'
+import { buildInsertPerson, connRunner, loadGraph, loadGraphCached, withTx } from '../services/familyTree/store'
 import {
   Graph, ParentKind, Direction, GNode, selectTree, selectForest, forestRoots, defaultRoot, computeGenerations, findPath, childIds,
 } from '../services/familyTree/graph'
@@ -133,7 +133,7 @@ router.patch('/:gid/persons/:pid/parents/:parentId', ...guard, async (req: Reque
 // GET /:gid/persons/:pid/relatives — cha mẹ, vợ/chồng, con, anh chị em (để dựng trang hồ sơ)
 router.get('/:gid/persons/:pid/relatives', ...guard, async (req: Request, res: Response): Promise<void> => {
   const gid = req.params.gid; const v = req.treeViewer as TreeViewer; const pid = req.params.pid
-  const g = await loadGraph(gid)
+  const g = await loadGraphCached(gid)
   if (!g.nodes.has(pid)) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
   const parents = g.parentsOf.get(pid) ?? []
   const children = g.childrenOf.get(pid) ?? []
@@ -320,7 +320,7 @@ router.get('/:gid/tree', ...guard, async (req: Request, res: Response): Promise<
   const direction = (typeof req.query.direction === 'string' ? req.query.direction : 'both')
   if (!DIRECTIONS.has(direction)) { res.status(400).json({ success: false, error: 'direction không hợp lệ' }); return }
   const depth = Math.min(6, Math.max(1, parseInt(String(req.query.depth ?? '3'), 10) || 3))
-  const g = await loadGraph(gid)
+  const g = await loadGraphCached(gid)
   const total = g.nodes.size
   const rootParam = typeof req.query.root === 'string' && req.query.root ? req.query.root : null
   if (rootParam && !g.nodes.has(rootParam)) { res.status(404).json({ success: false, error: 'Không tìm thấy người gốc' }); return }
@@ -347,7 +347,7 @@ router.get('/:gid/tree', ...guard, async (req: Request, res: Response): Promise<
 router.get('/:gid/tree/path', ...guard, async (req: Request, res: Response): Promise<void> => {
   const from = typeof req.query.from === 'string' ? req.query.from : ''; const to = typeof req.query.to === 'string' ? req.query.to : ''
   if (!from || !to) { res.status(400).json({ success: false, error: 'Thiếu from/to' }); return }
-  const g = await loadGraph(req.params.gid)
+  const g = await loadGraphCached(req.params.gid)
   if (!g.nodes.has(from) || !g.nodes.has(to)) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
   const path = findPath(g, from, to)
   if (!path) { res.json({ success: true, data: { connected: false, path: [] } }); return }
@@ -360,7 +360,7 @@ router.get('/:gid/tree/path', ...guard, async (req: Request, res: Response): Pro
 // GET /:gid/persons/:pid/relation-to/:otherId?order=rank|age — cách gọi hai chiều (TASK-041)
 router.get('/:gid/persons/:pid/relation-to/:otherId', ...guard, async (req: Request, res: Response): Promise<void> => {
   const order = req.query.order === 'age' ? 'age' : 'rank'
-  const g = await loadGraph(req.params.gid)
+  const g = await loadGraphCached(req.params.gid)
   if (!g.nodes.has(req.params.pid) || !g.nodes.has(req.params.otherId)) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
   const pair = kinshipPair(g, req.params.pid, req.params.otherId, { order })
   const names = await query<{ id: string; display_name: string }>(

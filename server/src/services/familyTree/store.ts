@@ -76,7 +76,7 @@ export async function loadGraph(gid: string, run: Runner = defaultRunner): Promi
       `SELECT pp.child_id, pp.parent_id, pp.kind FROM person_parents pp
        INNER JOIN persons c ON c.id = pp.child_id WHERE c.family_group_id=?`, [gid]),
     q<{ id: string; person_a_id: string; person_b_id: string; kind: string; started_at: string | null; ended_at: string | null; end_reason: string | null }>(
-      `SELECT u.id, u.person_a_id, u.person_b_id, u.kind, DATE_FORMAT(u.started_at,'%Y-%m-%d') AS started_at,
+      `SELECT /*+ JOIN_ORDER(a, u) */ u.id, u.person_a_id, u.person_b_id, u.kind, DATE_FORMAT(u.started_at,'%Y-%m-%d') AS started_at,
          DATE_FORMAT(u.ended_at,'%Y-%m-%d') AS ended_at, u.end_reason
        FROM person_unions u INNER JOIN persons a ON a.id = u.person_a_id WHERE a.family_group_id=?`, [gid]),
   ])
@@ -105,3 +105,27 @@ export async function withTx<T>(fn: (conn: PoolConnection) => Promise<T>): Promi
     conn.release()
   }
 }
+
+// ── Bộ nhớ đệm ngắn hạn cho đồ thị (đường ĐỌC) ─────────────────────────────────────────────────────────────────────
+// Mỗi lần xem cây/hồ sơ/xưng hô đều cần đồ thị cả dòng họ (3 truy vấn). Dòng họ lớn mở cây liên tục không nên đè DB và tiến trình Node duy
+// nhất: giữ đồ thị 5 giây theo dòng họ (cache cả Promise → nhiều request đồng thời chỉ tải MỘT lần). Mọi request GHI qua guard của cây
+// đều xoá cache khi xong (treeWriteLimit) nên người vừa sửa luôn thấy kết quả mới; ghi ngoài guard (rời gia đình…) chậm tối đa 5 giây.
+// Đồ thị trong cache chỉ được ĐỌC (không sửa tại chỗ). Test dưới `node --test` mặc định tắt cache (NODE_TEST_CONTEXT) để trạng thái giả không bị giữ.
+const GRAPH_CACHE_MAX = 50
+const graphCache = new Map<string, { at: number; graph: Promise<Graph> }>()
+const graphTtl = (): number => Number(process.env.FAMILY_TREE_GRAPH_CACHE_MS ?? (process.env.NODE_TEST_CONTEXT ? '0' : '5000'))
+
+export function loadGraphCached(gid: string): Promise<Graph> {
+  const ttl = graphTtl()
+  if (ttl <= 0) return loadGraph(gid)
+  const now = Date.now()
+  const hit = graphCache.get(gid)
+  if (hit && now - hit.at < ttl) return hit.graph
+  const graph = loadGraph(gid)
+  graphCache.set(gid, { at: now, graph })
+  graph.catch(() => { if (graphCache.get(gid)?.graph === graph) graphCache.delete(gid) })
+  if (graphCache.size > GRAPH_CACHE_MAX) { const oldest = [...graphCache.entries()].sort((a, b) => a[1].at - b[1].at)[0]; if (oldest) graphCache.delete(oldest[0]) }
+  return graph
+}
+export function invalidateGraph(gid: string): void { graphCache.delete(gid) }
+export function resetGraphCache(): void { graphCache.clear() }

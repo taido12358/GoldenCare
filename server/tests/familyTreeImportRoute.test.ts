@@ -36,6 +36,11 @@ function handler(rawSql: string, params: unknown[]): unknown[] {
   if (/FROM persons WHERE family_group_id=\? AND deleted_at IS NULL/.test(sql) && /birth_year/.test(sql)) return P.filter(p => p.gid === params[0]).map(p => ({ id: p.id, gender: p.gender, family_id: null, birth_year: p.born, death_year: null, birth_date: p.born ? `${p.born}-01-01` : null, birth_precision: p.born ? 'year' : 'unknown' }))
   if (/FROM person_parents pp/.test(sql)) return E.map(e => ({ child_id: e.child, parent_id: e.parent, kind: 'biological' }))
   if (/FROM person_unions u/.test(sql)) return U.map((u, i) => ({ id: `u${i}`, person_a_id: u.a, person_b_id: u.b, kind: 'marriage', started_at: null, ended_at: null, end_reason: null }))
+  if (/^SELECT name FROM family_groups WHERE id=\?/.test(sql)) return [{ name: 'Họ Nguyễn' }]
+  if (/FROM persons p WHERE p\.family_group_id=\? AND p\.deleted_at IS NULL ORDER BY p\.id/.test(sql)) return P.filter(p => p.gid === params[0]).map(p => ({
+    id: p.id, family_group_id: p.gid, family_id: 'fA1', user_id: null, family_name: p.name.split(' ')[0], given_name: p.name.split(' ').slice(1).join(' '), display_name: p.name, alias_names: null, gender: p.gender, avatar_url: null,
+    birth_date: p.born ? `${p.born}-04-05` : null, birth_precision: p.born ? 'day' : 'unknown', birth_lunar_day: 1, birth_lunar_month: 1, birth_lunar_is_leap: 0, is_deceased: p.name.startsWith('Cụ') ? 1 : 0,
+    death_date: null, death_precision: 'unknown', death_lunar_day: null, death_lunar_month: null, death_lunar_is_leap: 0, burial_place: null, bio: 'riêng tư', visibility: 'group', deleted_at: null }))
   if (/^SELECT id, display_name FROM persons WHERE family_group_id=\? AND id IN/.test(sql)) return P.filter(p => p.gid === params[0] && params.slice(1).includes(p.id)).map(p => ({ id: p.id, display_name: p.name }))
   if (/^INSERT INTO persons/.test(sql)) {
     if (failInsertAt >= 0 && inserts++ === failInsertAt) throw new Error('boom')
@@ -48,7 +53,7 @@ function handler(rawSql: string, params: unknown[]): unknown[] {
     return []
   }
   if (/^INSERT INTO person_parents/.test(sql)) { for (let i = 0; i < params.length; i += 4) E.push({ child: String(params[i]), parent: String(params[i + 1]) }); return [] }
-  if (/^INSERT INTO person_unions/.test(sql)) { for (let i = 0; i < params.length; i += 5) U.push({ a: String(params[i + 1]), b: String(params[i + 2]) }); return [] }
+  if (/^INSERT INTO person_unions/.test(sql)) { for (let i = 0; i < params.length; i += 8) U.push({ a: String(params[i + 1]), b: String(params[i + 2]) }); return [] }
   return []
 }
 
@@ -69,7 +74,7 @@ beforeEach(() => {
   P = [{ id: 'e-to', gid: 'gA', name: 'Nguyễn Văn Tổ', gender: 'male', born: 1920 }, { id: 'pB', gid: 'gB', name: 'Người họ B', gender: 'male', born: 1950 }]
   E = []; U = []
   groupRoles = { 'gA:u-gadmin': 'group_admin', 'gB:u-b': 'group_admin' }
-  members = [{ gid: 'gA', fid: 'fA1', uid: 'u-b1', role: 'admin' }, { gid: 'gA', fid: 'fA1', uid: 'u-m', role: 'member' }, { gid: 'gB', fid: 'fB1', uid: 'u-b', role: 'admin' }]
+  members = [{ gid: 'gA', fid: 'fA1', uid: 'u-b1', role: 'admin' }, { gid: 'gA', fid: 'fA1', uid: 'u-m', role: 'member' }, { gid: 'gA', fid: 'fA2', uid: 'u-x', role: 'member' }, { gid: 'gB', fid: 'fB1', uid: 'u-b', role: 'admin' }]
   branchesOfGroup = [{ fid: 'fA1', gid: 'gA' }, { fid: 'fB1', gid: 'gB' }]
 })
 
@@ -157,4 +162,52 @@ test('GET tree/health: chỉ quản trị; liệt kê người chưa nối, cha 
   assert.ok(r.json.data.isolated.some((x: any) => x.id === 'iso')); assert.equal(r.json.data.age_warnings[0].child_name, 'Con trẻ')
   assert.equal(r.json.data.possible_duplicates.length, 1)
   assert.equal((await api('/gA/tree/health', 'u-gadmin')).status, 200)
+})
+
+// ── GEDCOM + xuất ───────────────────────────────────────────────────────────
+test('GEDCOM: quyền group_admin; dry_run báo tổng; áp dụng thật giữ ngày đầy đủ, loại con nuôi và ly hôn; tệp lỗi → 422', async () => {
+  const ged = ['0 HEAD', '1 CHAR UTF-8', '0 @I1@ INDI', '1 NAME Văn Cả /Nguyễn/', '1 SEX M', '1 BIRT', '2 DATE 5 MAY 1950', '0 @I2@ INDI', '1 NAME Thị Lan /Lê/', '1 SEX F', '1 BIRT', '2 DATE 1952',
+    '0 @I3@ INDI', '1 NAME Văn Đức /Nguyễn/', '1 FAMC @F1@', '2 PEDI adopted', '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@', '1 CHIL @I3@', '1 MARR', '2 DATE 1 JAN 1972', '1 DIV Y', '0 TRLR'].join('\n')
+  assert.equal((await api('/gA/import/gedcom', 'u-b1', { method: 'POST', body: { text: ged } })).status, 403)
+  const dry = await api('/gA/import/gedcom', 'u-gadmin', { method: 'POST', body: { text: ged, dry_run: true } })
+  assert.equal(dry.status, 200); assert.equal(dry.json.data.ok, true); assert.deepEqual(dry.json.data.summary, { people: 3, parents: 2, unions: 1 })
+  assert.ok(!wrote(/^INSERT INTO persons/))
+  const r = await api('/gA/import/gedcom', 'u-gadmin', { method: 'POST', body: { text: ged, family_id: 'fA1' } })
+  assert.equal(r.status, 201, JSON.stringify(r.json).slice(0, 200))
+  assert.equal(P.filter(p => p.gid === 'gA').length, 4); assert.equal(E.length, 2); assert.equal(U.length, 1)
+  const kinds = calls.find(c => /^INSERT INTO person_parents/.test(sqlN(c.sql)))!.params.filter((_, i) => i % 4 === 2)
+  assert.deepEqual(kinds, ['adopted', 'adopted'])
+  const un = calls.find(c => /^INSERT INTO person_unions/.test(sqlN(c.sql)))!
+  assert.ok(un.params.includes('1972-01-01') && un.params.includes('divorce'))
+  const ins = calls.find(c => /^INSERT INTO persons/.test(sqlN(c.sql)))!
+  assert.ok(ins.params.includes('1950-05-05'), 'ngày sinh đầy đủ được giữ')
+  const bad = await api('/gA/import/gedcom', 'u-gadmin', { method: 'POST', body: { text: 'không phải gedcom' } })
+  assert.equal(bad.status, 422)
+})
+
+test('xuất GEDCOM: chỉ group_admin; nội dung UTF-8 có HEAD/INDI/TRLR; xuất rồi nhập lại vào cây đã có → không tạo trùng', async () => {
+  P.push({ id: 'e2', gid: 'gA', name: 'Cụ Nguyễn Văn Tổ', gender: 'male', born: 1900 })
+  assert.equal((await api('/gA/export/gedcom', 'u-m')).status, 403)
+  assert.equal((await api('/gA/export/gedcom', 'u-b1')).status, 403)
+  const token = jwt.sign({ id: 'u-gadmin', phone: null, role: 'grandchild' }, SECRET, { expiresIn: '1h' })
+  const res = await fetch(`${base}/gA/export/gedcom`, { headers: { Authorization: `Bearer ${token}` } })
+  assert.equal(res.status, 200); assert.match(res.headers.get('content-type') ?? '', /text\/plain; charset=utf-8/); assert.match(res.headers.get('content-disposition') ?? '', /attachment; filename=/)
+  const text = await res.text()
+  assert.ok(text.startsWith('0 HEAD') && text.includes('Nguyễn Văn Tổ') && text.trimEnd().endsWith('0 TRLR'))
+  assert.equal((text.match(/ INDI\r\n/g) ?? []).length, 2, 'chỉ người của dòng họ A')
+  assert.ok(!text.includes('Người họ B'))
+  const before = P.length
+  const again = await api('/gA/import/gedcom', 'u-gadmin', { method: 'POST', body: { text } })
+  assert.equal(again.status, 201); assert.equal(again.json.data.summary.people, 0, 'gộp hết'); assert.equal(P.length, before)
+})
+
+test('xuất dữ liệu để in: mọi thành viên; người sống bị che (chỉ năm sinh, không tiểu sử), người đã mất đầy đủ; không lộ user_id', async () => {
+  P.push({ id: 'e3', gid: 'gA', name: 'Cụ Nguyễn Văn Tổ', gender: 'male', born: 1900 })
+  const r = await api('/gA/export/tree', 'u-x')
+  assert.equal(r.status, 200); assert.equal(r.json.data.group_name, 'Họ Nguyễn')
+  const living = r.json.data.persons.find((p: any) => p.id === 'e-to'); const dead = r.json.data.persons.find((p: any) => p.id === 'e3')
+  assert.equal(living.birth_date, '1920'); assert.equal(living.bio, null); assert.equal(living.redacted, true)
+  assert.equal(dead.birth_date, '1900-04-05'); assert.equal(dead.bio, 'riêng tư')
+  assert.ok(!JSON.stringify(r.json).includes('"user_id"'))
+  assert.equal((await api('/gA/export/tree', 'u-b')).status, 403)
 })

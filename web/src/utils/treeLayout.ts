@@ -270,11 +270,11 @@ export function layoutTree(input: LayoutInput): TreeLayout {
   const collapsed = input.collapsed ?? new Set<string>()
 
   // 1) hậu duệ (đơn vị gốc ở y = 0). Nhiều gốc (người chưa nối với nhau) xếp cạnh nhau từ trái sang phải.
-  const placedD = new Set<string>([input.rootId])
+  const placedD = new Set<string>() // gốc được thêm vào khi xử lý (không thêm sẵn rootId: khi nhiều gốc, rootId có thể là một hậu duệ)
   const roots = input.direction === 'descendants' && input.rootIds?.length ? input.rootIds : [input.rootId]
   let x0 = 0
-  roots.forEach((rid, i) => {
-    if (i > 0 && placedD.has(rid)) return // đã nằm trong một nhánh trước (vợ/chồng, hậu duệ)
+  roots.forEach(rid => {
+    if (placedD.has(rid)) return // đã nằm trong một nhánh trước (vợ/chồng, hậu duệ)
     placedD.add(rid)
     // chỉ tổ tiên: vẫn hiện người gốc + vợ/chồng ở dưới cùng (thu gọn con cháu)
     const unit = buildDescendants(idx, rid, input.direction === 'ancestors' ? new Set([rid]) : collapsed, placedD)

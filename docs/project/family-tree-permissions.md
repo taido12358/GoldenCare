@@ -5,7 +5,7 @@ Kiểm thử: `server/tests/familyTreeAccess.test.ts` (quét tự động mọi 
 
 ## Chuỗi bảo vệ (mọi route, theo thứ tự)
 
-`treeGate` (cờ `FAMILY_TREE_ENABLED`, tắt → 404) → `requireAuth` (401) → `requireGroupAccess` (không thuộc dòng họ → 403, **kể cả khi id không tồn tại**, nên không dò được) → `loadTreeViewer` (nạp nhánh + vai trò) → `treeWriteLimit` (≤ 300 thao tác ghi/10 phút/người/dòng họ → 429). Mọi truy vấn người luôn kèm `family_group_id = :gid` nên id của dòng họ khác trả 404.
+`treeGate` (cờ `FAMILY_TREE_ENABLED` / danh sách beta `FAMILY_TREE_GROUP_ALLOWLIST` — dòng họ chưa được bật → 404; route kỷ niệm theo `:fid` dùng `treeGateAny` + `treeGateByFamily`) → `requireAuth` (401) → `requireGroupAccess` (không thuộc dòng họ → 403, **kể cả khi id không tồn tại**, nên không dò được) → `loadTreeViewer` (nạp nhánh + vai trò) → `treeWriteLimit` (≤ 300 thao tác ghi/10 phút/người/dòng họ → 429). Mọi truy vấn người luôn kèm `family_group_id = :gid` nên id của dòng họ khác trả 404.
 Test tự động bắt buộc: route mới thêm mà không có đủ chuỗi trên, hoặc chưa được thêm vào danh sách rà soát, làm test đỏ.
 
 ## Ma trận quyền
@@ -34,7 +34,7 @@ Ghi chú: "ông bà" (`users.role='elder'`) có cùng quyền xem như thành vi
 ## Che dữ liệu người đang sống (`redactPerson`)
 
 Áp dụng ở **mọi** đầu ra có dữ liệu người: danh sách/tìm kiếm, hồ sơ, `/tree`, `/relatives`, kết quả sau khi tạo/sửa/khôi phục. Người ngoài nhánh (không phải chính chủ/quản trị) chỉ thấy: tên, ảnh, giới tính, **năm** sinh, quan hệ. Ẩn: ngày/tháng sinh, âm lịch, tiểu sử, nơi an táng, tên gọi khác. `user_id` **không bao giờ** trả ra (chỉ `has_account`/`is_me`). Đầu ra chỉ có tên (`/tree/path`, `/relation-to`, danh sách yêu cầu) dùng `display_name` — là phần tối thiểu cả dòng họ được thấy.
-Xuất PDF/GEDCOM (TASK-047, chưa làm) bắt buộc dùng cùng hàm này.
+Xuất in/PDF (`/export/tree`) dùng cùng hàm này; xuất GEDCOM đầy đủ (không che) chỉ dành cho `group_admin`.
 
 ## Nhật ký và dữ liệu
 

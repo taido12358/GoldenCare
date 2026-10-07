@@ -12,7 +12,7 @@ import { rateLimit } from '../middleware/rateLimit'
 import { sendOtpEmail, isEmailEnabled } from '../services/emailService'
 import { logger } from '../utils/logger'
 import { checkOtpCode, isOtpGlobalLocked } from '../services/otpService'
-import { PAYMENTS_ENABLED, familyTreeEnabled } from '../config/features'
+import { PAYMENTS_ENABLED, familyTreeEnabled, familyTreeMode } from '../config/features'
 import { publicAiFlags } from '../config/ai'
 import { PAIRED_SESSION_DAYS } from '../services/pairing'
 
@@ -159,6 +159,7 @@ router.get('/config', (_req: Request, res: Response): void => {
       google_login_enabled: !!process.env.GOOGLE_CLIENT_ID,
       payments_enabled: PAYMENTS_ENABLED,
       family_tree: familyTreeEnabled(),
+      family_tree_beta: familyTreeMode() === 'beta',
       ai: publicAiFlags(),
     },
   })
