@@ -7,20 +7,22 @@
  *   AI_PHOTO_SUGGEST_ENABLED=1       gợi ý tiêu đề/mô tả cho ảnh kỷ niệm
  *   AI_GREETING_DRAFT_ENABLED=1      soạn nháp lời chúc
  *   AI_DIGEST_ENABLED=1              bản tin tuần (AI chỉ diễn đạt; luôn có bản mẫu không AI)
+ *   AI_OCR_ENABLED=1                 quét ảnh đơn thuốc bằng AI (dữ liệu sức khoẻ — cũng cần gia đình đã bật AI)
  *   AI_MONTHLY_BUDGET_USD=10         trần chi phí cứng toàn hệ thống mỗi tháng
  *   AI_DAILY_LIMIT_<STT|PHOTO|GREETING|DIGEST>=N   hạn mức/ngày/gia đình (STT tính bằng GIÂY âm thanh)
  */
-export type AiFeature = 'stt' | 'photo' | 'greeting' | 'digest'
+export type AiFeature = 'stt' | 'photo' | 'greeting' | 'digest' | 'ocr'
 
 const FEATURE_ENV: Record<AiFeature, string> = {
   stt: 'AI_STT_ENABLED',
   photo: 'AI_PHOTO_SUGGEST_ENABLED',
   greeting: 'AI_GREETING_DRAFT_ENABLED',
   digest: 'AI_DIGEST_ENABLED',
+  ocr: 'AI_OCR_ENABLED',
 }
 
 // Mặc định thận trọng cho ngân sách nhỏ (10 USD/tháng): STT 10 phút âm thanh/ngày/gia đình, còn lại tính theo lượt gọi.
-const DAILY_DEFAULTS: Record<AiFeature, number> = { stt: 10 * 60, photo: 20, greeting: 30, digest: 10 }
+const DAILY_DEFAULTS: Record<AiFeature, number> = { stt: 10 * 60, photo: 20, greeting: 30, digest: 10, ocr: 10 }
 
 export function aiGloballyEnabled(): boolean {
   return process.env.AI_ENABLED === '1' && !!process.env.OPENROUTER_API_KEY
@@ -42,11 +44,12 @@ export function dailyLimit(feature: AiFeature): number {
 }
 
 /** Cờ công khai cho web (GET /auth/config) — ẩn/hiện nút AI. Không lộ khoá hay hạn mức. */
-export function publicAiFlags(): { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean } {
+export function publicAiFlags(): { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean; prescription_scan: boolean } {
   return {
     stt: aiFeatureEnabled('stt'),
     photo_suggest: aiFeatureEnabled('photo'),
     greeting_draft: aiFeatureEnabled('greeting'),
     digest: aiFeatureEnabled('digest'),
+    prescription_scan: aiFeatureEnabled('ocr'),
   }
 }
