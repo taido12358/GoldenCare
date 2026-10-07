@@ -16,6 +16,7 @@ import { TreeToolbar } from '../../components/familyTree/TreeToolbar'
 import { PersonQuickPanel } from '../../components/familyTree/PersonQuickPanel'
 import { ElderTreeView } from '../../components/familyTree/ElderTreeView'
 import { PersonForm } from '../../components/familyTree/PersonForm'
+import { ExportDialog } from '../../components/familyTree/ExportDialog'
 
 const DEFAULT_DEPTH = 4
 
@@ -52,6 +53,7 @@ export default function FamilyTreePage() {
   const [bootstrapBusy, setBootstrapBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [addFirst, setAddFirst] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -175,7 +177,12 @@ export default function FamilyTreePage() {
         backTo="/family-group"
         backLabel="Dòng họ"
         icon={<Icon name="users" size={28} />}
-        actions={isGroupAdmin ? <Button variant="outline" size="sm" onClick={() => navigate('/family-tree/build')}>Dựng cây</Button> : undefined}
+        actions={
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>Xuất / In</Button>
+            {isGroupAdmin && <Button variant="outline" size="sm" onClick={() => navigate('/family-tree/build')}>Dựng cây</Button>}
+          </div>
+        }
       />
 
       <TreeToolbar
@@ -252,6 +259,7 @@ export default function FamilyTreePage() {
           </div>
         </div>
       )}
+<ExportDialog open={exportOpen} gid={gid} isGroupAdmin={isGroupAdmin} onClose={() => setExportOpen(false)} />
 <PersonForm open={addFirst} gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onClose={() => setAddFirst(false)} onSaved={() => void load({ root: null, direction, depth })} />
     </div>
   )

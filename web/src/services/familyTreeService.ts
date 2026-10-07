@@ -188,6 +188,14 @@ const importService = {
   importPersons: (gid: string, body: { text: string; family_id?: string; dry_run?: boolean; force?: boolean }) =>
     api.post<{ success: boolean; data: ImportResult }>(`${base(gid)}/persons/import`, body, { validateStatus: s => s === 200 || s === 201 || s === 409 || s === 422 }),
   getTreeHealth: (gid: string) => api.get<{ success: boolean; data: TreeHealth }>(`${base(gid)}/tree/health`),
+  /** Nhập GEDCOM 5.5.1 (nội dung tệp UTF-8). Cùng quy ước trạng thái như importPersons. */
+  importGedcom: (gid: string, body: { text: string; family_id?: string; dry_run?: boolean; force?: boolean }) =>
+    api.post<{ success: boolean; data: ImportResult }>(`${base(gid)}/import/gedcom`, body, { validateStatus: s => s === 200 || s === 201 || s === 409 || s === 413 || s === 422, timeout: 60_000 }),
+  /** Tải tệp GEDCOM (chỉ quản trị dòng họ). */
+  exportGedcom: (gid: string) => api.get<Blob>(`${base(gid)}/export/gedcom`, { responseType: 'blob', timeout: 60_000 }),
+  /** Dữ liệu cả dòng họ để in (đã che người sống theo quyền người xem). */
+  getExportTree: (gid: string) =>
+    api.get<{ success: boolean; data: { group_name: string; persons: TreePerson[]; parents: TreeParentEdge[]; unions: TreeUnionEdge[] } }>(`${base(gid)}/export/tree`, { timeout: 60_000 }),
 }
 
 export const familyTreeService = { ...coreService, ...extraService, ...importService }

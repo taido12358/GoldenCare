@@ -15,7 +15,7 @@ export function checkParentEdge(g: Graph, childId: string, parentId: string, kin
   const child = g.nodes.get(childId); const parent = g.nodes.get(parentId)
   if (!child || !parent) return [{ code: 'not_found', level: 'block', message: 'Không tìm thấy người trong cây' }]
   if (childId === parentId) return [{ code: 'self', level: 'block', message: 'Không thể nối một người làm cha/mẹ của chính mình' }]
-  if ((g.parentsOf.get(childId) ?? []).some(e => e.parentId === parentId)) out.push({ code: 'duplicate', level: 'block', message: 'Quan hệ cha/mẹ–con này đã có' })
+  if ((g.parentsOf.get(childId) ?? []).some(e => e.parentId === parentId)) return [{ code: 'duplicate', level: 'block', message: 'Quan hệ cha/mẹ–con này đã có' }] // đã có sẵn → các kiểm tra khác (số cha mẹ ruột, vòng lặp) vô nghĩa
   if (wouldCreateCycle(g, childId, parentId)) out.push({ code: 'cycle', level: 'block', message: 'Không thể nối: người này là tổ tiên của người kia nên sẽ tạo vòng lặp trong cây' })
   const existing = g.parentsOf.get(childId) ?? []
   if (kind === 'biological') {
@@ -42,7 +42,7 @@ export function checkUnion(g: Graph, aId: string, bId: string): Conflict[] {
   const out: Conflict[] = []
   if (!g.nodes.has(aId) || !g.nodes.has(bId)) return [{ code: 'not_found', level: 'block', message: 'Không tìm thấy người trong cây' }]
   if (aId === bId) return [{ code: 'self', level: 'block', message: 'Không thể kết hôn với chính mình' }]
-  if (g.unions.some(u => (u.aId === aId && u.bId === bId) || (u.aId === bId && u.bId === aId))) out.push({ code: 'duplicate', level: 'block', message: 'Hai người này đã có quan hệ vợ/chồng' })
+  if (g.unions.some(u => (u.aId === aId && u.bId === bId) || (u.aId === bId && u.bId === aId))) return [{ code: 'duplicate', level: 'block', message: 'Hai người này đã có quan hệ vợ/chồng' }]
   if (isAncestor(g, aId, bId) || isAncestor(g, bId, aId)) out.push({ code: 'kin_lineal', level: 'confirm', message: 'Hai người là trực hệ (cha/mẹ–con, ông bà–cháu) — có đúng không?' })
   else if (areSiblings(g, aId, bId)) out.push({ code: 'kin_siblings', level: 'confirm', message: 'Hai người là anh/chị/em ruột — có đúng không?' })
   return out

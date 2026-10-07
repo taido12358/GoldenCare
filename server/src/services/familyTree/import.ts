@@ -85,9 +85,13 @@ export function parseImportText(text: string): { rows: ParsedRow[]; issues: Issu
 }
 
 export interface ExistingPerson { id: string; display_name: string; gender: string; birth_year: number | null }
-export interface PlannedPerson { key: string; line: number; name: string; gender: 'male' | 'female' | 'unknown'; birth: number | null; death: number | null }
-export interface PlannedEdge { childKey: string; parentKey: string; line: number }
-export interface PlannedUnion { aKey: string; bKey: string; line: number }
+export interface PlannedPerson {
+  key: string; line: number; name: string; gender: 'male' | 'female' | 'unknown'; birth: number | null; death: number | null
+  /** ngày đầy đủ hơn (GEDCOM): 'YYYY' | 'YYYY-MM' | 'YYYY-MM-DD' — ưu tiên hơn `birth`/`death` khi có */
+  birthFull?: string | null; deathFull?: string | null; deceased?: boolean; burial?: string | null; bio?: string | null
+}
+export interface PlannedEdge { childKey: string; parentKey: string; line: number; kind?: 'biological' | 'adopted' | 'step' }
+export interface PlannedUnion { aKey: string; bKey: string; line: number; startedAt?: string | null; endedAt?: string | null; endReason?: 'divorce' | null }
 export interface ImportPlan { persons: PlannedPerson[]; parents: PlannedEdge[]; unions: PlannedUnion[]; issues: Issue[] }
 
 /** Giải tham chiếu tên → khoá nút (hàng mới "r<dòng>" hoặc id người đã có). Không đoán khi trùng. */
@@ -178,14 +182,14 @@ export function checkPlan({ graph, plan, idOf }: PlanCheckInput, familyId: strin
   }
   for (const e of plan.parents) {
     const child = idOf(e.childKey); const parent = idOf(e.parentKey)
-    if (push(checkParentEdge(g, child, parent, 'biological'), e.line)) { if (dropped) dropParents.add(e); continue }
-    const edge: GParentEdge = { childId: child, parentId: parent, kind: 'biological' }
+    if (push(checkParentEdge(g, child, parent, e.kind ?? 'biological'), e.line)) { if (dropped) dropParents.add(e); continue }
+    const edge: GParentEdge = { childId: child, parentId: parent, kind: e.kind ?? 'biological' }
     put(g.parentsOf, child, edge); put(g.childrenOf, parent, edge)
   }
   for (const u of plan.unions) {
     const a = idOf(u.aKey); const b = idOf(u.bKey)
     if (push(checkUnion(g, a, b), u.line)) { if (dropped) dropUnions.add(u); continue }
-    const un: GUnion = { id: `new-${a}-${b}`, aId: a, bId: b, kind: 'marriage', startedAt: null, endedAt: null, endReason: null }
+    const un: GUnion = { id: `new-${a}-${b}`, aId: a, bId: b, kind: 'marriage', startedAt: u.startedAt ?? null, endedAt: u.endedAt ?? null, endReason: u.endReason ?? null }
     g.unions.push(un); put(g.unionsOf, a, un); put(g.unionsOf, b, un)
   }
   if (dropParents.size) plan.parents = plan.parents.filter(e => !dropParents.has(e))
