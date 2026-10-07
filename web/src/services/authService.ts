@@ -33,7 +33,7 @@ export interface AuthConfig {
   google_login_enabled: boolean
   payments_enabled: boolean
   /** Tính năng AI hệ thống đã bật (ẩn/hiện nút AI). */
-  ai?: { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean; prescription_scan?: boolean }
+  ai?: { photo_suggest: boolean; greeting_draft: boolean; digest: boolean; prescription_scan?: boolean }
   /** Cây dòng họ (ADR-0016) đã mở cho môi trường này. */
   family_tree?: boolean
   /** true = thử nghiệm có kiểm soát: chỉ một số dòng họ được mở (dòng họ khác nhận 404). */

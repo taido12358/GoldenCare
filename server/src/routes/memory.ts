@@ -8,9 +8,6 @@ import { rateLimit } from '../middleware/rateLimit'
 import { todayISO, parseISO } from '../utils/dateUtils'
 import { createNotification, notifyOtherFamilyMembers } from '../utils/notify'
 import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, MAX_AUDIO_SECONDS, MAX_UPLOAD_BYTES } from '../config/uploadTypes'
-import { checkAiAllowed } from '../services/ai/usage'
-import { needsAiTranscript } from '../services/ai/transcribe'
-import { enqueueTranscription } from '../services/ai/transcribeJob'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
@@ -599,10 +596,8 @@ router.post('/:fid/memories/:mid/audio', requireAuth, requireFamilyMember, audio
     }
   }
 
-  // AI nhận dạng giọng nói (tiết kiệm chi phí): chỉ TỰ chạy khi trình duyệt không tạo được chữ đáng kể (Safari/iPhone…),
-  // bản ghi đủ dài, hệ thống/gia đình đã bật AI và còn hạn mức. Không đủ điều kiện → bỏ qua lặng lẽ (vẫn lưu ghi âm bình thường).
-  let transcriptStatus: 'none' | 'pending' = 'none'
-  if (needsAiTranscript(transcript, duration) && (await checkAiAllowed(req.params.fid, 'stt', duration)).ok) transcriptStatus = 'pending'
+  // Không có AI chép lời: bản ghi chỉ có chữ khi trình duyệt tự nhận dạng ('browser') hoặc người dùng tự nhập/sửa ('manual').
+  const transcriptStatus = 'none'
   const transcriptSource = transcript ? 'browser' : 'none'
 
   const aid = uuid()
@@ -610,33 +605,7 @@ router.post('/:fid/memories/:mid/audio', requireAuth, requireFamilyMember, audio
     'INSERT INTO memory_audio (id, memory_id, family_id, audio_url, duration_sec, file_size_bytes, transcript, created_by, transcript_source, transcript_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [aid, req.params.mid, req.params.fid, url, duration, size, transcript, req.user!.id, transcriptSource, transcriptStatus]
   )
-  if (transcriptStatus === 'pending') enqueueTranscription({ audioId: aid, familyId: req.params.fid, userId: req.user!.id, force: false })
   res.status(201).json({ success: true, data: { audio: { id: aid, audio_url: url, duration_sec: duration, file_size_bytes: size, transcript, transcript_source: transcriptSource, transcript_status: transcriptStatus } } })
-})
-
-// POST /v1/families/:fid/memories/:mid/audio/:aid/transcribe { force? } — bấm "Tạo văn bản bằng AI" (chạy nền → 202).
-// Quyền như PATCH: người ghi âm hoặc con cháu (ông bà chỉ với bản của chính mình). Chữ người dùng đã sửa tay (manual) không bị ghi đè;
-// đã có chữ khác thì cần force=true. Mỗi lượt đều qua hạn mức (ngày/gia đình + trần ngân sách tháng).
-const transcribeLimiter = rateLimit({ windowMs: 10 * 60_000, max: 10, message: 'Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút.' })
-router.post('/:fid/memories/:mid/audio/:aid/transcribe', requireAuth, requireFamilyMember, transcribeLimiter, async (req: Request, res: Response): Promise<void> => {
-  const row = await queryOne<{ created_by: string; duration_sec: number; transcript: string | null; transcript_source: string; transcript_status: string }>(
-    'SELECT created_by, duration_sec, transcript, transcript_source, transcript_status FROM memory_audio WHERE id=? AND memory_id=? AND family_id=?',
-    [req.params.aid, req.params.mid, req.params.fid])
-  if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy bản ghi âm' }); return }
-  if (row.created_by !== req.user!.id && req.familyRole === 'elder') {
-    res.status(403).json({ success: false, error: 'Bạn không có quyền tạo văn bản cho bản ghi này' }); return
-  }
-  const force = (req.body as { force?: unknown })?.force === true
-  if (row.transcript_status === 'pending') { res.status(409).json({ success: false, error: 'Đang tạo văn bản, vui lòng đợi.' }); return }
-  if (row.transcript_source === 'manual') { res.status(409).json({ success: false, error: 'Văn bản này đã được chỉnh sửa tay nên không được thay bằng AI.' }); return }
-  if ((row.transcript ?? '').trim() && !force) { res.status(409).json({ success: false, error: 'Bản ghi đã có văn bản.', code: 'HAS_TRANSCRIPT' }); return }
-
-  const guard = await checkAiAllowed(req.params.fid, 'stt', Number(row.duration_sec) || 1)
-  if (!guard.ok) { res.status(guard.status).json({ success: false, error: guard.error }); return }
-
-  await query("UPDATE memory_audio SET transcript_status='pending', transcript_error=NULL WHERE id=?", [req.params.aid])
-  enqueueTranscription({ audioId: req.params.aid, familyId: req.params.fid, userId: req.user!.id, force })
-  res.status(202).json({ success: true, data: { transcript_status: 'pending' } })
 })
 
 // PATCH /v1/families/:fid/memories/:mid/audio/:aid { transcript } — sửa văn bản (nhận dạng giọng nói có thể sai, nhất là giọng địa phương).
