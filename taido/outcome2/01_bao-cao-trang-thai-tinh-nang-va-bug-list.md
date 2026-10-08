@@ -1,0 +1,290 @@
+# Báo cáo trạng thái tính năng & Bug list — GoldenCare / Golden Memories
+
+> **Phạm vi:** toàn bộ vòng đời dự án, từ commit đầu tiên (2026-05-30) đến 2026-10-08.
+> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `d019387` (master `e272232`).
+> **Nguồn số liệu:** git (756 commit), `tasks/`, `review/` (3 đợt review/audit), nhật ký vận hành `server/logs/` (51 log), truy vấn đọc-không-ghi vào DB production ngày 2026-10-08, và đọc lại mã nguồn tại HEAD để xác nhận trạng thái từng lỗi còn mở.
+> **Quy ước nhãn trạng thái:** ✅ **LIVE** = đã chạy trên production và đã kiểm tra · 🟡 **LIVE-HẠN CHẾ** = đã deploy nhưng đang tắt cờ / chỉ bật cho nhóm thử · 🧪 **CODE-ONLY** = đã viết, chưa kiểm thử trên thiết bị/dữ liệu thật · ⏸ **TẠM DỪNG** · 🔲 **CHƯA LÀM**.
+
+---
+
+## 1. Tóm tắt điều hành
+
+| Chỉ số | Giá trị |
+|---|---|
+| Thời gian phát triển | 2026-05-30 → 2026-10-08 (~19 tuần); go-live production 2026-09-21 (17 ngày trước báo cáo) |
+| Khối lượng | 756 commit (466 trong 09/2026, 219 trong 10/2026 đến ngày 08); `fix` 153 (20%), `feat` 150 (20%), `docs` 47 |
+| Mã nguồn | Web 22.7k dòng TS/TSX · Server 11.2k dòng TS · Mobile 28.7k dòng TS/TSX (đang tạm dừng) |
+| API | 31 file route, **152 operation** trong OpenAPI (93 vào 2026-09-05), 45 migration, 16 ADR |
+| Giao diện web | 59 trang người dùng + 4 trang quản trị (domain riêng `adminexe.goldenmemories.vn`) |
+| Kiểm thử tự động (server) | **434/434 test đạt**, 46 file test; typecheck sạch; web build + eslint sạch (trừ 1 lỗi lint có sẵn ở `BMIPage.tsx:460`) |
+| Audit bảo mật 2026-10-05 | 47 phát hiện (P0 ×1, P1 ×5, P2 ×24, P3 ×17) + 6 INFO. **Đã sửa 19** (toàn bộ P0 + P1; 17 mục ngày 10-05 và F-017/F-018 ngày 10-06), F-011 sửa một phần, **28 còn mở** (11 P2 + 17 P3) — chi tiết ở §4 |
+| Tình hình người dùng thật | 30 tài khoản, 17 gia đình, 16 dòng họ — theo lịch sử vận hành **phần lớn là tài khoản demo/nội bộ** (suy luận; dữ liệu không tách được), chưa có tăng trưởng tự nhiên đo được (xem file 02) |
+| Doanh thu | 0 đồng thật: 7 giao dịch PayOS `success` cộng 20.000 ₫ (số tiền thử 1.000–2.000 ₫ ngày 2026-09-29), 14 giao dịch `pending` cùng ngày |
+
+**Kết luận ngắn:** lõi sản phẩm web (ký ức, lịch âm dương, lời chúc, sức khỏe/thuốc, vòng chăm sóc ông bà, dòng họ nhiều nhánh, cây dòng họ, thanh toán PayOS) đã chạy ổn định trên production; **chưa có dòng nào trong số liệu cho thấy người dùng ngoài nhóm phát triển/demo**. Điểm yếu lớn nhất hiện tại là **vận hành** (không có giám sát lỗi, không sao lưu ngoài VPS, log mất sau mỗi lần deploy) chứ không phải tính năng. Bản beta theo `07_BETA_READINESS` đang ở mức *CONDITIONALLY READY* — 4/9 điều kiện bắt buộc còn mở (xem §5).
+
+---
+
+## 2. Trạng thái tính năng
+
+### 2.1 Tính năng cốt lõi
+
+| # | Tính năng | Web | Mobile | Trạng thái | Ghi chú / bằng chứng |
+|---|---|:-:|:-:|---|---|
+| 1 | Đăng nhập Email OTP | ✔ | ✔ | ✅ LIVE | 36 mã gửi, 29 dùng thành công (80,6%). Gửi qua Brevo (`no-reply@goldenmemories.vn`, DKIM/DMARC) từ 2026-09-30 |
+| 2 | Đăng nhập Google | ✔ | ✔ | ✅ LIVE | Bật 2026-09-28 |
+| 3 | Đăng nhập số điện thoại (SMS OTP) | ✔ | ✔ | 🔲 KHÔNG DÙNG ĐƯỢC | Chưa có nhà cung cấp SMS (không có client eSMS/Twilio); production dùng email/Google. 0 tài khoản còn gắn SĐT (đã đổi sang email 2026-10-08) |
+| 4 | Ghép ông bà bằng QR / link một lần | ✔ | ✔ | ✅ LIVE | 7 token, 5 đã dùng (71%). Ông bà không cần mật khẩu |
+| 5 | Chế độ Ông bà (giao diện lớn, "Hôm nay") | ✔ | ✔ | ✅ LIVE | GĐ1, deploy 2026-09-22 |
+| 6 | Dòng thời gian ký ức (ảnh, mô tả, tìm kiếm, "Ngày này năm xưa") | ✔ | ✔ | ✅ LIVE | 21 kỷ niệm, 55 ảnh trên production |
+| 7 | Kể chuyện — ghi âm lời kể của ông bà | ✔ | — | ✅ LIVE | 4 bản ghi. **AI chép lời bị gỡ theo quyết định chủ dự án (2026-10-08)**; giữ ghi âm + sửa chữ tay |
+| 8 | Bình luận / thả tim kỷ niệm | ✔ | ✔ | ✅ LIVE | Quy tắc 2026-10-08: chỉ tài khoản không phải ông bà được bình luận; xoá bình luận = tác giả hoặc admin |
+| 9 | Xoá kỷ niệm / xoá ảnh | ✔ | — | ✅ LIVE | Người tạo hoặc admin gia đình; ông bà không thấy nút xoá; có thông báo `memory_deleted` |
+| 10 | Lịch âm–dương, sự kiện lặp, ngày giỗ | ✔ | ✔ | ✅ LIVE | 38 sự kiện; xuất `.ics` (web) |
+| 11 | Lời chúc & mẫu lời chúc | ✔ | ✔ | ✅ LIVE | 7 lời chúc, 13 mẫu |
+| 12 | Sức khỏe: BMI/TDEE, nước, bước chân, hồ sơ | ✔ | ✔ | ✅ LIVE (bước chân cảm biến: 🧪 mobile) | 291 hồ sơ, 27 bản ghi BMI |
+| 13 | Quản lý thuốc & nhắc uống | ✔ | ✔ | ✅ LIVE | 24 thuốc, 713 dòng nhật ký liều (đa số là dữ liệu demo) |
+| 14 | Nhắc thuốc bằng giọng nói (TTS) | ✔ | — | 🟡 LIVE-HẠN CHẾ | 167 bản ghi giọng. TTS qua OpenRouter (`gemini-3.8-flash-lite-tts`) **tắt**; chưa tính vào `ai_usage` |
+| 15 | Vòng chăm sóc: báo "tôi khoẻ/mệt/gọi tôi", cảnh báo bỏ lỡ liều, "lâu không mở app", Web Push | ✔ | — | ✅ LIVE | 154 cảnh báo `inactive_elder`, 704 `medication_missed` (xem BUG-N03) |
+| 16 | Trợ lý hỏi–đáp có lớp an toàn (không LLM) | ✔ | — | ✅ LIVE | Quy tắc cứng, không gọi AI |
+| 17 | Thông báo trong ứng dụng (chuông, danh sách) | ✔ | ✔ | ✅ LIVE | 745 thông báo |
+| 18 | Tìm kiếm toàn cục (⌘K) | ✔ | ✔ | ✅ LIVE | |
+| 19 | Năm nhìn lại; Insight nhắc gắn kết | ✔ | ✔ | ✅ LIVE | |
+| 20 | PWA (cài như ứng dụng, Web Push) | ✔ | — | ✅ LIVE | `push_subscriptions` hiện 0 dòng → **chưa có thiết bị nào đăng ký push thật** |
+
+### 2.2 Mô hình gia đình & dòng họ
+
+| # | Tính năng | Trạng thái | Ghi chú |
+|---|---|---|---|
+| 21 | Gia đình nhỏ + mã mời + vai trò (admin / member / elder / parent) | ✅ LIVE | 17 gia đình, 31 thành viên. Vai trò *Bố mẹ* thêm 2026-09-30 (migration 032) |
+| 22 | Dòng họ nhiều nhánh (ADR-0011) + phạm vi hiển thị `family` / `group` | ✅ LIVE | 16 dòng họ, 26 thành viên cấp dòng họ |
+| 23 | Xem sức khỏe ông bà xuyên nhánh khi ông bà đồng ý (ADR-0012) | ✅ LIVE | Đã kiểm trên production thật 2026-09-23 |
+| 24 | Nhãn nhánh + thống kê dòng họ (ADR-0013) | ✅ LIVE | |
+| 25 | Trang Dòng họ + Thành viên gộp, Hồ sơ thành viên (ADR-0014) | ✅ LIVE | |
+| 26 | Chuyển nhanh giữa nhiều nhánh (family switcher, TASK-021) | 🔲 CHƯA LÀM | Backend sẵn sàng, thiếu giao diện; ưu tiên thấp |
+| 27 | **Cây dòng họ** (phả hệ): nút người, cha/mẹ–con, vợ/chồng, xưng hô, nhận nút, nhật ký, GEDCOM, in | 🟡 LIVE-HẠN CHẾ | Chỉ bật cho dòng họ demo **"Taido"** (`FAMILY_TREE_GROUP_ALLOWLIST`); dòng họ khác nhận 404. 12 người / 13 cạnh / 3 hôn nhân. Giao diện v2 deploy 2026-10-08. Còn: QA 3 vai trò thủ công, ông bà rà soát bảng xưng hô, thời hạn giữ dữ liệu xoá mềm, 2 nhánh demo chưa nối |
+| 28 | Cây dòng họ — mobile (TASK-048) | ⏸ TẠM DỪNG | Theo chỉ đạo: tập trung web |
+| 29 | Cây dòng họ — trình hướng dẫn nhập (045), tích hợp lịch giỗ (046) | 🧪 / 🟡 | 045 (wizard) xong; 046 (đồng bộ lịch) đã viết, **chưa chạy cho dữ liệu demo** |
+| 30 | Cây dòng họ — AI quét gia phả (TASK-052) | 🔲 CHƯA LÀM | Tuỳ chọn |
+
+### 2.3 Gói dịch vụ & thanh toán
+
+| # | Tính năng | Trạng thái | Ghi chú |
+|---|---|---|---|
+| 31 | Gói Free / Basic / Premium / Family Plus + hạn mức | ✅ LIVE | `PAYMENTS_ENABLED=1` trên production. Phân bố: basic 13, family_plus 3, premium 1, **free 0** |
+| 32 | Thanh toán PayOS (QR MB Bank, webhook ký chữ ký) | ✅ LIVE (thử) | QR hiện ngay trên trang (2026-09-30). 21 giao dịch thử — chưa có giao dịch thật |
+| 33 | MoMo / ZaloPay / VNPay | 🔲 CHƯA LÀM | Chỉ nhánh `mock` (bị chặn cứng ở production) |
+| 34 | Hết hạn gói → tự hạ cấp | ✅ LIVE | Cron `subscriptionExpiry` |
+
+### 2.4 Quản trị
+
+| # | Tính năng | Trạng thái | Ghi chú |
+|---|---|---|---|
+| 35 | Trang quản trị tách domain, 1 tài khoản cấu hình bằng env, JWT riêng | ✅ LIVE | Từ 2026-09-21 |
+| 36 | Phân quyền admin: toàn quyền vs **chỉ xem** (`analysis`) | ✅ LIVE | Server từ chối mọi thao tác ghi của tài khoản chỉ xem (đã kiểm: 3 lần `write_denied` ghi trong audit log) |
+| 37 | Thống kê: tổng quan, biểu đồ 14–60 ngày, người dùng, gia đình | ✅ LIVE | Lượt vào web/app, DAU. Hạn chế đo lường: xem file 02 |
+| 38 | Nhật ký đăng nhập admin | ✅ LIVE | 15 đăng nhập đạt, 4 thất bại |
+
+### 2.5 Tính năng AI (OpenRouter)
+
+| # | Tính năng | Mã | Trạng thái production | Ghi chú |
+|---|---|:-:|---|---|
+| 39 | Soạn lời chúc | ✔ | 🟡 **TẮT** | Thử thật với model: OK |
+| 40 | Gợi ý tiêu đề / mô tả ảnh | ✔ | 🟡 **TẮT** | Thử thật: OK; kiểm đồng ý trước khi dùng cache (đã sửa) |
+| 41 | Bản tin tuần cho con cháu (chủ nhật 19:00) | ✔ | 🟡 **TẮT** | Lỗi nội dung phát hiện khi thử thật (sai đối tượng / đoán giới tính / "loại thuốc") → đã sửa prompt + bộ kiểm tra, thử lại 20/20 |
+| 42 | Quét đơn thuốc bằng ảnh (OCR) | ✔ | 🟡 **TẮT** (`AI_OCR_ENABLED` chưa đặt, nút bị ẩn) | Phát hiện 2026-10-08 route này từng **qua mặt** cờ/đồng ý/ngân sách → đã bịt. Cần thử với ảnh đơn thật trước khi bật |
+| 43 | Chép lời giọng kể (STT) | — | ❌ **ĐÃ GỠ** | Quyết định chủ dự án 2026-10-08; không đưa lại |
+| 44 | Giọng đọc nhắc thuốc (TTS OpenRouter) | ✔ | 🟡 **TẮT** | Chưa tính vào `ai_usage` — làm trước khi bật |
+| 45 | Hạ tầng AI: cờ theo tính năng, hạn mức ngày/gia đình, **trần 10 USD/tháng**, sổ `ai_usage`, đồng ý theo gia đình | ✔ | ✅ LIVE | Mô hình mặc định `qwen/qwen3.7-flash` (tắt reasoning), TTS `google/gemini-3.8-flash-lite-tts`. `gemini-2.5-flash-lite` bị OpenRouter gỡ 2026-10-20 nên đã thay trước hạn. Chi tiêu AI thực tế đến nay: **1 lượt STT thử = 0,00007 USD** |
+
+### 2.6 Hạ tầng & vận hành
+
+| Hạng mục | Trạng thái |
+|---|---|
+| VPS + Cloudflare Tunnel (VPS chỉ mở SSH, không mở 80/443), HTTPS bắt buộc, www route | ✅ |
+| Hardening: user `deploy` + khoá SSH, tắt root/password, ufw, fail2ban, swap | ✅ (2026-09-21) |
+| Autodeploy nhánh `autodeploy` (timer 2 phút, sao lưu trước khi migrate, healthcheck, rollback mã) | ✅ — 123 lần thành công / 127 commit mới phát hiện (2026-09-21 → 10-08); **4 lần thất bại, đều tự rollback** (2 sự cố ngày 10-01 và 10-03, xem §4.8); 26 lần liên tiếp thành công từ 10-06 |
+| Sao lưu DB hằng ngày 02:00, giữ 14 ngày, đã diễn tập khôi phục | ✅ — **chỉ nằm trên VPS** |
+| Sao lưu **ngoài VPS** tự động | 🔲 CHƯA (F-028) |
+| Giám sát lỗi (Sentry/GlitchTip), giám sát uptime ngoài, cảnh báo | 🔲 CHƯA (F-029) |
+| CI chặn trước khi vào `autodeploy` | 🔲 CHƯA (F-030): có `ci.yml` nhưng autodeploy chỉ chờ healthcheck |
+| Email giao dịch (Brevo) | ✅ |
+
+### 2.7 Ứng dụng di động (React Native) — tạm dừng
+
+Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa build/test trên thiết bị thật** (TASK-016, 020, 024, 026 và bước chân cảm biến). Widget màn hình chính (native), push FCM/APNs thật, mã hoá MMKV, màn "Thiết lập cho Ông Bà" (hiện là mockup dùng số ngẫu nhiên) **chưa làm**. Mọi việc mobile đang đóng băng theo chỉ đạo "tập trung web".
+
+---
+
+## 3. Tiến độ theo giai đoạn (dòng thời gian)
+
+| Thời gian | Mốc chính |
+|---|---|
+| 2026-05-30 → 08 | Khởi tạo monorepo, backend + app + web, giao diện "Ấm Gia Đình"; review đầu (2026-08-22) tìm 41 phát hiện (BE ×18, MB ×11, WB ×12), trong đó 7 Critical (IDOR toàn hệ thống, thanh toán luôn thành công, upload không xác thực, ông bà thấy thanh toán…) — **đã sửa** |
+| 2026-09-05/11 | Review lần 2: IDOR, JWT fallback, lệch ngày UTC ở 4+1 chỗ, 7 lỗi mobile; OpenAPI 93 operation |
+| 2026-09-21 | **Go-live**: VPS, Cloudflare Tunnel, backup tự động, autodeploy, tách admin, bản Figma |
+| 2026-09-22 | GĐ1 elder-first (QR, PWA, Hôm nay) → GĐ2 vòng chăm sóc → GĐ3 Kể chuyện + trợ lý; mô hình 2 cấp dòng họ/gia đình (migration 026–028) |
+| 2026-09-23 | Sức khỏe xuyên nhánh, nhãn nhánh + thống kê, gộp trang Dòng họ; 8 task E1–E3 (hồ sơ thành viên, tiến độ upload, bỏ `confirm()` gốc, vá cache cũ) |
+| 2026-09-28/30 | Google login; trang giới thiệu công khai (6 trang); PayOS; review toàn diện 09-30 → vá 9/10 BUG + 2 lỗi DB (migration 030/031); vai trò Bố mẹ; Brevo |
+| 2026-10-05 | Audit bảo mật toàn diện (47 phát hiện) + vá 17 |
+| 2026-10-06 | Xác minh VPS (F-011 xác nhận: OTP sống 430 phút → đã sửa); đổi tài khoản admin; deploy nền tảng AI + cây dòng họ (cờ tắt) |
+| 2026-10-07/08 | Hiệu năng cây, beta allow-list, GEDCOM/in; bật beta cho "Taido"; quyền kỷ niệm; kiểm AI đầu–cuối; đổi model rẻ; giao diện cây v2; 4 lần deploy trong riêng ngày 10-08 (`159b5f5`, `5edbc92`, `f18fe15`, `d019387`) |
+
+---
+
+## 4. Bug list
+
+**Cách đọc:** *Mức độ* theo audit (P0 chặn beta · P1 nên sửa trước beta · P2 sửa sớm · P3 sau beta). *Trạng thái* đã **kiểm lại tại HEAD** (không chỉ chép từ báo cáo cũ).
+
+### 4.1 Tổng hợp theo đợt phát hiện
+
+| Đợt | Ngày | Số phát hiện | Đã sửa | Còn mở |
+|---|---|---:|---:|---:|
+| Review #1 (BE-1…18, MB-1…11, WB-1…12) | 2026-08-22 | 41 (7 Critical: BE-1…5, WB-1/2, MB-2) | Toàn bộ Critical + High (BE-6, 8, 9, MB-4, header bảo mật, CSPRNG OTP) + 3 mục Medium (BE-12, index, DB-4); BE-7 chỉ thêm cảnh báo khởi động | Phần lớn Medium/Low UX của mobile/web (xem §4.5) |
+| Review #2–#3, tìm lỗi chủ động | 2026-09-05 → 09-23 | ≥ 15 (đếm từ log phiên và `current-state.md`) | Toàn bộ lỗi tìm được | 1 ghi nhận chưa tạo task (màn "Thiết lập cho Ông Bà" mockup) |
+| Review toàn bộ 09-30 | 2026-09-30 | 10 BUG + 8 SEC + 6 PERF + 7 DB + 5 ARCH (một số là báo sai/trùng, đã đính chính trong chính báo cáo) | **BUG-001, 003…011** (9/10; commit `54afae2`, deploy `b17d279`) + DB-007, DB-008 (migration 030/031) | BUG-002 (SMS — thiếu nhà cung cấp, không phải lỗi mã), SEC-004/006/007, PERF-001/002/005, ARCH-001…005 |
+| **Audit 2026-10-05** | 2026-10-05 | **47** (P0 1, P1 5, P2 24, P3 17) | **17 + F-017, F-018** | **28** (xem §4.2–4.4) |
+| Lỗi phát hiện khi kiểm tra AI/quyền | 2026-10-08 | 6 | 6 | 0 |
+
+### 4.2 Audit 2026-10-05 — đã sửa (đã deploy)
+
+| ID | Mức | Vấn đề | Cách sửa |
+|---|:-:|---|---|
+| F-001 | P0 | Gói Free giới hạn 1 thành viên khi thanh toán tắt → không ai mời được ông bà | Hạn mức beta độc lập khi `!PAYMENTS_ENABLED`. **Hiệu chỉnh:** production đặt `PAYMENTS_ENABLED=1` nên bản vá không có tác dụng ở production; hiện 0 gia đình ở gói free nên chưa chạm, nhưng *gia đình tạo mới sẽ bị giới hạn 1 thành viên* → còn là **quyết định sản phẩm D1** (xem §5) |
+| F-002 | P1 | `DELETE memory` xoá file ảnh của gia đình khác | Kiểm tra quyền sở hữu trước khi xoá, giao dịch |
+| F-003 | P1 | Lộ mã mời mọi nhánh cho thành viên bất kỳ | Chỉ `group_admin`/admin nhánh thấy mã |
+| F-004 | P1 | Xác nhận đơn thuốc không validate `reminder_times` → có thể làm cron của mọi người sập | Validate + cô lập lỗi từng thuốc |
+| F-005 | P1 | "Bỏ lỡ liều" hiển thị thành "đã uống đủ" | Sửa 3 màn + API trả `missed` |
+| F-006 | P1 | Push dùng chung 1 `tag` → cảnh báo "Gọi cho tôi" bị nuốt | Tag theo loại/đối tượng, `renotify`, `requireInteraction` |
+| F-007…F-010 | P2 | Dashboard lộ sự kiện riêng tư / bỏ `share_health` / sai ngày UTC / chỉ 1 ông bà; check-in nhận giá trị lạ, luôn báo "đã gửi" | Lọc riêng tư, `todayISO()`, danh sách `elders[]`, validate + rate-limit + trả `recipients` |
+| F-011 | P2 | Lệch múi giờ JS(+07) ↔ MySQL(UTC): OTP sống **430 phút** thay vì 10 | **Sửa riêng OTP/magic-link** (xác nhận trên production). Gốc rễ múi giờ **chưa sửa** → còn mở (§4.3) |
+| F-012 | P2 | Tìm kiếm kỷ niệm 500 vì cột `photo_count` không tồn tại | Subquery COUNT |
+| F-014/015 | P2 | Admin cuối rời gia đình → gia đình mồ côi; rời nhánh không thu hồi quyền dòng họ | Lưu trữ gia đình; thu hồi `group_members` |
+| F-016 | P2 | Thao tác xoá không kiểm tra vai trò | Chủ nội dung hoặc admin |
+| F-017/018 | P2 | SSRF mù ở `scan-image`; URL ảnh/thuốc client tự khai | Đọc file từ `uploads/` sau khi xác thực sở hữu; xoá ảnh đơn thuốc sau khi phân tích (commit `573f391`) |
+| F-022 | P2 | Xoay vòng refresh token không nguyên tử | `DELETE` + kiểm `affectedRows` trong giao dịch |
+| F-023 | P2 | OTP: trần brute-force yếu | Khoá toàn cục theo email |
+| F-024 | P2 | `EMAIL_PROVIDER=console` coi là "email khả dụng" ở production | Trả false ở production |
+
+### 4.3 Còn mở — mức P2 (kiểm lại tại HEAD ngày 2026-10-08)
+
+| ID | Vấn đề | Tác động | Bằng chứng kiểm lại | Đề xuất |
+|---|---|---|---|---|
+| F-011 (phần còn lại) | Múi giờ MySQL = `SYSTEM`(UTC) trong khi app dùng +07:00 | Cột ghi `NOW()` rồi đọc qua mysql2 lệch 7 giờ khi hiển thị (`health_status_at`, `last_active_at`); `refresh_tokens.expires_at` dài thêm 7 giờ | `@@global.time_zone=SYSTEM` đo ngày 2026-10-08 | Đặt `default-time-zone='+07:00'` sau khi thử trên bản sao DB |
+| F-013 | Kỷ niệm phạm vi `group` của nhánh khác hiện ở danh sách nhưng bấm vào chi tiết/bình luận → 404 | Tính năng "ký ức cả dòng họ" hỏng ở phía nhánh khác | `memory.ts:586` — `_memoryRow` ép `m.family_id=?` | Cho phép `OR (visibility_scope='group' AND family_group_id=…)` |
+| F-019 | Hạn mức dung lượng dựa vào `file_size_bytes` do client khai | Qua mặt gói trả phí; lấp ổ đĩa | Chưa đổi | Lấy kích thước thật bằng `fs.stat` |
+| F-020 | Mọi upload (ảnh gia đình, giọng nói) phục vụ công khai tại `/static` | URL là "capability" không thu hồi được; ảnh đơn thuốc đã được xoá sau phân tích nên rủi ro hạ | `index.ts:117` | URL ký hạn ngắn |
+| F-021 | Token trong `localStorage`; access 7 ngày; refresh 30 ngày mặc định (365 theo env mẫu); đăng xuất không thu hồi access token | Lộ token → dùng được tối đa 7 ngày | `auth.ts:29-30` | Access 15–30 phút + refresh xoay vòng |
+| F-025 | Audio nhắc thuốc cache theo `med_id + giờ`, không vô hiệu khi sửa tên/liều | Nghe tên/liều thuốc **cũ** (chỉ khi `TTS_PROVIDER=http`) | Chưa đổi | Gắn hash `(tên, liều, giờ)` vào tên file |
+| F-026 | Parser đơn thuốc nhầm "tối đa" thành buổi tối, độ tin cậy `high` | Nhắc sai giờ (có bước người dùng xem lại) | Chưa đổi | Khớp theo ngữ cảnh |
+| F-027 | Migration chạy lại **toàn bộ 45 file mỗi lần khởi động**, không có bảng ghi nhận; có câu lệnh dữ liệu không idempotent về ngữ nghĩa | Ghi đè điều chỉnh thủ công của vận hành; migration lỗi → API không lên | Patch ở nhánh `fix/migration-ledger`, **chưa thử với MySQL thật, chưa merge** | Thử trên bản sao DB rồi merge |
+| F-028 | Sao lưu **chỉ nằm trên VPS** | Mất VPS = mất DB + ảnh | `STATUS.md` ghi "bản ngoài VPS tự động: chưa" | `rclone crypt` ra ngoài + giám sát |
+| F-029 | Không có giám sát lỗi; log API chỉ ra stdout, **bị xoá mỗi lần deploy** và xoay vòng 3×10 MB | Không điều tra được sự cố; không tính được tỉ lệ lỗi lịch sử (xem file 02) | `docker logs` của api hiện chỉ có 75 dòng kể từ lần deploy gần nhất; không có `unhandledRejection` handler trong `index.ts` | Sentry/GlitchTip + lưu log ra volume |
+| F-030 | Test dùng DB giả; web chưa có test thật; autodeploy không có cổng CI | Lỗi SQL/phân quyền lọt qua test | `ci.yml` có nhưng không chặn deploy | Test tích hợp MySQL + cổng CI trước khi vào `autodeploy` |
+
+### 4.4 Còn mở — mức P3 (F-031 … F-047)
+
+17 mục thấp (chi tiết trong `GoldenCare/review/06_FINDINGS.md`). Đáng chú ý:
+
+| ID | Vấn đề |
+|---|---|
+| F-031 | Sửa nhật ký tuân thủ thuốc cho ngày bất kỳ; đọc có tác dụng phụ (ghi log `pending`) |
+| F-032 | Rate-limit theo IP → gia đình dùng chung wifi chia sẻ hạn mức |
+| F-033 | Ông bà bấm "Đăng xuất" xoá mọi refresh token → không vào lại được tới khi con cháu cấp link |
+| F-034 | `pair/redeem` đánh dấu đã dùng trước khi cấp phiên |
+| F-039 | `refreshAccessToken` không timeout → có thể treo mọi request |
+| F-043 | `ensureLogsForUser` chạy tuần tự `INSERT IGNORE`; `GroupEldersToday` N×6 truy vấn |
+| F-044 | Không có `unhandledRejection`/`uncaughtException` |
+| F-046 | `greetings/by-event` lộ lời chúc giữa người khác |
+| F-047 | Bấm đúp "xác nhận đơn thuốc" tạo thuốc trùng |
+| F-040 | Mobile: token MMKV không mã hoá; build release rơi về debug keystore |
+
+### 4.5 Lỗi từ các đợt trước còn tồn đọng (không phải bảo mật)
+
+| Nguồn | Mục | Tình trạng |
+|---|---|---|
+| Review #1 | MB-1 widget màn hình chính chưa có native module | Chưa làm (tạm dừng mobile) |
+| Review #1 | MB-3, MB-5…MB-11 (mobile), WB-3…WB-12 (web): race / thiếu try-catch / trùng code | Phần web đã được quét lại ở các đợt 09-11, 09-23 (không còn bug thật); mobile **chưa rà lại** |
+| Review #1 | BE-10 không có validate runtime (zod/joi) | Chưa làm; từng route tự validate |
+| Review #1 | BE-18 `syncSteps()` gọi endpoint không tồn tại | Dead code; sẽ vỡ khi nối bước chân thật |
+| 09-30 | SEC-004/ARCH-002 rate-limit trong RAM mất khi restart | Chấp nhận (1 instance) |
+| 09-30 | PERF-001 tìm sự kiện quét ±365 ngày trong bộ nhớ | Chưa tối ưu |
+| current-state | Màn "Thiết lập cho Ông Bà" (mobile) là mockup, tiến độ dùng `Math.random()` | **Chưa có task** |
+| 2026-09-23 | Hàng đợi offline tạo kỷ niệm (mobile) không mang `visibility_scope` | Chấp nhận |
+| 2026-09-23 | API `GET /families/:id/members` chưa trả vai trò dòng họ của từng thành viên | Chấp nhận |
+| Lint | `web/src/pages/health/BMIPage.tsx:460` `no-empty` | Có sẵn từ trước |
+
+### 4.6 Lỗi/rủi ro mới ghi nhận khi lập báo cáo này (chưa có trong audit)
+
+| ID | Mô tả | Bằng chứng | Mức đề xuất |
+|---|---|---|:-:|
+| **N01** | **Không đo được trải nghiệm thật**: `visit_logs` chỉ ghi "lượt vào" và 1 sự kiện hoạt động/10 phút/người; **90% (896/993) sự kiện hoạt động chỉ là lệnh poll `/notifications/unread-count`** → số "phiên", "thời lượng", "trang/phiên" sai lệch (xem file 02) | Truy vấn `visit_logs` 2026-10-08 | P2 |
+| **N02** | Chỉ số web **CLS cao**: 0,17–0,59 trên desktop, **2,7–3,6 trên `/login` khi mô phỏng điện thoại** (ngưỡng tốt ≤ 0,1) | Đo Edge headless 5 lần/cấu hình (file 02 §2) — *nguyên nhân chưa xác định*, cần xác nhận lại bằng Lighthouse/PageSpeed | P2 |
+| **N03** | **Nhiễu thông báo**: 704 thông báo `medication_missed` + 154 `inactive_elder` trên 30 tài khoản; chỉ 11,9% (84) và 11,7% (18) đã đọc → nguy cơ "loãng" cảnh báo thật khi có người dùng thật | `notifications` | P3 (kiểm lại khi có người dùng thật) |
+| **N04** | 14 giao dịch PayOS `pending` từ 2026-09-29 chưa bao giờ được chuyển trạng thái | `transactions` | P3 |
+| **N05** | Cây demo "Taido": 2 nhánh chưa nối với nhau | Dữ liệu | Dữ liệu, không phải mã |
+| **N06** | `last_active_at` của 9 tài khoản demo được gán ngẫu nhiên (theo yêu cầu 2026-10-08) → chỉ số "người dùng hoạt động 7 ngày" trên trang admin **cao hơn thực tế**; riêng `visit_logs` thì không bị đổi | Log 13 | Lưu ý khi đọc số liệu |
+| **N07** | Tài khoản `analysis` (chỉ xem) và quyền admin dùng chung cấu hình env; mật khẩu admin cũ của chủ dự án không lưu ở đâu — quên là phải đặt hash mới | `STATUS.md` | Thông tin |
+
+### 4.7 Lỗi phát hiện & đã sửa trong 2 ngày gần nhất (2026-10-07 → 10-08) — minh hoạ chất lượng kiểm thử
+
+| Lỗi | Phát hiện bằng | Trạng thái |
+|---|---|---|
+| Quét đơn thuốc bằng ảnh **không nằm dưới** cờ AI / đồng ý gia đình / ngân sách | Đọc code + gọi model thật | Đã sửa, deploy `5edbc92` |
+| Model TTS mặc định (`openai/gpt-4o-mini-tts-2025-12-15`) **không tồn tại** trên OpenRouter | Gọi danh sách model thật | Đã thay |
+| Qwen 3.7 trả nội dung rỗng vì "suy nghĩ" hết `max_tokens` | Gọi thật | Luôn gửi `reasoning:{enabled:false}` |
+| Bản tin tuần AI: sai đối tượng, đoán giới tính "ông/bà", "loại thuốc", "null", "bạn ấy" | Chạy 20 lần với model thật | Prompt + bộ kiểm tra; 20/20 |
+| Gợi ý ảnh AI dùng cache **trước** khi kiểm đồng ý | Đọc code | Đã sửa |
+| Tài liệu của chính tôi nói sai quy tắc xoá kỷ niệm/bình luận | Đối chiếu code | Đã đính chính trong 185 ca kiểm thử theo vai trò |
+| `permissions` web ↔ server lệch (ông bà vẫn thấy ô bình luận) | Trình duyệt 5 vai trò | Đã thống nhất `memoryPermissions` dùng chung |
+
+### 4.8 Sự cố production đã xảy ra (từ log autodeploy trên VPS)
+
+| Thời điểm (giờ VN) | Sự cố | Nguyên nhân gốc | Ảnh hưởng | Xử lý |
+|---|---|---|---|---|
+| 2026-09-22 | Push `d74e1f9` không được VPS nhận | `autodeploy.sh` mất bit thực thi (commit từ Windows, `git reset --hard` khôi phục mode 644) → service `status=203/EXEC` | Không gián đoạn site (bản cũ vẫn chạy) | Sửa quyền thực thi, deploy lại (log `2026-09-22_04`) |
+| 2026-10-01 23:26 → 23:44 | **3 lần deploy liên tiếp thất bại** (`81bf7e6`, `27be295`, `45eb087`), tự rollback về `95a1958` | Migration `033_elder_health_status.sql` dùng `ADD COLUMN IF NOT EXISTS` — **MySQL 8.0 không hỗ trợ**; entrypoint lặp migrate 15 lần rồi thoát → API không healthy | Mỗi lần ~4–5 phút build + chờ healthcheck rồi rollback; trong khoảng đó API mới không phục vụ (chưa có probe ngoài để đo downtime chính xác) | Viết lại migration theo mẫu `information_schema`; rollback mã nhưng **không** hoàn tác DB |
+| 2026-10-03 13:24 → 13:33 | 1 lần thất bại (`ce8bef2`), rollback về `250835a`; deploy lại thành công `047c1eb` sau 9 phút | Migration `034` cùng lỗi cú pháp | ~5–6 phút API mới không lên | Sửa migration (`047c1eb`) |
+| 2026-10-06 | Mã OTP email sống **430 phút** thay vì 10 | Lệch múi giờ MySQL(UTC) ↔ app(+07) (F-011) — phát hiện khi xác minh VPS | Cửa sổ khai thác OTP dài hơn dự kiến; chưa ghi nhận lạm dụng | Sửa bằng `NOW() + INTERVAL 10 MINUTE` + test hồi quy |
+
+**Bài học đã áp dụng:** sau sự cố 10-03, migration mới được chạy thử 2 lần trên container MySQL 8 tạm trên VPS (bind 127.0.0.1, tunnel SSH) trước khi merge vào `autodeploy`; phần log hiện giữ (từ 10-06) cho thấy 26 lần deploy liên tiếp không lỗi. Điểm còn thiếu: rollback mã **không** hoàn tác DB, và không có cổng CI chặn commit hỏng trước khi vào `autodeploy` (F-027, F-030).
+
+---
+
+## 5. Việc còn lại / điều kiện beta
+
+### 5.1 Điều kiện bắt buộc trước beta (theo `07_BETA_READINESS`) — hiện trạng
+
+| # | Điều kiện | Hiện trạng |
+|---|---|---|
+| 1 | F-001 beta không bị chặn 1 thành viên | ⚠ Bản vá có nhưng **vô hiệu khi `PAYMENTS_ENABLED=1`**; cần quyết định sản phẩm D1 |
+| 2 | F-002, F-003 cách ly dữ liệu | ✅ |
+| 3 | F-004 | ✅ |
+| 4 | F-005, F-006, F-010 | ✅ |
+| 5 | F-007, F-008, F-012 | ✅ |
+| 6 | F-011 múi giờ | ⚠ Mới sửa OTP; gốc rễ còn mở |
+| 7 | F-024 email production | ✅ (`EMAIL_PROVIDER=smtp`, gửi qua Brevo) |
+| 8 | Sao lưu ngoài VPS + giám sát lỗi (F-028, F-029) | ❌ **Chưa** |
+| 9 | `tsc` + test + build + `npm audit --omit=dev` | ✅ tsc/test/build; ⚠ `npm audit` **chưa ghi nhận kết quả** |
+
+### 5.2 Quyết định đang chờ chủ dự án
+
+1. **Bật AI?** Đề xuất: lời chúc + gợi ý ảnh trước (gia đình phải bật "Tính năng AI"); bản tin tuần sau khi theo dõi; OCR cần thử ảnh đơn thật; TTS cần tính phí vào `ai_usage` trước.
+2. **Đổi khoá OpenRouter** (khoá đã gửi qua chat).
+3. **D1:** gia đình mới tạo mặc định gói free = 1 thành viên khi `PAYMENTS_ENABLED=1` — giữ paywall hay cấp hạn mức beta?
+4. **Cây dòng họ:** mở thêm dòng họ beta; QA thủ công 3 vai trò; ông bà rà soát bảng xưng hô; thời hạn giữ dữ liệu xoá mềm (đề xuất 90 ngày + job dọn); nối 2 nhánh demo.
+5. **Thùng rác kỷ niệm** (xoá mềm) — hiện xoá là mất thật.
+6. Có đưa mobile trở lại lộ trình không (hiện tạm dừng).
+
+### 5.3 Rủi ro hàng đầu
+
+| Rủi ro | Mức | Giảm thiểu |
+|---|:-:|---|
+| Mất VPS = mất toàn bộ dữ liệu (chưa có sao lưu ngoài) | **Cao** | Bật `RCLONE_REMOTE` + mã hoá + diễn tập |
+| Sự cố production không ai biết (không giám sát) | **Cao** | Uptime ping ngoài + Sentry/GlitchTip |
+| Số liệu người dùng không phản ánh thật (bị nhiễu bởi demo/poll/last_active giả) | Trung bình | Ghi sự kiện phiên đúng nghĩa (xem file 02 §7) |
+| Mở rộng quá sớm khi chưa có người dùng thật | Trung bình | Chạy beta 10 gia đình quen biết trước |
+
+---
+
+*Báo cáo lập ngày 2026-10-08. Mọi con số "production" lấy bằng truy vấn đọc-không-ghi; không dữ liệu cá nhân nào được trích vào báo cáo.*
