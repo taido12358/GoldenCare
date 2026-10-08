@@ -295,7 +295,7 @@ Chi tiết từng thao tác: [family-tree-user-guide.md](../project/family-tree-
 | TREE-13 | A | **Xoá khỏi cây → Khôi phục** | Xoá mềm; khôi phục lại đủ quan hệ | ☐ |
 | TREE-14 | A | **Xuất/In** sổ gia phả + sơ đồ | In/PDF; người sống đã bị che theo quyền người xem | ☐ |
 | TREE-15 | D | Mở cây | Giao diện ông bà: 3 tầng quanh mình, chữ to, **không có nút sửa** | ☐ |
-| TREE-16 | A | Nhập 2000 người (dữ liệu thử) | Mở cây <1 giây; hiện "đã rút gọn, chọn *Tập trung vào người này*" khi >500 nút | ☐ |
+| TREE-16 | A | Nhập 2000 người (dữ liệu thử) | Mở cây <1 giây; hiện "đã rút gọn, chọn *Chỉ xem quanh người này*" khi >500 nút | ☐ |
 | TREE-17 | A | Giỗ/sinh nhật tự vào Lịch sau khi nhập ngày mất/ngày sinh | Chỉ khi quản trị bấm đồng bộ (không tự tạo hàng loạt); không đụng sự kiện tự tạo | ☐ |
 
 ---

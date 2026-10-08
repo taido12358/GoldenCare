@@ -6,7 +6,11 @@ Viết cho: trưởng họ / quản trị dòng họ, quản trị nhánh, và t
 
 Menu **Cây dòng họ** (chỉ hiện khi tính năng đã mở cho dòng họ của bạn). Cây hiển thị **con cháu của tổ tiên gốc**; kéo để di chuyển, cuộn/chụm để phóng to, bấm vào một người để xem nhanh, bấm lần nữa để mở hồ sơ.
 
-- Dòng họ lớn: cây hiện tối đa 500 người mỗi lần. Bấm **Tập trung vào người này** để xem tổ tiên + con cháu quanh một người, hoặc mở rộng từng nhánh.
+- Dòng họ lớn: cây hiện tối đa 500 người mỗi lần. Bấm **Chỉ xem quanh người này** để xem tổ tiên + con cháu quanh một người, hoặc mở rộng từng nhánh.
+- **Thẻ người** hiển thị tên đầy đủ và "năm sinh – nay · số tuổi" (người đã mất: "1930 – 2005 · thọ 75" kèm chữ "Đã mất", ảnh xám). Viền xanh = nam, viền hồng = nữ; hai thẻ nối nhau = vợ chồng; nút **+3** dưới thẻ = còn 3 người con chưa mở. Có bảng **Chú giải** ngay cạnh cây.
+- Cây lớn không bị thu nhỏ tới mức không đọc được: khi mở trang, cây hiện ở cỡ chữ thoải mái và **căn giữa vào chỗ của bạn** (hoặc gốc dòng họ). Bấm **Xem toàn bộ** để thu nhỏ cho thấy hết cây, **Chỗ của tôi** để quay về nút của mình.
+- Thanh công cụ: ô tìm người; **Xem: Con cháu / Tổ tiên / Cả hai**; **Hiện N đời**; **Làm nổi bật nhánh**; **Làm mới**. Hộp "Cách xem cây" ẩn được (bấm *Đã hiểu, ẩn đi*; muốn xem lại bấm *Xem gợi ý cách dùng cây*).
+- Trên điện thoại, thông tin của người vừa bấm hiện thành **ngăn kéo từ dưới lên** (không phải cuộn xuống tìm).
 - Ông bà (tài khoản vai trò ông/bà) thấy giao diện đơn giản: chỉ các tầng quanh mình, chữ lớn, không có nút sửa.
 
 ## 2. Dựng cây lần đầu (quản trị dòng họ)

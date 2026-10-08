@@ -56,6 +56,9 @@ export default function FamilyTreePage() {
   const [notice, setNotice] = useState('')
   const [addFirst, setAddFirst] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  // Hộp gợi ý "Cách xem cây": ẩn được và nhớ lựa chọn (không hiện lại mỗi lần mở)
+  const [tipHidden, setTipHidden] = useState<boolean>(() => { try { return localStorage.getItem('gm-tree-tip') === '1' } catch { return false } })
+  const setTip = (hidden: boolean): void => { setTipHidden(hidden); try { if (hidden) localStorage.setItem('gm-tree-tip', '1'); else localStorage.removeItem('gm-tree-tip') } catch { /* không lưu được cũng không sao */ } }
 
   useEffect(() => {
     let alive = true
@@ -175,14 +178,15 @@ export default function FamilyTreePage() {
     <div className="space-y-4">
       <PageHeader
         title="Cây dòng họ"
-        subtitle={data ? `${data.total_persons} người trong cây${data.truncated ? ' · đang hiện một phần' : ''}` : undefined}
+        subtitle={data ? `Dòng họ có ${data.total_persons} người${data.truncated ? ' · đang hiện một phần' : ''}` : undefined}
         backTo="/family-group"
         backLabel="Dòng họ"
         icon={<Icon name="users" size={28} />}
         actions={
           <div className="flex gap-2">
+            {isGroupAdmin && <Button size="sm" onClick={() => setAddFirst(true)}>＋ Thêm người</Button>}
             <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>Xuất / In</Button>
-            {isGroupAdmin && <Button variant="outline" size="sm" onClick={() => navigate('/family-tree/build')}>Dựng cây</Button>}
+            {isGroupAdmin && <Button variant="outline" size="sm" onClick={() => navigate('/family-tree/build')}>Dựng cây nhanh</Button>}
           </div>
         }
       />
@@ -203,7 +207,7 @@ export default function FamilyTreePage() {
       />
 
       {notice && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">{notice}</p>}
-      {data?.truncated && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">Cây rất lớn nên chỉ hiện một phần. Hãy chọn một người rồi bấm “Tập trung vào người này” để xem kỹ từng nhánh.</p>}
+      {data?.truncated && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">Cây rất lớn nên chỉ hiện một phần. Hãy chọn một người rồi bấm “Chỉ xem quanh người này” để xem kỹ từng nhánh.</p>}
 
       {loading && !data && <PageLoader message="Đang vẽ cây dòng họ…" />}
       {error && (
@@ -233,11 +237,14 @@ export default function FamilyTreePage() {
               onToggle={id => void onToggle(id)}
               fit={fit}
               focus={focus}
-              className="h-[62vh] min-h-[380px]"
+              homeId={myPersonId}
+              className="h-[58vh] lg:h-[64vh] min-h-[360px]"
             />
           </div>
           <div className="space-y-3">
             {selected ? (
+              // Trên điện thoại: ngăn kéo từ dưới lên (không phải cuộn xuống tìm); từ màn hình lớn: cột bên phải
+              <div className="fixed inset-x-0 bottom-0 z-40 max-h-[56vh] overflow-auto rounded-t-3xl bg-bg p-3 shadow-[0_-10px_30px_rgba(0,0,0,0.18)] lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
               <PersonQuickPanel
                 gid={gid}
                 person={selected}
@@ -250,14 +257,25 @@ export default function FamilyTreePage() {
                 onChanged={() => void load({ root: focusRoot, direction, depth })}
                 version={data}
               />
+              </div>
+            ) : tipHidden ? (
+              <button type="button" onClick={() => setTip(false)} className="w-full text-left bg-surface border border-border rounded-2xl px-4 py-3 text-sm font-semibold text-primary hover:bg-primary-light">💡 Xem gợi ý cách dùng cây</button>
             ) : (
-              <div className="bg-surface border border-border rounded-2xl p-4 text-sm text-muted space-y-1.5">
-                <p className="font-semibold text-ink">Cách xem cây</p>
-                <p>Bấm vào một người để xem thông tin và cách xưng hô với bạn.</p>
-                <p>Kéo để di chuyển, cuộn chuột hoặc chụm hai ngón để phóng to / thu nhỏ.</p>
-                <p>Bấm “+” dưới thẻ để mở thêm con cháu, “−” để thu gọn.</p>
+              <div className="bg-surface border border-border rounded-2xl p-4 text-[15px] text-ink-soft space-y-2.5">
+                <p className="font-bold text-ink text-base">💡 Cách xem cây</p>
+                <p><span aria-hidden="true">👆</span> <strong>Bấm vào một người</strong> để xem thông tin và biết mình gọi người đó là gì.</p>
+                <p><span aria-hidden="true">✋</span> <strong>Kéo</strong> để di chuyển; <strong>cuộn chuột</strong> hoặc <strong>chụm hai ngón</strong> để phóng to, thu nhỏ.</p>
+                <p><span aria-hidden="true">➕</span> Nút <strong>+3</strong> dưới thẻ: bấm để mở thêm con cháu; <strong>−</strong> để thu gọn.</p>
+                <button type="button" onClick={() => setTip(true)} className="mt-1 min-h-[40px] px-4 rounded-xl border border-border bg-bg font-semibold text-ink hover:bg-primary-light">Đã hiểu, ẩn đi</button>
               </div>
             )}
+            <div className="bg-surface border border-border rounded-2xl p-3 text-xs text-ink-soft space-y-1" aria-label="Chú giải">
+              <p className="font-semibold text-ink text-[13px]">Chú giải</p>
+              <p><span className="inline-block w-3 h-3 rounded-sm bg-sky-500 align-middle mr-1.5" aria-hidden="true" />Viền xanh: Nam · <span className="inline-block w-3 h-3 rounded-sm bg-rose-400 align-middle mx-1.5" aria-hidden="true" />viền hồng: Nữ</p>
+              <p><span aria-hidden="true">⚭</span> Hai thẻ nối nhau: vợ chồng · <span aria-hidden="true">⚮</span> đã kết thúc</p>
+              <p>Nét liền: con ruột · nét đứt: con nuôi / con riêng</p>
+              <p>Thẻ nền xám nhạt: người đã mất</p>
+            </div>
           </div>
         </div>
       )}
