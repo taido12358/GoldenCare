@@ -116,9 +116,9 @@ export default function FamilyTreePage() {
 
   const centerOn = useCallback((personId: string) => setFocus(f => ({ personId, nonce: f.nonce + 1 })), [])
 
-  const onSelect = useCallback((id: string, ghost: boolean) => {
+  const onSelect = useCallback((id: string, _ghost: boolean) => {
     setSelectedId(id)
-    if (ghost) centerOn(id)
+    centerOn(id) // đưa người vừa chọn vào giữa phần nhìn thấy (chừa chỗ cho bảng thông tin)
   }, [centerOn])
 
   const onToggle = useCallback(async (id: string) => {
@@ -172,13 +172,15 @@ export default function FamilyTreePage() {
   }
 
   const selected = selectedId ? people.get(selectedId) ?? null : null
+  const gens = (data?.persons ?? []).map(p => p.generation).filter((g): g is number => typeof g === 'number')
+  const genCount = gens.length ? Math.max(...gens) - Math.min(...gens) + 1 : 0
   const branchName = (id: string | null): string | undefined => branches.find(b => b.id === id)?.name
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Cây dòng họ"
-        subtitle={data ? `Dòng họ có ${data.total_persons} người${data.truncated ? ' · đang hiện một phần' : ''}` : undefined}
+        subtitle={data ? `Dòng họ có ${data.total_persons} người${genCount > 1 ? ` · ${genCount} đời` : ''}${branches.length > 1 ? ` · ${branches.length} nhánh` : ''}${data.truncated ? ' · đang hiện một phần' : ''}` : undefined}
         backTo="/family-group"
         backLabel="Dòng họ"
         icon={<Icon name="users" size={28} />}
@@ -224,7 +226,7 @@ export default function FamilyTreePage() {
       )}
 
       {!error && layout && layout.nodes.length > 0 && (
-        <div className="grid gap-4 lg:grid-cols-[1fr,320px]">
+        <div className="space-y-4">
           <div className="relative">
             {loading && <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 rounded-2xl"><PageLoader /></div>}
             <TreeCanvas
@@ -238,13 +240,12 @@ export default function FamilyTreePage() {
               fit={fit}
               focus={focus}
               homeId={myPersonId}
-              className="h-[58vh] lg:h-[64vh] min-h-[360px]"
+              reserveRight={selected ? 372 : 0}
+              className="h-[60vh] lg:h-[68vh] min-h-[380px]"
             />
-          </div>
-          <div className="space-y-3">
-            {selected ? (
-              // Trên điện thoại: ngăn kéo từ dưới lên (không phải cuộn xuống tìm); từ màn hình lớn: cột bên phải
-              <div className="fixed inset-x-0 bottom-0 z-40 max-h-[56vh] overflow-auto rounded-t-3xl bg-bg p-3 shadow-[0_-10px_30px_rgba(0,0,0,0.18)] lg:static lg:z-auto lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">
+            {selected && (
+              // Điện thoại: ngăn kéo từ dưới lên (không phải cuộn xuống tìm). Màn hình lớn: bảng nổi ở góc phải vùng vẽ — vùng vẽ luôn rộng hết cỡ.
+              <div className="fixed inset-x-0 bottom-0 z-40 max-h-[56vh] overflow-auto rounded-t-3xl bg-bg p-3 shadow-[0_-10px_30px_rgba(0,0,0,0.18)] lg:absolute lg:inset-auto lg:right-3 lg:top-3 lg:bottom-3 lg:z-30 lg:w-[22rem] lg:max-h-none lg:overflow-auto lg:rounded-2xl lg:bg-transparent lg:p-0 lg:shadow-none">
               <PersonQuickPanel
                 gid={gid}
                 person={selected}
@@ -258,7 +259,10 @@ export default function FamilyTreePage() {
                 version={data}
               />
               </div>
-            ) : tipHidden ? (
+            )}
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {tipHidden ? (
               <button type="button" onClick={() => setTip(false)} className="w-full text-left bg-surface border border-border rounded-2xl px-4 py-3 text-sm font-semibold text-primary hover:bg-primary-light">💡 Xem gợi ý cách dùng cây</button>
             ) : (
               <div className="bg-surface border border-border rounded-2xl p-4 text-[15px] text-ink-soft space-y-2.5">
@@ -269,10 +273,11 @@ export default function FamilyTreePage() {
                 <button type="button" onClick={() => setTip(true)} className="mt-1 min-h-[40px] px-4 rounded-xl border border-border bg-bg font-semibold text-ink hover:bg-primary-light">Đã hiểu, ẩn đi</button>
               </div>
             )}
-            <div className="bg-surface border border-border rounded-2xl p-3 text-xs text-ink-soft space-y-1" aria-label="Chú giải">
-              <p className="font-semibold text-ink text-[13px]">Chú giải</p>
+            <div className="bg-surface border border-border rounded-2xl p-3.5 text-[13px] text-ink-soft space-y-1" aria-label="Chú giải">
+              <p className="font-semibold text-ink text-sm">Chú giải</p>
               <p><span className="inline-block w-3 h-3 rounded-sm bg-sky-500 align-middle mr-1.5" aria-hidden="true" />Viền xanh: Nam · <span className="inline-block w-3 h-3 rounded-sm bg-rose-400 align-middle mx-1.5" aria-hidden="true" />viền hồng: Nữ</p>
-              <p><span aria-hidden="true">⚭</span> Hai thẻ nối nhau: vợ chồng · <span aria-hidden="true">⚮</span> đã kết thúc</p>
+              <p><span aria-hidden="true" className="text-primary font-bold">♥</span> Hai thẻ nối nhau: vợ chồng · <span aria-hidden="true" className="font-bold">×</span> đã kết thúc (nét đứt)</p>
+              <p>Dải màu và chữ <strong>Đời N</strong> bên trái: thế hệ thứ N của dòng họ</p>
               <p>Nét liền: con ruột · nét đứt: con nuôi / con riêng</p>
               <p>Thẻ nền xám nhạt: người đã mất</p>
             </div>
