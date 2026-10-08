@@ -28,7 +28,7 @@ const CACHE_TTL_MS = 24 * 3600 * 1000
 const CACHE_MAX = 200
 
 export function photoModel(): string {
-  return process.env.OPENROUTER_PHOTO_MODEL || 'google/gemini-2.5-flash-lite'
+  return process.env.OPENROUTER_PHOTO_MODEL || 'qwen/qwen3.7-flash'
 }
 
 interface Suggestion { title: string; description: string }

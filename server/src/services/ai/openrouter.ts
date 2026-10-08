@@ -86,6 +86,9 @@ export async function chatCompletion(
     messages,
     max_tokens: opts.maxTokens,
     temperature: opts.temperature ?? 0.4,
+    // Mọi việc ở đây là ngắn/đơn giản (JSON nhỏ, lời chúc, đọc đơn thuốc). Model "suy luận" như Qwen3.7 mặc định BẬT thinking: với max_tokens ~400
+    // toàn bộ token bị suy luận ăn hết → nội dung rỗng (đã gặp khi thử thật) và tốn tiền. Tắt hẳn; model không có tham số này thì bị bỏ qua.
+    reasoning: { enabled: false },
     ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
   }, opts)
   const text = data.choices?.[0]?.message?.content

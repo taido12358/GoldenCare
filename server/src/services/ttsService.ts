@@ -31,8 +31,21 @@ const TIMEOUT_MS = parseInt(process.env.TTS_TIMEOUT_MS || '60000')
 // TTS_PROVIDER=openrouter: gọi POST https://openrouter.ai/api/v1/audio/speech (tương thích OpenAI Audio
 // Speech). Dùng chung OPENROUTER_API_KEY với quét đơn thuốc. OpenRouter CHỈ trả mp3/pcm (không có wav).
 const OPENROUTER_TTS_URL = 'https://openrouter.ai/api/v1/audio/speech'
-const OPENROUTER_TTS_MODEL = process.env.OPENROUTER_TTS_MODEL || 'openai/gpt-4o-mini-tts-2025-12-15'
-const OPENROUTER_TTS_VOICE = process.env.OPENROUTER_TTS_VOICE || 'alloy'
+// Mặc định: Gemini 3.8 Flash Lite TTS (rẻ, đọc tiếng Việt tốt — đã thử). Gemini TTS chỉ trả PCM thô (24 kHz, 16-bit, mono) và dùng tên giọng riêng
+// (mặc định "Kore") nên được bọc thành WAV; model khác (OpenAI/ElevenLabs…) vẫn trả mp3 và cần OPENROUTER_TTS_VOICE đúng của model đó.
+const OPENROUTER_TTS_MODEL = process.env.OPENROUTER_TTS_MODEL || 'google/gemini-3.8-flash-lite-tts'
+const isGeminiTts = (model: string): boolean => /^google\/gemini.*tts/i.test(model)
+const OPENROUTER_TTS_VOICE = process.env.OPENROUTER_TTS_VOICE || (isGeminiTts(OPENROUTER_TTS_MODEL) ? 'Kore' : 'alloy')
+const PCM_SAMPLE_RATE = 24000
+
+/** Bọc PCM 16-bit mono thành file WAV (trình duyệt phát được; không cần ffmpeg). */
+export function pcmToWav(pcm: Buffer, sampleRate = PCM_SAMPLE_RATE): Buffer {
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16)
+  h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(sampleRate, 24); h.writeUInt32LE(sampleRate * 2, 28)
+  h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
+  return Buffer.concat([h, pcm])
+}
 // TTS đám mây tính tiền theo ký tự: từ chối văn bản dài bất thường thay vì gửi đi.
 const MAX_INPUT_CHARS = 1000
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024
@@ -42,9 +55,9 @@ export function isTTSEnabled(): boolean {
   return PROVIDER === 'http'
 }
 
-/** Đuôi file âm thanh theo provider: OpenRouter → mp3, Supertonic → wav. */
+/** Đuôi file âm thanh theo provider: OpenRouter → mp3 (Gemini TTS: wav, vì trả PCM), Supertonic → wav. */
 export function audioExt(): 'mp3' | 'wav' {
-  return PROVIDER === 'openrouter' ? 'mp3' : 'wav'
+  return PROVIDER === 'openrouter' && !isGeminiTts(OPENROUTER_TTS_MODEL) ? 'mp3' : 'wav'
 }
 
 /** Tên file âm thanh đã có sẵn (cache) cho `baseName`, hoặc null — chấp nhận cả mp3 lẫn wav (đổi provider vẫn dùng lại được). */
@@ -61,7 +74,7 @@ async function fetchOpenRouterAudio(text: string, signal: AbortSignal): Promise<
     method: 'POST',
     signal,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}` },
-    body: JSON.stringify({ model: OPENROUTER_TTS_MODEL, input: text, voice: OPENROUTER_TTS_VOICE, response_format: 'mp3' }),
+    body: JSON.stringify({ model: OPENROUTER_TTS_MODEL, input: text, voice: OPENROUTER_TTS_VOICE, response_format: isGeminiTts(OPENROUTER_TTS_MODEL) ? 'pcm' : 'mp3' }),
   })
   if (!res.ok) {
     // Chỉ ghi mã trạng thái + phần đầu thân lỗi (không bao giờ ghi header/khoá).
@@ -79,7 +92,9 @@ async function fetchOpenRouterAudio(text: string, signal: AbortSignal): Promise<
     logger.error('[TTS] OpenRouter trả audio kích thước bất thường:', buf.length)
     return null
   }
-  return buf
+  // PCM: content-type nêu rõ tần số ("audio/pcm;rate=24000;channels=1") — dùng nếu có, không thì 24 kHz.
+  const rate = Number(/rate=(\d{4,6})/.exec(type)?.[1])
+  return isGeminiTts(OPENROUTER_TTS_MODEL) ? pcmToWav(buf, rate >= 8000 && rate <= 48000 ? rate : PCM_SAMPLE_RATE) : buf
 }
 
 async function fetchSupertonicAudio(text: string, signal: AbortSignal): Promise<Buffer | null> {

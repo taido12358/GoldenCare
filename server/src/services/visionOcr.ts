@@ -1,5 +1,5 @@
 // Nhận dạng đơn thuốc tiếng Việt từ ảnh bằng vision model qua OpenRouter (client dùng chung services/ai/openrouter).
-// Model cấu hình qua OPENROUTER_VISION_MODEL (default: google/gemini-2.5-flash-lite — gemini-flash-1.5 đã bị gỡ khỏi OpenRouter).
+// Model cấu hình qua OPENROUTER_VISION_MODEL (default: qwen/qwen3.7-flash — nhận ảnh, rẻ; google/gemini-2.5-flash-lite sẽ bị OpenRouter gỡ ngày 2026-10-20).
 // Hạn mức/đồng ý của gia đình/ghi chi phí do ROUTE xử lý (routes/prescription.ts, feature 'ocr') — hàm này chỉ gọi model.
 
 import fs from 'fs'
@@ -18,7 +18,7 @@ export type ScanResult =
   | { ok: true; medications: VisionMedication[]; raw_text: string; model: string; costUsd: number | null }
   | { ok: false; error: string; model: string; /** true nếu ĐÃ gọi model (tính vào hạn mức dù không ra kết quả) */ called: boolean }
 
-const DEFAULT_MODEL = 'google/gemini-2.5-flash-lite'
+const DEFAULT_MODEL = 'qwen/qwen3.7-flash'
 
 export function visionModel(): string {
   return process.env.OPENROUTER_VISION_MODEL || DEFAULT_MODEL

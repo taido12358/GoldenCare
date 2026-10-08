@@ -53,6 +53,25 @@ test('openrouter: gọi đúng endpoint/header/body, lưu file .mp3', async () =
   })
 })
 
+test('openrouter + Gemini TTS (mặc định): xin PCM với giọng Kore, bọc thành WAV 24 kHz 16-bit mono, lưu .wav', async () => {
+  process.env.TTS_PROVIDER = 'openrouter'
+  process.env.OPENROUTER_API_KEY = 'sk-test-key'
+  delete process.env.OPENROUTER_TTS_MODEL; delete process.env.OPENROUTER_TTS_VOICE
+  let body: Record<string, unknown> = {}
+  globalThis.fetch = (async (_url: string, init: RequestInit) => { body = JSON.parse(String(init.body)); return audioResponse(4800) }) as typeof fetch
+  const tts = fresh<Tts>('src/services/ttsService')
+  assert.equal(tts.audioExt(), 'wav')
+  const dir = tmpDir()
+  const name = await tts.synthesizeToFile('Ông bà ơi, đến giờ uống thuốc rồi ạ', dir, 'voice-g')
+  assert.equal(name, 'voice-g.wav')
+  assert.deepEqual(body, { model: 'google/gemini-3.8-flash-lite-tts', input: 'Ông bà ơi, đến giờ uống thuốc rồi ạ', voice: 'Kore', response_format: 'pcm' })
+  const wav = fs.readFileSync(path.join(dir, name!))
+  assert.equal(wav.length, 4800 + 44)
+  assert.equal(wav.toString('latin1', 0, 4), 'RIFF'); assert.equal(wav.toString('latin1', 8, 12), 'WAVE')
+  assert.equal(wav.readUInt32LE(24), 24000, 'tần số lấy mẫu'); assert.equal(wav.readUInt16LE(34), 16, 'bit'); assert.equal(wav.readUInt16LE(22), 1, 'mono')
+  assert.equal(wav.readUInt32LE(40), 4800, 'độ dài dữ liệu'); assert.equal(wav.readUInt32LE(4), 36 + 4800)
+})
+
 test('openrouter: lỗi HTTP / không phải audio / rỗng / quá lớn → null và không tạo file', async () => {
   process.env.TTS_PROVIDER = 'openrouter'
   process.env.OPENROUTER_API_KEY = 'sk-test-key'

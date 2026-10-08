@@ -133,6 +133,8 @@ test('validateAiText: chặn các lỗi AI thật đã gặp — sai người đ
   reject('Cháu chào ông bà ạ! Tuần qua ELDER_1 uống thuốc đạt 80 phần trăm với 12 liều đã uống, báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm.') // nói với ông bà
   reject('Tuần qua bà ELDER_1 uống thuốc đạt 80 phần trăm với 12 liều đã uống và báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm mới thật vui.') // tự thêm "bà"
   reject('Tuần qua ELDER_1 đã uống 12 loại thuốc, đạt 80 phần trăm, báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm mới thật vui nhé các bạn.') // "loại thuốc"
+  reject('Tuần qua ELDER_1 uống 12 liều thuốc, tỷ lệ phần trăm là null, báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm mới thật vui nhé các bạn.') // lộ "null"
+  reject('Tuần qua ELDER_1 uống 12 liều thuốc, báo 4 lần khỏe. Bạn ấy rất chăm chỉ, cả nhà thêm 3 kỷ niệm mới thật vui nhé các bạn.') // "bạn ấy"
   reject('Cả nhà thêm 3 kỷ niệm mới và gửi 2 lời chúc trong tuần, mọi người đều rất vui và gắn kết với nhau hơn mỗi ngày trôi qua.') // không nhắc ai
 })
 
