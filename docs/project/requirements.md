@@ -21,6 +21,20 @@ Mô hình **2 cấp** (từ TASK-013/014, xem [ADR-0011](../decisions/ADR-0011-m
 - Rời 1 gia đình nhỏ (`family_members.status`) không xoá lịch sử — set `status='left'` + `left_at`.
 - Billing đặt ở cấp `family_groups` (1 dòng họ mua 1 gói, các nhánh dùng chung quota).
 
+## Kỷ niệm — quyền thao tác (TASK-053/054/055)
+
+| Hành động | Ai được |
+|---|---|
+| Tạo kỷ niệm, thêm ảnh, ghi âm "Kể chuyện" | mọi thành viên gia đình (kể cả ông bà) |
+| Sửa tiêu đề/mô tả | người tạo **hoặc** quản trị gia đình |
+| **Xoá kỷ niệm** (vĩnh viễn) | người tạo **hoặc** quản trị gia đình; quản trị xoá của người khác → người tạo được báo. Giao diện **không hiện nút xoá cho ông bà** |
+| **Xoá ảnh** (vĩnh viễn) | người tải ảnh, người tạo kỷ niệm **hoặc** quản trị gia đình; không hiện cho ông bà |
+| Thả cảm xúc | cả Con cháu/Bố mẹ và ông bà |
+| **Bình luận** | chỉ Con cháu/Bố mẹ. "Là ông bà" = vai trò tài khoản `elder` **hoặc** vai trò gia đình `elder` (giao diện và server dùng chung quy tắc); ông bà đọc được bình luận nhưng không có ô viết |
+| Xoá bình luận | người viết **hoặc** quản trị gia đình (kiểm duyệt) |
+
+Quy tắc của giao diện nằm ở một nơi: `web/src/utils/memoryPermissions.ts` (có test khớp server).
+
 ## Lưu trữ ảnh
 
 - Nén ảnh **trước khi upload**: thumbnail 200px (cho list/widget) + full 1080px (cho xem chi tiết).

@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
-import { memoryService, MemoryDetail, MemoryComment, Photo } from '../../services/memoryService'
+import { memoryService, MemoryDetail, MemoryComment } from '../../services/memoryService'
 import { Button } from '../../components/Button'
 import { Badge } from '../../components/Badge'
 import { Modal } from '../../components/Modal'
@@ -21,6 +21,7 @@ import { MemoryAudioSection } from '../../components/MemoryAudioSection'
 import { MemoryEditCard } from '../../components/MemoryEditCard'
 import { MemoryPeopleSection } from '../../components/familyTree/MemoryPeopleSection'
 import { subscriptionService } from '../../services/subscriptionService'
+import { canComment, canEditMemory, canDeleteMemory, canDeletePhoto, canDeleteComment } from '../../utils/memoryPermissions'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -128,7 +129,9 @@ export default function MemoryDetailPage() {
     try {
       await memoryService.deleteComment(currentFamily.id, id, commentId)
     } catch {
-      toast.error('Không thể xoá bình luận.')
+      toast.error('Không thể xoá bình luận. Có thể bạn không còn quyền, hãy tải lại trang.')
+      // Đã xoá lạc quan khỏi danh sách → tải lại để khớp thực tế
+      memoryService.getComments(currentFamily.id, id).then(r => { setComments(r.data.data.comments); setMemory(prev => prev ? { ...prev, comment_count: r.data.data.comments.length } : prev) }).catch(() => {})
     }
   }
 
@@ -208,12 +211,34 @@ export default function MemoryDetailPage() {
     }
   }
 
+  // Xoá cả kỷ niệm (TASK-053): người tạo hoặc quản trị gia đình; không hiện cho ông bà.
+  const [confirmDeleteMemory, setConfirmDeleteMemory] = useState(false)
+  const [deletingMemory, setDeletingMemory] = useState(false)
+  const handleDeleteMemory = async () => {
+    if (!currentFamily || !id) return
+    setDeletingMemory(true)
+    try {
+      await memoryService.deleteMemory(currentFamily.id, id)
+      toast.success('Đã xoá kỷ niệm.')
+      navigate('/memories', { replace: true })
+    } catch (err) {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      toast.error(status === 404 ? 'Kỷ niệm này đã bị xoá trước đó.' : status === 403 ? 'Bạn không còn quyền xoá kỷ niệm này.' : 'Không xoá được kỷ niệm. Vui lòng thử lại.')
+      setConfirmDeleteMemory(false)
+      if (status === 404) navigate('/memories', { replace: true })
+    } finally {
+      setDeletingMemory(false)
+    }
+  }
+
   if (loading) return <PageLoader />
   if (!memory) return (
     <div className="page-container animate-fade-in">
       <PageHeader icon={<Icon name="image" size={22} />} title="Không tìm thấy kỷ niệm" subtitle="Kỷ niệm có thể đã bị xoá hoặc bạn không có quyền xem." backTo="/memories" backLabel="Quay lại Dòng thời gian" />
     </div>
   )
+
+  const mayComment = canComment(user, currentFamily)
 
   return (
     <div className="page-container animate-fade-in space-y-6">
@@ -241,7 +266,7 @@ export default function MemoryDetailPage() {
         <MemoryEditCard
           familyId={currentFamily.id}
           memory={memory}
-          canEdit={memory.created_by.id === user?.id || currentFamily.my_role === 'admin'}
+          canEdit={canEditMemory(user, currentFamily, memory)}
           onSaved={() => { if (id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
         />
       )}
@@ -251,7 +276,7 @@ export default function MemoryDetailPage() {
           familyId={currentFamily.id}
           groupId={currentFamily.family_group_id}
           memoryId={id}
-          canEdit={memory.family_id === currentFamily.id && (memory.created_by.id === user?.id || currentFamily.my_role === 'admin')}
+          canEdit={canEditMemory(user, currentFamily, memory)}
         />
       )}
 
@@ -269,10 +294,12 @@ export default function MemoryDetailPage() {
           <Icon name="heart" size={18} weight={memory.user_reaction === 'heart' ? 'fill' : 'regular'} />
           {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
         </button>
-        <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
-          <Icon name="chat-circle" size={18} />
-          {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
-        </a>
+        {(mayComment || memory.comment_count > 0) && (
+          <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
+            <Icon name="chat-circle" size={18} />
+            {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
+          </a>
+        )}
         {/* P0 #4: gửi lời chúc từ kỷ niệm — ngữ cảnh sẵn có (tên kỷ niệm + event nếu có) */}
         <button
           onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
@@ -343,15 +370,14 @@ export default function MemoryDetailPage() {
         </div>
       )}
 
-      {/* Bình luận */}
-      <div id="comments" className="pt-2 space-y-4 scroll-mt-6">
+      {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}
+      {(mayComment || comments.length > 0 || memory.comment_count > 0) && <div id="comments" className="pt-2 space-y-4 scroll-mt-6">
         <h2 className="text-lg font-bold text-ink flex items-center gap-2">
           <Icon name="chat-circle" size={18} className="text-primary" /> Bình luận <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.comment_count}</span>
         </h2>
 
-        {/* Bình luận chỉ dành cho Con cháu (thả tim vẫn mở cho cả 2 vai) — khớp thiết kế ghi ở
-            tasks/state/current-state.md. Backend cũng gate 403 cho elder, đây chỉ là ẩn UI. */}
-        {user?.role !== 'elder' && (
+        {/* Bình luận chỉ dành cho Con cháu/Bố mẹ (thả tim vẫn mở cho cả 2 vai). Cùng quy tắc với server (TASK-054): ông bà theo vai trò tài khoản HOẶC vai trò gia đình. */}
+        {mayComment && (
           <div className="flex items-start gap-3">
             <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
             <div className="flex-1 flex gap-2">
@@ -368,7 +394,7 @@ export default function MemoryDetailPage() {
         )}
 
         {comments.length === 0 ? (
-          <p className="text-sm text-muted italic pl-1">Chưa có bình luận nào — hãy là người đầu tiên!</p>
+          <p className="text-sm text-muted italic pl-1">{mayComment ? 'Chưa có bình luận nào — hãy là người đầu tiên!' : 'Chưa có bình luận nào.'}</p>
         ) : (
           <div className="space-y-3">
             {comments.map(c => (
@@ -383,8 +409,9 @@ export default function MemoryDetailPage() {
                       <span className="text-xs text-ink-faint">
                         {new Date(c.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
-                      {c.user.id === user?.id && (
-                        <button onClick={() => handleDeleteComment(c.id)} className="text-xs font-bold text-danger opacity-0 group-hover:opacity-100 transition-opacity">Xoá</button>
+                      {canDeleteComment(user, currentFamily, c) && (
+                        // Luôn hiện trên thiết bị cảm ứng (không có rê chuột); trên máy tính chỉ hiện khi rê/focus.
+                        <button onClick={() => handleDeleteComment(c.id)} className="text-xs font-bold text-danger transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:!opacity-100">Xoá</button>
                       )}
                     </div>
                   </div>
@@ -394,7 +421,14 @@ export default function MemoryDetailPage() {
             ))}
           </div>
         )}
-      </div>
+      </div>}
+
+      {/* Xoá cả kỷ niệm: người tạo hoặc quản trị gia đình (không hiện cho ông bà) */}
+      {canDeleteMemory(user, currentFamily, memory) && (
+        <div className="pt-6 border-t border-border/60 flex justify-end">
+          <Button variant="danger" size="sm" onClick={() => setConfirmDeleteMemory(true)}><Icon name="trash" size={15} /> Xoá kỷ niệm</Button>
+        </div>
+      )}
 
       {/* Lightbox — điều hướng ← → và Escape */}
       {viewPhotoIdx !== null && (() => {
@@ -434,7 +468,9 @@ export default function MemoryDetailPage() {
                 <span className="flex items-center gap-1.5">
                   <Icon name="user" size={14} /> Tải lên bởi <span className="text-ink-soft">{viewPhoto.uploaded_by.name}</span>
                 </span>
-                <Button variant="danger" size="sm" onClick={() => setPendingDeletePhotoId(viewPhoto.id)}>Xóa ảnh</Button>
+                {canDeletePhoto(user, currentFamily, memory, viewPhoto) && (
+                  <Button variant="danger" size="sm" onClick={() => setPendingDeletePhotoId(viewPhoto.id)}>Xóa ảnh</Button>
+                )}
               </div>
             </div>
           </Modal>
@@ -450,6 +486,17 @@ export default function MemoryDetailPage() {
         loading={deletingPhoto}
         onConfirm={handleDelete}
         onCancel={() => setPendingDeletePhotoId(null)}
+      />
+
+      <ConfirmModal
+        open={confirmDeleteMemory}
+        title="Xoá kỷ niệm"
+        message={`Xoá “${memory.title}”? Sẽ mất ${memory.photos.length} ảnh, ${(memory.audio ?? []).length} lời kể và ${memory.comment_count} bình luận. Không thể hoàn tác.${memory.created_by.id !== user?.id ? ` Kỷ niệm này do ${memory.created_by.name ?? 'người khác'} tạo, họ sẽ được báo.` : ''}`}
+        confirmLabel="Xoá kỷ niệm"
+        danger
+        loading={deletingMemory}
+        onConfirm={handleDeleteMemory}
+        onCancel={() => setConfirmDeleteMemory(false)}
       />
     </div>
   )

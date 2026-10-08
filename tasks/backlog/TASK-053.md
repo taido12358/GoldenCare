@@ -75,4 +75,4 @@ Khoảng 0,5–1 ngày (không tính thùng rác).
 
 ## Status
 
-PLANNED — chờ chủ dự án chốt D1–D5.
+IMPLEMENTED (2026-10-08, nhánh `feat/memory-permissions`, theo các lựa chọn đề xuất mặc định đã được chủ dự án đồng ý) — đã kiểm: `tsc`, 429 test, web build, MySQL 8 thật (23 kiểm tra quyền/cascade/dung lượng/thông báo), trình duyệt Edge 5 vai trò + xoá thật. **Chưa deploy** (chờ chủ dự án).

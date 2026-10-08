@@ -46,8 +46,8 @@ Ba lớp vai trò **không** trộn nhau: (1) vai trò **tài khoản** `users.r
 | Tạo nhánh mới, thống kê dòng họ (`group_admin`) | ✗ | ✅ | ✗ | ✗ | ✗ |
 | Tạo kỷ niệm, ảnh | ✗ | ✅ | ✅ | ✅ (kể chuyện) | ✗ |
 | Sửa kỷ niệm | ✗ | người tạo **hoặc** admin | người tạo | người tạo | ✗ |
-| **Xoá** kỷ niệm (server) | ✗ | ✅ **mọi** kỷ niệm của gia đình mình | chỉ người tạo | chỉ người tạo | ✗ |
-| Bình luận kỷ niệm | ✗ | ✅ | ✅ | **✗** ("dành cho Con cháu") | ✗ |
+| **Xoá** kỷ niệm | ✗ | ✅ **mọi** kỷ niệm của gia đình mình | chỉ người tạo | server cho (của mình) nhưng **giao diện không hiện nút** | ✗ |
+| Bình luận kỷ niệm | ✗ | ✅ | ✅ | **✗** (ẩn ô viết; server 403) — vẫn **đọc** được | ✗ |
 | Ghi âm "Kể chuyện" | ✗ | ✅ | ✅ | ✅ | ✗ |
 | Sửa chữ của bản ghi âm | ✗ | ✅ | ✅ | chỉ bản **của mình** | ✗ |
 | Xoá bản ghi âm | ✗ | ✅ (admin) | chỉ của mình | chỉ của mình | ✗ |
@@ -157,11 +157,12 @@ Ba lớp vai trò **không** trộn nhau: (1) vai trò **tài khoản** `users.r
 | MEM-05 | B | Mở chi tiết, bấm ảnh | Trình xem ảnh toàn màn, lướt được | ☐ |
 | MEM-06 | A | Sửa kỷ niệm do **B** tạo (A là admin) | Được phép | ☐ |
 | MEM-07 | B (không phải người tạo) | Sửa kỷ niệm của người khác | Chặn: "Chỉ người tạo hoặc quản trị gia đình mới sửa được" | ☐ |
-| MEM-08 | A (admin) | **Xoá** kỷ niệm do B tạo | **Server cho phép** (người tạo **hoặc** quản trị gia đình). ⚠ Giao diện web **chưa có nút "Xoá kỷ niệm"** nên chưa test được bằng tay — xem [TASK-053](../../tasks/backlog/TASK-053.md). Muốn kiểm ngay: gọi API `DELETE /families/:fid/memories/:mid` bằng token của A | ☐ |
-| MEM-09 | B (người tạo) | Xoá kỷ niệm của mình (API; web chưa có nút) | Xoá; file ảnh + ghi âm bị dọn; **dung lượng giảm**; B' (thành viên thường, không phải người tạo) gọi cùng API → 403 "Bạn chỉ có thể xoá kỷ niệm do mình tạo" (câu báo lỗi này gây hiểu nhầm là admin cũng bị chặn — sẽ sửa ở TASK-053) | ☐ |
-| MEM-10 | B | Thêm/xoá ảnh trong kỷ niệm (kể cả kỷ niệm của người khác) | Thành công — **hiện mọi thành viên gia đình đều thêm/xoá được ảnh** của mọi kỷ niệm (không kiểm người tạo; xem TASK-055); hết dung lượng → "Đã hết dung lượng lưu trữ…" (413) | ☐ |
-| MEM-11 | B | **Bình luận** + thả cảm xúc; xoá bình luận của mình | Hoạt động; người khác không xoá được bình luận của bạn | ☐ |
-| MEM-12 | D/E | Mở kỷ niệm: **thả cảm xúc** rồi tìm ô **bình luận** | Thả cảm xúc ✅ (cả hai vai). Ô viết bình luận **bị ẩn** với tài khoản Ông bà; gọi API bình luận → 403 "Tính năng này dành cho Con cháu". ⚠ Ca lệch cần thử (TASK-054): tài khoản Ông bà đã **tạo gia đình** (vai trò gia đình `admin`) — giao diện ẩn nhưng server cho phép; hoặc tài khoản Con cháu bị đổi vai trò gia đình thành `elder` — giao diện hiện ô nhưng server từ chối | ☐ |
+| MEM-08 | A (admin) | Mở kỷ niệm do **B** tạo → cuối trang bấm **Xoá kỷ niệm** | Hộp xác nhận: *"Xoá “…”? Sẽ mất N ảnh, M lời kể và K bình luận. Không thể hoàn tác. Kỷ niệm này do B tạo, họ sẽ được báo."* → Xoá: về `/memories`, kỷ niệm biến mất, **dung lượng giảm**; **B nhận thông báo** "…đã xoá kỷ niệm …" (bấm vào đưa về `/memories`) | ☐ |
+| MEM-09 | B (người tạo) | Xoá kỷ niệm **của mình** | Xoá được, **không** có thông báo; B' (thành viên thường, không phải người tạo) **không thấy** nút "Xoá kỷ niệm"; gọi API trực tiếp → 403 "Chỉ người tạo hoặc quản trị gia đình mới xoá được kỷ niệm" | ☐ |
+| MEM-09b | D/E (ông bà) | Mở kỷ niệm (kể cả do chính ông bà tạo) | **Không có** nút "Xoá kỷ niệm" và "Xóa ảnh" (tránh bấm nhầm; con cháu xoá hộ). Kỷ niệm của nhánh khác (phạm vi dòng họ): admin nhánh mình cũng **không** thấy nút xoá | ☐ |
+| MEM-10 | B | **Thêm** ảnh vào kỷ niệm của người khác; sau đó thử **xoá** ảnh | Thêm ✅ (mọi thành viên). Xoá: chỉ **người tải ảnh**, **người tạo kỷ niệm** hoặc **quản trị** thấy nút "Xóa ảnh" (ở trình xem ảnh); thành viên khác không thấy, API → 403 "Chỉ người tải ảnh, người tạo kỷ niệm hoặc quản trị gia đình mới xoá được ảnh". Hết dung lượng khi thêm → 413 | ☐ |
+| MEM-11 | B | **Bình luận** + thả cảm xúc; xoá bình luận | Bình luận ✅. Nút **Xoá** ở bình luận của **mình** (luôn hiện trên điện thoại; trên máy tính hiện khi rê chuột/focus) và ở **mọi** bình luận nếu là quản trị. Người khác không thấy nút; API → 403; xoá bình luận không tồn tại → 404 | ☐ |
+| MEM-12 | D/E | Mở kỷ niệm: **thả cảm xúc**, đọc bình luận | Thả cảm xúc ✅. Có bình luận → thấy danh sách **chỉ đọc**, **không có ô viết**, không có lời mời "hãy là người đầu tiên"; chưa có bình luận nào → **ẩn cả mục Bình luận**. Quy tắc theo **vai trò tài khoản HOẶC vai trò gia đình** nên cũng đúng với ông bà tự tạo gia đình (vai trò gia đình `admin`) và với Con cháu bị đổi vai trò gia đình thành `elder`; gọi API bình luận → 403 "Tính năng này dành cho Con cháu" | ☐ |
 | MEM-13 | D | `/story` (hoặc nút **Kể chuyện**): cho phép micro → ghi âm → dừng → lưu | Tự tạo kỷ niệm; hiển thị trình phát; ghi ≤ 10 phút; ghi >10 phút bị chặn/dừng | ☐ |
 | MEM-14 | D | Ghi âm khi **từ chối** quyền micro | Thông báo thân thiện, không crash | ☐ |
 | MEM-15 | A | Trong kỷ niệm của D: **nghe lại**, **Sửa văn bản** (gõ chữ thủ công), lưu | Lưu được; nhãn nguồn "Do máy nhận dạng" chỉ hiện nếu chữ do trình duyệt tạo | ☐ |
