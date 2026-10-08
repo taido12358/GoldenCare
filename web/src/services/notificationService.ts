@@ -1,6 +1,6 @@
 import api from './api'
 
-export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired' | 'medication_taken' | 'medication_missed' | 'inactive_elder' | 'assistant_alert' | 'assistant_question' | 'weekly_digest' | 'tree_claim'
+export type NotificationType = 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired' | 'medication_taken' | 'medication_missed' | 'inactive_elder' | 'assistant_alert' | 'assistant_question' | 'weekly_digest' | 'tree_claim' | 'memory_deleted'
 
 export interface AppNotification {
   id: string

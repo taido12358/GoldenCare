@@ -1192,12 +1192,15 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [Memories]
-      summary: Xoá kỷ niệm (và toàn bộ ảnh/bình luận/thả tim liên quan qua CASCADE)
+      summary: Xoá kỷ niệm (và toàn bộ ảnh/ghi âm/bình luận/thả tim liên quan qua CASCADE)
+      description: "Người tạo kỷ niệm HOẶC quản trị gia đình (cùng gia đình; kỷ niệm phạm vi dòng họ của nhánh khác → 404). Xoá VĨNH VIỄN: trừ dung lượng (ảnh + ghi âm), xoá file vật lý. Quản trị xoá kỷ niệm của người khác → người tạo nhận thông báo type `memory_deleted`. Thành viên khác → 403 'Chỉ người tạo hoặc quản trị gia đình mới xoá được kỷ niệm'. Giao diện web không hiện nút xoá cho ông bà (server vẫn cho ông bà xoá kỷ niệm do chính mình tạo)."
       parameters:
         - { $ref: '#/components/parameters/FamilyId' }
         - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
   /families/{fid}/memories/{mid}/comments:
@@ -1213,6 +1216,7 @@ paths:
     post:
       tags: [Memories]
       summary: Thêm bình luận (báo cho chủ kỷ niệm nếu không phải chính họ bình luận)
+      description: "Chỉ Con cháu/Bố mẹ. Ông bà — vai trò TÀI KHOẢN `elder` hoặc vai trò TRONG GIA ĐÌNH `elder` — nhận 403 'Tính năng này dành cho Con cháu' (ông bà vẫn đọc bình luận và thả cảm xúc được)."
       parameters:
         - { $ref: '#/components/parameters/FamilyId' }
         - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1227,13 +1231,15 @@ paths:
   /families/{fid}/memories/{mid}/comments/{cid}:
     delete:
       tags: [Memories]
-      summary: Xoá bình luận (chỉ chính người bình luận mới xoá được)
+      summary: Xoá bình luận (người viết hoặc quản trị gia đình)
       parameters:
         - { $ref: '#/components/parameters/FamilyId' }
         - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: cid, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
-        '200': { description: "Đã xoá (no-op nếu không phải bình luận của mình — không báo lỗi riêng)" }
+        '200': { description: Đã xoá }
+        '403': { description: "Không phải người viết và không phải quản trị gia đình" }
+        '404': { description: "Không tìm thấy bình luận (trong đúng kỷ niệm/gia đình)" }
 
   /families/{fid}/memories/{mid}/reaction:
     post:
@@ -1285,12 +1291,14 @@ paths:
     delete:
       tags: [Memories]
       summary: Xoá 1 ảnh (trừ lại storage_used_bytes)
+      description: "Người TẢI ảnh, người TẠO kỷ niệm hoặc quản trị gia đình; thành viên khác → 403. (Mọi thành viên vẫn THÊM ảnh được.) Xoá vĩnh viễn."
       parameters:
         - { $ref: '#/components/parameters/FamilyId' }
         - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
         - { name: pid, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
   # ── Upload ────────────────────────────────────────────────────────────────

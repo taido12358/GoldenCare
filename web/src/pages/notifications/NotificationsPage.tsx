@@ -22,6 +22,7 @@ const TYPE_ICON: Record<NotificationType, IconName> = {
   assistant_question: 'chat-circle',
   weekly_digest: 'file-text',
   tree_claim: 'user-plus',
+  memory_deleted: 'trash',
 }
 
 export default function NotificationsPage() {
@@ -61,6 +62,8 @@ export default function NotificationsPage() {
       navigate('/greetings')
     } else if (n.type === 'weekly_digest') {
       navigate('/digest')
+    } else if (n.type === 'memory_deleted') {
+      navigate('/memories') // kỷ niệm đã bị xoá nên không có trang chi tiết để mở
     } else if (n.type === 'tree_claim') {
       navigate('/family-group') // cây dòng họ: màn duyệt/nhận nút sẽ nằm trong trang cây (TASK-043/044)
     } else if (n.type === 'subscription_expired') {
