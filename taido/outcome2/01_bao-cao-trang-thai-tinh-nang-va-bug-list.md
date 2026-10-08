@@ -15,9 +15,9 @@
 | Thời gian phát triển | 2026-05-30 → 2026-10-08 (~19 tuần); go-live production 2026-09-21 (17 ngày trước báo cáo) |
 | Khối lượng | 756 commit (466 trong 09/2026, 219 trong 10/2026 đến ngày 08); `fix` 153 (20%), `feat` 150 (20%), `docs` 47 |
 | Mã nguồn | Web 22.7k dòng TS/TSX · Server 11.2k dòng TS · Mobile 28.7k dòng TS/TSX (đang tạm dừng) |
-| API | 32 file route, **155 operation** trong OpenAPI (93 vào 2026-09-05), 46 migration (046 chưa áp dụng ở production), 17 ADR (ADR-0017 Proposed) |
+| API | 32 file route, **155 operation** trong OpenAPI (93 vào 2026-09-05), 47 migration (046, 047 chưa áp dụng ở production), 17 ADR (ADR-0017 Proposed) |
 | Giao diện web | 59 trang người dùng + 4 trang quản trị (domain riêng `adminexe.goldenmemories.vn`) |
-| Kiểm thử tự động (server) | **444/444 test đạt**, 47 file test; typecheck sạch; web build + eslint sạch (trừ 1 lỗi lint có sẵn ở `BMIPage.tsx:460`) |
+| Kiểm thử tự động (server) | **450/450 test đạt**, 48 file test; typecheck sạch; web build + eslint sạch (trừ 1 lỗi lint có sẵn ở `BMIPage.tsx:460`) |
 | Audit bảo mật 2026-10-05 | 47 phát hiện (P0 ×1, P1 ×5, P2 ×24, P3 ×17) + 6 INFO. **Đã sửa 19** (toàn bộ P0 + P1; 17 mục ngày 10-05 và F-017/F-018 ngày 10-06), F-011 sửa một phần, **28 còn mở** (11 P2 + 17 P3) — chi tiết ở §4 |
 | Tình hình người dùng thật | 30 tài khoản, 17 gia đình, 16 dòng họ — theo lịch sử vận hành **phần lớn là tài khoản demo/nội bộ** (suy luận; dữ liệu không tách được), chưa có tăng trưởng tự nhiên đo được (xem file 02) |
 | Doanh thu | 0 đồng thật: 7 giao dịch PayOS `success` cộng 20.000 ₫ (số tiền thử 1.000–2.000 ₫ ngày 2026-09-29), 14 giao dịch `pending` cùng ngày |
@@ -73,7 +73,7 @@
 
 | # | Tính năng | Trạng thái | Ghi chú |
 |---|---|---|---|
-| 31 | Gói Free / Basic / Premium / Family Plus + hạn mức | ✅ LIVE | `PAYMENTS_ENABLED=1` trên production. Phân bố: basic 13, family_plus 3, premium 1, **free 0** |
+| 31 | Gói Free / Basic / Premium / Family Plus + hạn mức | ✅ LIVE | `PAYMENTS_ENABLED=1` trên production. Phân bố đo 2026-10-08: free 12, basic 13, premium 1, family_plus 3 — **13 gia đình "basic" không có giao dịch Basic nào (bị nâng nhầm, xem N08)** |
 | 32 | Thanh toán PayOS (QR MB Bank, webhook ký chữ ký) | ✅ LIVE (thử) | QR hiện ngay trên trang (2026-09-30). 21 giao dịch thử — chưa có giao dịch thật |
 | 33 | MoMo / ZaloPay / VNPay | 🔲 CHƯA LÀM | Chỉ nhánh `mock` (bị chặn cứng ở production) |
 | 34 | Hết hạn gói → tự hạ cấp | ✅ LIVE | Cron `subscriptionExpiry` |
@@ -228,6 +228,7 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | **N04** | 14 giao dịch PayOS `pending` từ 2026-09-29 chưa bao giờ được chuyển trạng thái | `transactions` | P3 |
 | **N05** | Cây demo "Taido": 2 nhánh chưa nối với nhau | Dữ liệu | Dữ liệu, không phải mã |
 | **N06** | `last_active_at` của 9 tài khoản demo được gán ngẫu nhiên (theo yêu cầu 2026-10-08) → chỉ số "người dùng hoạt động 7 ngày" trên trang admin **cao hơn thực tế**; riêng `visit_logs` thì không bị đổi | Log 13 | Lưu ý khi đọc số liệu |
+| **N08** | **Gia đình gói Miễn phí tự thành Basic sau mỗi lần deploy** (migration 015 đặt mặc định 2GB + 029 bước 4 nâng ree ≥ 2GB lên asic, chạy lại mỗi lần khởi động) ⇒ gói Free "thêm được rất nhiều"; thêm người còn có thể vượt hạn mức khi gửi song song. **ĐÃ SỬA ở master (TASK-059), CHƯA deploy; dữ liệu production chưa sửa** (13 gia đình asic không có giao dịch Basic, 12 ree đang giữ 2GB) | Tái hiện trên MySQL 8 thật; truy vấn chỉ-đọc production | P1 (đã sửa mã) |
 | **N07** | Tài khoản `analysis` (chỉ xem) và quyền admin dùng chung cấu hình env; mật khẩu admin cũ của chủ dự án không lưu ở đâu — quên là phải đặt hash mới | `STATUS.md` | Thông tin |
 
 ### 4.7 Lỗi phát hiện & đã sửa trong 2 ngày gần nhất (2026-10-07 → 10-08) — minh hoạ chất lượng kiểm thử
@@ -303,3 +304,4 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | 2026-10-08 | Lập báo cáo lần đầu (47 phát hiện audit, 4 deploy lỗi, số liệu production) | Yêu cầu chủ dự án |
 | 2026-10-08 | Thêm kế hoạch Cloudflare R2 + video (PLANNED, chưa triển khai); thêm quyết định chờ ở §5.2; ghi quy tắc cập nhật báo cáo | Yêu cầu "lên kế hoạch nhưng chưa triển khai" và "ghi vào rule" |
 | 2026-10-08 | Thêm dòng 15b "Nhiệm vụ hôm nay" (TASK-058, CODE-ONLY, chưa deploy); cập nhật số liệu: 444 test, 155 operation OpenAPI, 46 migration | Yêu cầu "sửa lại nhiệm vụ của trang chủ web — đưa vào hoạt động thật" |
+| 2026-10-08 | Thêm N08 (gia đình free tự thành Basic mỗi lần deploy — đã sửa mã, chưa deploy, dữ liệu prod chưa sửa); cập nhật phân bố gói đo lại và số liệu: 450 test, 47 migration | Yêu cầu "kiểm tra trang thêm ông bà … gói free thêm rất nhiều" (giữ nguyên SĐT/SMS) |

@@ -291,7 +291,7 @@ familySubRouter.get('/:fid/subscription', requireAuth, requireFamilyMember, asyn
   let sub = await queryOne<Record<string, unknown>>('SELECT * FROM subscriptions WHERE family_id=?', [req.params.fid])
   if (!sub) {
     const sid = uuid()
-    await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [sid, req.params.fid])
+    await query("INSERT INTO subscriptions (id, family_id, plan, storage_limit_bytes) VALUES (?, ?, 'free', ?)", [sid, req.params.fid, PLAN_META.free.storage])
     sub = await queryOne('SELECT * FROM subscriptions WHERE id=?', [sid]) as Record<string, unknown>
   }
   const storagePercent = sub.storage_limit_bytes

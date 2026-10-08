@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
-import { assertFamilyHasRoom } from './family'
+import { addMemberWithinLimit } from './family'
 import { issueSessionForUserId } from './auth'
 import { hashPairToken, issuePairing } from '../services/pairing'
 import { logger } from '../utils/logger'
@@ -37,14 +37,16 @@ familyRouter.post('/:fid/elders', requireAuth, requireFamilyMember, requireFamil
       contactPhone = p
     }
 
-    if (!(await assertFamilyHasRoom(res, req.params.fid))) return
-
     const elderId = uuid()
     const memberId = uuid()
-    await query(
-      "INSERT INTO users (id, name, role, font_size, is_managed, contact_phone) VALUES (?, ?, 'elder', 'large', 1, ?)",
-      [elderId, name, contactPhone])
-    await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [memberId, req.params.fid, elderId, 'elder'])
+    // Hạn mức thành viên + tạo tài khoản ông bà + gắn vào gia đình trong MỘT giao dịch (chống vượt hạn mức khi bấm đúp).
+    const created = await addMemberWithinLimit(res, req.params.fid, async conn => {
+      await conn.execute(
+        "INSERT INTO users (id, name, role, font_size, is_managed, contact_phone) VALUES (?, ?, 'elder', 'large', 1, ?)",
+        [elderId, name, contactPhone])
+      await conn.execute('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [memberId, req.params.fid, elderId, 'elder'])
+    })
+    if (!created) return
     const pairing = await issuePairing({ familyId: req.params.fid, elderUserId: elderId, createdBy: req.user!.id })
     logger.info(`[pairing] ${req.user!.id} tạo tài khoản ông bà ${elderId} trong gia đình ${req.params.fid}`)
 

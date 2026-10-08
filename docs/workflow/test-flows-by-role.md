@@ -127,6 +127,9 @@ Ba lớp vai trò **không** trộn nhau: (1) vai trò **tài khoản** `users.r
 | FAM-24 | A | `/family-group/stats` | Thống kê dòng họ hiển thị | ☐ |
 | FAM-25 | A | Mở hồ sơ một thành viên (`/family-group/members/:id`) | Thông tin cơ bản; nếu người đó tắt chia sẻ sức khỏe → có thông báo "đã tắt chia sẻ", **không lộ** số liệu | ☐ |
 | FAM-26 | A | Thẻ "nhắc nhẹ" (engagement insight) | Chỉ admin thấy; B không thấy | ☐ |
+| FAM-28 | A (gia đình **Miễn phí**, production) | Mở `/family-group/add-elder` | Thấy khung **"Gói Miễn phí: đang có 1/1 thành viên"**, thông báo hết chỗ + nút **Xem các gói**; nút tạo bị khoá. Gọi thẳng API `POST /families/:fid/elders` → 400 `MEMBER_LIMIT` | ☐ |
+| FAM-29 | A (gói **Basic**, tối đa 3) | Thêm ông bà khi gia đình mới có 1 người; bấm **đúp** nút tạo | Chỉ tạo **1** tài khoản; khung hiện "1/3" rồi "2/3"; thêm tới 3/3 thì bị chặn (không vượt hạn mức dù gửi song song) | ☐ |
+| FAM-30 | Vận hành | Gia đình **Miễn phí** tồn tại qua một lần **deploy/khởi động lại API** | Gia đình **vẫn là Miễn phí** (500MB, 1 thành viên) — không tự thành Basic (lỗi cũ: migration 015+029 nâng ngầm mỗi lần khởi động) | ☐ |
 | FAM-27 | F | Gõ id gia đình của A vào API/URL (ví dụ `/api…/families/<id>/members`) | **403** "Bạn không thuộc gia đình này" | ☐ |
 
 ---
