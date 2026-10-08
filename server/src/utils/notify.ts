@@ -4,6 +4,8 @@ import { pushToUsers } from '../services/webPush'
 
 export type NotificationType =
   | 'greeting' | 'heart' | 'memory' | 'comment' | 'subscription_expired'
+  // Quản trị gia đình xoá kỷ niệm do người khác tạo (TASK-053)
+  | 'memory_deleted'
   // Vòng chăm sóc (ADR-0010): chỉ gửi cho CON CHÁU, ông bà không bao giờ nhận (Rule/05)
   | 'medication_taken' | 'medication_missed' | 'inactive_elder'
   // Trợ lý hỏi–đáp (ADR-0010 GĐ3B): ông bà hỏi về dấu hiệu nguy hiểm / chủ động nhắn con cháu

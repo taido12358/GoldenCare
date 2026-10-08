@@ -208,3 +208,13 @@ test('suggest: AI trả sai định dạng → 422 + ghi usage error (0 đồng)
   assert.match(down.json.error, /tự nhập/)
   assert.equal(dbCalls.find(c => /INSERT INTO ai_usage/.test(c.sql))!.params[4], 'error')
 })
+
+test('suggest: gợi ý đã cache KHÔNG còn trả khi gia đình tắt AI hoặc hết hạn mức (kiểm đồng ý trước cache)', async () => {
+  addPhoto('pcache1'); enablePhoto(); stubChat(chatOk('{"title":"Tiêu đề","description":"Mô tả."}'))
+  assert.equal((await api(S, { method: 'POST', body: {} })).status, 200)
+  const again = await api(S, { method: 'POST', body: {} }); assert.equal(again.json.data.cached, true)
+  familyAi = false
+  assert.equal((await api(S, { method: 'POST', body: {} })).status, 403, 'đã tắt AI → không trả cache')
+  familyAi = true; spent = 10
+  assert.equal((await api(S, { method: 'POST', body: {} })).status, 429, 'hết trần tháng → không trả cache')
+})

@@ -14,28 +14,28 @@ type Usage = typeof import('../src/services/ai/usage')
 type Or = typeof import('../src/services/ai/openrouter')
 
 const realFetch = globalThis.fetch
-const ENV_KEYS = ['AI_ENABLED', 'OPENROUTER_API_KEY', 'AI_STT_ENABLED', 'AI_PHOTO_SUGGEST_ENABLED', 'AI_GREETING_DRAFT_ENABLED', 'AI_DIGEST_ENABLED', 'AI_MONTHLY_BUDGET_USD', 'AI_DAILY_LIMIT_STT', 'AI_DAILY_LIMIT_PHOTO']
+const ENV_KEYS = ['AI_ENABLED', 'OPENROUTER_API_KEY', 'AI_PHOTO_SUGGEST_ENABLED', 'AI_GREETING_DRAFT_ENABLED', 'AI_DIGEST_ENABLED', 'AI_MONTHLY_BUDGET_USD', 'AI_DAILY_LIMIT_PHOTO']
 afterEach(() => { globalThis.fetch = realFetch; for (const k of ENV_KEYS) delete process.env[k] })
 
 function enable(...features: string[]): void {
   process.env.AI_ENABLED = '1'
   process.env.OPENROUTER_API_KEY = 'sk-or-test'
-  const map: Record<string, string> = { stt: 'AI_STT_ENABLED', photo: 'AI_PHOTO_SUGGEST_ENABLED', greeting: 'AI_GREETING_DRAFT_ENABLED', digest: 'AI_DIGEST_ENABLED' }
+  const map: Record<string, string> = { photo: 'AI_PHOTO_SUGGEST_ENABLED', greeting: 'AI_GREETING_DRAFT_ENABLED', digest: 'AI_DIGEST_ENABLED' }
   for (const f of features) process.env[map[f]] = '1'
 }
 
 // ── config ────────────────────────────────────────────────────────────────────
 test('config: mặc định tắt hết; cần AI_ENABLED + khoá + cờ riêng', () => {
   const c = fresh<Cfg>('src/config/ai')
-  assert.equal(c.aiFeatureEnabled('stt'), false)
-  process.env.AI_STT_ENABLED = '1'
-  assert.equal(c.aiFeatureEnabled('stt'), false, 'thiếu AI_ENABLED')
+  assert.equal(c.aiFeatureEnabled('photo'), false)
+  process.env.AI_PHOTO_SUGGEST_ENABLED = '1'
+  assert.equal(c.aiFeatureEnabled('photo'), false, 'thiếu AI_ENABLED')
   process.env.AI_ENABLED = '1'
-  assert.equal(c.aiFeatureEnabled('stt'), false, 'thiếu khoá')
+  assert.equal(c.aiFeatureEnabled('photo'), false, 'thiếu khoá')
   process.env.OPENROUTER_API_KEY = 'k'
-  assert.equal(c.aiFeatureEnabled('stt'), true)
-  assert.equal(c.aiFeatureEnabled('photo'), false, 'cờ khác vẫn tắt')
-  assert.deepEqual(c.publicAiFlags(), { stt: true, photo_suggest: false, greeting_draft: false, digest: false })
+  assert.equal(c.aiFeatureEnabled('photo'), true)
+  assert.equal(c.aiFeatureEnabled('greeting'), false, 'cờ khác vẫn tắt')
+  assert.deepEqual(c.publicAiFlags(), { photo_suggest: true, greeting_draft: false, digest: false, prescription_scan: false })
 })
 
 test('config: trần ngân sách mặc định 10 USD, đọc env, giá trị sai → 10; hạn mức ngày có mặc định', () => {
@@ -44,7 +44,7 @@ test('config: trần ngân sách mặc định 10 USD, đọc env, giá trị sa
   process.env.AI_MONTHLY_BUDGET_USD = '3.5'; assert.equal(c.monthlyBudgetUsd(), 3.5)
   process.env.AI_MONTHLY_BUDGET_USD = 'abc'; assert.equal(c.monthlyBudgetUsd(), 10)
   process.env.AI_MONTHLY_BUDGET_USD = '-1'; assert.equal(c.monthlyBudgetUsd(), 10)
-  assert.equal(c.dailyLimit('stt'), 600)
+  assert.equal(c.dailyLimit('photo'), 20)
   process.env.AI_DAILY_LIMIT_PHOTO = '5'; assert.equal(c.dailyLimit('photo'), 5)
 })
 
@@ -61,15 +61,15 @@ function usage(opts: { aiEnabled?: boolean; spent?: number; used?: number } = {}
 
 test('guard: cờ tắt → 503 và KHÔNG đụng DB', async () => {
   const { mod, calls } = usage()
-  const r = await mod.checkAiAllowed('f1', 'stt')
+  const r = await mod.checkAiAllowed('f1', 'photo')
   assert.deepEqual([r.ok, (r as { status: number }).status], [false, 503])
   assert.equal(calls.length, 0)
 })
 
 test('guard: gia đình chưa bật AI → 403', async () => {
-  enable('stt')
+  enable('photo')
   const { mod } = usage({ aiEnabled: false })
-  const r = await mod.checkAiAllowed('f1', 'stt')
+  const r = await mod.checkAiAllowed('f1', 'photo')
   assert.equal((r as { status: number }).status, 403)
 })
 
@@ -81,22 +81,30 @@ test('guard: chạm trần ngân sách tháng → 429 (kể cả khi gia đình 
   assert.match((r as { error: string }).error, /tháng/)
 })
 
-test('guard: vượt hạn mức ngày → 429; còn lượt → ok; STT tính theo giây', async () => {
-  enable('stt', 'photo')
+test('guard: vượt hạn mức ngày → 429; còn lượt → ok; tính theo đơn vị (units)', async () => {
+  enable('photo')
   process.env.AI_DAILY_LIMIT_PHOTO = '3'
   let g = usage({ used: 3 }).mod
   assert.equal((await g.checkAiAllowed('f1', 'photo') as { status: number }).status, 429)
   g = usage({ used: 2 }).mod
   assert.equal((await g.checkAiAllowed('f1', 'photo')).ok, true)
-  g = usage({ used: 560 }).mod
-  assert.equal((await g.checkAiAllowed('f1', 'stt', 120)).ok, false, '560+120 > 600 giây')
-  assert.equal((await g.checkAiAllowed('f1', 'stt', 30)).ok, true)
+  assert.equal((await g.checkAiAllowed('f1', 'photo', 2)).ok, false, '2 đã dùng + 2 > 3')
+})
+
+test('AI chép lời đã bị gỡ: không còn cờ stt, không còn route /transcribe, bản ghi âm không bao giờ vào hàng đợi AI', async () => {
+  const c = fresh<Cfg>('src/config/ai')
+  assert.ok(!('stt' in c.publicAiFlags()))
+  process.env.AI_ENABLED = '1'; process.env.OPENROUTER_API_KEY = 'k'; process.env.AI_STT_ENABLED = '1' // dù còn đặt biến cũ trên máy chủ
+  assert.ok(!('stt' in c.publicAiFlags()), 'biến AI_STT_ENABLED cũ không còn tác dụng')
+  delete process.env.AI_STT_ENABLED
+  const memSrc = (await import('fs')).readFileSync(require('path').resolve(__dirname, '../src/routes/memory.ts'), 'utf8')
+  assert.ok(!/transcribe|enqueueTranscription|checkAiAllowed/.test(memSrc), 'memory.ts không còn dính AI chép lời')
 })
 
 test('guard: truy vấn hạn mức dùng đồng hồ MySQL (NOW/CURDATE), không truyền Date của JS', async () => {
-  enable('stt')
+  enable('photo')
   const { mod, calls } = usage()
-  await mod.checkAiAllowed('f1', 'stt')
+  await mod.checkAiAllowed('f1', 'photo')
   const q = calls.map(c => c.sql).join('\n')
   assert.match(q, /DATE_FORMAT\(NOW\(\), '%Y-%m-01'\)/)
   assert.match(q, /created_at >= CURDATE\(\)/)
@@ -106,8 +114,8 @@ test('guard: truy vấn hạn mức dùng đồng hồ MySQL (NOW/CURDATE), khô
 test('recordAiUsage: ghi chi phí thực, hoặc ước lượng khi nhà cung cấp không trả; lỗi → chi phí 0; không bao giờ ném lỗi', async () => {
   const { mod, calls } = usage()
   await mod.recordAiUsage({ familyId: 'f1', userId: 'u1', feature: 'photo', model: 'm', status: 'ok', units: 1, costUsd: 0.002 })
-  await mod.recordAiUsage({ familyId: 'f1', userId: 'u1', feature: 'stt', model: 'm', status: 'ok', units: 90, costUsd: null, estimateUsd: 0.009 })
-  await mod.recordAiUsage({ familyId: 'f1', userId: 'u1', feature: 'stt', model: 'm', status: 'error', units: 90, costUsd: 0.5 })
+  await mod.recordAiUsage({ familyId: 'f1', userId: 'u1', feature: 'digest', model: 'm', status: 'ok', units: 90, costUsd: null, estimateUsd: 0.009 })
+  await mod.recordAiUsage({ familyId: 'f1', userId: 'u1', feature: 'ocr', model: 'm', status: 'error', units: 90, costUsd: 0.5 })
   const costs = calls.filter(c => /INSERT INTO ai_usage/.test(c.sql)).map(c => c.params[6])
   assert.deepEqual(costs, [0.002, 0.009, 0])
   mockDb(() => { throw new Error('db down') })
@@ -224,11 +232,11 @@ test('ai-settings: member không bật được (403), ông bà không xem đư�
 
 test('ai-settings: GET trả trạng thái gia đình + cờ hệ thống', async () => {
   aiEnabled = 1
-  enable('stt')
+  enable('photo')
   const r = await call('GET')
   assert.equal(r.status, 200)
   assert.equal(r.json.data.ai_enabled, true)
   assert.equal(r.json.data.available, true)
-  assert.equal(r.json.data.features.stt, true)
-  assert.equal(r.json.data.features.photo_suggest, false)
+  assert.equal(r.json.data.features.photo_suggest, true)
+  assert.equal(r.json.data.features.greeting_draft, false)
 })

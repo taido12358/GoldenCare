@@ -1,6 +1,6 @@
 import api from './api'
 
-export interface AiFeatureFlags { stt: boolean; photo_suggest: boolean; greeting_draft: boolean; digest: boolean }
+export interface AiFeatureFlags { photo_suggest: boolean; greeting_draft: boolean; digest: boolean; prescription_scan?: boolean }
 
 export interface AiSettings {
   ai_enabled: boolean

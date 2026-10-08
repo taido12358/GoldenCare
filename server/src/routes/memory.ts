@@ -8,9 +8,6 @@ import { rateLimit } from '../middleware/rateLimit'
 import { todayISO, parseISO } from '../utils/dateUtils'
 import { createNotification, notifyOtherFamilyMembers } from '../utils/notify'
 import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, MAX_AUDIO_SECONDS, MAX_UPLOAD_BYTES } from '../config/uploadTypes'
-import { checkAiAllowed } from '../services/ai/usage'
-import { needsAiTranscript } from '../services/ai/transcribe'
-import { enqueueTranscription } from '../services/ai/transcribeJob'
 
 const router = Router()
 const BASE_URL = process.env.PUBLIC_BASE_URL || 'http://localhost:3000'
@@ -299,11 +296,21 @@ router.get('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, asy
   res.json({ success: true, data: { comments: shaped } })
 })
 
+/**
+ * "Là ông bà" = vai trò TÀI KHOẢN `elder` HOẶC vai trò TRONG GIA ĐÌNH `elder` (TASK-054). Hai nguồn từng lệch nhau: ông bà tự tạo gia đình
+ * có vai trò gia đình `admin` (chỉ kiểm vai trò gia đình sẽ cho bình luận), còn con cháu bị đổi vai trò gia đình thành `elder` thì giao diện
+ * cũ vẫn hiện ô nhập. Tra DB cho vai trò tài khoản (JWT có thể cũ — người dùng chọn vai trò sau khi đã có token).
+ */
+async function isElderActor(req: Request): Promise<boolean> {
+  if (req.familyRole === 'elder') return true
+  const u = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
+  return u?.role === 'elder'
+}
+
 // POST /v1/families/:fid/memories/:mid/comments
 router.post('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  // Bug thật (2026-09-23): thiết kế ghi rõ "thả tim cho cả 2 vai, bình luận chỉ Con cháu" nhưng
-  // route này chưa từng gate role — Ông bà gọi API thẳng (hoặc lọt qua UI) vẫn bình luận được.
-  if (req.familyRole === 'elder') { res.status(403).json({ success: false, error: 'Tính năng này dành cho Con cháu' }); return }
+  // Thiết kế: "thả tim cho cả 2 vai, bình luận chỉ Con cháu" (Con cháu và Bố mẹ như nhau).
+  if (await isElderActor(req)) { res.status(403).json({ success: false, error: 'Tính năng này dành cho Con cháu' }); return }
   const { content } = req.body as { content?: string }
   if (!content?.trim()) { res.status(400).json({ success: false, error: 'content là bắt buộc' }); return }
 
@@ -342,9 +349,15 @@ router.post('/:fid/memories/:mid/comments', requireAuth, requireFamilyMember, as
   res.status(201).json({ success: true, data: { comment } })
 })
 
-// DELETE /v1/families/:fid/memories/:mid/comments/:cid — chỉ chính người bình luận mới xoá được.
+// DELETE /v1/families/:fid/memories/:mid/comments/:cid — chính người bình luận, hoặc QUẢN TRỊ gia đình (gỡ bình luận không phù hợp).
+// Trước đây luôn trả 200 "Đã xoá" kể cả khi không xoá được gì (người khác gọi / id không tồn tại).
 router.delete('/:fid/memories/:mid/comments/:cid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
-  await query('DELETE FROM memory_comments WHERE id=? AND memory_id=? AND user_id=?', [req.params.cid, req.params.mid, req.user!.id])
+  const c = await queryOne<{ user_id: string }>('SELECT user_id FROM memory_comments WHERE id=? AND memory_id=? AND family_id=?', [req.params.cid, req.params.mid, req.params.fid])
+  if (!c) { res.status(404).json({ success: false, error: 'Không tìm thấy bình luận' }); return }
+  if (c.user_id !== req.user!.id && req.familyRole !== 'admin') {
+    res.status(403).json({ success: false, error: 'Chỉ người viết hoặc quản trị gia đình mới xoá được bình luận' }); return
+  }
+  await query('DELETE FROM memory_comments WHERE id=? AND memory_id=? AND family_id=?', [req.params.cid, req.params.mid, req.params.fid])
   res.json({ success: true, data: { message: 'Đã xoá bình luận' } })
 })
 
@@ -428,12 +441,12 @@ router.patch('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req
 router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // Xác minh memory thuộc đúng family TRƯỚC khi lấy file/audio — ngăn xoá file của gia đình khác
   // bằng cách gửi mid của gia đình B qua fid của gia đình A (F-002).
-  const memCheck = await queryOne<{ id: string; created_by: string }>('SELECT id, created_by FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
+  const memCheck = await queryOne<{ id: string; created_by: string; title: string }>('SELECT id, created_by, title FROM memories WHERE id=? AND family_id=?', [req.params.mid, req.params.fid])
   if (!memCheck) { res.status(404).json({ success: false, error: 'Không tìm thấy kỷ niệm' }); return }
-  // F-016: chỉ chủ kỷ niệm hoặc admin gia đình mới xoá được
+  // F-016: chỉ chủ kỷ niệm hoặc admin gia đình mới xoá được (cùng quy tắc với sửa kỷ niệm)
   const isOwner = memCheck.created_by === req.user!.id
   const isAdmin = req.familyRole === 'admin'
-  if (!isOwner && !isAdmin) { res.status(403).json({ success: false, error: 'Bạn chỉ có thể xoá kỷ niệm do mình tạo' }); return }
+  if (!isOwner && !isAdmin) { res.status(403).json({ success: false, error: 'Chỉ người tạo hoặc quản trị gia đình mới xoá được kỷ niệm' }); return }
 
   const photos = await query<{ original_url: string; thumbnail_url: string }>(
     'SELECT original_url, thumbnail_url FROM photos WHERE memory_id=?', [req.params.mid]
@@ -456,6 +469,18 @@ router.delete('/:fid/memories/:mid', requireAuth, requireFamilyMember, async (re
       deleteLocalUploadFile(p.thumbnail_url)
     }
     for (const a of audios) deleteLocalUploadFile(a.audio_url)
+    // Quản trị xoá kỷ niệm của NGƯỜI KHÁC → báo cho người tạo (không báo khi tự xoá). Không kèm memory_id vì kỷ niệm đã mất.
+    if (!isOwner) {
+      const actor = await queryOne<{ name: string | null }>('SELECT name FROM users WHERE id=?', [req.user!.id])
+      await createNotification({
+        userId: memCheck.created_by,
+        familyId: req.params.fid,
+        type: 'memory_deleted',
+        title: `${actor?.name?.trim() || 'Quản trị gia đình'} đã xoá kỷ niệm "${String(memCheck.title).slice(0, 80)}"`,
+        body: 'Kỷ niệm do bạn tạo đã được quản trị gia đình xoá.',
+        data: {},
+      })
+    }
   }
   res.json({ success: true, data: { message: 'Đã xoá kỷ niệm' } })
 })
@@ -518,13 +543,17 @@ router.post('/:fid/memories/:mid/photos', requireAuth, requireFamilyMember, asyn
 router.delete('/:fid/memories/:mid/photos/:pid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // Đối chiếu cả memory_id lẫn family_id (qua JOIN memories) — không chỉ id ảnh — để không xoá
   // được ảnh của memory/gia đình khác.
-  const photo = await queryOne<{ file_size_bytes: number; thumbnail_url: string; original_url: string }>(
-    `SELECT p.file_size_bytes, p.thumbnail_url, p.original_url FROM photos p
+  const photo = await queryOne<{ file_size_bytes: number; thumbnail_url: string; original_url: string; uploaded_by: string | null; memory_created_by: string }>(
+    `SELECT p.file_size_bytes, p.thumbnail_url, p.original_url, p.uploaded_by, m.created_by AS memory_created_by FROM photos p
      INNER JOIN memories m ON p.memory_id = m.id
      WHERE p.id=? AND p.memory_id=? AND m.family_id=?`,
     [req.params.pid, req.params.mid, req.params.fid]
   )
   if (!photo) { res.status(404).json({ success: false, error: 'Không tìm thấy ảnh' }); return }
+  // TASK-055: xoá ảnh là vĩnh viễn → chỉ người tải ảnh, người tạo kỷ niệm hoặc quản trị gia đình (mọi thành viên vẫn THÊM ảnh được).
+  if (photo.uploaded_by !== req.user!.id && photo.memory_created_by !== req.user!.id && req.familyRole !== 'admin') {
+    res.status(403).json({ success: false, error: 'Chỉ người tải ảnh, người tạo kỷ niệm hoặc quản trị gia đình mới xoá được ảnh' }); return
+  }
   await query('DELETE FROM photos WHERE id=?', [req.params.pid])
   if (photo.file_size_bytes) {
     await query('UPDATE subscriptions SET storage_used_bytes=GREATEST(0,storage_used_bytes-?) WHERE family_id=?', [photo.file_size_bytes, req.params.fid])
@@ -599,10 +628,8 @@ router.post('/:fid/memories/:mid/audio', requireAuth, requireFamilyMember, audio
     }
   }
 
-  // AI nhận dạng giọng nói (tiết kiệm chi phí): chỉ TỰ chạy khi trình duyệt không tạo được chữ đáng kể (Safari/iPhone…),
-  // bản ghi đủ dài, hệ thống/gia đình đã bật AI và còn hạn mức. Không đủ điều kiện → bỏ qua lặng lẽ (vẫn lưu ghi âm bình thường).
-  let transcriptStatus: 'none' | 'pending' = 'none'
-  if (needsAiTranscript(transcript, duration) && (await checkAiAllowed(req.params.fid, 'stt', duration)).ok) transcriptStatus = 'pending'
+  // Không có AI chép lời: bản ghi chỉ có chữ khi trình duyệt tự nhận dạng ('browser') hoặc người dùng tự nhập/sửa ('manual').
+  const transcriptStatus = 'none'
   const transcriptSource = transcript ? 'browser' : 'none'
 
   const aid = uuid()
@@ -610,33 +637,7 @@ router.post('/:fid/memories/:mid/audio', requireAuth, requireFamilyMember, audio
     'INSERT INTO memory_audio (id, memory_id, family_id, audio_url, duration_sec, file_size_bytes, transcript, created_by, transcript_source, transcript_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [aid, req.params.mid, req.params.fid, url, duration, size, transcript, req.user!.id, transcriptSource, transcriptStatus]
   )
-  if (transcriptStatus === 'pending') enqueueTranscription({ audioId: aid, familyId: req.params.fid, userId: req.user!.id, force: false })
   res.status(201).json({ success: true, data: { audio: { id: aid, audio_url: url, duration_sec: duration, file_size_bytes: size, transcript, transcript_source: transcriptSource, transcript_status: transcriptStatus } } })
-})
-
-// POST /v1/families/:fid/memories/:mid/audio/:aid/transcribe { force? } — bấm "Tạo văn bản bằng AI" (chạy nền → 202).
-// Quyền như PATCH: người ghi âm hoặc con cháu (ông bà chỉ với bản của chính mình). Chữ người dùng đã sửa tay (manual) không bị ghi đè;
-// đã có chữ khác thì cần force=true. Mỗi lượt đều qua hạn mức (ngày/gia đình + trần ngân sách tháng).
-const transcribeLimiter = rateLimit({ windowMs: 10 * 60_000, max: 10, message: 'Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút.' })
-router.post('/:fid/memories/:mid/audio/:aid/transcribe', requireAuth, requireFamilyMember, transcribeLimiter, async (req: Request, res: Response): Promise<void> => {
-  const row = await queryOne<{ created_by: string; duration_sec: number; transcript: string | null; transcript_source: string; transcript_status: string }>(
-    'SELECT created_by, duration_sec, transcript, transcript_source, transcript_status FROM memory_audio WHERE id=? AND memory_id=? AND family_id=?',
-    [req.params.aid, req.params.mid, req.params.fid])
-  if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy bản ghi âm' }); return }
-  if (row.created_by !== req.user!.id && req.familyRole === 'elder') {
-    res.status(403).json({ success: false, error: 'Bạn không có quyền tạo văn bản cho bản ghi này' }); return
-  }
-  const force = (req.body as { force?: unknown })?.force === true
-  if (row.transcript_status === 'pending') { res.status(409).json({ success: false, error: 'Đang tạo văn bản, vui lòng đợi.' }); return }
-  if (row.transcript_source === 'manual') { res.status(409).json({ success: false, error: 'Văn bản này đã được chỉnh sửa tay nên không được thay bằng AI.' }); return }
-  if ((row.transcript ?? '').trim() && !force) { res.status(409).json({ success: false, error: 'Bản ghi đã có văn bản.', code: 'HAS_TRANSCRIPT' }); return }
-
-  const guard = await checkAiAllowed(req.params.fid, 'stt', Number(row.duration_sec) || 1)
-  if (!guard.ok) { res.status(guard.status).json({ success: false, error: guard.error }); return }
-
-  await query("UPDATE memory_audio SET transcript_status='pending', transcript_error=NULL WHERE id=?", [req.params.aid])
-  enqueueTranscription({ audioId: req.params.aid, familyId: req.params.fid, userId: req.user!.id, force })
-  res.status(202).json({ success: true, data: { transcript_status: 'pending' } })
 })
 
 // PATCH /v1/families/:fid/memories/:mid/audio/:aid { transcript } — sửa văn bản (nhận dạng giọng nói có thể sai, nhất là giọng địa phương).

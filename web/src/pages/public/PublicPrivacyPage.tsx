@@ -59,8 +59,8 @@ const SECTIONS = [
     title: '6. Tính năng AI (tùy chọn)',
     items: [
       { label: 'Mặc định tắt:', desc: 'Các tính năng AI chỉ hoạt động khi quản trị viên gia đình bật trong Cài đặt. Khi tắt, không có nội dung nào của gia đình được gửi tới dịch vụ AI.' },
-      { label: 'Dữ liệu được xử lý:', desc: 'Tùy tính năng bạn dùng: bản ghi âm "Kể chuyện" (để tạo văn bản), ảnh thu nhỏ của một kỷ niệm (khi bạn bấm "Gợi ý từ ảnh"), tên hiển thị người nhận và dịp lễ (khi nhờ AI soạn nháp lời chúc), ảnh đơn thuốc (khi quét đơn thuốc) và nội dung lời nhắc đọc thành tiếng (nếu được bật). Bản tin tuần chỉ dùng số liệu tổng hợp, tên người được thay bằng ký hiệu trước khi gửi đi.' },
-      { label: 'Bên xử lý:', desc: 'Nội dung được gửi qua nền tảng OpenRouter tới nhà cung cấp mô hình AI tương ứng để xử lý. Gợi ý ảnh và soạn nháp lời chúc chỉ là bản nháp — bạn xem và chỉnh sửa rồi mới lưu hoặc gửi. Văn bản "Kể chuyện" do AI tạo được gắn nhãn "Do AI tạo" và luôn sửa được.' },
+      { label: 'Dữ liệu được xử lý:', desc: 'Tùy tính năng bạn dùng: ảnh thu nhỏ của một kỷ niệm (khi bạn bấm "Gợi ý từ ảnh"), tên hiển thị người nhận và dịp lễ (khi nhờ AI soạn nháp lời chúc), ảnh đơn thuốc (khi quét đơn thuốc) và nội dung lời nhắc đọc thành tiếng (nếu được bật). Bản tin tuần chỉ dùng số liệu tổng hợp, tên người được thay bằng ký hiệu trước khi gửi đi.' },
+      { label: 'Bên xử lý:', desc: 'Nội dung được gửi qua nền tảng OpenRouter tới nhà cung cấp mô hình AI tương ứng để xử lý. Gợi ý ảnh và soạn nháp lời chúc chỉ là bản nháp — bạn xem và chỉnh sửa rồi mới lưu hoặc gửi. Máy chủ của Golden Memories không gửi bản ghi âm "Kể chuyện" tới nhà cung cấp AI nào (chữ tự nhận dạng, nếu có, do chính trình duyệt của bạn tạo).' },
       { label: 'Lưu trữ:', desc: 'Chúng tôi chỉ ghi số lượt dùng và chi phí (không ghi nội dung) trong tối đa 90 ngày. Ảnh đơn thuốc được xóa khỏi máy chủ sau khi quét thành công.' },
       { label: 'Dữ liệu sức khỏe:', desc: 'Bản tin tuần chỉ tổng hợp thông tin của ông bà đã đồng ý chia sẻ sức khỏe với gia đình. Mỗi thành viên con cháu có thể tắt nhận bản tin trong Cài đặt.' },
     ],
