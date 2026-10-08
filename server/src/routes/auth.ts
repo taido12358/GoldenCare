@@ -558,6 +558,7 @@ router.delete('/me', requireAuth, async (req: Request, res: Response): Promise<v
     await conn.execute('DELETE FROM memory_reactions WHERE user_id=?', [userId])
     await conn.execute('DELETE FROM memory_comments WHERE user_id=?', [userId])
     await conn.execute('DELETE FROM visit_logs WHERE user_id=?', [userId])
+    await conn.execute('DELETE FROM task_acks WHERE acked_by=?', [userId])
     await conn.execute('DELETE FROM upload_tokens WHERE created_by=?', [userId])
     await conn.execute('DELETE FROM refresh_tokens WHERE user_id=?', [userId])
     // Cây dòng họ: gỡ liên kết tài khoản khỏi nút (GIỮ nút + tên đã nhập) và đóng yêu cầu nhận nút đang chờ.

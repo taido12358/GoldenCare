@@ -15,9 +15,9 @@
 | Thời gian phát triển | 2026-05-30 → 2026-10-08 (~19 tuần); go-live production 2026-09-21 (17 ngày trước báo cáo) |
 | Khối lượng | 756 commit (466 trong 09/2026, 219 trong 10/2026 đến ngày 08); `fix` 153 (20%), `feat` 150 (20%), `docs` 47 |
 | Mã nguồn | Web 22.7k dòng TS/TSX · Server 11.2k dòng TS · Mobile 28.7k dòng TS/TSX (đang tạm dừng) |
-| API | 31 file route, **152 operation** trong OpenAPI (93 vào 2026-09-05), 45 migration, 16 ADR |
+| API | 32 file route, **155 operation** trong OpenAPI (93 vào 2026-09-05), 46 migration (046 chưa áp dụng ở production), 17 ADR (ADR-0017 Proposed) |
 | Giao diện web | 59 trang người dùng + 4 trang quản trị (domain riêng `adminexe.goldenmemories.vn`) |
-| Kiểm thử tự động (server) | **434/434 test đạt**, 46 file test; typecheck sạch; web build + eslint sạch (trừ 1 lỗi lint có sẵn ở `BMIPage.tsx:460`) |
+| Kiểm thử tự động (server) | **444/444 test đạt**, 47 file test; typecheck sạch; web build + eslint sạch (trừ 1 lỗi lint có sẵn ở `BMIPage.tsx:460`) |
 | Audit bảo mật 2026-10-05 | 47 phát hiện (P0 ×1, P1 ×5, P2 ×24, P3 ×17) + 6 INFO. **Đã sửa 19** (toàn bộ P0 + P1; 17 mục ngày 10-05 và F-017/F-018 ngày 10-06), F-011 sửa một phần, **28 còn mở** (11 P2 + 17 P3) — chi tiết ở §4 |
 | Tình hình người dùng thật | 30 tài khoản, 17 gia đình, 16 dòng họ — theo lịch sử vận hành **phần lớn là tài khoản demo/nội bộ** (suy luận; dữ liệu không tách được), chưa có tăng trưởng tự nhiên đo được (xem file 02) |
 | Doanh thu | 0 đồng thật: 7 giao dịch PayOS `success` cộng 20.000 ₫ (số tiền thử 1.000–2.000 ₫ ngày 2026-09-29), 14 giao dịch `pending` cùng ngày |
@@ -46,7 +46,8 @@
 | 12 | Sức khỏe: BMI/TDEE, nước, bước chân, hồ sơ | ✔ | ✔ | ✅ LIVE (bước chân cảm biến: 🧪 mobile) | 291 hồ sơ, 27 bản ghi BMI |
 | 13 | Quản lý thuốc & nhắc uống | ✔ | ✔ | ✅ LIVE | 24 thuốc, 713 dòng nhật ký liều (đa số là dữ liệu demo) |
 | 14 | Nhắc thuốc bằng giọng nói (TTS) | ✔ | — | 🟡 LIVE-HẠN CHẾ | 167 bản ghi giọng. TTS qua OpenRouter (`gemini-3.8-flash-lite-tts`) **tắt**; chưa tính vào `ai_usage` |
-| 15 | Vòng chăm sóc: báo "tôi khoẻ/mệt/gọi tôi", cảnh báo bỏ lỡ liều, "lâu không mở app", Web Push | ✔ | — | ✅ LIVE | 154 cảnh báo `inactive_elder`, 704 `medication_missed` (xem BUG-N03) |
+| 15 | Vòng chăm sóc: báo "tôi khoẻ/mệt/gọi tôi", cảnh báo bỏ lỡ liều, "lâu không mở app", Web Push | ✔ | — | ✅ LIVE | 154 cảnh báo `inactive_elder`, 704 `medication_missed` (xem N03) |
+| 15b | **Nhiệm vụ hôm nay** ở Trang chủ web: danh sách thật (thuốc của mọi ông bà, báo "cần gọi/mệt", việc cần làm của sự kiện), tích "đã nhắc" dùng chung cả gia đình, tích xong việc thật | ✔ | — | 🧪 **CODE-ONLY — đã kiểm trên MySQL thật + trình duyệt, CHƯA deploy** (migration 046, chờ chủ dự án cho phép) | TASK-058, nhánh `feat/home-tasks-real`; trước đây chỉ là danh sách thuốc của 1 ông bà, ô vuông không bấm được |
 | 16 | Trợ lý hỏi–đáp có lớp an toàn (không LLM) | ✔ | — | ✅ LIVE | Quy tắc cứng, không gọi AI |
 | 17 | Thông báo trong ứng dụng (chuông, danh sách) | ✔ | ✔ | ✅ LIVE | 745 thông báo |
 | 18 | Tìm kiếm toàn cục (⌘K) | ✔ | ✔ | ✅ LIVE | |
@@ -301,3 +302,4 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 |---|---|---|
 | 2026-10-08 | Lập báo cáo lần đầu (47 phát hiện audit, 4 deploy lỗi, số liệu production) | Yêu cầu chủ dự án |
 | 2026-10-08 | Thêm kế hoạch Cloudflare R2 + video (PLANNED, chưa triển khai); thêm quyết định chờ ở §5.2; ghi quy tắc cập nhật báo cáo | Yêu cầu "lên kế hoạch nhưng chưa triển khai" và "ghi vào rule" |
+| 2026-10-08 | Thêm dòng 15b "Nhiệm vụ hôm nay" (TASK-058, CODE-ONLY, chưa deploy); cập nhật số liệu: 444 test, 155 operation OpenAPI, 46 migration | Yêu cầu "sửa lại nhiệm vụ của trang chủ web — đưa vào hoạt động thật" |
