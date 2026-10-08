@@ -70,7 +70,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       <div className="flex items-start gap-3">
         <Avatar src={person.avatar_url} name={person.display_name} size="xl" ring={person.is_me} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold text-ink leading-tight">{person.display_name}</h2>
+          <h2 className="text-xl font-bold text-ink leading-tight">{person.display_name}</h2>
           {person.alias_names.length > 0 && <p className="text-xs text-muted">Tên gọi khác: {person.alias_names.join(', ')}</p>}
           <div className="mt-1 flex flex-wrap gap-1.5">
             {person.is_me && <Badge color="blue">Bạn</Badge>}
@@ -94,8 +94,8 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       {person.redacted && <p className="text-xs text-muted">Một số thông tin của người đang sống được ẩn theo cài đặt riêng tư của dòng họ.</p>}
 
       {myPersonId && myPersonId !== person.id && (
-        <div className="rounded-xl bg-warm-50 px-3 py-2 text-sm" aria-live="polite">
-          {relBusy && <span className="inline-flex items-center gap-2 text-muted"><Spinner className="w-4 h-4" /> Đang xác định cách gọi…</span>}
+        <div className="rounded-xl bg-warm-50 px-3.5 py-3 text-[15px] leading-relaxed" aria-live="polite">
+          {relBusy && <span className="inline-flex items-center gap-2 text-muted"><Spinner className="w-4 h-4" /> Đang tìm cách gọi nhau…</span>}
           {!relBusy && rel && (mine || theirs) && (
             <div className="space-y-0.5 text-ink">
               {mine && <p>{mine}</p>}
@@ -109,12 +109,12 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       )}
 
       <div className="flex flex-wrap gap-2">
-        {onOpenProfile && <Button size="sm" onClick={() => onOpenProfile(person.id)}>Xem hồ sơ</Button>}
-        <Button size="sm" variant="outline" onClick={() => onFocus(person.id)}>Tập trung vào người này</Button>
+        {onOpenProfile && <Button onClick={() => onOpenProfile(person.id)}>Xem hồ sơ</Button>}
+        <Button variant="outline" onClick={() => onFocus(person.id)}>Chỉ xem quanh người này</Button>
       </div>
       {canEdit && (
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-muted">Thêm người thân</p>
+          <p className="text-sm font-semibold text-ink-soft">Thêm người thân của {person.display_name.split(' ').slice(-1)[0]}</p>
           <AddRelativeMenu hasParents={hasParents} onPick={setAddMode} />
         </div>
       )}
