@@ -16,6 +16,7 @@ Mỗi loại thông tin có **một nơi chính** (source of truth). Nếu cần
 | Current State | `tasks/state/` |
 | Progress | `logs/progress/` |
 | AI Sessions | `logs/ai-agent/` |
+| Báo cáo tổng hợp cho chủ dự án (trạng thái tính năng, bug list, số liệu kỹ thuật) | `D:\taido\outcome2\` (+ bản chép `taido/outcome2/`) — quy tắc cập nhật: [`outcome-reports.md`](outcome-reports.md) |
 
 Ví dụ **sai**: chép lại bảng màu web vào `CLAUDE.md` lẫn `rules/frontend-web/design-tokens.md` lẫn `docs/architecture/overview.md`.
 Ví dụ **đúng**: cả 3 chỗ đều link tới `Rule/02-mau-sac-web.md`.

@@ -18,7 +18,7 @@ Thứ tự ưu tiên giảm dần cho phần hạ tầng/kỹ thuật hiện có
 1. Widget màn hình chính — native module iOS/Android (backend đã có endpoint).
 2. Push notification thật — FCM/APNs + `@notifee/react-native` (backend đã lưu push token).
 3. Thanh toán thật — nối ZaloPay/VNPay bên cạnh MoMo (đang `mock`).
-4. Storage R2 production — **cần viết code** (`services/storage.ts`, presigned PUT thật); hiện `STORAGE_PROVIDER` không được dùng trong `server/src`, ảnh lưu ổ đĩa local.
+4. Storage R2 production — **cần viết code** (`services/storage.ts`, presigned PUT thật); hiện `STORAGE_PROVIDER` không được dùng trong `server/src`, ảnh lưu ổ đĩa local. **Đã có kế hoạch (PROPOSED, chờ quyết định, chưa triển khai):** [cloudflare-storage-plan.md](../../docs/project/cloudflare-storage-plan.md), [ADR-0017](../../docs/decisions/ADR-0017-luu-tru-media-cloudflare-r2.md), [TASK-056](TASK-056.md) (R2), [TASK-057](TASK-057.md) (video).
 5. SMS OTP thật (eSMS/Twilio) — **cần viết client SMS** (chưa có); Email OTP qua SMTP đã có code, chỉ cần cấu hình `.env`. Bản đầu dùng Email OTP + Google nên SMS là mục sau.
 6. Mở rộng test coverage — hiện chỉ có `lunarCalendar.test.ts`.
 7. Deploy thật lên VPS Nhân Hòa (`goldenmemories.vn`; mini PC đã bỏ) — xem [ADR-0006](../../docs/decisions/ADR-0006-deploy-vps-nhanhoa.md) và [`../../docs/architecture/infrastructure.md`](../../docs/architecture/infrastructure.md).
