@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { randomInt } from 'crypto'
-import { query, queryOne } from '../config/db'
+import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
+import { pool, query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember, requireFamilyRole } from '../middleware/auth'
 import { rateLimit } from '../middleware/rateLimit'
 import { PLAN_META, effectivePlanLimits } from './subscription'
@@ -62,7 +63,7 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
   await query('INSERT INTO families (id, name, invite_code, created_by, family_group_id) VALUES (?, ?, ?, ?, ?)', [fid, name.trim(), inviteCode, req.user!.id, gid])
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
   await query('INSERT INTO group_members (id, group_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), gid, req.user!.id, 'group_admin'])
-  await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
+  await query("INSERT INTO subscriptions (id, family_id, plan, storage_limit_bytes) VALUES (?, ?, 'free', ?)", [uuid(), fid, PLAN_META.free.storage])
 
   // GET / và GET /:id đều ẩn storage/subscription_plan khi người xem là elder (hideStorageIfElder,
   // rule bất biến #2) nhưng route này trả thẳng _getFamilyWithStorage() không qua hideStorageIfElder
@@ -81,15 +82,40 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 // (quảng cáo tối đa 3) vẫn nhận được số thành viên vô hạn qua mã mời, vô hiệu hoá hoàn toàn giá trị
 // cốt lõi của việc phân biệt gói theo quy mô gia đình. Phát hiện khi test join 5 user liên tiếp vào
 // 1 gia đình gói Basic qua API thật — cả 5 đều thành công (tổng 6 thành viên, vượt xa mức 3 quảng cáo).
-export async function assertFamilyHasRoom(res: Response, familyId: string): Promise<boolean> {
-  const sub = await queryOne<{ plan: string }>('SELECT plan FROM subscriptions WHERE family_id=?', [familyId])
-  const limits = effectivePlanLimits(sub?.plan ?? 'free')
-  const countRow = await queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [familyId])
-  if ((countRow?.n ?? 0) >= limits.maxMembers) {
-    res.status(400).json({ success: false, error: `Gia đình đã đạt tối đa ${limits.maxMembers} thành viên theo gói hiện tại. Hãy nâng cấp gói để mời thêm.` })
-    return false
+/**
+ * Kiểm tra hạn mức thành viên VÀ thêm thành viên trong MỘT giao dịch, khoá dòng `families` để hai yêu cầu cùng lúc
+ * (bấm đúp, hai người quét/nhập mã cùng giây) không cùng thấy "còn chỗ" rồi cùng chèn — trước đây kiểm tra và chèn là
+ * hai bước rời nhau nên gói Free/Basic vẫn có thể vượt hạn mức. `work` chạy trong giao dịch (dùng `conn.execute`).
+ * Trả false (đã gửi 400) khi hết chỗ; ném lỗi nếu `work` lỗi (giao dịch tự hoàn tác).
+ */
+export async function addMemberWithinLimit(res: Response, familyId: string, work: (conn: PoolConnection) => Promise<void>): Promise<boolean> {
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    await conn.execute('SELECT id FROM families WHERE id=? FOR UPDATE', [familyId])
+    const [subRows] = await conn.execute<RowDataPacket[]>('SELECT plan FROM subscriptions WHERE family_id=?', [familyId])
+    const plan = (subRows[0]?.plan as string | undefined) ?? 'free'
+    const limits = effectivePlanLimits(plan)
+    const [cntRows] = await conn.execute<RowDataPacket[]>('SELECT COUNT(*) AS n FROM family_members WHERE family_id=?', [familyId])
+    const count = Number(cntRows[0]?.n ?? 0)
+    if (count >= limits.maxMembers) {
+      await conn.rollback()
+      res.status(400).json({
+        success: false,
+        code: 'MEMBER_LIMIT',
+        error: `Gói ${PLAN_META[plan]?.name ?? 'hiện tại'} chỉ cho tối đa ${limits.maxMembers} thành viên (gia đình đang có ${count}). Hãy nâng cấp gói để thêm.`,
+      })
+      return false
+    }
+    await work(conn)
+    await conn.commit()
+    return true
+  } catch (err) {
+    await conn.rollback().catch(() => undefined)
+    throw err
+  } finally {
+    conn.release()
   }
-  return true
 }
 
 // Mã mời là 1 secret 6 ký tự (36^6 ≈ 2.2 tỷ khả năng) nhưng trước đây route này KHÔNG có bất
@@ -113,7 +139,6 @@ router.post('/join', requireAuth, joinFamilyLimiter, async (req: Request, res: R
   const existing = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [family.id, req.user!.id])
   if (existing) { res.status(400).json({ success: false, error: 'Bạn đã là thành viên của nhóm này rồi' }); return }
 
-  if (!(await assertFamilyHasRoom(res, family.id))) return
 
   // Vai trò trong gia đình theo vai trò cá nhân (users.role) — đọc thẳng DB thay vì role trong JWT,
   // vì token hiện tại có thể được cấp TRƯỚC khi người dùng chọn "Tôi là Ông/Bà" ở CompleteProfile
@@ -121,7 +146,10 @@ router.post('/join', requireAuth, joinFamilyLimiter, async (req: Request, res: R
   const person = await queryOne<{ role: string }>('SELECT role FROM users WHERE id=?', [req.user!.id])
   const myRole = person?.role === 'elder' ? 'elder' : 'member'
 
-  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), family.id, req.user!.id, myRole])
+  const seated = await addMemberWithinLimit(res, family.id, async conn => {
+    await conn.execute('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), family.id, req.user!.id, myRole])
+  })
+  if (!seated) return
 
   const full = await _getFamilyWithStorage(family.id)
   res.json({ success: true, data: { family: full ? hideStorageIfElder(full, myRole) : full, member_role: myRole } })

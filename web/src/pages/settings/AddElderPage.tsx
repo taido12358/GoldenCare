@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { PairingShare } from '../../components/PairingShare'
 import { EmptyState } from '../../components/EmptyState'
 import { familyService, type PairingLink } from '../../services/familyService'
+import { subscriptionService } from '../../services/subscriptionService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import type { IconName } from '../../components/Icon'
@@ -27,6 +28,25 @@ export default function AddElderPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<{ name: string; pairing: PairingLink } | null>(null)
+  // Hạn mức thành viên theo gói (lấy từ server): gói Miễn phí chỉ có 1 người (chính bạn) nên chưa thêm được ông bà.
+  const [seats, setSeats] = useState<{ plan: string; planName: string; limit: number; count: number } | null>(null)
+  const [limitHit, setLimitHit] = useState(false)
+
+  const familyId = currentFamily?.id
+  useEffect(() => {
+    if (!familyId) return
+    let alive = true
+    Promise.all([subscriptionService.getCurrentSubscription(familyId), subscriptionService.getPlans(), familyService.getMembers(familyId)])
+      .then(([sub, plans, members]) => {
+        const plan = plans.data.data.plans.find(p => p.id === sub.data.data.plan)
+        if (!alive || !plan || plan.max_members == null) return
+        setSeats({ plan: plan.id, planName: plan.name, limit: plan.max_members, count: members.data.data.members.length })
+      })
+      .catch(() => { /* chỉ để hiển thị trước; server vẫn chặn khi vượt hạn mức */ })
+    return () => { alive = false }
+  }, [familyId])
+
+  const full = seats ? seats.count >= seats.limit : limitHit
 
   if (!currentFamily || currentFamily.my_role !== 'admin') {
     return (
@@ -53,6 +73,7 @@ export default function AddElderPage() {
       })
       setResult({ name: res.data.data.elder.name, pairing: res.data.data.pairing })
     } catch (err) {
+      if ((err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'MEMBER_LIMIT') setLimitHit(true)
       setError(getFriendlyErrorMessage(err, 'Không thể tạo tài khoản, vui lòng thử lại.'))
     } finally {
       setLoading(false)
@@ -105,6 +126,17 @@ export default function AddElderPage() {
         </Card>
       ) : (
         <Card padding="lg">
+          {(seats || limitHit) && (
+            <div className={`mb-5 rounded-2xl px-4 py-3 text-sm font-medium ${full ? 'bg-danger-light text-danger' : 'bg-primary-light/50 text-ink-soft'}`} role="status">
+              {seats && <p><b>Gói {seats.planName}</b>: đang có {seats.count}/{seats.limit} thành viên (tính cả bạn và ông bà).</p>}
+              {full && (
+                <div className="mt-2 space-y-2">
+                  <p>Gói hiện tại đã đủ chỗ nên chưa thêm được ông bà. Hãy nâng cấp gói để thêm.</p>
+                  <Button type="button" size="sm" onClick={() => navigate('/subscription')}>Xem các gói</Button>
+                </div>
+              )}
+            </div>
+          )}
           <form onSubmit={submit} className="space-y-5" noValidate>
             <Input
               label="Tên ông bà"
@@ -124,7 +156,7 @@ export default function AddElderPage() {
               onChange={e => setPhone(e.target.value)}
             />
             {error && <p role="alert" className="text-sm font-semibold text-danger bg-danger-light rounded-xl px-4 py-3">{error}</p>}
-            <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!name.trim()}>
+            <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!name.trim() || full}>
               Tạo tài khoản và lấy mã QR
             </Button>
           </form>

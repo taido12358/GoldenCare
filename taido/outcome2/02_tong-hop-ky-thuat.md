@@ -148,7 +148,7 @@ Các biện pháp duy trì sẵn sàng đang có: healthcheck cho api/web/web-ad
 | Đăng nhập admin | 15 thành công / 4 thất bại |
 | Ghép ông bà bằng QR | 7 mã → 5 dùng (71%) |
 | Deploy | 96,9% thành công (xem §2.2) |
-| Lỗi phát hiện qua kiểm thử và rà soát | Xem `01_…` §4: 47 phát hiện audit, 4 deploy lỗi; 444/444 test tự động đạt (master sau TASK-058) |
+| Lỗi phát hiện qua kiểm thử và rà soát | Xem `01_…` §4: 47 phát hiện audit, 4 deploy lỗi; 450/450 test tự động đạt (master sau TASK-059) |
 
 **Kết luận:** chưa có dấu hiệu lỗi thời gian chạy trong các phép đo trực tiếp, nhưng **vắng mặt dữ liệu ≠ không có lỗi**. Đây là rủi ro vận hành số 1 (F-029): nếu một lỗi 500 xảy ra với người dùng thật, hiện không có ai được báo.
 
@@ -234,7 +234,7 @@ Hệ quả cần biết:
 | Độ "dính" DAU/MAU | ≈ **19,6%** (4,1/21) |
 | Phiên đăng nhập/ngày (14 ngày có hoạt động gần nhất, trung bình) | **10,5** |
 | Phân bổ tài khoản theo vai trò | Con cháu 18 · Ông bà 8 · Bố mẹ 4 |
-| Phân bổ gia đình theo gói | Basic 13 · Family Plus 3 · Premium 1 · Free 0 |
+| Phân bổ gia đình theo gói | Free 12 · Basic 13 (không có giao dịch Basic nào — bị nâng nhầm, xem 01 §N08) · Family Plus 3 · Premium 1 |
 
 ### 5.3 Trang được vào và thời điểm
 
@@ -361,7 +361,7 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 
 | Chỉ số | Giá trị |
 |---|---|
-| Kiểm thử tự động (server) | **444/444 đạt**, 47 file (137 test lúc audit 10-05 → 444 hiện nay) |
+| Kiểm thử tự động (server) | **450/450 đạt**, 48 file (137 test lúc audit 10-05 → 450 hiện nay) |
 | Kiểm tra kiểu / build / lint | `tsc` sạch (server); web build + eslint sạch (trừ 1 lỗi có sẵn `BMIPage.tsx:460`) |
 | Test web | Chưa có framework riêng; hàm thuần được kiểm qua server (`webLoader`) |
 | Test tích hợp với MySQL thật | Chạy thủ công cho từng tính năng lớn (container MySQL 8 tạm); chưa tự động hoá trong CI |
@@ -383,4 +383,5 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | 2026-10-08 | Lần đo đầu: tốc độ tải, uptime, log autodeploy, truy vấn `visit_logs`, tài nguyên VPS | Bản `d019387` |
 | 2026-10-08 | Không đo lại số liệu; ghi chú kế hoạch lưu trữ Cloudflare (§7: bổ sung chỉ số dung lượng/đối tượng khi triển khai R2) | Thay đổi chỉ ở tài liệu, production không đổi |
 | 2026-10-08 | Chỉ cập nhật số liệu chất lượng mã (§8, §3): 444 test, OpenAPI 155 operation; production chưa đổi (TASK-058 chưa deploy) | Thêm "Nhiệm vụ hôm nay" thật (code, chưa deploy) |
+| 2026-10-08 | Đo lại phân bổ gói (free 12 / basic 13 / premium 1 / family_plus 3 — 13 basic không có giao dịch, xem 01 N08); 450 test | Phát hiện và sửa lỗi gói free (chưa deploy) |
 | Lần đo kế tiếp | Đến hạn: **2026-10-15** (hoặc ngay sau lần deploy kế tiếp) | |
