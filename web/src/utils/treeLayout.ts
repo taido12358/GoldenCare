@@ -18,7 +18,7 @@ export interface LayoutOptions {
   groupGap: number      // khoảng cách thêm giữa nhóm con của các cặp khác nhau
   levelGap: number      // khoảng cách dọc giữa các đời
 }
-export const DEFAULT_LAYOUT: LayoutOptions = { cardW: 176, cardH: 78, spouseGap: 28, siblingGap: 24, groupGap: 36, levelGap: 84 }
+export const DEFAULT_LAYOUT: LayoutOptions = { cardW: 224, cardH: 100, spouseGap: 32, siblingGap: 28, groupGap: 40, levelGap: 108 }
 
 export interface LNode {
   key: string; personId: string

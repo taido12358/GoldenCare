@@ -14,6 +14,8 @@ interface TreeCanvasProps {
   onToggle: (personId: string) => void
   /** Đổi `nonce` để yêu cầu: vừa khít toàn cây / cuộn tới một người */
   fit: { nonce: number }
+  /** người của tôi: cây lớn mở ở mức đọc được, căn giữa vào người này (nếu không có thì vào gốc dòng họ) */
+  homeId?: string | null
   focus: { personId: string | null; nonce: number }
   className?: string
 }
@@ -21,6 +23,8 @@ interface TreeCanvasProps {
 interface View { x: number; y: number; k: number }
 const MIN_K = 0.04
 const MAX_K = 2.2
+/** mức thu phóng nhỏ nhất mà chữ trên thẻ còn đọc thoải mái khi mở cây */
+const READABLE_K = 0.65
 const CULL_ABOVE = 250
 
 /**
@@ -28,7 +32,7 @@ const CULL_ABOVE = 250
  * Thẻ là phần tử HTML (dễ truy cập), đường nối là một SVG chung. Trong lúc kéo chỉ đổi `transform` bằng ref (không render lại
  * React); cây lớn (> 250 thẻ) chỉ dựng các thẻ đang trong khung nhìn.
  */
-export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, className = '' }: TreeCanvasProps) {
+export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, className = '' }: TreeCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const view = useRef<View>({ x: 0, y: 0, k: 1 })
@@ -80,13 +84,28 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
     setView({ x: cx - (cx - x) * f, y: cy - (cy - y) * f, k: nk })
   }, [setView])
 
-  const fitAll = useCallback(() => {
+  // all=true ("Xem toàn bộ"/phím 0): thu nhỏ cho thấy HẾT cây. all=false (mở trang): cây nhỏ phóng to tới 115%; cây lớn KHÔNG thu tới mức
+  // chữ không đọc được — mở ở mức 65% và căn giữa vào "chỗ của tôi" (hoặc gốc dòng họ), người dùng kéo để xem tiếp.
+  const fitAll = useCallback((all = false) => {
     const host = hostRef.current; if (!host || !layout.width) return
     const r = host.getBoundingClientRect()
-    const k = Math.min(1, Math.max(MIN_K, Math.min(r.width / layout.width, r.height / layout.height) * 0.95))
-    setView({ k, x: (r.width - layout.width * k) / 2, y: Math.max(8, (r.height - layout.height * k) / 2) }, true)
+    const kFit = Math.min(r.width / layout.width, r.height / layout.height) * 0.95
+    if (all || kFit >= READABLE_K) {
+      const k = Math.min(1.15, Math.max(MIN_K, kFit))
+      setView({ k, x: (r.width - layout.width * k) / 2, y: Math.max(8, (r.height - layout.height * k) / 2) }, true)
+    } else {
+      const mine = homeId ? layout.byPerson.get(homeId) : undefined
+      let target = mine
+      if (!target) { // gốc: thẻ cao nhất, gần giữa nhất theo chiều ngang
+        const top = Math.min(...layout.nodes.map(n => n.y))
+        target = layout.nodes.filter(n => n.y === top).sort((a, b) => Math.abs(a.x + a.w / 2 - layout.width / 2) - Math.abs(b.x + b.w / 2 - layout.width / 2))[0]
+      }
+      if (!target) return
+      const k = READABLE_K
+      setView({ k, x: r.width / 2 - (target.x + target.w / 2) * k, y: r.height * (mine ? 0.42 : 0.2) - target.y * k }, true)
+    }
     updateVisible()
-  }, [layout.width, layout.height, setView, updateVisible])
+  }, [layout.width, layout.height, layout.nodes, layout.byPerson, homeId, setView, updateVisible])
 
   const centerOn = useCallback((personId: string) => {
     const host = hostRef.current; const n = layout.byPerson.get(personId); if (!host || !n) return
@@ -160,7 +179,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
       case 'ArrowDown': setView({ ...v, y: v.y - step }); break
       case '+': case '=': zoomAt(r.width / 2, r.height / 2, 1.2); break
       case '-': case '_': zoomAt(r.width / 2, r.height / 2, 1 / 1.2); break
-      case '0': fitAll(); break
+      case '0': fitAll(true); break
       default: return
     }
     e.preventDefault()
@@ -209,6 +228,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
               spouse={n.spouse}
               dimmed={!!highlightFamilyId && p.family_id !== highlightFamilyId}
               hasChildren={(childCount.get(n.personId) ?? 0) > 0 && !n.spouse && !n.up}
+              childCount={childCount.get(n.personId) ?? 0}
               hasHidden={n.hasHidden}
               collapsed={n.collapsed}
               onSelect={onSelect}
@@ -218,10 +238,10 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
         })}
       </div>
       <div className="absolute right-3 bottom-3 flex items-center gap-1.5 text-xs">
-        <button type="button" aria-label="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-9 h-9 rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">−</button>
+        <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-10 h-10 text-lg rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">−</button>
         <span className="min-w-[3rem] text-center font-semibold text-muted tabular-nums" aria-live="off">{zoomPct}%</span>
-        <button type="button" aria-label="Phóng to" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25) }} className="w-9 h-9 rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">+</button>
-        <button type="button" aria-label="Xem toàn bộ cây" onClick={fitAll} className="h-9 px-3 rounded-xl bg-surface border border-border font-semibold text-ink-soft shadow-sm hover:bg-primary-light">Vừa khung</button>
+        <button type="button" aria-label="Phóng to" title="Phóng to" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25) }} className="w-10 h-10 text-lg rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">+</button>
+        <button type="button" aria-label="Xem toàn bộ cây" onClick={() => fitAll(true)} className="h-10 px-3.5 text-sm rounded-xl bg-surface border border-border font-semibold text-ink-soft shadow-sm hover:bg-primary-light">Xem toàn bộ</button>
       </div>
     </div>
   )
