@@ -126,6 +126,18 @@ test('validateAiText: chấp nhận văn bản dùng đúng số liệu + thay k
   reject('Bà khỏe. '.repeat(120))
 })
 
+test('validateAiText: chặn các lỗi AI thật đã gặp — sai người đọc, tự gán giới tính, "loại thuốc", bỏ sót người cao tuổi', () => {
+  const d = load()
+  const s = STATS(); const payload = d.buildAiPayload(s)
+  const reject = (t: string): void => assert.equal(d.validateAiText(t, payload, s.elders), null, t.slice(0, 60))
+  reject('Cháu chào ông bà ạ! Tuần qua ELDER_1 uống thuốc đạt 80 phần trăm với 12 liều đã uống, báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm.') // nói với ông bà
+  reject('Tuần qua bà ELDER_1 uống thuốc đạt 80 phần trăm với 12 liều đã uống và báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm mới thật vui.') // tự thêm "bà"
+  reject('Tuần qua ELDER_1 đã uống 12 loại thuốc, đạt 80 phần trăm, báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm mới thật vui nhé các bạn.') // "loại thuốc"
+  reject('Tuần qua ELDER_1 uống 12 liều thuốc, tỷ lệ phần trăm là null, báo 4 lần khỏe, cả nhà thêm 3 kỷ niệm mới thật vui nhé các bạn.') // lộ "null"
+  reject('Tuần qua ELDER_1 uống 12 liều thuốc, báo 4 lần khỏe. Bạn ấy rất chăm chỉ, cả nhà thêm 3 kỷ niệm mới thật vui nhé các bạn.') // "bạn ấy"
+  reject('Cả nhà thêm 3 kỷ niệm mới và gửi 2 lời chúc trong tuần, mọi người đều rất vui và gắn kết với nhau hơn mỗi ngày trôi qua.') // không nhắc ai
+})
+
 // ── generateDigestText ───────────────────────────────────────────────────────
 test('AI tắt → bản mẫu, không gọi mạng; không có ông bà đủ điều kiện → bản mẫu', async () => {
   const d = load(); stubChat(chatOk('x'))

@@ -1,5 +1,7 @@
 # Kế hoạch tích hợp AI sâu vào web (OpenRouter)
 
+> **Cập nhật 2026-10-08 — đổi model cho rẻ (theo đề xuất của chủ dự án):** chat/vision/gợi ý ảnh/bản tin **`qwen/qwen3.7-flash`** (0,03/0,13 USD mỗi triệu token vào/ra, nhận ảnh; thay `google/gemini-2.5-flash-lite` 0,10/0,40 — model này **bị OpenRouter gỡ ngày 2026-10-20**); đọc to (TTS) **`google/gemini-3.8-flash-lite-tts`** (giọng `Kore`, trả PCM → code bọc WAV 24 kHz). Lưu ý: Qwen3.7 mặc định BẬT suy luận (với `max_tokens` 400 toàn bộ token bị suy luận ăn hết → nội dung rỗng) nên `chatCompletion` luôn gửi `reasoning: {enabled:false}`. Đã thử thật: lời chúc 5/5, gợi ý ảnh OK, quét đơn thuốc OK (rẻ hơn ~7 lần), bản tin tuần 20/20 sau khi siết lời nhắc + bộ kiểm tra; TTS nghe lại đúng ~92% từ (ngang bản 3.8 Flash thường). TTS **chưa được tính vào `ai_usage`/trần ngân sách**.
+
 > **Cập nhật 2026-10-08 (quyết định chủ dự án):** tính năng **AI chép lời "Kể chuyện" (mục 2) đã bị GỠ** — phần ông bà thu âm lời kể giữ nguyên (nghe lại, chữ do trình duyệt nhận dạng, người dùng tự sửa), nhưng không còn nút/ tự động "Tạo văn bản bằng AI", không còn route `/audio/:aid/transcribe`, hàng đợi STT, cờ `AI_STT_ENABLED`; bản ghi âm không bao giờ gửi tới OpenRouter. Cột `transcript_source/status/model/error` giữ nguyên (nhãn cũ `ai` còn hiển thị nếu có). Các mục 2.x bên dưới chỉ còn giá trị lịch sử.
 
 

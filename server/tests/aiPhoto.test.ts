@@ -153,7 +153,8 @@ test('suggest: thành công — gửi ảnh THU NHỎ (ưu tiên hơn ảnh gố
   assert.equal(r.status, 200)
   assert.deepEqual([r.json.data.title, r.json.data.description, r.json.data.cached], ['Bữa cơm đoàn viên', 'Cả nhà quây quần bên mâm cơm.', false])
   const body = orCalls[0].body
-  assert.equal(body.model, 'google/gemini-2.5-flash-lite')
+  assert.equal(body.model, 'qwen/qwen3.7-flash')
+  assert.deepEqual(body.reasoning, { enabled: false })
   assert.equal(body.max_tokens, 400)
   assert.deepEqual(body.response_format, { type: 'json_object' })
   const parts = body.messages[1].content as Array<Record<string, any>>

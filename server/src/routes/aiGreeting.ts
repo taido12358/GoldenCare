@@ -36,7 +36,7 @@ const RELATION_TEXT: Record<Relation, string> = {
 
 const MAX_DRAFT_CHARS = 300
 
-export function chatModel(): string { return process.env.OPENROUTER_CHAT_MODEL || 'google/gemini-2.5-flash-lite' }
+export function chatModel(): string { return process.env.OPENROUTER_CHAT_MODEL || 'qwen/qwen3.7-flash' }
 
 /** Làm sạch chuỗi người dùng/DB trước khi đưa vào prompt: bỏ xuống dòng, dấu nháy kép, cắt ngắn. */
 export function clean(s: unknown, max: number): string {

@@ -27,7 +27,7 @@ const DIRECTIONS: Array<{ id: TreeDirection; label: string; short: string; hint:
   { id: 'both', label: 'Cả hai phía', short: 'Cả hai', hint: 'Xem cả tổ tiên lẫn con cháu quanh một người' },
 ]
 
-const btn = 'inline-flex items-center gap-1.5 min-h-[40px] px-3.5 text-sm font-semibold rounded-xl border border-border bg-surface text-ink-soft hover:bg-primary-light hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+const btn = 'inline-flex items-center gap-1.5 min-h-[40px] px-3 sm:px-3.5 whitespace-nowrap text-sm font-semibold rounded-xl border border-border bg-surface text-ink-soft hover:bg-primary-light hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
 /** Thanh công cụ: tìm người, hướng xem, số đời, làm nổi bật nhánh, về chỗ của tôi / về cả dòng họ. Chữ thường ngày, nút ≥ 40 px. */
 export function TreeToolbar({ gid, direction, onDirection, depth, onDepth, branches, branchId, onBranch, onPickPerson, onHome, onMe, focusMode }: TreeToolbarProps) {
@@ -35,6 +35,7 @@ export function TreeToolbar({ gid, direction, onDirection, depth, onDepth, branc
   const [results, setResults] = useState<TreePerson[]>([])
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
+  const [showOpts, setShowOpts] = useState(false) // chỉ ảnh hưởng điện thoại; từ màn hình vừa trở lên luôn hiện
   const seq = useRef(0)
 
   useEffect(() => {
@@ -87,7 +88,8 @@ export function TreeToolbar({ gid, direction, onDirection, depth, onDepth, branc
           )}
         </div>
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <button type="button" onClick={() => setShowOpts(v => !v)} aria-expanded={showOpts} className={`${btn} md:hidden`}>⚙ Tuỳ chọn xem</button>
           {onMe && <button type="button" onClick={onMe} className={btn}><Icon name="user" size={16} /> Chỗ của tôi</button>}
           <button type="button" onClick={onHome} className={btn} title={focusMode ? 'Bỏ chế độ tập trung, xem lại cả dòng họ' : 'Tải lại cây từ máy chủ'}>
             {focusMode ? '← Xem cả dòng họ' : 'Làm mới'}
@@ -95,7 +97,7 @@ export function TreeToolbar({ gid, direction, onDirection, depth, onDepth, branc
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className={`${showOpts ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-x-4 gap-y-2`}>
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-ink-soft">Xem:</span>
           <div className="inline-flex rounded-xl border border-border bg-surface p-0.5" role="group" aria-label="Hướng xem">

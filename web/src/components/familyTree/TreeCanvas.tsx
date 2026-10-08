@@ -16,6 +16,8 @@ interface TreeCanvasProps {
   fit: { nonce: number }
   /** người của tôi: cây lớn mở ở mức đọc được, căn giữa vào người này (nếu không có thì vào gốc dòng họ) */
   homeId?: string | null
+  /** bề rộng (px) bảng thông tin đang nổi bên phải — khi căn giữa một người, chừa phần này để thẻ không bị che */
+  reserveRight?: number
   focus: { personId: string | null; nonce: number }
   className?: string
 }
@@ -32,7 +34,7 @@ const CULL_ABOVE = 250
  * Thẻ là phần tử HTML (dễ truy cập), đường nối là một SVG chung. Trong lúc kéo chỉ đổi `transform` bằng ref (không render lại
  * React); cây lớn (> 250 thẻ) chỉ dựng các thẻ đang trong khung nhìn.
  */
-export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, className = '' }: TreeCanvasProps) {
+export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, reserveRight = 0, className = '' }: TreeCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const view = useRef<View>({ x: 0, y: 0, k: 1 })
@@ -40,10 +42,33 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
   const [visible, setVisible] = useState<Set<string> | null>(null)
   const rafRef = useRef<number | null>(null)
   const culling = layout.nodes.length > CULL_ABOVE
+  // Dùng ref (không đưa vào deps): bảng thông tin mở/đóng KHÔNG được làm cây tự căn lại giữa người cũ.
+  const reserveRef = useRef(reserveRight)
+  reserveRef.current = reserveRight
+
+  // Chỉ báo "còn N người ngoài khung" (trái/phải/trên/dưới) — cây có nhiều nhánh tách rời thì người dùng biết còn gì ở ngoài.
+  const [off, setOff] = useState({ l: 0, r: 0, t: 0, b: 0 })
+  const nodesRef = useRef(layout.nodes); nodesRef.current = layout.nodes
 
   const apply = useCallback(() => {
     const w = worldRef.current
-    if (w) w.style.transform = `translate(${view.current.x}px, ${view.current.y}px) scale(${view.current.k})`
+    const { x: vx, y: vy, k } = view.current
+    if (w) w.style.transform = `translate(${vx}px, ${vy}px) scale(${k})`
+    const host = hostRef.current
+    if (!host) return
+    // Nhãn "Đời N" dính mép trái khung: chỉ đổi vị trí dọc theo cây (không render lại React khi kéo)
+    host.querySelectorAll<HTMLElement>('[data-row-y]').forEach(el => { el.style.transform = `translateY(${vy + (Number(el.dataset.rowY) - 10) * k}px)` })
+    const W = host.clientWidth; const H = host.clientHeight
+    if (!W || !H) return
+    let l = 0, r = 0, t = 0, b = 0
+    for (const n of nodesRef.current) {
+      if (n.ghost) continue
+      if ((n.x + n.w) * k + vx < 0) l++
+      else if (n.x * k + vx > W) r++
+      if ((n.y + n.h) * k + vy < 0) t++
+      else if (n.y * k + vy > H) b++
+    }
+    setOff(prev => (prev.l === l && prev.r === r && prev.t === t && prev.b === b ? prev : { l, r, t, b }))
   }, [])
 
   const updateVisible = useCallback(() => {
@@ -102,7 +127,10 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
       }
       if (!target) return
       const k = READABLE_K
-      setView({ k, x: r.width / 2 - (target.x + target.w / 2) * k, y: r.height * (mine ? 0.42 : 0.2) - target.y * k }, true)
+      // Cây thấp hơn khung: căn dọc cả cây để thấy trọn mọi đời (không cắt hàng trên cùng); cây cao: đưa người đích lên giữa-trên.
+      const fitsY = layout.height * k <= r.height - 16
+      const y = fitsY ? (r.height - layout.height * k) / 2 : r.height * (mine ? 0.42 : 0.2) - target.y * k
+      setView({ k, x: r.width / 2 - (target.x + target.w / 2) * k, y }, true)
     }
     updateVisible()
   }, [layout.width, layout.height, layout.nodes, layout.byPerson, homeId, setView, updateVisible])
@@ -111,7 +139,8 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
     const host = hostRef.current; const n = layout.byPerson.get(personId); if (!host || !n) return
     const r = host.getBoundingClientRect()
     const k = Math.min(1, Math.max(0.6, view.current.k))
-    setView({ k, x: r.width / 2 - (n.x + n.w / 2) * k, y: r.height / 2 - (n.y + n.h / 2) * k }, true)
+    const free = r.width > 900 ? r.width - reserveRef.current : r.width // màn hình hẹp: bảng thông tin là ngăn kéo phía dưới, không chiếm ngang
+    setView({ k, x: free / 2 - (n.x + n.w / 2) * k, y: r.height / 2 - (n.y + n.h / 2) * k }, true)
     updateVisible()
   }, [layout.byPerson, setView, updateVisible])
 
@@ -185,6 +214,26 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
     e.preventDefault()
   }
 
+  // Mỗi hàng thẻ = một đời: dải nền xen kẽ + nhãn "Đời N" để nhìn là biết thế hệ (đời theo dữ liệu thật của dòng họ, không tính lại khi mở rộng nhánh).
+  const rows = useMemo(() => {
+    const m = new Map<number, { y: number; h: number; gen: number }>()
+    for (const n of layout.nodes) {
+      if (n.ghost) continue
+      const g = people.get(n.personId)?.generation
+      if (g === undefined) continue
+      const cur = m.get(n.y)
+      if (!cur || g < cur.gen) m.set(n.y, { y: n.y, h: n.h, gen: g })
+    }
+    return [...m.values()].sort((a, b) => a.y - b.y)
+  }, [layout.nodes, people])
+
+  const panToward = useCallback((side: 'l' | 'r' | 't' | 'b') => {
+    const host = hostRef.current; if (!host) return
+    const v = view.current; const W = host.clientWidth; const H = host.clientHeight
+    setView({ ...v, x: v.x + (side === 'l' ? W * 0.7 : side === 'r' ? -W * 0.7 : 0), y: v.y + (side === 't' ? H * 0.7 : side === 'b' ? -H * 0.7 : 0) }, true)
+    updateVisible()
+  }, [setView, updateVisible])
+
   const shown = useMemo(() => (visible ? layout.nodes.filter(n => visible.has(n.key)) : layout.nodes), [layout.nodes, visible])
 
   return (
@@ -201,18 +250,27 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
       className={`relative overflow-hidden touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-2xl bg-bg border border-border cursor-grab active:cursor-grabbing ${className}`}
     >
       <div ref={worldRef} style={{ position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', willChange: 'transform', width: layout.width, height: layout.height }}>
+        {rows.length > 1 && rows.map(r => (
+          <div key={r.y} aria-hidden="true" style={{ position: 'absolute', left: 0, top: r.y - 14, width: layout.width, height: r.h + 28, pointerEvents: 'none' }}
+            className={r.gen % 2 === 0 ? 'bg-primary/[0.045]' : ''} />
+        ))}
         <svg width={layout.width} height={layout.height} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }} aria-hidden="true">
           {layout.edges.map(e => {
             if (e.kind === 'union') {
               const m = /^M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+)/.exec(e.d)
               return (
                 <g key={e.key}>
-                  <path d={e.d} fill="none" stroke="rgb(var(--color-primary))" strokeWidth={2} strokeDasharray={e.ended ? '4 4' : undefined} />
-                  {m && <text x={(Number(m[1]) + Number(m[3])) / 2} y={Number(m[2]) - 4} textAnchor="middle" fontSize={12} fill="rgb(var(--color-primary))">{e.ended ? '⚮' : '⚭'}</text>}
+                  <path d={e.d} fill="none" stroke="rgb(var(--color-primary))" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={e.ended ? '4 4' : undefined} />
+                  {m && (
+                    <g transform={`translate(${(Number(m[1]) + Number(m[3])) / 2} ${Number(m[2])})`}>
+                      <circle r={11} fill="rgb(var(--color-surface))" stroke="rgb(var(--color-primary))" strokeWidth={2} strokeDasharray={e.ended ? '3 3' : undefined} />
+                      <text y={4.5} textAnchor="middle" fontSize={13} fill={e.ended ? 'rgb(var(--color-muted))' : 'rgb(var(--color-primary))'}>{e.ended ? '×' : '♥'}</text>
+                    </g>
+                  )}
                 </g>
               )
             }
-            return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-muted) / 0.6)" strokeWidth={1.5} strokeDasharray={e.secondary || e.soft ? '5 4' : undefined} />
+            return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-muted) / 0.7)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={e.secondary || e.soft ? '6 5' : undefined} />
           })}
         </svg>
         {shown.map(n => {
@@ -237,6 +295,20 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
           )
         })}
       </div>
+      {rows.length > 1 && (
+        <div aria-hidden="true" className="absolute left-0 top-0 h-full w-full pointer-events-none overflow-hidden">
+          {rows.map(r => (
+            <span key={r.y} data-row-y={r.y} style={{ position: 'absolute', left: 8, top: 0, transform: `translateY(${view.current.y + (r.y - 10) * view.current.k}px)` }}
+              className="text-[12px] font-bold text-ink-soft bg-bg/85 border border-border/70 rounded-md px-1.5 py-0.5 select-none">Đời {r.gen + 1}</span>
+          ))}
+        </div>
+      )}
+      {([['l', '‹', 'trái', 'left-3 top-1/2 -translate-y-1/2'], ['r', '›', 'phải', 'right-3 top-1/2 -translate-y-1/2'], ['t', '︿', 'phía trên', 'left-1/2 top-3 -translate-x-1/2'], ['b', '﹀', 'phía dưới', 'left-1/2 bottom-3 -translate-x-1/2']] as const).map(([side, glyph, label, pos]) => off[side] > 0 && (
+        <button key={side} type="button" onClick={() => panToward(side)} aria-label={`Còn ${off[side]} người ở ${label}, bấm để xem`}
+          className={`absolute ${pos} z-10 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-surface/95 px-3 py-1.5 text-sm font-semibold text-primary shadow-md hover:bg-primary-light focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+          <span aria-hidden="true" className="text-base leading-none">{glyph}</span> Còn {off[side]} người
+        </button>
+      ))}
       <div className="absolute right-3 bottom-3 flex items-center gap-1.5 text-xs">
         <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-10 h-10 text-lg rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">−</button>
         <span className="min-w-[3rem] text-center font-semibold text-muted tabular-nums" aria-live="off">{zoomPct}%</span>
