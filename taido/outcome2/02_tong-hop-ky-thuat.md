@@ -351,6 +351,7 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | 8 | Kiểm thử tải (k6): 50 gia đình × 5 người, kịch bản mở app + poll + tải ảnh | Công suất, p95 dưới tải | 1 ngày |
 | 9 | Cổng CI trước `autodeploy` + chạy thử migration trên MySQL 8 trong CI | Giảm sự cố loại 10-01/10-03 | 1 ngày |
 | 10 | Đặt `default-time-zone='+07:00'` cho MySQL sau khi thử trên bản sao | Số liệu theo ngày/giờ đúng | nửa ngày + thử nghiệm |
+| 11 | Khi triển khai lưu trữ Cloudflare R2 ([kế hoạch](../../docs/project/cloudflare-storage-plan.md), chưa quyết định): đo thêm số đối tượng/byte theo gia đình, tỉ lệ lỗi tải lên, độ trễ tải lên p95 so với đường local hiện nay | Dung lượng và độ tin cậy lưu trữ | kèm TASK-056 |
 
 **Mục tiêu đề xuất (SLO) cho giai đoạn beta 10–50 gia đình:** uptime công khai ≥ 99,5%/tháng; tỉ lệ 5xx < 1% request; TTFB trang < 0,8 s; LCP p75 < 2,5 s (điện thoại 4G); CLS p75 < 0,1; thời gian khôi phục sau sự cố < 30 phút; sao lưu ngoài VPS mỗi ngày và diễn tập khôi phục mỗi quý.
 
@@ -372,3 +373,13 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 ---
 
 *Số liệu thu thập 2026-10-08 bằng truy vấn đọc-không-ghi và đo chủ động; không dữ liệu cá nhân nào được trích vào báo cáo. Lần đo kế tiếp nên được lặp lại sau khi bật probe uptime, web analytics và sửa mô hình ghi nhận phiên (§7) để các chỉ số 🔴 chuyển thành 🟢.*
+
+## Lịch sử cập nhật
+
+> Quy tắc: số liệu phải được đo lại khi có thay đổi đáng kể và ít nhất mỗi tuần một lần khi hệ thống đang chạy — xem [`rules/ai-agent/outcome-reports.md`](../../rules/ai-agent/outcome-reports.md). Bản làm việc: `D:\taido\outcome2\`; bản chép có version: `taido/outcome2/` (giống hệt).
+
+| Ngày đo | Thay đổi | Ghi chú |
+|---|---|---|
+| 2026-10-08 | Lần đo đầu: tốc độ tải, uptime, log autodeploy, truy vấn `visit_logs`, tài nguyên VPS | Bản `d019387` |
+| 2026-10-08 | Không đo lại số liệu; ghi chú kế hoạch lưu trữ Cloudflare (§7: bổ sung chỉ số dung lượng/đối tượng khi triển khai R2) | Thay đổi chỉ ở tài liệu, production không đổi |
+| Lần đo kế tiếp | Đến hạn: **2026-10-15** (hoặc ngay sau lần deploy kế tiếp) | |

@@ -1,7 +1,8 @@
 # Báo cáo trạng thái tính năng & Bug list — GoldenCare / Golden Memories
 
 > **Phạm vi:** toàn bộ vòng đời dự án, từ commit đầu tiên (2026-05-30) đến 2026-10-08.
-> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `d019387` (master `e272232`).
+> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `d019387` (master đã có thêm các commit chỉ-tài-liệu, không deploy).
+> **Cập nhật lần cuối:** 2026-10-08 — thêm kế hoạch Cloudflare R2/video (PLANNED) và quy tắc cập nhật báo cáo này ([`rules/ai-agent/outcome-reports.md`](../../rules/ai-agent/outcome-reports.md)). Xem "Lịch sử cập nhật" cuối file.
 > **Nguồn số liệu:** git (756 commit), `tasks/`, `review/` (3 đợt review/audit), nhật ký vận hành `server/logs/` (51 log), truy vấn đọc-không-ghi vào DB production ngày 2026-10-08, và đọc lại mã nguồn tại HEAD để xác nhận trạng thái từng lỗi còn mở.
 > **Quy ước nhãn trạng thái:** ✅ **LIVE** = đã chạy trên production và đã kiểm tra · 🟡 **LIVE-HẠN CHẾ** = đã deploy nhưng đang tắt cờ / chỉ bật cho nhóm thử · 🧪 **CODE-ONLY** = đã viết, chưa kiểm thử trên thiết bị/dữ liệu thật · ⏸ **TẠM DỪNG** · 🔲 **CHƯA LÀM**.
 
@@ -105,7 +106,9 @@
 | Hardening: user `deploy` + khoá SSH, tắt root/password, ufw, fail2ban, swap | ✅ (2026-09-21) |
 | Autodeploy nhánh `autodeploy` (timer 2 phút, sao lưu trước khi migrate, healthcheck, rollback mã) | ✅ — 123 lần thành công / 127 commit mới phát hiện (2026-09-21 → 10-08); **4 lần thất bại, đều tự rollback** (2 sự cố ngày 10-01 và 10-03, xem §4.8); 26 lần liên tiếp thành công từ 10-06 |
 | Sao lưu DB hằng ngày 02:00, giữ 14 ngày, đã diễn tập khôi phục | ✅ — **chỉ nằm trên VPS** |
-| Sao lưu **ngoài VPS** tự động | 🔲 CHƯA (F-028) |
+| Sao lưu **ngoài VPS** tự động | 🔲 CHƯA (F-028) — đề xuất làm sớm bằng `rclone` sang Cloudflare R2 (GĐ 0 trong kế hoạch lưu trữ) |
+| Lưu ảnh/ghi âm trên **Cloudflare R2** (hiện lưu đĩa VPS, `/static`) | 📝 **PLANNED — chờ quyết định, chưa triển khai**: [kế hoạch](../../docs/project/cloudflare-storage-plan.md), ADR-0017 (Proposed), TASK-056 (~6–9 ngày công) |
+| **Video** trong kỷ niệm | 📝 **PLANNED — chờ quyết định** (đề xuất Cloudflare Stream nếu làm): TASK-057 (~4–6 ngày công); hiện chưa có video ở bất kỳ tầng nào |
 | Giám sát lỗi (Sentry/GlitchTip), giám sát uptime ngoài, cảnh báo | 🔲 CHƯA (F-029) |
 | CI chặn trước khi vào `autodeploy` | 🔲 CHƯA (F-030): có `ci.yml` nhưng autodeploy chỉ chờ healthcheck |
 | Email giao dịch (Brevo) | ✅ |
@@ -269,6 +272,7 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 
 ### 5.2 Quyết định đang chờ chủ dự án
 
+0. **Lưu trữ media trên Cloudflare R2 / video:** 9 câu hỏi D1–D9 ở [kế hoạch](../../docs/project/cloudflare-storage-plan.md) §9 (mặc định đề xuất: chuyển ảnh/ghi âm lên R2 theo giai đoạn, làm trước phần sao lưu `rclone` sang R2; video để sau). Không giai đoạn nào tự chạy.
 1. **Bật AI?** Đề xuất: lời chúc + gợi ý ảnh trước (gia đình phải bật "Tính năng AI"); bản tin tuần sau khi theo dõi; OCR cần thử ảnh đơn thật; TTS cần tính phí vào `ai_usage` trước.
 2. **Đổi khoá OpenRouter** (khoá đã gửi qua chat).
 3. **D1:** gia đình mới tạo mặc định gói free = 1 thành viên khi `PAYMENTS_ENABLED=1` — giữ paywall hay cấp hạn mức beta?
@@ -288,3 +292,12 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 ---
 
 *Báo cáo lập ngày 2026-10-08. Mọi con số "production" lấy bằng truy vấn đọc-không-ghi; không dữ liệu cá nhân nào được trích vào báo cáo.*
+
+## Lịch sử cập nhật
+
+> Quy tắc: mỗi khi hiện trạng đổi phải cập nhật file này và `02_tong-hop-ky-thuat.md`, rồi thêm một dòng ở đây — xem [`rules/ai-agent/outcome-reports.md`](../../rules/ai-agent/outcome-reports.md). Bản làm việc: `D:\taido\outcome2\`; bản chép có version: `taido/outcome2/` (giống hệt).
+
+| Ngày | Thay đổi | Lý do |
+|---|---|---|
+| 2026-10-08 | Lập báo cáo lần đầu (47 phát hiện audit, 4 deploy lỗi, số liệu production) | Yêu cầu chủ dự án |
+| 2026-10-08 | Thêm kế hoạch Cloudflare R2 + video (PLANNED, chưa triển khai); thêm quyết định chờ ở §5.2; ghi quy tắc cập nhật báo cáo | Yêu cầu "lên kế hoạch nhưng chưa triển khai" và "ghi vào rule" |
