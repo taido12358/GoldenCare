@@ -96,7 +96,8 @@ test('thành công: trả tối đa 3 bản nháp; prompt có xưng hô/phong c�
   assert.equal(r.status, 200)
   assert.equal(r.json.data.drafts.length, 3)
   const body = orCalls[0].body
-  assert.equal(body.model, 'google/gemini-2.5-flash-lite')
+  assert.equal(body.model, 'qwen/qwen3.7-flash')
+  assert.deepEqual(body.reasoning, { enabled: false }, 'tắt suy luận (Qwen3.7 mặc định bật → nội dung rỗng)')
   assert.equal(body.max_tokens, 600)
   assert.deepEqual(body.response_format, { type: 'json_object' })
   const [sys, usr] = [body.messages[0].content as string, body.messages[1].content as string]
