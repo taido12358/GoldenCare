@@ -8,31 +8,65 @@ import {
   TouchableOpacity,
   Animated,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import {useNavigation, useRoute, RouteProp} from '@react-navigation/native';
-import type {
-  AuthScreenNavigationProp,
-  RootScreenNavigationProp,
-} from '../../navigation/types';
+import type {AuthScreenNavigationProp} from '../../navigation/types';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
+import Icon from '../../components/Icon';
+import {uploadAvatar, type PickedPhoto} from '../../services/photoService';
+import {authService} from '../../services/authService';
+import {toast} from '../../store/useToastStore';
+import {logger} from '../../utils/logger';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {launchCamera} from 'react-native-image-picker';
+import BarcodeScanning, {BarcodeFormat} from '@react-native-ml-kit/barcode-scanning';
 
 const INVITE_CODE_LENGTH = 6;
 
+/** Xem ghi chú giống hệt ở CreateFamilyScreen — chỉ có familyId sau khi tham gia thành công. */
+async function uploadPendingAvatar(
+  familyId: string,
+  photo: PickedPhoto,
+  setUser: ReturnType<typeof useAuthStore.getState>['setUser'],
+): Promise<void> {
+  try {
+    const publicUrl = await uploadAvatar(familyId, photo);
+    setUser({avatar_url: publicUrl});
+    const user = useAuthStore.getState().user;
+    if (user?.name && user.role) {
+      await authService.updateProfile({
+        name: user.name,
+        role: user.role,
+        font_size: user.font_size,
+        avatar_url: publicUrl,
+      });
+    }
+  } catch (err: unknown) {
+    logger.warn('JoinFamilyScreen: upload ảnh đại diện thất bại', err);
+    toast.warning('Chưa lưu được ảnh đại diện — bạn có thể đổi lại sau ở Hồ sơ cá nhân.');
+  }
+}
 
 export default function JoinFamilyScreen() {
   const navigation = useNavigation<AuthScreenNavigationProp>();
-  const route = useRoute<RouteProp<Record<string, {deepLinkCode?: string} | undefined>, string>>();
+  const route = useRoute<
+    RouteProp<Record<string, {deepLinkCode?: string; pendingAvatar?: PickedPhoto} | undefined>, string>
+  >();
   const {setFamily, setMyRole} = useFamilyStore();
   const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
   const isElder = user?.role === 'elder';
 
   const deepLinkCode = route.params?.deepLinkCode;
+  const pendingAvatar = route.params?.pendingAvatar;
   const deepLinkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -54,10 +88,18 @@ export default function JoinFamilyScreen() {
   const [familyInfo, setFamilyInfo] = useState<Family | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [joinedSuccessfully, setJoinedSuccessfully] = useState(false);
+  const [isScanningQR, setIsScanningQR] = useState(false);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
   const welcomeAnimation = useRef(new Animated.Value(0)).current;
+
+  // Ref luôn trỏ tới bản `handleJoin` mới nhất — listener deep-link (đăng ký 1 lần lúc mount, xem
+  // dưới) trước đây đóng gói `handleJoin` cũ với state isJoining/joinedSuccessfully lúc mount, nên
+  // guard "chặn gọi trùng" bị vô hiệu hoá nếu sự kiện 'url' bắn ra lần 2 (Android redeliver intent,
+  // bấm lại link mời trong lúc request đầu đang chạy hoặc sau khi đã join xong). Gọi qua ref để luôn
+  // thấy state mới nhất — cùng pattern đã dùng ở OTPVerifyScreen.
+  const handleJoinRef = useRef<(code: string) => void>(() => {});
 
   // Deep link listener
   useEffect(() => {
@@ -70,7 +112,7 @@ export default function JoinFamilyScreen() {
         // Auto-submit if all 6 chars filled — store ID so it can be cleared on unmount.
         deepLinkTimerRef.current = setTimeout(() => {
           if (mountedRef.current && code.every(c => c !== '')) {
-            handleJoin(code.join(''));
+            handleJoinRef.current(code.join(''));
           }
         }, 500);
       }
@@ -88,8 +130,6 @@ export default function JoinFamilyScreen() {
     return () => {
       subscription.remove();
     };
-    // handleJoin được gọi gián tiếp qua deep link; cố ý chạy 1 lần khi mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Welcome animation on success
@@ -104,11 +144,7 @@ export default function JoinFamilyScreen() {
       ]).start();
 
       const timer = setTimeout(() => {
-        // 'Main' nằm ở RootStack — reset trên navigator cha để xoá luồng Auth.
-        navigation.getParent<RootScreenNavigationProp>()?.reset({
-          index: 0,
-          routes: [{name: 'Main'}],
-        });
+        navigation.navigate('NotificationPermission', {permission: 'notification'});
       }, 2500);
       return () => clearTimeout(timer);
     }
@@ -193,31 +229,63 @@ export default function JoinFamilyScreen() {
           setFamily(family.id, family.name, family.invite_code || '');
           setMyRole(member_role as 'admin' | 'member' | 'elder');
           setJoinedSuccessfully(true);
+          if (pendingAvatar) {
+            void uploadPendingAvatar(family.id, pendingAvatar, setUser);
+          }
         }
       } catch (err: unknown) {
-        const axiosErr = err as {
-          response?: {status?: number; data?: {message?: string}};
-        };
+        // Bug thật: server trả 404 cho mã mời sai và 400 (không phải 409) cho "đã là thành viên
+        // rồi" — nhánh status===409 ở đây không bao giờ khớp nên "đã là thành viên" luôn rơi vào
+        // else, và else lại đọc sai tên field (`data.message` thay vì `data.error` — server dùng
+        // {success, error}, xem convention chung ở utils/errorMessage.ts). Kết quả: thông điệp cụ
+        // thể của server (đã là thành viên, gia đình đã đạt tối đa thành viên, thử mã quá nhiều
+        // lần bị chặn tạm thời) đều bị mất, chỉ còn "Có lỗi xảy ra. Vui lòng thử lại." chung chung.
+        // Dùng getFriendlyErrorMessage (đã dùng đúng ở các màn khác trong app) thay vì tự parse
+        // theo status code dễ lệch với server.
         triggerShake();
         setInviteCode(Array(INVITE_CODE_LENGTH).fill(''));
         inputRefs.current[0]?.focus();
-
-        if (axiosErr?.response?.status === 404) {
-          setError('Mã mời không tồn tại. Vui lòng kiểm tra lại.');
-        } else if (axiosErr?.response?.status === 409) {
-          setError('Bạn đã là thành viên của nhóm này.');
-        } else {
-          setError(
-            axiosErr?.response?.data?.message ||
-              'Có lỗi xảy ra. Vui lòng thử lại.',
-          );
-        }
+        setError(getFriendlyErrorMessage(err, 'Mã mời không tồn tại. Vui lòng kiểm tra lại.'));
       } finally {
         setIsJoining(false);
       }
     },
-    [isJoining, joinedSuccessfully, setFamily, setMyRole, triggerShake],
+    [isJoining, joinedSuccessfully, setFamily, setMyRole, triggerShake, pendingAvatar, setUser],
   );
+
+  useEffect(() => {
+    handleJoinRef.current = handleJoin;
+  }, [handleJoin]);
+
+  const handleScanQR = useCallback(async () => {
+    setIsScanningQR(true);
+    setError(null);
+    try {
+      const result = await launchCamera({ mediaType: 'photo', cameraType: 'back', saveToPhotos: false });
+      if (!result.assets?.[0]?.uri) { setIsScanningQR(false); return; }
+      const barcodes = await BarcodeScanning.scan(result.assets[0].uri);
+      const qr = barcodes.find(b => b.format === BarcodeFormat.QR_CODE);
+      if (!qr) {
+        setError('Không tìm thấy mã QR trong ảnh. Hãy thử lại và chụp rõ hơn nhé!');
+        setIsScanningQR(false);
+        return;
+      }
+      const match = qr.value.match(/[?&]code=([A-Za-z0-9]{6})/);
+      if (!match) {
+        setError('Mã QR này không phải mã mời Golden Memories.');
+        setIsScanningQR(false);
+        return;
+      }
+      const code = match[1].toUpperCase();
+      setInviteCode(code.split(''));
+      setIsScanningQR(false);
+      setTimeout(() => handleJoinRef.current(code), 300);
+    } catch (err) {
+      logger.warn('JoinFamilyScreen: QR scan failed', err);
+      setError('Không quét được mã QR. Bạn thử lại hoặc nhập mã thủ công nhé.');
+      setIsScanningQR(false);
+    }
+  }, []);
 
   const allDigitsFilled = inviteCode.every(c => c !== '');
 
@@ -241,7 +309,7 @@ export default function JoinFamilyScreen() {
                 ],
               },
             ]}>
-            <Text style={styles.successEmoji}>🌸</Text>
+            <Icon name="heart" color={Colors.primary} size={72} style={styles.successEmoji} />
             <Text style={styles.successTitle}>
               {isElder
                 ? `Chào mừng ${user?.name || 'Ông/Bà'} đến với`
@@ -264,7 +332,7 @@ export default function JoinFamilyScreen() {
   // ---- INPUT STATE ----
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <FadeInView style={styles.container}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}>
@@ -320,9 +388,26 @@ export default function JoinFamilyScreen() {
           </View>
         )}
 
+        {/* QR scan button */}
+        <TouchableOpacity
+          style={[styles.qrButton, isElder && styles.qrButtonLarge, (isJoining || joinedSuccessfully) && styles.qrButtonDisabled]}
+          onPress={handleScanQR}
+          disabled={isScanningQR || isJoining || joinedSuccessfully}
+          activeOpacity={0.75}
+        >
+          {isScanningQR ? (
+            <ActivityIndicator size="small" color={Colors.primary} />
+          ) : (
+            <Icon name="qr-code" size={isElder ? 24 : 20} color={Colors.primary} />
+          )}
+          <Text style={[styles.qrButtonText, isElder && styles.qrButtonTextLarge]}>
+            {isScanningQR ? 'Đang quét…' : 'Quét mã QR'}
+          </Text>
+        </TouchableOpacity>
+
         <Card style={[styles.hintCard, isElder && styles.hintCardLarge]}>
           <Text style={[styles.hintText, isElder && styles.hintTextLarge]}>
-            Nếu con cháu gửi link, bấm vào link{'\n'}để tự động điền mã nhé!
+            Hoặc camera điện thoại quét mã QR{'\n'}sẽ tự mở và điền mã cho bạn!
           </Text>
         </Card>
 
@@ -335,7 +420,7 @@ export default function JoinFamilyScreen() {
             variant="primary"
           />
         </View>
-      </View>
+      </FadeInView>
     </SafeAreaView>
   );
 }
@@ -447,6 +532,34 @@ const styles = StyleSheet.create({
   hintTextLarge: {
     fontSize: 18,
     lineHeight: 26,
+  },
+  qrButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    borderRadius: 14,
+    paddingVertical: Spacing.md,
+    marginBottom: Spacing.md,
+    backgroundColor: Colors.primaryLight + '20',
+  },
+  qrButtonLarge: {
+    paddingVertical: Spacing.lg,
+    borderRadius: 18,
+    marginBottom: Spacing.lg,
+  },
+  qrButtonDisabled: {
+    opacity: 0.5,
+  },
+  qrButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  qrButtonTextLarge: {
+    fontSize: 20,
   },
   buttonContainer: {
     marginTop: Spacing.sm,

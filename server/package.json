@@ -1,0 +1,45 @@
+{
+  "name": "golden-memories-server",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "node -r ts-node/register/transpile-only --test tests/otp.test.ts tests/env.test.ts tests/voiceCleanup.test.ts tests/medicationLogs.test.ts tests/adminAuth.test.ts tests/adminLoginGuard.test.ts tests/adminRoutes.test.ts tests/pairing.test.ts tests/today.test.ts tests/healthConsent.test.ts tests/careLoop.test.ts tests/memoryAudio.test.ts tests/assistantSafety.test.ts tests/assistantRoute.test.ts tests/auth.test.ts tests/subscription.test.ts tests/reminderTimes.test.ts tests/tts.test.ts tests/uploadedFile.test.ts tests/ai.test.ts tests/aiPhoto.test.ts tests/aiGreeting.test.ts tests/weeklyDigest.test.ts tests/adminViewer.test.ts tests/familyTreePersons.test.ts tests/familyTreeGraph.test.ts tests/familyTreeRelations.test.ts tests/kinship.test.ts tests/familyTreeClaims.test.ts tests/treeLayout.test.ts tests/personForm.test.ts tests/familyTreeAccess.test.ts tests/familyTreeCalendar.test.ts tests/memoryPersons.test.ts tests/familyTreeImport.test.ts tests/familyTreeImportRoute.test.ts tests/gedcom.test.ts tests/printTree.test.ts tests/familyTreeCache.test.ts tests/familyTreeBeta.test.ts tests/familyTreeOpenApi.test.ts tests/familyTreePurge.test.ts tests/aiOcr.test.ts tests/memoryPermissions.test.ts tests/memoryPermissionsWeb.test.ts tests/lifeText.test.ts",
+    "migrate": "ts-node src/scripts/migrate.ts",
+    "seed": "ts-node src/scripts/seed.ts",
+    "seed:fake-users": "ts-node src/scripts/seedFakeUsers.ts",
+    "admin:hash": "ts-node src/scripts/hashAdminPassword.ts",
+    "admin:hash:prod": "node dist/scripts/hashAdminPassword.js",
+    "migrate:prod": "node dist/scripts/migrate.js",
+    "seed:prod": "node dist/scripts/seed.js"
+  },
+  "dependencies": {
+    "@payos/node": "^1.0.10",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-async-errors": "^3.1.1",
+    "google-auth-library": "^10.9.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.10.1",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^9.0.3",
+    "uuid": "^10.0.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/node": "^20.14.10",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^8.0.1",
+    "@types/uuid": "^10.0.0",
+    "@types/web-push": "^3.6.4",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.5.3"
+  }
+}

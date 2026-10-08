@@ -14,11 +14,17 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {
   healthService,
   type MedicationLog,
+  type AdherenceResult,
 } from '../../services/healthService';
+import {toYMD} from '../../utils/dateFormatter';
 import Avatar from '../../components/Avatar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface LogGroup {
   date: string;
@@ -34,11 +40,34 @@ export default function MedicationLogScreen() {
   const [selectedElderId, setSelectedElderId] = useState<string>(
     isElder ? user?.id ?? '' : elders[0]?.user_id ?? '',
   );
+  // Bug thật: elders (từ useFamilyStore) có thể nạp SAU khi màn hình này đã mount (gọi song song
+  // lúc đăng nhập) — nếu chỉ khởi tạo 1 lần trong useState, selectedElderId kẹt ở '' mãi mãi, danh
+  // sách lịch sử + biểu đồ tuân thủ không bao giờ tải dù server đã có dữ liệu (cùng lỗi đã sửa ở
+  // MedicationManagerScreen.tsx và HealthDashboardScreen.tsx).
+  useEffect(() => {
+    if (!isElder && !selectedElderId && elders.length > 0) {
+      setSelectedElderId(elders[0].user_id);
+    }
+  }, [isElder, elders, selectedElderId]);
+
   const [currentDate, setCurrentDate] = useState(new Date());
   const [logGroups, setLogGroups] = useState<LogGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adherence, setAdherence] = useState<AdherenceResult | null>(null);
+  const [adherenceDays, setAdherenceDays] = useState<7 | 30>(7);
+
+  // Biểu đồ tuân thủ — lỗi phần này không kéo sập danh sách lịch sử.
+  useEffect(() => {
+    if (!selectedElderId) {
+      return;
+    }
+    healthService
+      .getAdherence(selectedElderId, adherenceDays)
+      .then(res => setAdherence(res.data?.data ?? null))
+      .catch(() => setAdherence(null));
+  }, [selectedElderId, adherenceDays]);
 
   const fetchLogs = useCallback(async () => {
     if (!selectedElderId) {
@@ -46,17 +75,16 @@ export default function MedicationLogScreen() {
     }
     try {
       setError(null);
-      const dateStr = currentDate.toISOString().slice(0, 10);
+      const dateStr = toYMD(currentDate);   // ngày LOCAL — không dùng UTC
       const res = await healthService.getMedicationLogs(selectedElderId, dateStr);
       const logs = res.data?.data?.logs ?? [];
       const group = groupLogsByDate(logs, dateStr);
       setLogGroups(group);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải lịch sử uống thuốc';
-      setError(message);
+      // Bug thật: err instanceof Error luôn đúng với lỗi Axios nên err.message luôn được dùng — đó
+      // là chuỗi kỹ thuật tiếng Anh của Axios, không phải thông điệp server thật trả về. Dùng
+      // getFriendlyErrorMessage thay vì err.message trực tiếp.
+      setError(getFriendlyErrorMessage(err, 'Không thể tải lịch sử uống thuốc'));
     }
   }, [selectedElderId, currentDate]);
 
@@ -85,9 +113,7 @@ export default function MedicationLogScreen() {
     }
   };
 
-  const isToday =
-    currentDate.toISOString().slice(0, 10) ===
-    new Date().toISOString().slice(0, 10);
+  const isToday = toYMD(currentDate) === toYMD(new Date());
 
   const formatDate = (d: Date): string => {
     const day = d.getDate();
@@ -112,6 +138,7 @@ export default function MedicationLogScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
+        <FadeInView>
         <Text style={styles.title}>Lịch sử uống thuốc</Text>
 
         {!isElder && elders.length > 0 && (
@@ -143,6 +170,74 @@ export default function MedicationLogScreen() {
           </ScrollView>
         )}
 
+        {adherence && adherence.daily.some(d => d.total > 0) && (
+          <View style={styles.adherenceCard}>
+            <View style={styles.adherenceHeader}>
+              <Text style={styles.adherenceTitle}>Tuân thủ uống thuốc</Text>
+              <View style={styles.adherenceToggle}>
+                {([7, 30] as const).map(d => (
+                  <TouchableOpacity
+                    key={d}
+                    style={[
+                      styles.adherenceToggleBtn,
+                      adherenceDays === d && styles.adherenceToggleBtnActive,
+                    ]}
+                    onPress={() => setAdherenceDays(d)}>
+                    <Text
+                      style={[
+                        styles.adherenceToggleText,
+                        adherenceDays === d && styles.adherenceToggleTextActive,
+                      ]}>
+                      {d} ngày
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            {adherence.overall_percent !== null && (
+              <Text style={styles.adherenceHero}>
+                {adherence.overall_percent}
+                <Text style={styles.adherenceHeroUnit}>%</Text>
+              </Text>
+            )}
+            <View style={styles.adherenceChart}>
+              {adherence.daily.map(d => (
+                <View key={d.date} style={styles.adherenceBarSlot}>
+                  {d.percent === null ? (
+                    <View style={styles.adherenceBarEmpty} />
+                  ) : (
+                    <View
+                      style={[
+                        styles.adherenceBar,
+                        {height: Math.max(4, (d.percent / 100) * 56)},
+                      ]}
+                    />
+                  )}
+                </View>
+              ))}
+            </View>
+            <View style={styles.adherenceAxis}>
+              <Text style={styles.adherenceAxisLabel}>
+                {adherence.from.slice(8, 10)}/{adherence.from.slice(5, 7)}
+              </Text>
+              <Text style={styles.adherenceAxisLabel}>
+                {adherence.to.slice(8, 10)}/{adherence.to.slice(5, 7)}
+              </Text>
+            </View>
+            {(() => {
+              const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0);
+              return missedTotal > 0 ? (
+                <View style={styles.adherenceMissedRow}>
+                  <Icon name="warning-outline" size={14} color={Colors.danger} />
+                  <Text style={styles.adherenceMissedNote}>
+                    {' '}{missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua
+                  </Text>
+                </View>
+              ) : null;
+            })()}
+          </View>
+        )}
+
         <View style={styles.dateNav}>
           <TouchableOpacity
             onPress={goToPrevDay}
@@ -150,7 +245,10 @@ export default function MedicationLogScreen() {
             activeOpacity={0.7}>
             <Text style={styles.dateArrowText}>◀</Text>
           </TouchableOpacity>
-          <Text style={styles.dateText}>📅 {formatDate(currentDate)}</Text>
+          <View style={styles.dateTextRow}>
+            <Icon name="calendar-outline" size={16} />
+            <Text style={styles.dateText}> {formatDate(currentDate)}</Text>
+          </View>
           <TouchableOpacity
             onPress={goToNextDay}
             style={[styles.dateArrow, isToday && styles.dateArrowDisabled]}
@@ -168,7 +266,7 @@ export default function MedicationLogScreen() {
 
         {logGroups.length === 0 ? (
           <EmptyState
-            icon="📋"
+            icon="clipboard-outline"
             title="Không có dữ liệu"
             message="Chưa có lịch sử uống thuốc cho ngày này"
           />
@@ -176,37 +274,62 @@ export default function MedicationLogScreen() {
           logGroups.map((group, gIdx) => (
             <View key={group.date}>
               {gIdx > 0 && <View style={styles.divider} />}
-              <Text style={styles.groupDate}>📅 {group.date}</Text>
-              {group.logs.map(log => (
-                <View key={log.id} style={styles.logRow}>
-                  <Text style={styles.logStatus}>
-                    {getStatusIcon(log.status)}
-                  </Text>
+              <View style={styles.groupDateRow}>
+                <Icon name="calendar-outline" size={15} color={Colors.textSecondary} />
+                <Text style={styles.groupDate}> {group.date}</Text>
+              </View>
+              {group.logs.map((log, lIdx) => (
+                <ListReveal key={log.id} index={lIdx} style={styles.logRow}>
+                  <Icon
+                    name={getStatusIconName(log.status)}
+                    color={getStatusIconColor(log.status)}
+                    size={18}
+                  />
                   <Text style={styles.logTime}>{log.scheduled_time}</Text>
-                  <Text style={styles.logStatusLabel}>
-                    {getStatusLabel(log.status)}
-                  </Text>
-                  {log.taken_at && (
-                    <Text style={styles.logTakenAt}>({log.taken_at})</Text>
-                  )}
-                </View>
+                  <View style={styles.logInfo}>
+                    <Text style={styles.logMedName} numberOfLines={1}>
+                      {log.medication_name ?? 'Thuốc'}
+                      {log.dosage ? ` · ${log.dosage}` : ''}
+                    </Text>
+                    <Text style={styles.logStatusLabel}>
+                      {getStatusLabel(log.status)}
+                      {log.taken_at ? `  (${log.taken_at})` : ''}
+                    </Text>
+                  </View>
+                </ListReveal>
               ))}
             </View>
           ))
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );
 }
 
-function getStatusIcon(status: MedicationLog['status']): string {
+function getStatusIconName(status: MedicationLog['status']): string {
   switch (status) {
     case 'taken':
-      return '✅';
+      return 'checkmark-circle';
     case 'skipped':
-      return '❌';
+      return 'close-circle';
     case 'pending':
-      return '⏳';
+      return 'time-outline';
+    case 'missed':
+      return 'warning';
+  }
+}
+
+function getStatusIconColor(status: MedicationLog['status']): string {
+  switch (status) {
+    case 'taken':
+      return Colors.success;
+    case 'skipped':
+      return Colors.textSecondary;
+    case 'pending':
+      return Colors.warning;
+    case 'missed':
+      return Colors.danger;
   }
 }
 
@@ -218,6 +341,8 @@ function getStatusLabel(status: MedicationLog['status']): string {
       return 'Bỏ qua';
     case 'pending':
       return 'Chờ';
+    case 'missed':
+      return 'Bỏ lỡ';
   }
 }
 
@@ -312,6 +437,100 @@ const styles = StyleSheet.create({
   elderChipTextActive: {
     color: Colors.primaryDark,
   },
+  adherenceCard: {
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    padding: Spacing.md,
+    marginBottom: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  adherenceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.sm,
+  },
+  adherenceTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  adherenceToggle: {
+    flexDirection: 'row',
+    gap: Spacing.xs,
+  },
+  adherenceToggleBtn: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.background,
+  },
+  adherenceToggleBtnActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  adherenceToggleText: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    fontWeight: '600',
+  },
+  adherenceToggleTextActive: {
+    color: Colors.primaryDark,
+  },
+  adherenceHero: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  adherenceHeroUnit: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  adherenceChart: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    height: 56,
+    gap: 2,
+  },
+  adherenceBarSlot: {
+    flex: 1,
+    alignItems: 'stretch',
+    justifyContent: 'flex-end',
+  },
+  adherenceBar: {
+    backgroundColor: Colors.primary,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+  },
+  adherenceBarEmpty: {
+    height: 4,
+    backgroundColor: Colors.border,
+    borderRadius: 2,
+  },
+  adherenceAxis: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+  },
+  adherenceAxisLabel: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+  },
+  adherenceMissedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: Spacing.sm,
+  },
+  adherenceMissedNote: {
+    fontSize: 13,
+    color: Colors.danger,
+    fontWeight: '600',
+  },
   dateNav: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -337,6 +556,10 @@ const styles = StyleSheet.create({
   dateArrowTextDisabled: {
     color: Colors.textLight,
   },
+  dateTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   dateText: {
     fontSize: 18,
     fontWeight: '700',
@@ -347,11 +570,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.border,
     marginVertical: Spacing.md,
   },
+  groupDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: Spacing.sm,
+  },
   groupDate: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textSecondary,
-    marginBottom: Spacing.sm,
   },
   logRow: {
     flexDirection: 'row',
@@ -371,14 +598,17 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.textPrimary,
   },
-  logStatusLabel: {
-    fontSize: 14,
-    color: Colors.textSecondary,
+  logInfo: {
     flex: 1,
   },
-  logTakenAt: {
+  logMedName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  logStatusLabel: {
     fontSize: 13,
     color: Colors.textSecondary,
-    fontStyle: 'italic',
+    marginTop: 1,
   },
 });

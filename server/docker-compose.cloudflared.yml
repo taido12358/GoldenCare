@@ -1,0 +1,171 @@
+# Golden Memories — triển khai qua Cloudflare Tunnel.
+# Mặc định dựng 4 service: mysql + api + cloudflared + web.
+#   docker compose -f docker-compose.cloudflared.yml --env-file .env up -d --build                 # mysql+api+cloudflared+web
+#   docker compose -f docker-compose.cloudflared.yml --profile tts --env-file .env up -d --build    # + tts (nhắc giọng nói)
+name: goldencare
+
+# Xoay vòng log container — mặc định Docker giữ log json-file KHÔNG giới hạn, sau vài tháng
+# (mỗi request API in 1 dòng) sẽ ăn hết ổ đĩa VPS.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ── MySQL ──────────────────────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-golden_memories}
+      MYSQL_USER: ${DB_USER:-goldencare}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-buffer-pool-size=${MYSQL_BUFFER_POOL:-512M}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # ── API (Express + TypeScript) ─────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      UPLOADS_DIR: /app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads      # ảnh thật + audio nhắc (phục vụ qua /static)
+    expose:
+      - "3000"
+    # Node có sẵn fetch (Node 20) — dùng thẳng thay vì cài curl/wget vào image chỉ để healthcheck.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ── Cloudflare Tunnel ──────────────────────────────────────────────────────
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    logging: *default-logging
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      api:
+        condition: service_healthy
+    # Không thêm healthcheck ở đây: image cloudflared chính thức không có curl/wget/node để tự kiểm
+    # tra, và không có service nào phụ thuộc ngược lại cloudflared — theo dõi qua
+    # `docker compose logs cloudflared` (dòng "Registered tunnel connection") là đủ.
+
+  # ── Web app (chạy mặc định cùng stack) ─────────────────────────────────────
+  # Public Hostname Cloudflare: goldenmemories.vn → http://web:80
+  web:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.goldenmemories.vn/v1}
+        # Tuỳ chọn — để trống thì nút đăng nhập Google tự ẩn trên web, không lỗi. Dùng chung giá
+        # trị với GOOGLE_CLIENT_ID (backend) — 2 bên phải cùng 1 OAuth Client ID.
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        # Email hiển thị ở trang Hỗ trợ/Chính sách/Điều khoản (tuỳ chọn, để trống thì trang tự ẩn).
+        VITE_SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Web QUẢN TRỊ (tách domain riêng, chỉ 1 tài khoản admin cố định) ────────────
+  # Public Hostname Cloudflare: adminexe.goldenmemories.vn → http://web-admin:80
+  # Build từ cùng mã nguồn ../web nhưng Dockerfile.admin (entry admin.html, CSP chặt, noindex). Đăng
+  # nhập bằng ADMIN_LOGIN_EMAIL/ADMIN_PASSWORD_HASH (xem .env) — token aud="admin", không dùng chung
+  # phiên với web người dùng.
+  web-admin:
+    build:
+      context: ../web
+      dockerfile: Dockerfile.admin
+      args:
+        VITE_API_BASE_URL: ${WEB_API_BASE_URL:-https://api.goldenmemories.vn/v1}
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      api:
+        condition: service_healthy
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── (Tuỳ chọn) TTS Supertonic — profile "tts" ──────────────────────────────
+  # Dùng bind-mount (không bake model 400MB vào image). Trên server Ubuntu phải:
+  #   - có repo Supertonic gốc tại SUPERTONIC_ENGINE_DIR (mặc định ../../supertonic)
+  #   - đã chạy `npm install` trong <engine>/nodejs TRÊN LINUX (native onnxruntime-node)
+  # Bật TTS trong .env: TTS_PROVIDER=http, TTS_HTTP_URL=http://tts:7788/v1/audio/speech
+  tts:
+    profiles: ["tts"]
+    image: node:20-bookworm-slim       # glibc — onnxruntime-node không chạy trên alpine/musl
+    user: "node"                       # user có sẵn trong image chính thức — server.mjs chỉ đọc
+                                        # (helper.js/model), không ghi file nào, nên không cần root.
+    working_dir: /opt/app
+    command: ["node", "server.mjs"]
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      TTS_HOST: "0.0.0.0"
+      TTS_PORT: "7788"
+      SUPERTONIC_DIR: /opt/engine
+    volumes:
+      - ../supertonic:/opt/app:ro                                  # server.mjs (GoldenCare/supertonic)
+      - ${SUPERTONIC_ENGINE_DIR:-../../supertonic}:/opt/engine:ro  # helper.js + node_modules + assets/onnx
+    expose:
+      - "7788"
+    # Nạp model ONNX lúc khởi động mất ~10–30s (xem supertonic/README.md) — start_period đủ dài để
+    # không bị coi "unhealthy" giữa lúc đang nạp.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7788/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    # Giới hạn tài nguyên — tổng hợp giọng nói (ONNX) có thể ăn nhiều RAM/CPU; VPS chạy chung
+    # với mysql/api nên cần chặn trần để 1 lượt tổng hợp nặng không kéo sập toàn bộ stack. Chỉnh
+    # theo cấu hình máy thật (đây là mức khởi điểm hợp lý, không phải con số đo đạc chính xác).
+    mem_limit: 2g
+    cpus: "2.0"
+
+volumes:
+  mysql_data:
+  uploads_data:

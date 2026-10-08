@@ -16,6 +16,10 @@
         android:maxSdkVersion="32" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Đếm bước chân tự động từ cảm biến phần cứng (Android 10+ cần quyền runtime) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+
     <application
         android:name=".MainApplication"
         android:label="@string/app_name"

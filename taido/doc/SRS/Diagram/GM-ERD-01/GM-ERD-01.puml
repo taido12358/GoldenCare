@@ -1,0 +1,77 @@
+@startuml
+' GM-ERD-01 — Entity Relationship Diagram (mức thực thể)
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-ERD-01 — Entity Relationship Diagram — Golden Memories (22 bảng)
+
+hide circle
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+entity users
+entity otp_codes
+entity email_otp_codes
+entity refresh_tokens
+entity families
+entity family_members
+entity memories
+entity photos
+entity upload_tokens
+entity calendar_events
+entity event_categories
+entity event_todos
+entity event_invitees
+entity voice_reminders
+entity greetings
+entity greeting_templates
+entity health_records
+entity medications
+entity medication_logs
+entity subscriptions
+entity transactions
+entity widget_state
+
+' ── Xác thực ──
+users ||--o{ refresh_tokens : "có phiên"
+users ||--o{ otp_codes : "SĐT nhận OTP"
+users ||--o{ email_otp_codes : "email nhận mã/link"
+
+' ── Gia đình ──
+users ||--o{ family_members : "tham gia"
+families ||--o{ family_members : "gồm"
+
+' ── Kỷ niệm ──
+families ||--o{ memories : "sở hữu"
+users ||--o{ memories : "tạo"
+memories ||--o{ photos : "chứa"
+users ||--o{ upload_tokens : "được cấp"
+
+' ── Lịch & sự kiện ──
+families ||--o{ calendar_events : "có"
+users ||--o{ calendar_events : "tạo"
+families ||--o{ event_categories : "dùng chung"
+event_categories ||--o{ calendar_events : "phân loại"
+calendar_events ||--o{ event_todos : "việc cần làm"
+calendar_events ||--o{ event_invitees : "khách mời"
+families ||--o{ voice_reminders : "nhắc mỗi sáng"
+
+' ── Lời chúc ──
+families ||--o{ greetings : "trong"
+users ||--o{ greetings : "gửi / nhận"
+greeting_templates ||--o{ greetings : "làm mẫu (tùy chọn)"
+
+' ── Sức khỏe ──
+users ||--o{ health_records : "ghi hằng ngày"
+users ||--o{ medications : "có lịch thuốc"
+medications ||--o{ medication_logs : "nhật ký uống"
+
+' ── Gói cước ──
+families ||--|| subscriptions : "gói hiện tại"
+families ||--o{ transactions : "giao dịch"
+
+' ── Widget ──
+families ||--|| widget_state : "trạng thái widget"
+@enduml

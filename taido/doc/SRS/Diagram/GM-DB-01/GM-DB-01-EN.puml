@@ -1,0 +1,260 @@
+@startuml
+' GM-DB-01-EN — Database Design (MySQL 8, migrations 001–006) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-DB-01 — Database Design — golden_memories (22 tables, key columns)
+
+hide circle
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+entity users {
+  * id : VARCHAR(36) <<PK>>
+  --
+  phone : VARCHAR NULL <<UQ>>
+  email : VARCHAR NULL
+  google_id : VARCHAR NULL <<UQ>>
+  full_name : VARCHAR
+  avatar_url : VARCHAR NULL
+  birth_date : DATE NULL
+  font_size : ENUM(normal,large,xlarge)
+  created_at : DATETIME
+}
+
+entity otp_codes {
+  * id <<PK>>
+  --
+  phone : VARCHAR
+  code : VARCHAR(6)
+  expires_at : DATETIME
+  used : TINYINT(1)
+}
+
+entity email_otp_codes {
+  * id <<PK>>
+  --
+  email : VARCHAR
+  code : VARCHAR(6)
+  token : VARCHAR <<magic link>>
+  expires_at : DATETIME (10 minutes)
+  used : TINYINT(1)
+}
+
+entity refresh_tokens {
+  * id <<PK>>
+  --
+  user_id <<FK users>>
+  token_hash : VARCHAR
+  expires_at : DATETIME
+}
+
+entity families {
+  * id <<PK>>
+  --
+  name : VARCHAR
+  invite_code : VARCHAR <<UQ>>
+  created_by <<FK users>>
+}
+
+entity family_members {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  user_id <<FK users>>
+  role : ENUM(admin,member,elder)
+  joined_at : DATETIME
+}
+
+entity memories {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  created_by <<FK users>>
+  title : VARCHAR
+  description : TEXT
+  memory_date : DATE
+  location : VARCHAR NULL
+  cover_photo_id : VARCHAR NULL
+}
+
+entity photos {
+  * id <<PK>>
+  --
+  memory_id <<FK memories>>
+  thumbnail_url : VARCHAR (200px)
+  full_url : VARCHAR (1080px)
+  size_bytes : BIGINT
+  uploaded_by <<FK users>>
+}
+
+entity upload_tokens {
+  * id <<PK>>
+  --
+  user_id <<FK users>>
+  target_key : VARCHAR
+  expires_at : DATETIME
+  used : TINYINT(1)
+}
+
+entity calendar_events {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  created_by <<FK users>>
+  title : VARCHAR
+  event_type : ENUM(gio,birthday,anniversary,festival,other)
+  solar_date : DATE
+  lunar_month : TINYINT
+  lunar_day : TINYINT
+  is_leap_month : TINYINT(1)
+  is_lunar : TINYINT(1)
+  recurrence : ENUM(none,daily,weekly,monthly,yearly_solar,yearly_lunar)
+  recurrence_interval : INT (002)
+  recurrence_weekday : TINYINT NULL (002)
+  recurrence_week_of_month : TINYINT NULL (002)
+  recurrence_end_date : DATE NULL (002)
+  category_id <<FK event_categories>> (002)
+  is_private : TINYINT(1) (002)
+  remind_days_before : INT
+  remind_morning : TINYINT(1)
+}
+
+entity event_categories {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  name : VARCHAR
+  color : VARCHAR
+  icon : VARCHAR
+}
+
+entity event_todos {
+  * id <<PK>>
+  --
+  event_id <<FK calendar_events>>
+  content : VARCHAR
+  is_done : TINYINT(1)
+}
+
+entity event_invitees {
+  * id <<PK>>
+  --
+  event_id <<FK calendar_events>>
+  name : VARCHAR
+  status : ENUM(not_invited,invited,coming,not_coming)
+}
+
+entity voice_reminders {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  reminder_date : DATE
+  sentence : TEXT
+  audio_url : VARCHAR NULL
+  voice : VARCHAR (M1–M5/F1–F5)
+}
+
+entity greetings {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  sender_id <<FK users>>
+  recipient_id <<FK users>> NULL (NULL = whole family)
+  occasion : VARCHAR
+  message : TEXT
+  reaction : VARCHAR NULL (heart)
+  created_at : DATETIME
+}
+
+entity greeting_templates {
+  * id <<PK>>
+  --
+  occasion : VARCHAR
+  style : ENUM(warm,humorous,formal)
+  content : TEXT
+  <<UNIQUE occasion+style+content>> (005)
+}
+
+entity health_records {
+  * id <<PK>>
+  --
+  user_id <<FK users>>
+  record_date : DATE
+  steps : INT
+  water_ml : INT
+  weight_kg : DECIMAL NULL
+  height_cm : DECIMAL NULL
+}
+
+entity medications {
+  * id <<PK>>
+  --
+  user_id <<FK users>>
+  name : VARCHAR
+  dosage : VARCHAR
+  reminder_times : JSON
+  start_date : DATE
+  end_date : DATE NULL
+}
+
+entity medication_logs {
+  * id <<PK>>
+  --
+  medication_id <<FK medications>>
+  scheduled_at : DATETIME
+  status : ENUM(taken,skipped)
+  logged_at : DATETIME
+}
+
+entity subscriptions {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  plan : ENUM(free,premium,family_plus)
+  status : VARCHAR
+  period_start : DATETIME
+  period_end : DATETIME
+}
+
+entity transactions {
+  * id <<PK>>
+  --
+  family_id <<FK families>>
+  plan : VARCHAR
+  amount : INT
+  provider : ENUM(momo,mock)
+  gateway_ref : VARCHAR
+  status : VARCHAR
+}
+
+entity widget_state {
+  * family_id <<PK,FK families>>
+  --
+  payload : JSON (upcoming events)
+  updated_at : DATETIME (cron 23:00)
+}
+
+users ||--o{ refresh_tokens
+users ||--o{ family_members
+families ||--o{ family_members
+families ||--o{ memories
+memories ||--o{ photos
+users ||--o{ upload_tokens
+families ||--o{ calendar_events
+event_categories ||--o{ calendar_events
+families ||--o{ event_categories
+calendar_events ||--o{ event_todos
+calendar_events ||--o{ event_invitees
+families ||--o{ voice_reminders
+families ||--o{ greetings
+users ||--o{ greetings
+users ||--o{ health_records
+users ||--o{ medications
+medications ||--o{ medication_logs
+families ||--|| subscriptions
+families ||--o{ transactions
+families ||--|| widget_state
+@enduml

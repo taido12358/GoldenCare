@@ -1,0 +1,61 @@
+@startuml
+' GM-PKG-02-EN — Web Frontend Package Diagram (web/) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-PKG-02 — Web Package Diagram (React 18 + Vite + Tailwind)
+
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+package "web/src" {
+  package "pages (by domain)" {
+    [auth: Login, EmailOtp,\nVerifyEmail] as pg_auth
+    [Home / Dashboard] as pg_home
+    [Memories + Detail + Create] as pg_mem
+    [Calendar (Week/Month/Year,\ntoggle solar-lunar)] as pg_cal
+    [Greetings (received/sent)] as pg_greet
+    [Health + BMI] as pg_health
+    [Plans & Payment] as pg_plan
+    [Settings / Profile] as pg_set
+  }
+  package "components" {
+    [Layout (wood-grain sidebar)]
+    [PageHeader · Card · Button\nInput · Badge · Modal · Spinner]
+    [Avatar · EmptyState]
+    [LazyImage (shimmer, fallback,\nchildren frame slot)] as c_lazy
+  }
+  package "store (Zustand)" {
+    [useAuthStore (localStorage)] as st_auth
+    [useFamilyStore · useMemoryStore\nuseCalendarStore · useGreetingStore\nuseHealthStore · useSubscriptionStore] as st_all
+  }
+  package "services" {
+    [apiClient (axios +\nrefresh interceptor)] as sv_api
+    [authService · familyService\nmemoryService · calendarService\ngreetingService · healthService\nsubscriptionService] as sv_all
+  }
+  package "utils" {
+    [lunarCalendar] as u_lunar
+    [imageResize (Canvas:\nmemory 2 sizes, avatar 1 size)] as u_img
+    [date helpers]
+  }
+  package "styles / config" {
+    [tailwind.config.ts\n(token 'Warm Family':\npeach orange, antique gold, sage,\nbrown shadow, wood assets)] as tw
+  }
+}
+
+pages --> components
+pages --> store
+store --> services
+sv_all --> sv_api
+pg_cal --> u_lunar
+pg_mem --> u_img
+pg_set --> u_img
+components --> tw
+
+note bottom of tw
+  DO NOT mix with the blue color palette
+  of the mobile app (Rule/02-mau-sac-web.md)
+end note
+@enduml

@@ -19,6 +19,12 @@ import ProgressBar from '../../components/ProgressBar';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {formatBytes} from '../../utils/formatBytes';
 
 export default function PlansScreen() {
   const navigation =
@@ -44,9 +50,7 @@ export default function PlansScreen() {
       setPlans(plansRes.data?.data?.plans ?? []);
       setCurrentSub(subRes.data?.data ?? null);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tải gói cước';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải gói cước'));
     }
   }, [familyId]);
 
@@ -62,8 +66,8 @@ export default function PlansScreen() {
   }, [fetchData]);
 
   const handleUpgrade = useCallback(
-    (planId: string) => {
-      navigation.navigate('PaymentMethod', {plan: planId});
+    (planId: string, planName: string, planPrice: number) => {
+      navigation.navigate('PaymentMethod', {plan: planId, planName, planPrice});
     },
     [navigation],
   );
@@ -86,12 +90,12 @@ export default function PlansScreen() {
     return <ErrorState message={error} onRetry={fetchData} />;
   }
 
-  const storageUsedMB = currentSub
-    ? Math.round(currentSub.storage_used_bytes / (1024 * 1024))
-    : 0;
-  const storageLimitMB = currentSub
-    ? Math.round(currentSub.storage_limit_bytes / (1024 * 1024))
-    : 1024;
+  // Bug thật: trước đây hiện số MB nguyên thô không định dạng (vd "0 MB / 10240 MB" cho gói
+  // Premium 10GB) — không có dấu phân cách nghìn, không tự đổi đơn vị KB/MB/GB, khác hẳn màn
+  // GrandchildHomeScreen.tsx hiển thị CÙNG dữ liệu dung lượng nhưng dùng formatBytes() đúng chuẩn
+  // (đã tách thành utils/formatBytes.ts dùng chung cho cả 2 màn).
+  const storageUsedLabel = formatBytes(currentSub?.storage_used_bytes ?? 0);
+  const storageLimitLabel = formatBytes(currentSub?.storage_limit_bytes ?? 1024 * 1024 * 1024);
   const storagePercent = currentSub?.storage_percent ?? 0;
   const storagePercentDecimal = storagePercent / 100;
 
@@ -114,27 +118,29 @@ export default function PlansScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Gói Family Cloud" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        <Text style={styles.title}>Gói Family Cloud</Text>
-
+        <FadeInView>
         <Card style={styles.storageCard}>
           <View style={styles.storageRow}>
-            <Text style={styles.storageIcon}>💾</Text>
+            <Icon name="cloud-outline" size={32} color={Colors.primary} />
             <View style={styles.storageInfo}>
               <Text style={styles.storageTitle}>Dung lượng đã dùng</Text>
               <Text style={styles.storageValue}>
-                {storageUsedMB} MB / {storageLimitMB} MB
+                {storageUsedLabel} / {storageLimitLabel}
               </Text>
             </View>
             {currentSub && (
               <View style={styles.currentPlanBadge}>
                 <Text style={styles.currentPlanBadgeText}>
-                  {normalizePlanId(currentSub.plan).toUpperCase()}
+                  {/* .toUpperCase() trực tiếp trên ID chuẩn hoá ra "FAMILY_PLUS" (gạch dưới) thay vì
+                      "FAMILY+" hiển thị đúng — dùng lại tên đã có sẵn trong displayPlans. */}
+                  {displayPlans.find(p => p.id === currentPlanNorm)?.name ?? normalizePlanId(currentSub.plan).toUpperCase()}
                 </Text>
               </View>
             )}
@@ -149,16 +155,19 @@ export default function PlansScreen() {
 
         <Text style={styles.selectTitle}>Chọn gói phù hợp:</Text>
 
-        {displayPlans.map(plan => {
+        {displayPlans.map((plan, planIndex) => {
           const isCurrentPlan = currentPlanNorm === plan.id;
           const isPopular = plan.id === 'premium';
+          const isDowngradeTarget =
+            currentPlanNorm === 'family_plus' && plan.id !== 'family_plus';
           const {features, audience, memberLimit} = getPlanDetails(plan.id);
 
           return (
-            <View key={plan.id} style={styles.planWrapper}>
+            <ListReveal key={plan.id} index={planIndex} style={styles.planWrapper}>
               {isPopular && (
                 <View style={styles.popularBanner}>
-                  <Text style={styles.popularBannerText}>⭐ PHỔ BIẾN NHẤT</Text>
+                  <Icon name="star" size={12} color={Colors.white} />
+                  <Text style={styles.popularBannerText}>PHỔ BIẾN NHẤT</Text>
                 </View>
               )}
               <Card
@@ -172,9 +181,17 @@ export default function PlansScreen() {
                     styles.planIconContainer,
                     isPopular && styles.planIconContainerPopular,
                   ]}>
-                    <Text style={styles.planIcon}>
-                      {plan.id === 'basic' ? '🌟' : plan.id === 'premium' ? '💎' : '👑'}
-                    </Text>
+                    <Icon
+                      name={
+                        plan.id === 'basic'
+                          ? 'star-outline'
+                          : plan.id === 'premium'
+                          ? 'diamond-outline'
+                          : 'ribbon-outline'
+                      }
+                      size={22}
+                      color={isPopular ? Colors.white : Colors.primary}
+                    />
                   </View>
                   <View style={styles.planInfo}>
                     <Text style={[
@@ -197,7 +214,8 @@ export default function PlansScreen() {
                 <View style={styles.planMeta}>
                   <Text style={styles.planAudience}>{audience}</Text>
                   <View style={styles.memberChip}>
-                    <Text style={styles.memberChipText}>👥 {memberLimit}</Text>
+                    <Icon name="people-outline" size={12} color={Colors.textPrimary} />
+                    <Text style={styles.memberChipText}>{memberLimit}</Text>
                   </View>
                 </View>
 
@@ -206,7 +224,7 @@ export default function PlansScreen() {
                 <View style={styles.planFeatures}>
                   {features.map((feature, idx) => (
                     <View key={idx} style={styles.featureRow}>
-                      <Text style={styles.featureCheck}>✓</Text>
+                      <Icon name="checkmark" size={14} color={Colors.success} style={styles.featureCheck} />
                       <Text style={styles.featureItem}>{feature}</Text>
                     </View>
                   ))}
@@ -214,36 +232,51 @@ export default function PlansScreen() {
 
                 {isCurrentPlan ? (
                   <View style={styles.currentBadge}>
-                    <Text style={styles.currentBadgeText}>✓ GÓI HIỆN TẠI</Text>
+                    <Icon name="checkmark" size={14} color={Colors.primaryDark} />
+                    <Text style={styles.currentBadgeText}>GÓI HIỆN TẠI</Text>
                   </View>
                 ) : (
                   <Button
                     title={
-                      currentPlanNorm === 'family_plus' && plan.id !== 'family_plus'
+                      isDowngradeTarget
                         ? `HẠ CẤP VỀ ${plan.name}`
                         : `ĐĂNG KÝ ${plan.name}`
                     }
                     variant={isPopular ? 'primary' : 'outline'}
-                    onPress={() => handleUpgrade(plan.id)}
+                    onPress={() =>
+                      isDowngradeTarget
+                        ? handleDowngrade()
+                        : handleUpgrade(plan.id, plan.name, plan.price_vnd)
+                    }
                     style={styles.planButton}
                   />
                 )}
               </Card>
-            </View>
+            </ListReveal>
           );
         })}
 
         <View style={styles.businessNote}>
-          <Text style={styles.noteItem}>
-            💡 Một gói cho cả nhà — không tính phí từng thành viên
-          </Text>
-          <Text style={styles.noteItem}>
-            📸 Ảnh cũ giữ nguyên khi hạ cấp, chỉ khoá upload mới khi đầy
-          </Text>
-          <Text style={styles.noteItem}>
-            🔄 Có thể đổi gói bất kỳ lúc nào
-          </Text>
+          <View style={styles.noteRow}>
+            <Icon name="bulb-outline" size={16} color={Colors.primary} />
+            <Text style={styles.noteItem}>
+              Một gói cho cả nhà — không tính phí từng thành viên
+            </Text>
+          </View>
+          <View style={styles.noteRow}>
+            <Icon name="camera-outline" size={16} color={Colors.primary} />
+            <Text style={styles.noteItem}>
+              Ảnh cũ giữ nguyên khi hạ cấp, chỉ khoá upload mới khi đầy
+            </Text>
+          </View>
+          <View style={styles.noteRow}>
+            <Icon name="sync-outline" size={16} color={Colors.primary} />
+            <Text style={styles.noteItem}>
+              Có thể đổi gói bất kỳ lúc nào
+            </Text>
+          </View>
         </View>
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -311,12 +344,6 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
-  },
 
   // ── Storage card ──
   storageCard: {
@@ -327,9 +354,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.md,
     gap: Spacing.md,
-  },
-  storageIcon: {
-    fontSize: 32,
   },
   storageInfo: {
     flex: 1,
@@ -381,7 +405,10 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
     paddingVertical: 6,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   popularBannerText: {
     fontSize: 12,
@@ -425,9 +452,6 @@ const styles = StyleSheet.create({
   },
   planIconContainerPopular: {
     backgroundColor: Colors.primary,
-  },
-  planIcon: {
-    fontSize: 22,
   },
   planInfo: {
     flex: 1,
@@ -478,6 +502,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   memberChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.background,
     borderRadius: 20,
     paddingHorizontal: Spacing.sm,
@@ -489,7 +516,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: Colors.textPrimary,
-    whiteSpace: 'nowrap',
   },
 
   divider: {
@@ -509,11 +535,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   featureCheck: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.success,
-    lineHeight: 20,
     width: 16,
+    marginTop: 3,
   },
   featureItem: {
     flex: 1,
@@ -524,10 +547,13 @@ const styles = StyleSheet.create({
 
   // ── Buttons & badges ──
   currentBadge: {
+    flexDirection: 'row',
     backgroundColor: Colors.primaryLight,
     borderRadius: 10,
     paddingVertical: Spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
   },
   currentBadgeText: {
     fontSize: 14,
@@ -546,7 +572,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: Spacing.md,
   },
+  noteRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
+  },
   noteItem: {
+    flex: 1,
     fontSize: 13,
     color: Colors.textSecondary,
     lineHeight: 20,

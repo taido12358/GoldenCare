@@ -7,7 +7,6 @@ import {
   Animated,
   Dimensions,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -15,8 +14,12 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
+import {toast} from '../../store/useToastStore';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useReducedMotion} from '../../hooks/useReducedMotion';
 
 const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
 
@@ -222,6 +225,7 @@ export default function SendHeartScreen() {
   const [isSending, setIsSending] = useState<boolean>(false);
   const [sent, setSent] = useState<boolean>(false);
   const [showConfetti, setShowConfetti] = useState<boolean>(false);
+  const reducedMotion = useReducedMotion();
 
   const heartScale = useRef(new Animated.Value(1)).current;
   const pulseAnim = useRef<Animated.CompositeAnimation | null>(null);
@@ -264,7 +268,10 @@ export default function SendHeartScreen() {
       });
 
       setSent(true);
-      setShowConfetti(true);
+      // Pháo giấy/tim bay là hiệu ứng toàn màn hình, quy mô lớn — đúng loại chuyển động
+      // "Giảm chuyển động" của hệ điều hành nhắm tới nên bỏ qua khi cờ này bật, khác với
+      // hiệu ứng nhỏ cục bộ (nhịp đập trái tim bên dưới) vẫn giữ nguyên.
+      if (!reducedMotion) {setShowConfetti(true);}
 
       pulseAnim.current?.stop();
       Animated.sequence([
@@ -286,19 +293,15 @@ export default function SendHeartScreen() {
       ]).start();
 
       setTimeout(() => {
-        Alert.alert(
-          'Đã gửi tim! ❤️',
-          `${elderName} sẽ nhận được thông báo và thấy thật vui!`,
-          [{text: 'Tuyệt vời!', onPress: () => navigation.goBack()}],
-        );
+        toast.success(`Đã gửi tim! ${elderName} sẽ nhận được thông báo và thấy thật vui! ❤️`);
+        navigation.goBack();
       }, 1500);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể gửi tim';
-      Alert.alert('Lỗi', message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể gửi tim'));
     } finally {
       setIsSending(false);
     }
-  }, [isSending, sent, familyId, elderId, elderName, heartScale, navigation]);
+  }, [isSending, sent, familyId, elderId, elderName, heartScale, navigation, reducedMotion]);
 
   const stepPercent = stepGoal > 0 ? Math.min(100, Math.round((steps / stepGoal) * 100)) : 0;
 
@@ -306,12 +309,12 @@ export default function SendHeartScreen() {
     <View style={styles.container}>
       <ConfettiAnimation active={showConfetti} />
       <HeartBurstAnimation
-        active={sent}
+        active={sent && !reducedMotion}
         onComplete={() => {}}
       />
 
       <View style={styles.content}>
-        <Text style={styles.celebrationEmoji}>🎉</Text>
+        <Icon name="sparkles-outline" size={64} color={Colors.primary} style={styles.celebrationEmoji} />
         <Text style={styles.celebrationTitle}>TUYỆT VỜI!</Text>
 
         <View style={styles.elderRow}>
@@ -323,9 +326,7 @@ export default function SendHeartScreen() {
         </View>
 
         <View style={styles.stepsCard}>
-          <Text style={styles.stepIcon}>
-            {goalType === 'đi bộ' ? '🚶' : '🏃'}
-          </Text>
+          <Icon name="walk-outline" size={40} color={Colors.primary} style={styles.stepIcon} />
           <Text style={styles.stepCount}>
             {steps.toLocaleString('vi-VN')} / {stepGoal.toLocaleString('vi-VN')} bước
           </Text>
@@ -353,9 +354,7 @@ export default function SendHeartScreen() {
             {isSending ? (
               <ActivityIndicator size="large" color={Colors.white} />
             ) : (
-              <Text style={styles.heartEmoji}>
-                {sent ? '💕' : '❤️'}
-              </Text>
+              <Icon name={sent ? 'heart' : 'heart-outline'} size={40} color={Colors.white} />
             )}
           </Animated.View>
         </TouchableOpacity>
@@ -395,7 +394,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xxl,
   },
   celebrationEmoji: {
-    fontSize: 64,
     marginBottom: Spacing.sm,
   },
   celebrationTitle: {
@@ -429,7 +427,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xl,
   },
   stepIcon: {
-    fontSize: 40,
     marginBottom: Spacing.sm,
   },
   stepCount: {
@@ -475,9 +472,6 @@ const styles = StyleSheet.create({
   heartButtonSent: {
     backgroundColor: Colors.secondary,
     shadowColor: Colors.secondary,
-  },
-  heartEmoji: {
-    fontSize: 40,
   },
   heartLabel: {
     fontSize: 16,

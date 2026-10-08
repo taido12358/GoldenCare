@@ -1,0 +1,152 @@
+@startuml
+' GM-CLS-00 — Overall Class Diagram (domain model)
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-CLS-00 — Overall Class Diagram — Golden Memories Domain Model
+
+skinparam class {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+class User {
+  +id: string
+  +phone?: string
+  +email?: string
+  +googleId?: string
+  +fullName: string
+  +avatarUrl?: string
+  +birthDate?: Date
+  +fontSize: FontSize
+  +getAge(): number
+}
+
+class Family {
+  +id: string
+  +name: string
+  +inviteCode: string
+  +regenerateInviteCode(): string
+}
+
+class FamilyMember {
+  +role: Role  // admin | member | elder
+  +joinedAt: Date
+  +isElder(): boolean
+}
+
+class Memory {
+  +id: string
+  +title: string
+  +description?: string
+  +memoryDate: Date
+  +location?: string
+}
+
+class Photo {
+  +thumbnailUrl: string
+  +fullUrl: string
+  +sizeBytes: number
+}
+
+class CalendarEvent {
+  +title: string
+  +eventType: EventType
+  +solarDate: Date
+  +lunarMonth: number
+  +lunarDay: number
+  +isLeapMonth: boolean
+  +recurrence: Recurrence
+  +isPrivate: boolean
+  +remindDaysBefore: number
+  +nextOccurrence(year: number): Date
+}
+
+class EventCategory {
+  +name: string
+  +color: string
+  +icon: string
+}
+
+class EventTodo {
+  +content: string
+  +isDone: boolean
+}
+
+class EventInvitee {
+  +name: string
+  +status: InviteStatus
+}
+
+class Greeting {
+  +occasion: string
+  +message: string
+  +reaction?: string
+  +react(emoji: string): void
+}
+
+class GreetingTemplate {
+  +occasion: string
+  +style: TemplateStyle
+  +content: string
+}
+
+class HealthRecord {
+  +recordDate: Date
+  +steps: number
+  +waterMl: number
+  +computeBMI(): number
+  +computeTDEE(age: number): number
+}
+
+class Medication {
+  +name: string
+  +dosage: string
+  +reminderTimes: string[]
+}
+
+class MedicationLog {
+  +scheduledAt: Date
+  +status: IntakeStatus
+}
+
+class Subscription {
+  +plan: Plan  // free | premium | family_plus
+  +quotaGb(): number
+  +isUploadLocked(usedBytes: number): boolean
+}
+
+class Transaction {
+  +amount: number
+  +provider: string
+  +status: string
+}
+
+class VoiceReminder {
+  +reminderDate: Date
+  +sentence: string
+  +audioUrl?: string
+}
+
+class WidgetState {
+  +payload: UpcomingEvent[]
+  +updatedAt: Date
+}
+
+User "1" -- "0..*" FamilyMember
+Family "1" -- "1..*" FamilyMember
+Family "1" -- "0..*" Memory
+Memory "1" -- "0..*" Photo
+Family "1" -- "0..*" CalendarEvent
+EventCategory "0..1" -- "0..*" CalendarEvent
+CalendarEvent "1" -- "0..*" EventTodo
+CalendarEvent "1" -- "0..*" EventInvitee
+Family "1" -- "0..*" Greeting
+GreetingTemplate "0..1" <.. Greeting : dùng mẫu
+User "1" -- "0..*" HealthRecord
+User "1" -- "0..*" Medication
+Medication "1" -- "0..*" MedicationLog
+Family "1" -- "1" Subscription
+Family "1" -- "0..*" Transaction
+Family "1" -- "0..*" VoiceReminder
+Family "1" -- "1" WidgetState
+@enduml

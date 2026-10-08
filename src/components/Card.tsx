@@ -1,6 +1,7 @@
 import React, {useRef} from 'react';
 import {Animated, Pressable, View, StyleSheet, ViewStyle, StyleProp} from 'react-native';
 import {Colors} from '../theme/colors';
+import {Radius, Elevation} from '../theme/spacing';
 
 interface CardProps {
   children: React.ReactNode;
@@ -66,7 +67,7 @@ const elevationStyles = {
   flat: StyleSheet.create({
     card: {
       backgroundColor: Colors.surface,
-      borderRadius: 16,
+      borderRadius: Radius.lg,
       borderWidth: 1,
       borderColor: Colors.border,
     },
@@ -74,34 +75,22 @@ const elevationStyles = {
   low: StyleSheet.create({
     card: {
       backgroundColor: Colors.surface,
-      borderRadius: 16,
-      shadowColor: Colors.shadow,
-      shadowOffset: {width: 0, height: 2},
-      shadowOpacity: 1,
-      shadowRadius: 8,
-      elevation: 3,
+      borderRadius: Radius.lg,
+      ...Elevation.low,
     },
   }).card,
   mid: StyleSheet.create({
     card: {
       backgroundColor: Colors.surface,
-      borderRadius: 18,
-      shadowColor: Colors.shadowMd,
-      shadowOffset: {width: 0, height: 4},
-      shadowOpacity: 1,
-      shadowRadius: 12,
-      elevation: 5,
+      borderRadius: Radius.xl,
+      ...Elevation.mid,
     },
   }).card,
   high: StyleSheet.create({
     card: {
       backgroundColor: Colors.surface,
-      borderRadius: 20,
-      shadowColor: Colors.shadowLg,
-      shadowOffset: {width: 0, height: 6},
-      shadowOpacity: 1,
-      shadowRadius: 20,
-      elevation: 8,
+      borderRadius: Radius.xl,
+      ...Elevation.high,
     },
   }).card,
 };
@@ -109,6 +98,6 @@ const elevationStyles = {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.surface,
-    borderRadius: 16,
+    borderRadius: Radius.lg,
   },
 });

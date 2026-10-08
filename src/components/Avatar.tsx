@@ -7,9 +7,11 @@ interface AvatarProps {
   name: string;
   size?: number;
   style?: ViewStyle;
+  /** 'soft' (mặc định): nền cam nhạt/chữ cam đậm. 'solid': nền cam đặc/chữ trắng — dùng cho hàng avatar thành viên gia đình trên Trang chủ. */
+  variant?: 'soft' | 'solid';
 }
 
-export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
+export default function Avatar({uri, name, size = 48, style, variant = 'soft'}: AvatarProps) {
   const initials = name
     .split(' ')
     .map(n => n[0])
@@ -25,11 +27,19 @@ export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
         source={{uri}}
         style={[
           styles.image,
-          {width: size, height: size, borderRadius: size / 2},
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderWidth: size >= 40 ? 1 : 0,
+          },
+          style as ImageStyle,
         ] as ImageStyle[]}
       />
     );
   }
+
+  const isSolid = variant === 'solid';
 
   return (
     <View
@@ -39,14 +49,14 @@ export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: Colors.primaryLight,
+          backgroundColor: isSolid ? Colors.primary : Colors.primaryLight,
         },
         style,
       ]}>
       <Text
         style={[
           styles.initials,
-          {fontSize, color: Colors.primaryDark},
+          {fontSize, color: isSolid ? Colors.textOnPrimary : Colors.primaryDark},
         ]}>
         {initials}
       </Text>
@@ -56,13 +66,17 @@ export default function Avatar({uri, name, size = 48, style}: AvatarProps) {
 
 const styles = StyleSheet.create({
   image: {
-    backgroundColor: Colors.border,
+    backgroundColor: Colors.primarySoft,
+    borderColor: Colors.border,
   },
   fallback: {
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Colors.white,
   },
   initials: {
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

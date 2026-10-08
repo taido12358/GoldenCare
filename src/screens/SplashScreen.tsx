@@ -14,6 +14,8 @@ import {useAuthStore} from '../store/useAuthStore';
 import {useFamilyStore} from '../store/useFamilyStore';
 import {loadMyFamily} from '../store/loadFamily';
 import {authService} from '../services/authService';
+import Logo from '../components/Logo';
+import FadeInView from '../components/FadeInView';
 import type {RootStackParamList} from '../navigation/AppNavigator';
 
 interface SplashState {
@@ -25,57 +27,57 @@ interface SplashState {
 export default function SplashScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const {accessToken, refreshToken, login, logout} = useAuthStore();
+  const {accessToken, hasHydrated, setUser, logout} = useAuthStore();
   const [state, setState] = useState<SplashState>({
     isLoading: true,
     isLoggedIn: false,
     hasFamily: false,
   });
 
+  // Nguyên tắc: CÒN TOKEN LÀ CÒN ĐĂNG NHẬP — chỉ đăng xuất khi người dùng tự bấm,
+  // hoặc khi server từ chối cả refresh token (401). Lỗi mạng/timeout/server tạm chết
+  // KHÔNG được coi là "chưa đăng nhập" (trước đây mọi lỗi getMe đều văng về màn OTP).
   const checkAuthAndNavigate = useCallback(async () => {
-    try {
-      const token = accessToken;
-      if (!token) {
-        setState({isLoading: false, isLoggedIn: false, hasFamily: false});
-        return;
-      }
+    if (!accessToken) {
+      setState({isLoading: false, isLoggedIn: false, hasFamily: false});
+      return;
+    }
 
+    let isLoggedIn = true;
+    try {
+      // getMe chỉ để LÀM MỚI hồ sơ (tên, avatar, role...) — không quyết định phiên.
+      // Nếu access token hết hạn, interceptor trong apiClient tự refresh rồi retry.
       const meResponse = await authService.getMe();
       if (meResponse.data.success) {
-        const user = meResponse.data.data.user;
-        login(
-          {
-            id: user.id,
-            phone: user.phone,
-            name: user.name,
-            email: user.email,
-            avatar_url: user.avatar_url,
-            role: user.role,
-            font_size: user.font_size,
-          },
-          accessToken,
-          refreshToken ?? '',
-        );
-
-        // Có gia đình hay chưa: ưu tiên family store đã persist (MMKV) từ phiên trước;
-        // nếu rỗng (vd cài lại app / máy khác) thì hỏi server.
-        let hasFamilyGroup = useFamilyStore.getState().familyId !== null;
-        if (!hasFamilyGroup) {
-          hasFamilyGroup = await loadMyFamily();
-        }
-        setState({isLoading: false, isLoggedIn: true, hasFamily: hasFamilyGroup});
-      } else {
-        logout();
-        setState({isLoading: false, isLoggedIn: false, hasFamily: false});
+        setUser(meResponse.data.data.user);
       }
     } catch (err: unknown) {
-      const axiosError = err as {response?: {status?: number}};
-      if (axiosError?.response?.status === 401) {
+      const status = (err as {response?: {status?: number}})?.response?.status;
+      if (status === 401) {
+        // Server từ chối cả access lẫn refresh token → phiên thật sự hết, đăng xuất.
         logout();
+        isLoggedIn = false;
       }
-      setState({isLoading: false, isLoggedIn: false, hasFamily: false});
+      // Các lỗi khác (mất mạng, timeout, 5xx...) → vẫn giữ đăng nhập, vào app bình thường.
     }
-  }, [accessToken, refreshToken, login, logout]);
+
+    if (!isLoggedIn) {
+      setState({isLoading: false, isLoggedIn: false, hasFamily: false});
+      return;
+    }
+
+    // Có gia đình hay chưa: ưu tiên family store đã persist (MMKV) từ phiên trước;
+    // nếu rỗng (vd cài lại app / máy khác) thì hỏi server — lỗi mạng thì coi như chưa rõ.
+    let hasFamilyGroup = useFamilyStore.getState().familyId !== null;
+    if (!hasFamilyGroup) {
+      try {
+        hasFamilyGroup = await loadMyFamily();
+      } catch {
+        hasFamilyGroup = false;
+      }
+    }
+    setState({isLoading: false, isLoggedIn: true, hasFamily: hasFamilyGroup});
+  }, [accessToken, setUser, logout]);
 
   const navigateBasedOnState = useCallback(() => {
     if (state.isLoggedIn) {
@@ -91,20 +93,36 @@ export default function SplashScreen() {
         });
       }
     } else {
-      // Chưa đăng nhập → vào luồng Auth tại màn nhập số điện thoại.
+      // Chưa đăng nhập → vào luồng Auth tại màn nhập email (SMS chưa có provider production).
       navigation.reset({
         index: 0,
         routes: [
-          {name: 'Auth', state: {index: 0, routes: [{name: 'PhoneInput'}]}},
+          {name: 'Auth', state: {index: 0, routes: [{name: 'EmailInput'}]}},
         ],
       });
     }
   }, [navigation, state.isLoggedIn, state.hasFamily]);
 
-  // Kiểm tra phiên đăng nhập một lần khi mở app.
+  // Kiểm tra phiên đăng nhập khi mở app — CHỜ MMKV nạp xong (hasHydrated) rồi mới
+  // đọc token, tránh race đọc phải token null lúc store chưa khôi phục.
   useEffect(() => {
+    if (!hasHydrated) {
+      return;
+    }
     checkAuthAndNavigate();
-  }, [checkAuthAndNavigate]);
+  }, [hasHydrated, checkAuthAndNavigate]);
+
+  // Lưới an toàn: nếu persist không hydrate được (storage hỏng/không tương thích...),
+  // sau 3s vẫn cho đi tiếp thay vì treo splash vĩnh viễn — tệ nhất là về màn đăng nhập.
+  useEffect(() => {
+    if (hasHydrated) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      useAuthStore.getState().setHasHydrated(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [hasHydrated]);
 
   // Khi đã xác định xong trạng thái, giữ splash tối thiểu 1.2s rồi điều hướng.
   useEffect(() => {
@@ -122,14 +140,18 @@ export default function SplashScreen() {
         backgroundColor={Colors.primaryDark}
       />
       <View style={styles.content}>
-        <View style={styles.logoContainer}>
-          <Text style={styles.logoEmoji}>🌸</Text>
-          <Text style={styles.logoText}>GOLDEN MEMORIES</Text>
-        </View>
+        <FadeInView pop duration={280}>
+          <View style={styles.logoContainer}>
+            <Logo size={96} />
+            <Text style={styles.logoText}>GOLDEN MEMORIES</Text>
+          </View>
+        </FadeInView>
 
-        <Text style={styles.tagline}>Trợ lý hiếu thảo</Text>
+        <FadeInView delay={150}>
+          <Text style={styles.tagline}>Trợ lý hiếu thảo</Text>
+        </FadeInView>
 
-        <View style={styles.loadingContainer}>
+        <FadeInView delay={300} style={styles.loadingContainer}>
           {state.isLoading ? (
             <>
               <ActivityIndicator
@@ -140,7 +162,7 @@ export default function SplashScreen() {
               <Text style={styles.loadingText}>Đang tải...</Text>
             </>
           ) : null}
-        </View>
+        </FadeInView>
       </View>
     </View>
   );
@@ -160,9 +182,6 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: 'center',
     marginBottom: Spacing.md,
-  },
-  logoEmoji: {
-    fontSize: 80,
   },
   logoText: {
     fontSize: 32,

@@ -14,8 +14,23 @@ import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
 import {solarToLunar} from '../../utils/lunarCalendar';
 import {formatShort} from '../../utils/dateFormatter';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import Card from '../../components/Card';
+import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
+import {Radius} from '../../theme/spacing';
+
+// Tint nền cho icon-tile theo loại sự kiện — khớp EVENT_TYPE_ICONS bên dưới.
+const EVENT_TYPE_TINTS: Record<EventType, string> = {
+  birthday: Colors.tintYellow,
+  death_anniversary: Colors.tintRed,
+  anniversary: Colors.tintBlue,
+  holiday: Colors.tintGreen,
+  other: Colors.backgroundAlt,
+};
 
 const MONTH_NAMES = [
   'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4',
@@ -25,6 +40,8 @@ const MONTH_NAMES = [
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
+type CalMode = 'lunar' | 'solar';
+
 const EVENT_DOT_COLORS: Record<EventType, string> = {
   death_anniversary: Colors.danger,
   birthday: Colors.secondary,
@@ -33,12 +50,21 @@ const EVENT_DOT_COLORS: Record<EventType, string> = {
   other: Colors.textSecondary,
 };
 
+// Icon Ionicons theo loại sự kiện — khớp mapping trong AddEventScreen (EVENT_TYPES) để nhất quán.
+const EVENT_TYPE_ICONS: Record<EventType, string> = {
+  birthday: 'gift-outline',
+  death_anniversary: 'flame-outline',
+  anniversary: 'heart-outline',
+  holiday: 'star-outline',
+  other: 'document-text-outline',
+};
+
 const EVENT_LABELS: Record<EventType, string> = {
-  death_anniversary: '🕯 Giỗ',
-  birthday: '🎂 Sinh nhật',
-  anniversary: '💍 Kỷ niệm',
-  holiday: '🎄 Lễ',
-  other: '📋 Khác',
+  death_anniversary: 'Giỗ',
+  birthday: 'Sinh nhật',
+  anniversary: 'Kỷ niệm',
+  holiday: 'Lễ',
+  other: 'Khác',
 };
 
 interface DayCell {
@@ -49,7 +75,12 @@ interface DayCell {
   date: Date;
   isToday: boolean;
   isCurrentMonth: boolean;
-  eventTypes: EventType[];
+  dotColors: string[];
+}
+
+/** Màu chấm sự kiện: ưu tiên màu phân loại, mặc định theo loại sự kiện. */
+function dotColorOf(event: CalendarEvent): string {
+  return event.category_color || EVENT_DOT_COLORS[event.event_type];
 }
 
 interface CalendarScreenProps {
@@ -65,6 +96,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [calMode, setCalMode] = useState<CalMode>('lunar'); // mặc định hiển thị Âm lịch
 
   const scrollRef = useRef<ScrollView>(null);
 
@@ -82,7 +114,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
         setEvents(response.data.data.events);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải sự kiện');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải sự kiện. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
@@ -92,15 +124,16 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
     fetchEvents();
   }, [fetchEvents]);
 
-  const buildEventMap = useCallback((): Record<string, EventType[]> => {
-    const map: Record<string, EventType[]> = {};
+  const buildEventMap = useCallback((): Record<string, string[]> => {
+    const map: Record<string, string[]> = {};
     for (const event of events) {
       const key = event.solar_date;
       if (!map[key]) {
         map[key] = [];
       }
-      if (!map[key].includes(event.event_type)) {
-        map[key].push(event.event_type);
+      const color = dotColorOf(event);
+      if (map[key].length < 4 && !map[key].includes(color)) {
+        map[key].push(color);
       }
     }
     return map;
@@ -129,7 +162,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
         date,
         isToday: false,
         isCurrentMonth: false,
-        eventTypes: eventMap[key] || [],
+        dotColors: eventMap[key] || [],
       });
     }
 
@@ -148,7 +181,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
           date.getMonth() === today.getMonth() &&
           date.getDate() === today.getDate(),
         isCurrentMonth: true,
-        eventTypes: eventMap[key] || [],
+        dotColors: eventMap[key] || [],
       });
     }
 
@@ -165,7 +198,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
         date,
         isToday: false,
         isCurrentMonth: false,
-        eventTypes: eventMap[key] || [],
+        dotColors: eventMap[key] || [],
       });
     }
 
@@ -229,7 +262,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
     return (
       <View style={styles.loadingContainer}>
         <EmptyState
-          icon="⚠️"
+          icon="alert-circle-outline"
           title="Không thể tải lịch"
           message={error}
         />
@@ -244,20 +277,30 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <FadeInView style={styles.header}>
         <Text style={styles.title}>Lịch gia đình</Text>
-        <TouchableOpacity
-          style={styles.addButton}
-          onPress={handleAddEvent}
-          activeOpacity={0.7}>
-          <Text style={styles.addButtonText}>+ Thêm</Text>
-        </TouchableOpacity>
-      </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.searchButton}
+            onPress={() => navigation.navigate('SearchEvents')}
+            activeOpacity={0.7}>
+            <Icon name="search-outline" size={17} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={handleAddEvent}
+            activeOpacity={0.7}>
+            <Icon name="add" size={15} color={Colors.white} />
+            <Text style={styles.addButtonText}>Tạo sự kiện</Text>
+          </TouchableOpacity>
+        </View>
+      </FadeInView>
 
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView delay={70}>
         <Card style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <TouchableOpacity
@@ -277,6 +320,32 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
               hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}>
               <Text style={styles.navButtonText}>▶</Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Chuyển Âm / Dương lịch — chỉ hiện số của lịch đang chọn */}
+          <View style={styles.calModeToggle}>
+            {(
+              [
+                ['lunar', 'moon-outline', 'Âm'],
+                ['solar', 'sunny-outline', 'Dương'],
+              ] as [CalMode, string, string][]
+            ).map(([m, iconName, label]) => (
+              <TouchableOpacity
+                key={m}
+                style={[styles.calModeOption, calMode === m && styles.calModeOptionActive]}
+                onPress={() => setCalMode(m)}
+                activeOpacity={0.7}>
+                <Icon
+                  name={iconName}
+                  size={14}
+                  color={calMode === m ? Colors.primary : Colors.textSecondary}
+                />
+                <Text
+                  style={[styles.calModeText, calMode === m && styles.calModeTextActive]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           <View style={styles.weekdayRow}>
@@ -302,7 +371,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                   cell.isToday && styles.todayCell,
                   !cell.isCurrentMonth && styles.otherMonthCell,
                 ]}
-                activeOpacity={cell.eventTypes.length > 0 ? 0.6 : 1}
+                activeOpacity={cell.dotColors.length > 0 ? 0.6 : 1}
                 onPress={() => handleDayPress(cell)}>
                 <Text
                   style={[
@@ -310,26 +379,18 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
                     cell.isToday && styles.todayText,
                     !cell.isCurrentMonth && styles.otherMonthText,
                   ]}>
-                  {cell.solarDay}
+                  {calMode === 'lunar'
+                    ? cell.lunarDay === 1
+                      ? `${cell.lunarDay}/${cell.lunarMonth}`
+                      : cell.lunarDay
+                    : cell.solarDay}
                 </Text>
-                <Text
-                  style={[
-                    styles.lunarDay,
-                    !cell.isCurrentMonth && styles.otherMonthText,
-                  ]}>
-                  {cell.lunarDay === 1
-                    ? `${cell.lunarDay}/${cell.lunarMonth}`
-                    : cell.lunarDay}
-                </Text>
-                {cell.eventTypes.length > 0 && (
+                {cell.dotColors.length > 0 && (
                   <View style={styles.dotRow}>
-                    {cell.eventTypes.map((type) => (
+                    {cell.dotColors.map((color, i) => (
                       <View
-                        key={type}
-                        style={[
-                          styles.eventDot,
-                          {backgroundColor: EVENT_DOT_COLORS[type]},
-                        ]}
+                        key={`${color}-${i}`}
+                        style={[styles.eventDot, {backgroundColor: color}]}
                       />
                     ))}
                   </View>
@@ -338,6 +399,7 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
             ))}
           </View>
         </Card>
+        </FadeInView>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
@@ -347,36 +409,55 @@ export default function CalendarScreen({navigation}: CalendarScreenProps) {
 
         {currentMonthEvents.length === 0 ? (
           <EmptyState
-            icon="📅"
+            icon="calendar-outline"
             title="Chưa có sự kiện nào"
             message="Nhấn '+ Thêm' để thêm ngày quan trọng cho gia đình"
             style={styles.emptyEvents}
           />
         ) : (
-          currentMonthEvents.map(event => (
-            <Card key={event.id} style={styles.eventCard}>
-              <View style={styles.eventRow}>
-                <View
-                  style={[
-                    styles.eventDotIndicator,
-                    {backgroundColor: EVENT_DOT_COLORS[event.event_type]},
-                  ]}
-                />
-                <View style={styles.eventInfo}>
-                  <Text style={styles.eventTitle}>{event.title}</Text>
-                  <Text style={styles.eventDate}>
-                    {formatShort(event.solar_date)}
-                    {' '}({event.lunar_day}/{event.lunar_month}
-                    {event.is_leap_month ? ' nhuận' : ''} ÂL)
-                  </Text>
+          currentMonthEvents.map((event, index) => (
+            <ListReveal key={`${event.id}-${event.solar_date}`} index={index}>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('EventDetail', {eventId: event.id, title: event.title})
+              }>
+              <Card style={styles.eventCard}>
+                <View style={styles.eventRow}>
+                  <View style={[styles.eventIconTile, {backgroundColor: EVENT_TYPE_TINTS[event.event_type]}]}>
+                    <Icon
+                      name={EVENT_TYPE_ICONS[event.event_type]}
+                      size={18}
+                      color={dotColorOf(event)}
+                    />
+                  </View>
+                  <View style={styles.eventInfo}>
+                    <Text style={styles.eventTitle}>
+                      {event.category_icon ? `${event.category_icon} ` : ''}
+                      {event.title}
+                      {event.is_private ? (
+                        <>
+                          {' '}
+                          <Icon name="lock-closed-outline" size={12} />
+                        </>
+                      ) : (
+                        ''
+                      )}
+                    </Text>
+                    <Text style={styles.eventDate}>
+                      {formatShort(event.solar_date)}
+                      {' '}({event.lunar_day}/{event.lunar_month}
+                      {event.is_leap_month ? ' nhuận' : ''} ÂL)
+                    </Text>
+                    {event.family_id && event.family_id !== familyId && event.family_name && (
+                      <Badge label={event.family_name} variant="neutral" style={styles.eventFamilyBadge} />
+                    )}
+                  </View>
+                  <Badge label={event.category_name || EVENT_LABELS[event.event_type]} variant="neutral" />
                 </View>
-                <View style={styles.eventTypeBadge}>
-                  <Text style={styles.eventTypeText}>
-                    {EVENT_LABELS[event.event_type]}
-                  </Text>
-                </View>
-              </View>
-            </Card>
+              </Card>
+            </TouchableOpacity>
+            </ListReveal>
           ))
         )}
       </ScrollView>
@@ -403,16 +484,35 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  searchButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.primaryLight,
+  },
+  searchButtonText: {
+    fontSize: 17,
+  },
   addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.primary,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
-    borderRadius: 20,
+    borderRadius: Radius.pill,
   },
   addButtonText: {
     color: Colors.white,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
   },
   scrollContent: {
     paddingHorizontal: Spacing.md,
@@ -447,6 +547,33 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
   },
+  calModeToggle: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 12,
+    padding: 3,
+    marginTop: Spacing.xs,
+  },
+  calModeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  calModeOptionActive: {
+    backgroundColor: Colors.white,
+  },
+  calModeText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+  },
+  calModeTextActive: {
+    color: Colors.primary,
+  },
   weekdayRow: {
     flexDirection: 'row',
     paddingVertical: Spacing.xs,
@@ -477,10 +604,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   todayCell: {
-    borderWidth: 2,
-    borderColor: Colors.primary,
-    borderRadius: 10,
-    backgroundColor: Colors.primaryLight,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
   },
   otherMonthCell: {
     opacity: 0.35,
@@ -491,7 +616,7 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   todayText: {
-    color: Colors.primary,
+    color: Colors.white,
     fontWeight: '700',
   },
   otherMonthText: {
@@ -532,10 +657,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  eventDotIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+  eventIconTile: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: Spacing.sm,
   },
   eventInfo: {
@@ -551,17 +678,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 2,
   },
-  eventTypeBadge: {
-    backgroundColor: Colors.background,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  eventTypeText: {
-    fontSize: 11,
-    color: Colors.textSecondary,
-    fontWeight: '500',
-  },
+  eventFamilyBadge: {marginTop: 4, alignSelf: 'flex-start'},
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

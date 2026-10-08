@@ -1,0 +1,47 @@
+@startuml
+' GM-ACT-01 — Actor Generalization Diagram — Golden Memories
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-ACT-01 — Actor Generalization Diagram
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Guest" as Guest
+actor "User\n(abstract)" as User
+actor "Grandchild\nMember" as Member
+actor "Grandchild\nAdmin" as Admin
+actor "Elder\n(Ông bà)" as Elder
+actor "System\n(Scheduler)" as Sys <<system>>
+
+Guest <|-- User : sau khi\nđăng nhập
+User <|-- Member
+User <|-- Elder
+Member <|-- Admin
+
+note right of User
+  Vai trò gắn theo TỪNG nhóm gia đình
+  (bảng family_members.role):
+  admin / member / elder.
+  Một user có thể thuộc nhiều gia đình
+  với vai trò khác nhau.
+end note
+
+note bottom of Admin
+  Admin = Member + quản lý mã mời,
+  đổi vai trò, xoá thành viên
+end note
+
+note bottom of Elder
+  Chỉ dùng giao diện Elder Mode
+  tối giản; không bao giờ thấy
+  thanh toán / dung lượng
+end note
+
+note bottom of Sys
+  Cron 23:00 widget_state,
+  cron 08:00 nhắc giọng nói,
+  sinh ngày lễ, khai triển lặp,
+  webhook MoMo
+end note
+@enduml

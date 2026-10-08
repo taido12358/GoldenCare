@@ -14,11 +14,22 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
-import {authService} from '../../services/authService';
+import {authService, type UserRole} from '../../services/authService';
 import {pickFromLibrary, takePhoto, uploadAvatar} from '../../services/photoService';
 import {logger} from '../../utils/logger';
+import {calcAge} from '../../utils/age';
+import {toast} from '../../store/useToastStore';
 import Avatar from '../../components/Avatar';
 import Button from '../../components/Button';
+import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+
+const ROLE_LABELS: Record<UserRole, string> = {grandchild: 'Con cháu', parent: 'Bố mẹ', elder: 'Ông bà'};
+// Con cháu ↔ Bố mẹ đổi được bất cứ lúc nào (quyền như nhau); Ông bà thì không tự đổi được.
+const CAREGIVER_ROLES: UserRole[] = ['grandchild', 'parent'];
 
 export default function ProfileScreen() {
   const user = useAuthStore(s => s.user);
@@ -29,35 +40,45 @@ export default function ProfileScreen() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
     user?.avatar_url ?? null,
   );
+  const [birthDate, setBirthDate] = useState(user?.birth_date ?? '');
+  const [role, setRole] = useState<UserRole | null>(user?.role ?? null);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const isElder = user?.role === 'elder';
+  const age = birthDate ? calcAge(birthDate) : null;
 
   const doUploadAvatar = useCallback(
     async (pick: () => Promise<{uri: string; fileName: string; fileSize: number; id: string} | null>) => {
       if (!familyId) {
-        Alert.alert('Lỗi', 'Bạn cần thuộc một gia đình để đổi ảnh đại diện.');
+        toast.error('Bạn cần thuộc một gia đình để đổi ảnh đại diện.');
         return;
       }
       try {
         const photo = await pick();
         if (!photo) {return;}
+        if (!user?.name || !user.role) {
+          toast.error('Hồ sơ chưa đầy đủ, không thể đổi ảnh đại diện.');
+          return;
+        }
         setUploadingAvatar(true);
         const publicUrl = await uploadAvatar(familyId, photo);
+        // Bug thật: trước đây setAvatarUrl/setUser (state cục bộ, có persist trên máy) chạy
+        // TRƯỚC khi lưu lên server — nếu updateProfile bên dưới lỗi, máy vẫn hiện avatar mới
+        // vĩnh viễn (kể cả sau khi mở lại app) dù server + các thành viên khác vẫn thấy avatar
+        // cũ, trong khi toast lại báo "đổi ảnh thất bại". Chỉ cập nhật state cục bộ SAU khi lưu
+        // server thành công.
+        await authService.updateProfile({
+          name: user.name,
+          role: user.role,
+          font_size: user.font_size,
+          avatar_url: publicUrl,
+        });
         setAvatarUrl(publicUrl);
         setUser({avatar_url: publicUrl});
-        if (user?.name && user.role) {
-          await authService.updateProfile({
-            name: user.name,
-            role: user.role,
-            font_size: user.font_size,
-            avatar_url: publicUrl,
-          });
-        }
       } catch (err: unknown) {
         logger.warn('ProfileScreen: đổi avatar thất bại', err);
-        Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không đổi được ảnh đại diện');
+        toast.error(getFriendlyErrorMessage(err, 'Không đổi được ảnh đại diện'));
       } finally {
         setUploadingAvatar(false);
       }
@@ -85,41 +106,39 @@ export default function ProfileScreen() {
 
   const handleSave = useCallback(async () => {
     if (name.trim().length < 2) {
-      Alert.alert('Lỗi', 'Tên hiển thị phải có ít nhất 2 ký tự');
+      toast.error('Tên hiển thị phải có ít nhất 2 ký tự');
       return;
     }
-    if (!user?.role) {
+    if (!user || !role) {
       return;
     }
 
     setSaving(true);
     try {
-      await authService.updateProfile({
+      const pr = await authService.updateProfile({
         name: name.trim(),
-        role: user.role,
+        role,
         font_size: user.font_size,
+        birth_date: birthDate || null,
       });
-      setUser({name: name.trim()});
-      Alert.alert('Thành công!', 'Đã cập nhật hồ sơ cá nhân', [{text: 'OK'}]);
+      setUser(pr.data.data.user);
+      toast.success('Đã cập nhật hồ sơ cá nhân');
     } catch (err: unknown) {
       logger.warn('ProfileScreen: lưu hồ sơ thất bại', err);
-      Alert.alert('Lỗi', 'Không thể lưu thay đổi. Vui lòng thử lại.');
+      toast.error('Không thể lưu thay đổi. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }
-  }, [name, user?.role, user?.font_size, setUser]);
+  }, [name, birthDate, role, user, setUser]);
 
-  const roleLabel =
-    user?.role === 'grandchild'
-      ? 'Con cháu'
-      : user?.role === 'elder'
-      ? 'Ông bà'
-      : '';
+  const roleLabel = role ? ROLE_LABELS[role] : '';
+  const canSwitchRole = !!role && CAREGIVER_ROLES.includes(role);
 
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScreenHeader title="Hồ sơ cá nhân" isElder={isElder} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
@@ -127,20 +146,21 @@ export default function ProfileScreen() {
           isElder && styles.elderScrollContent,
         ]}
         keyboardShouldPersistTaps="handled">
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
-          Hồ sơ cá nhân
-        </Text>
-
+        <FadeInView>
         <View style={styles.avatarSection}>
           <TouchableOpacity
             onPress={handleChangeAvatar}
             disabled={isElder || uploadingAvatar}
-            activeOpacity={0.7}>
+            activeOpacity={0.7}
+            style={styles.avatarTouch}>
             <Avatar
               uri={avatarUrl}
               name={name || user?.name || 'U'}
               size={isElder ? 100 : 80}
             />
+            {!isElder && (
+              <View style={styles.cameraBadge}><Icon name="camera-outline" size={13} color={Colors.white} /></View>
+            )}
           </TouchableOpacity>
           {!isElder && (
             <TouchableOpacity
@@ -153,7 +173,8 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
+        <Card style={styles.formCard} padding={isElder ? 20 : 16}>
+        <Text style={[styles.inputLabel, isElder && styles.elderInputLabel, styles.inputLabelFirst]}>
           Tên hiển thị
         </Text>
         <TextInput
@@ -178,24 +199,60 @@ export default function ProfileScreen() {
             value={user?.phone ?? ''}
             editable={false}
           />
-          <Text style={styles.lockIcon}>🔒</Text>
+          <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} style={styles.lockIcon} />
         </View>
 
         <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
           Vai trò
         </Text>
-        <View style={styles.disabledInputContainer}>
-          <TextInput
-            style={[
-              styles.input,
-              styles.disabledInput,
-              isElder && styles.elderInput,
-            ]}
-            value={roleLabel}
-            editable={false}
-          />
-          <Text style={styles.lockIcon}>🔒</Text>
-        </View>
+        {canSwitchRole ? (
+          <View style={styles.roleToggle} accessibilityRole="radiogroup">
+            {CAREGIVER_ROLES.map(r => (
+              <TouchableOpacity
+                key={r}
+                style={[styles.roleOption, role === r && styles.roleOptionActive]}
+                onPress={() => setRole(r)}
+                accessibilityRole="radio"
+                accessibilityState={{checked: role === r}}>
+                <Text style={[styles.roleOptionText, role === r && styles.roleOptionTextActive]}>
+                  {ROLE_LABELS[r]}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.disabledInputContainer}>
+            <TextInput
+              style={[
+                styles.input,
+                styles.disabledInput,
+                isElder && styles.elderInput,
+              ]}
+              value={roleLabel}
+              editable={false}
+            />
+            <Icon name="lock-closed-outline" size={18} color={Colors.textSecondary} style={styles.lockIcon} />
+          </View>
+        )}
+
+        <Text style={[styles.inputLabel, isElder && styles.elderInputLabel]}>
+          Ngày sinh (YYYY-MM-DD)
+        </Text>
+        <TextInput
+          style={[styles.input, isElder && styles.elderInput]}
+          value={birthDate ?? ''}
+          onChangeText={setBirthDate}
+          placeholder="Ví dụ: 1955-03-20"
+          placeholderTextColor={Colors.textLight}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Text style={styles.birthHint}>
+          {age !== null
+            ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI/TDEE`
+            : 'Dùng để tự tính tuổi cho trang BMI/TDEE'}
+        </Text>
+        </Card>
 
         <Button
           title="LƯU THAY ĐỔI"
@@ -205,6 +262,7 @@ export default function ProfileScreen() {
           disabled={saving || name.trim().length < 2}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -225,19 +283,17 @@ const styles = StyleSheet.create({
   elderScrollContent: {
     padding: Spacing.lg,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.lg,
-  },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.xl,
-  },
   avatarSection: {
     alignItems: 'center',
     marginBottom: Spacing.lg,
+  },
+  avatarTouch: {position: 'relative'},
+  cameraBadge: {
+    position: 'absolute', right: -2, bottom: -2,
+    width: 30, height: 30, borderRadius: 15,
+    backgroundColor: Colors.primary,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: Colors.white,
   },
   changeAvatarText: {
     fontSize: 14,
@@ -245,6 +301,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: Spacing.sm,
   },
+  formCard: {marginBottom: Spacing.md},
+  inputLabelFirst: {marginTop: 0},
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
@@ -281,7 +339,37 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: Spacing.md,
     top: Spacing.md,
-    fontSize: 18,
+  },
+  roleToggle: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    padding: 4,
+    backgroundColor: Colors.white,
+  },
+  roleOption: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  roleOptionActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  roleOptionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  roleOptionTextActive: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  birthHint: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: Spacing.xs,
   },
   saveButton: {
     marginTop: Spacing.xl,

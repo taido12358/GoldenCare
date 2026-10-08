@@ -7,15 +7,35 @@ import {
   TouchableOpacity,
   TextInput,
   Switch,
-  Alert,
 } from 'react-native';
+import {
+  useNavigation,
+  useRoute,
+  type CompositeNavigationProp,
+  type RouteProp,
+} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
-import {useAuthStore} from '../../store/useAuthStore';
-import {useHealthStore} from '../../store/useHealthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import LoadingScreen from '../../components/LoadingScreen';
+import FadeInView from '../../components/FadeInView';
+import {getTypography} from '../../theme/typography';
+import {toast} from '../../store/useToastStore';
+import type {SettingsStackParamList, MainTabParamList} from '../../navigation/AppNavigator';
+import {calendarService} from '../../services/calendarService';
+import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
+
+/** Điều hướng cần đi tới HealthTab (Quản lý thuốc) và CalendarTab (Thêm ngày giỗ)
+ * từ 1 màn nằm trong SettingsStack — giống pattern đã dùng ở GlobalSearchScreen. */
+type ElderSetupNavigationProp = CompositeNavigationProp<
+  NativeStackNavigationProp<SettingsStackParamList, 'ElderSetup'>,
+  BottomTabNavigationProp<MainTabParamList>
+>;
 
 type FontSizeOption = 'normal' | 'large' | 'x-large';
 
@@ -43,7 +63,7 @@ function CollapsibleSection({
         onPress={onToggle}
         activeOpacity={0.7}>
         <View style={styles.sectionHeaderLeft}>
-          <Text style={styles.sectionIcon}>{icon}</Text>
+          <Icon name={icon} color={Colors.primary} size={22} style={styles.sectionIcon} />
           <View style={styles.sectionTitleArea}>
             <Text style={styles.sectionTitle}>{title}</Text>
             <Text style={styles.sectionDesc}>{description}</Text>
@@ -57,11 +77,12 @@ function CollapsibleSection({
 }
 
 export default function ElderSetupScreen() {
-  const user = useAuthStore(s => s.user);
-  const {stepGoal, waterGoal, setStepGoal} = useHealthStore();
+  const {params} = useRoute<RouteProp<SettingsStackParamList, 'ElderSetup'>>();
+  const {elderId, elderName} = params;
+  const navigation = useNavigation<ElderSetupNavigationProp>();
+  const familyId = useFamilyStore(s => s.familyId);
 
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
   >({
@@ -81,12 +102,21 @@ export default function ElderSetupScreen() {
   const [widgetEnabled, setWidgetEnabled] = useState(true);
   const [defaultPhotoUri] = useState<string | null>(null);
 
-  const [stepGoalInput, setStepGoalInput] = useState(String(stepGoal));
-  const [waterGoalInput, setWaterGoalInput] = useState(String(waterGoal));
+  // Chưa có API đọc/ghi mục tiêu sức khoẻ của MỘT thành viên khác (server chỉ hỗ trợ
+  // PUT /health/records/:date cho chính người gọi — xem server/src/routes/health.ts). Trước đây
+  // màn này seed từ + lưu thẳng vào useHealthStore của CHÍNH người đang cấu hình (Con cháu), tức
+  // Con cháu bấm "Lưu" ở đây vô tình ghi đè mục tiêu bước chân/nước của chính mình chứ không phải
+  // của Ông/Bà đang chọn. Bỏ seed + bỏ ghi cho tới khi có API đúng theo `elderId`.
+  const [stepGoalInput, setStepGoalInput] = useState('');
+  const [waterGoalInput, setWaterGoalInput] = useState('');
 
-  const [fontSize, setFontSize] = useState<FontSizeOption>(
-    user?.font_size ?? 'large',
-  );
+  const [fontSize, setFontSize] = useState<FontSizeOption>('large');
+
+  // Số ngày giỗ/kỷ niệm thật của gia đình — trước đây hardcode "3" giả làm số liệu thật
+  // (cùng lỗi với tiến độ thiết lập giả ở MemberListScreen). Chưa có endpoint đếm tổng, nên
+  // lấy từ /events/upcoming?days=400 (đủ phủ 1 năm sự kiện lặp hằng năm) và đếm số sự kiện
+  // (event.id) khác nhau — xấp xỉ thật, không phải số bịa.
+  const [importantDatesCount, setImportantDatesCount] = useState<number | null>(null);
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev => ({
@@ -102,56 +132,91 @@ export default function ElderSetupScreen() {
     return () => clearTimeout(timer);
   }, []);
 
-  const handleSave = useCallback(async () => {
-    setSaving(true);
-    try {
-      const newStepGoal = parseInt(stepGoalInput, 10);
-      if (newStepGoal && newStepGoal > 0) {
-        setStepGoal(newStepGoal);
-      }
-
-      Alert.alert(
-        'Thành công!',
-        'Đã đồng bộ cấu hình cho Ông/Bà!',
-        [{text: 'OK'}],
-      );
-    } catch (err: unknown) {
-      Alert.alert('Lỗi', 'Không thể lưu cấu hình. Vui lòng thử lại.');
-    } finally {
-      setSaving(false);
+  useEffect(() => {
+    if (!familyId) {
+      return;
     }
-  }, [stepGoalInput, setStepGoal]);
+    let cancelled = false;
+    calendarService
+      .getUpcomingEvents(familyId, 400)
+      .then(res => {
+        if (cancelled || !res.data.success) {
+          return;
+        }
+        const distinctIds = new Set(res.data.data.events.map(e => e.id));
+        setImportantDatesCount(distinctIds.size);
+      })
+      .catch(() => {
+        // Chỉ là số tham khảo hiển thị trong mục đã thu gọn — lỗi thì bỏ qua, không chặn màn.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [familyId]);
+
+  const handleSave = useCallback(async () => {
+    // Chưa có API lưu cấu hình theo elderId thật (xem ghi chú ở khai báo stepGoalInput/
+    // waterGoalInput bên trên) — báo rõ cho Con cháu thay vì giả vờ đã lưu.
+    toast.error('Chưa hỗ trợ lưu cấu hình từ xa cho Ông/Bà — tính năng đang phát triển.');
+  }, []);
+
+  const handleChoosePhoto = useCallback(() => {
+    // Ảnh widget lấy tự động từ ảnh kỷ niệm mới nhất của gia đình (xem widgetService.
+    // getWidgetData) — chưa có API lưu "ảnh mặc định" riêng khi chưa có kỷ niệm nào
+    // (server/src/routes/widget.ts hiện chỉ có GET, không có route ghi). Báo rõ thay vì
+    // giả vờ đã đổi ảnh.
+    toast.error('Chưa hỗ trợ đổi ảnh mặc định cho widget — tính năng đang phát triển.');
+  }, []);
+
+  const handleManageMedication = useCallback(() => {
+    // MedicationManagerScreen nhận elderId qua route params và ưu tiên nó khi chọn Ông/Bà
+    // đang quản lý (đã sửa lỗi bỏ qua param này — trước đây luôn mặc định elders[0]).
+    navigation.navigate('HealthTab', {
+      screen: 'MedicationManager',
+      params: {elderId},
+    });
+  }, [navigation, elderId]);
+
+  const handleAddImportantDate = useCallback(() => {
+    navigation.navigate('CalendarTab', {screen: 'AddEvent'});
+  }, [navigation]);
 
   if (loading) {
     return <LoadingScreen message="Đang tải cấu hình..." />;
   }
 
-  const previewTextSize =
-    fontSize === 'normal' ? 14 : fontSize === 'large' ? 18 : 22;
+  // Cùng thang chữ thật (theme/typography.ts) mà toàn app dùng để hiển thị —
+  // xem trước ở đây khớp với những gì Ông/Bà thực sự thấy ở các màn khác.
+  const previewTextSize = getTypography(fontSize).body1;
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title={`Thiết lập cho ${elderName}`} />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Thiết lập cho Ông Năm</Text>
-
+        <FadeInView>
         <CollapsibleSection
-          icon="📷"
+          icon="camera-outline"
           title="CẤP QUYỀN"
           description="Quyền cần thiết để app hoạt động tốt"
           expanded={expandedSections.permissions}
           onToggle={() => toggleSection('permissions')}>
           <View style={styles.permRow}>
-            <Text style={styles.permLabel}>📷 Camera</Text>
+            <Text style={styles.permLabel}>
+              <Icon name="camera-outline" color={Colors.textPrimary} size={15} /> Camera
+            </Text>
             <View style={styles.permStatus}>
               <Text style={styles.permValue}>
                 {permissions.camera ? 'Đã cấp' : 'Chưa cấp'}
               </Text>
-              <Text style={styles.permBadge}>
-                {permissions.camera ? '✅' : '⚠️'}
-              </Text>
+              <Icon
+                name={permissions.camera ? 'checkmark-circle' : 'warning-outline'}
+                color={permissions.camera ? Colors.success : Colors.warning}
+                size={16}
+                style={styles.permBadge}
+              />
             </View>
           </View>
           <Text style={styles.permExplain}>
@@ -161,14 +226,19 @@ export default function ElderSetupScreen() {
           <View style={styles.permDivider} />
 
           <View style={styles.permRow}>
-            <Text style={styles.permLabel}>🔔 Thông báo</Text>
+            <Text style={styles.permLabel}>
+              <Icon name="notifications-outline" color={Colors.textPrimary} size={15} /> Thông báo
+            </Text>
             <View style={styles.permStatus}>
               <Text style={styles.permValue}>
                 {permissions.notification ? 'Đã cấp' : 'Chưa cấp'}
               </Text>
-              <Text style={styles.permBadge}>
-                {permissions.notification ? '✅' : '⚠️'}
-              </Text>
+              <Icon
+                name={permissions.notification ? 'checkmark-circle' : 'warning-outline'}
+                color={permissions.notification ? Colors.success : Colors.warning}
+                size={16}
+                style={styles.permBadge}
+              />
             </View>
           </View>
           <Text style={styles.permExplain}>
@@ -178,14 +248,19 @@ export default function ElderSetupScreen() {
           <View style={styles.permDivider} />
 
           <View style={styles.permRow}>
-            <Text style={styles.permLabel}>🚶 Sức khoẻ</Text>
+            <Text style={styles.permLabel}>
+              <Icon name="walk-outline" color={Colors.textPrimary} size={15} /> Sức khoẻ
+            </Text>
             <View style={styles.permStatus}>
               <Text style={styles.permValue}>
                 {permissions.health ? 'Đã cấp' : 'Chưa cấp'}
               </Text>
-              <Text style={styles.permBadge}>
-                {permissions.health ? '✅' : '⚠️'}
-              </Text>
+              <Icon
+                name={permissions.health ? 'checkmark-circle' : 'warning-outline'}
+                color={permissions.health ? Colors.success : Colors.warning}
+                size={16}
+                style={styles.permBadge}
+              />
             </View>
           </View>
           <Text style={styles.permExplain}>
@@ -194,7 +269,7 @@ export default function ElderSetupScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="🖼"
+          icon="image-outline"
           title="WIDGET"
           description="Widget hiển thị ảnh và lời chúc trên màn hình Ông Bà"
           expanded={expandedSections.widget}
@@ -211,7 +286,10 @@ export default function ElderSetupScreen() {
               thumbColor={widgetEnabled ? Colors.primary : Colors.textLight}
             />
           </View>
-          <TouchableOpacity style={styles.photoPicker} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.photoPicker}
+            activeOpacity={0.7}
+            onPress={handleChoosePhoto}>
             <Text style={styles.photoPickerText}>
               {defaultPhotoUri ? 'Đổi ảnh mặc định' : 'Chọn ảnh mặc định'}
             </Text>
@@ -219,7 +297,7 @@ export default function ElderSetupScreen() {
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="💊"
+          icon="medkit-outline"
           title="NHẮC NHỞ SỨC KHOẺ"
           description="Mục tiêu bước chân, nước uống và thuốc"
           expanded={expandedSections.health}
@@ -244,27 +322,37 @@ export default function ElderSetupScreen() {
             placeholderTextColor={Colors.textLight}
           />
 
-          <TouchableOpacity style={styles.linkButton} activeOpacity={0.7}>
+          <TouchableOpacity
+            style={styles.linkButton}
+            activeOpacity={0.7}
+            onPress={handleManageMedication}>
             <Text style={styles.linkButtonText}>Quản lý thuốc →</Text>
           </TouchableOpacity>
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="📅"
+          icon="calendar-outline"
           title="NGÀY QUAN TRỌNG"
           description="Thêm ngày giỗ, kỷ niệm cho Ông/Bà"
           expanded={expandedSections.calendar}
           onToggle={() => toggleSection('calendar')}>
           <View style={styles.calendarInfo}>
-            <Text style={styles.calendarCount}>Đã có 3 ngày quan trọng</Text>
-            <TouchableOpacity style={styles.linkButton} activeOpacity={0.7}>
+            <Text style={styles.calendarCount}>
+              {importantDatesCount === null
+                ? 'Đang tải số ngày quan trọng...'
+                : `Đã có ${importantDatesCount} ngày quan trọng trong 1 năm tới`}
+            </Text>
+            <TouchableOpacity
+              style={styles.linkButton}
+              activeOpacity={0.7}
+              onPress={handleAddImportantDate}>
               <Text style={styles.linkButtonText}>+ Thêm ngày giỗ, kỷ niệm...</Text>
             </TouchableOpacity>
           </View>
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="🔤"
+          icon="text-outline"
           title="GIAO DIỆN"
           description="Cỡ chữ và giao diện hiển thị"
           expanded={expandedSections.display}
@@ -309,10 +397,9 @@ export default function ElderSetupScreen() {
           title="LƯU CẤU HÌNH"
           variant="primary"
           onPress={handleSave}
-          loading={saving}
-          disabled={saving}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -329,12 +416,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.lg,
   },
   sectionCard: {
     marginBottom: Spacing.md,

@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
-  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
@@ -18,14 +17,18 @@ import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
+import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import {memoryService} from '../../services/memoryService';
-import {
-  pickFromLibrary,
-  takePhoto,
-  uploadPhotoToMemory,
-  type PickedPhoto,
-} from '../../services/photoService';
+import {toast} from '../../store/useToastStore';
+import {uploadPhotosToMemory} from '../../services/photoService';
+import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {toYMD} from '../../utils/dateFormatter';
+import {checkIsOnline} from '../../hooks/useNetworkStatus';
+import {enqueueCreateMemory, enqueueAddPhotos, flushQueue} from '../../services/uploadQueueService';
+import {logger} from '../../utils/logger';
 
 const MAX_PHOTOS = 20;
 
@@ -36,54 +39,19 @@ export default function CreateMemoryScreen() {
   const [title, setTitle] = useState('');
   const [eventDate, setEventDate] = useState(new Date());
   const [description, setDescription] = useState('');
-  const [selectedPhotos, setSelectedPhotos] = useState<PickedPhoto[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  // ADR-0011: mặc định chỉ gia đình mình xem — chọn "Cả dòng họ" khi muốn cả dòng họ cùng xem
+  // (vd giỗ tổ, họp mặt chung). Mọi families đều đã có family_group_id (migration 026), nên luôn
+  // hiện lựa chọn này thay vì chỉ khi "thuộc 1 dòng họ" (nay lúc nào cũng đúng).
+  const [visibilityScope, setVisibilityScope] = useState<'family' | 'group'>('family');
 
-  const remainingSlots = MAX_PHOTOS - selectedPhotos.length;
-
-  const handleAddPhotos = () => {
-    if (remainingSlots <= 0) {
-      Alert.alert('Đã đủ ảnh', `Tối đa ${MAX_PHOTOS} ảnh mỗi kỷ niệm.`);
-      return;
-    }
-    Alert.alert(
-      'Chọn ảnh',
-      `Bạn có thể chọn tối đa ${remainingSlots} ảnh`,
-      [
-        {
-          text: 'Chụp ảnh',
-          onPress: async () => {
-            try {
-              const photo = await takePhoto();
-              if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
-            } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
-            }
-          },
-        },
-        {
-          text: 'Chọn từ thư viện',
-          onPress: async () => {
-            try {
-              const photos = await pickFromLibrary(remainingSlots);
-              if (photos.length > 0) {
-                setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
-              }
-            } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
-            }
-          },
-        },
-        {text: 'Huỷ', style: 'cancel'},
-      ],
-    );
-  };
-
-  const handleRemovePhoto = (photoId: string) => {
-    setSelectedPhotos(prev => prev.filter(p => p.id !== photoId));
-  };
+  const {selectedPhotos, handleAddPhotos, handleRemovePhoto} = usePhotoPicker({
+    maxPhotos: MAX_PHOTOS,
+    limitReachedMessage: max => `Đã đủ ảnh — tối đa ${max} ảnh mỗi kỷ niệm.`,
+    pickerPromptMessage: remaining => `Bạn có thể chọn tối đa ${remaining} ảnh`,
+  });
 
   const handleDateChange = () => {
     setShowDatePicker(!showDatePicker);
@@ -115,11 +83,31 @@ export default function CreateMemoryScreen() {
     setUploadProgress(0);
 
     try {
-      // Bước 1: tạo bản ghi kỷ niệm
+      // Mất mạng: đưa vào hàng đợi cục bộ + báo đã lưu, KHÔNG chờ gọi API — ảnh sẽ tự động
+      // gửi lên khi có mạng trở lại (uploadQueueService.flushQueue, xem useNetworkStatus).
+      const online = await checkIsOnline();
+      if (!online) {
+        await enqueueCreateMemory({
+          familyId,
+          title: title.trim(),
+          eventDate: toYMD(eventDate),
+          description: description.trim() || undefined,
+          visibilityScope,
+          photos: selectedPhotos,
+        });
+        toast.success('Đã lưu — sẽ tự động gửi khi có mạng.');
+        navigation.goBack();
+        return;
+      }
+
+      // Bước 1: tạo bản ghi kỷ niệm. Từ đây `memoryId` là nguồn sự thật — kỷ niệm ĐÃ tồn
+      // tại thật trên server, nên mọi lỗi từ bước 2 (upload ảnh) tuyệt đối không được xử
+      // lý như "không tạo được kỷ niệm" (sẽ khiến người dùng thử lại và tạo trùng lặp).
       const createRes = await memoryService.createMemory(familyId, {
         title: title.trim(),
-        event_date: eventDate.toISOString().split('T')[0],
+        event_date: toYMD(eventDate),
         description: description.trim() || undefined,
+        visibility_scope: visibilityScope,
       });
 
       const memoryId = createRes.data?.data?.memory?.id;
@@ -127,32 +115,47 @@ export default function CreateMemoryScreen() {
         throw new Error('Không thể tạo kỷ niệm');
       }
 
-      // Bước 2: nén + upload từng ảnh (thumbnail 200px + full 1080px)
+      // Bước 2: nén + upload ảnh (thumbnail 200px + full 1080px), song song có giới
+      // hạn (3 ảnh/lượt) thay vì tuần tự từng ảnh — nhanh hơn đáng kể khi chọn nhiều ảnh.
       const totalPhotos = selectedPhotos.length;
       let failed = 0;
-
-      for (let i = 0; i < totalPhotos; i++) {
-        try {
-          await uploadPhotoToMemory(familyId, memoryId, selectedPhotos[i]);
-        } catch {
-          failed += 1;
-        }
-        setUploadProgress(Math.round(((i + 1) / totalPhotos) * 100));
+      let failedPhotos: typeof selectedPhotos = [];
+      try {
+        const result = await uploadPhotosToMemory(
+          familyId,
+          memoryId,
+          selectedPhotos,
+          completedCount => setUploadProgress(Math.round((completedCount / totalPhotos) * 100)),
+        );
+        failed = result.failed;
+        failedPhotos = result.failedPhotos;
+      } catch (uploadErr) {
+        // uploadPhotosToMemory tự bắt lỗi từng ảnh, không throw — nhánh này chỉ phòng hờ
+        // lỗi bất ngờ khác. Coi như toàn bộ ảnh chưa lên được, memory vẫn giữ nguyên. Không
+        // toast lỗi ở đây — nhánh failed > 0 bên dưới đã báo đúng trạng thái + tự đưa vào
+        // hàng đợi thử lại, toast 2 lần liên tiếp (lỗi rồi thành công) chỉ gây rối người dùng.
+        logger.warn('CreateMemoryScreen: uploadPhotosToMemory ném lỗi bất ngờ', uploadErr);
+        failed = totalPhotos;
+        failedPhotos = selectedPhotos;
       }
 
-      if (failed === totalPhotos) {
-        throw new Error('Không tải được ảnh nào lên. Vui lòng thử lại.');
+      if (failed > 0) {
+        // Đưa đúng những ảnh lỗi vào hàng đợi (memoryId đã có sẵn — retry chỉ upload ảnh,
+        // không bao giờ gọi lại createMemory) rồi thử gửi ngay, không đợi tới lúc mất mạng
+        // hẳn mới thử — cùng cơ chế offline queue đã có ở uploadQueueService.
+        await enqueueAddPhotos({familyId, memoryId, photos: failedPhotos});
+        flushQueue();
+        toast.success(
+          failed === totalPhotos
+            ? 'Đã tạo kỷ niệm! Ảnh sẽ tự động tải lại.'
+            : `Đã tạo kỷ niệm! (${failed}/${totalPhotos} ảnh sẽ tự động tải lại)`,
+        );
+      } else {
+        toast.success('Đã tạo kỷ niệm!');
       }
-
-      const msg = failed > 0
-        ? `Đã tạo kỷ niệm! (${failed}/${totalPhotos} ảnh tải lỗi)`
-        : 'Đã tạo kỷ niệm!';
-      Alert.alert('Thành công', msg, [
-        {text: 'OK', onPress: () => navigation.goBack()},
-      ]);
+      navigation.goBack();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi tạo kỷ niệm';
-      Alert.alert('Lỗi', message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo kỷ niệm. Vui lòng thử lại.'));
     } finally {
       setIsUploading(false);
     }
@@ -167,6 +170,7 @@ export default function CreateMemoryScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
+        <FadeInView>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -182,7 +186,10 @@ export default function CreateMemoryScreen() {
 
         {/* Photo Grid */}
         <Card style={styles.photoSection}>
-          <Text style={styles.sectionLabel}>📷 Chọn ảnh</Text>
+          <View style={styles.sectionLabelRow}>
+            <Icon name="camera-outline" size={18} color={Colors.primary} />
+            <Text style={styles.sectionLabel}>Chọn ảnh</Text>
+          </View>
           <View style={styles.photoGrid}>
             {/* Add button */}
             {selectedPhotos.length < MAX_PHOTOS && (
@@ -254,7 +261,7 @@ export default function CreateMemoryScreen() {
             onPress={handleDateChange}
             activeOpacity={0.7}
             disabled={isUploading}>
-            <Text style={styles.dateIcon}>📅</Text>
+            <Icon name="calendar-outline" size={20} color={Colors.primary} style={styles.dateIcon} />
             <Text style={styles.dateText}>{formatDate(eventDate)}</Text>
             <Text style={styles.dateArrow}>{showDatePicker ? '▲' : '▼'}</Text>
           </TouchableOpacity>
@@ -311,6 +318,31 @@ export default function CreateMemoryScreen() {
           />
         </View>
 
+        {/* Phạm vi hiển thị (ADR-0011) */}
+        <View style={styles.inputSection}>
+          <Text style={styles.inputLabel}>Ai xem được kỷ niệm này?</Text>
+          <View style={styles.scopeToggle}>
+            <TouchableOpacity
+              style={[styles.scopeOption, visibilityScope === 'family' && styles.scopeOptionActive]}
+              onPress={() => setVisibilityScope('family')}
+              activeOpacity={0.7}
+              disabled={isUploading}>
+              <Text style={[styles.scopeOptionText, visibilityScope === 'family' && styles.scopeOptionTextActive]}>
+                Chỉ gia đình mình
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.scopeOption, visibilityScope === 'group' && styles.scopeOptionActive]}
+              onPress={() => setVisibilityScope('group')}
+              activeOpacity={0.7}
+              disabled={isUploading}>
+              <Text style={[styles.scopeOptionText, visibilityScope === 'group' && styles.scopeOptionTextActive]}>
+                Cả dòng họ
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Upload Progress */}
         {isUploading && (
           <Card style={styles.progressSection}>
@@ -332,6 +364,7 @@ export default function CreateMemoryScreen() {
           disabled={!canSubmit}
           style={styles.submitButton}
         />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );
@@ -372,11 +405,16 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
   },
+  sectionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: Spacing.sm,
+  },
   sectionLabel: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.textPrimary,
-    marginBottom: Spacing.sm,
   },
   photoGrid: {
     flexDirection: 'row',
@@ -481,7 +519,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   dateIcon: {
-    fontSize: 20,
     marginRight: Spacing.sm,
   },
   dateText: {
@@ -562,5 +599,32 @@ const styles = StyleSheet.create({
   submitButton: {
     marginHorizontal: Spacing.lg,
     marginTop: Spacing.md,
+  },
+  // Phạm vi hiển thị (ADR-0011)
+  scopeToggle: {
+    flexDirection: 'row',
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 4,
+    gap: 4,
+  },
+  scopeOption: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  scopeOptionActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  scopeOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  scopeOptionTextActive: {
+    color: Colors.primaryDark,
   },
 });

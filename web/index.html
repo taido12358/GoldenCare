@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- NGUỒN LOGO DUY NHẤT: web/public/logo.png. Thay file đó → đổi thẻ chia sẻ và logo
+         web. Đồng bộ sang app: npm run apply-brand -->
+    <!-- Favicon dùng file riêng đã crop khít + scale đúng kích thước (16/32/180px) thay vì trỏ
+         thẳng logo.png (1169×1169) — trước đây browser phải tự co giãn ảnh gốc mỗi lần, ra icon
+         mờ ở tab nhỏ. Ảnh gốc không có nền trong suốt (không phải bug riêng của bước này — đã thử
+         tách nền bằng chromakey nhưng vùng nền là gradient ảnh 3D, không phải màu phẳng, nên cắt
+         luôn cả phần thân logo) — icon vẫn còn viền nền kem vuông, cần thiết kế lại logo dạng
+         phẳng/có nền trong suốt mới giải quyết triệt để. NẾU đổi logo.png: chạy lại lệnh tạo 3
+         file này (xem lịch sử git commit thêm favicon-16/32.png + apple-touch-icon.png để biết
+         câu lệnh ffmpeg cụ thể) — apply-brand.mjs KHÔNG tự tạo lại chúng. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#E25C31" />
+    <!-- PWA trên iPhone: mở toàn màn hình khi thêm vào Màn hình chính -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Golden Memories" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Golden Memories — Kết nối yêu thương nhiều thế hệ</title>
+    <meta name="description" content="Golden Memories — ứng dụng kết nối gia đình nhiều thế hệ: kỷ niệm, lịch Âm, lời chúc và sức khỏe ông bà." />
+    <!-- Thẻ chia sẻ (Facebook/Zalo/Slack…). og:image dùng URL tuyệt đối theo domain thật. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Golden Memories" />
+    <meta property="og:description" content="Kết nối yêu thương nhiều thế hệ" />
+    <meta property="og:image" content="https://goldenmemory.taido.fun/logo.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Golden Memories" />
+    <meta name="twitter:description" content="Kết nối yêu thương nhiều thế hệ" />
+    <meta name="twitter:image" content="https://goldenmemory.taido.fun/logo.png" />
+    <!-- Font tự host qua @fontsource (import trong src/main.tsx) — không gọi Google Fonts. -->
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

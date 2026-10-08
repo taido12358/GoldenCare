@@ -60,9 +60,14 @@ buck-out/
 # testing
 /coverage
 
+# Web build output — Dockerfile tự chạy `npm run build`, không cần commit dist/
+web/dist/
+web/dist-admin/
+
 # Android build outputs
 android/app/build/
 android/build/
+android/.kotlin/
 android/app/src/main/assets/index.android.bundle
 
 # Environment
@@ -70,6 +75,9 @@ android/app/src/main/assets/index.android.bundle
 .env.local
 .env.*
 !.env.example
+# server/.env.production.example bị .env.* nuốt mất (chỉ !.env.example khớp đúng tên đó) — chưa
+# từng được track dù rules/docker/README.md ghi đây là file thật (template deploy production).
+!.env.production.example
 
 # Editor
 .vscode/

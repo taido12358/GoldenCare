@@ -1,0 +1,60 @@
+@startuml
+' GM-PKG-03-EN — Mobile Package Diagram (src/) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-PKG-03 — Mobile Package Diagram (React Native 0.76 + TypeScript)
+
+skinparam packageStyle rectangle
+skinparam package {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+
+package "src/" {
+  package "screens (by domain)" {
+    [auth: PhoneInput, OTPVerify,\nCompleteProfile, CreateFamily,\nJoinFamily] as sc_auth
+    [home: GrandchildHome,\nElderHome] as sc_home
+    [timeline: Timeline, CreateMemory,\nUploadPhotos, MemoryDetail] as sc_time
+    [calendar: Calendar, CreateEvent,\nEventDetail] as sc_cal
+    [greetings: TemplateBrowser,\nComposeGreeting] as sc_greet
+    [health: Steps, BMI, Water,\nMedication] as sc_health
+    [subscription + settings + elder] as sc_other
+  }
+  package "navigation" {
+    [AppNavigator\nRootStack -> Auth / Main] as nav
+    [types.ts (param lists,\ntype-safe)] as nav_t
+  }
+  package "components" {
+    [Button · Card · Avatar · ElderText\nEmptyState · ErrorState · GreetingCard\nHealthStat · LoadingScreen\nPermissionExplainer · ProgressBar] as cmp
+  }
+  package "store (Zustand)" {
+    [useAuthStore (persist MMKV,\nhasHydrated)] as st_auth
+    [useFamilyStore (persist MMKV)] as st_fam
+    [useMemoryStore · useHealthStore\nuseWidgetStore] as st_more
+    [loadFamily helper] as st_load
+  }
+  package "services" {
+    [apiClient (axios + refresh,\nBASE_URL from env)] as sv_api
+    [auth · family · memory · calendar\ngreeting · health · subscription\nwidget · permission] as sv_all
+    [photoService (picker + resize\n200px/1080px + presigned)] as sv_photo
+  }
+  package "theme" {
+    [colors.ts (blue #2563EB + tints)\nspacing.ts · typography.ts (>=18sp elder)] as th
+  }
+  package "utils" {
+    [lunarCalendar (+ tests)] as u_lunar
+    [logger (no-op production)] as u_log
+    [useElderMode] as u_elder
+  }
+}
+
+screens --> navigation
+screens --> components
+screens --> store
+store --> services
+sv_all --> sv_api
+sc_time --> sv_photo
+sc_cal --> u_lunar
+screens --> th
+sc_home --> u_elder
+@enduml

@@ -16,9 +16,12 @@ import type {
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
 import {authService} from '../../services/authService';
 import {useAuthStore} from '../../store/useAuthStore';
 import {loadMyFamily} from '../../store/loadFamily';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const OTP_LENGTH = 6;
 const INITIAL_COUNTDOWN = 300;
@@ -43,6 +46,7 @@ export default function OTPVerifyScreen() {
   const [attempts, setAttempts] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [lockTimer, setLockTimer] = useState(0);
+  const [isResending, setIsResending] = useState(false);
 
   const inputRefs = useRef<(TextInput | null)[]>([]);
   const shakeAnimation = useRef(new Animated.Value(0)).current;
@@ -158,9 +162,9 @@ export default function OTPVerifyScreen() {
               phone: data.user.phone,
               name: data.user.name,
               email: null,
-              avatar_url: null,
+              avatar_url: data.user.avatar_url ?? null,
               role: data.user.role,
-              font_size: data.user.role === 'elder' ? 'x-large' : 'normal',
+              font_size: data.user.font_size ?? (data.user.role === 'elder' ? 'x-large' : 'normal'),
             },
             data.access_token,
             data.refresh_token,
@@ -190,9 +194,12 @@ export default function OTPVerifyScreen() {
           }
         }
       } catch (err: unknown) {
-        const axiosErr = err as {
-          response?: {status?: number; data?: {message?: string}};
-        };
+        // Bug thật: nhánh else trước đây đọc sai tên field (data.message thay vì data.error —
+        // server dùng {success, error}, xem convention chung ở utils/errorMessage.ts) nên các
+        // thông điệp cụ thể của server bị mất, chỉ còn "Có lỗi xảy ra..." chung chung. Dùng
+        // getFriendlyErrorMessage cho nhánh này; giữ nguyên logic đếm số lần thử sai (400) và mã
+        // hết hạn (410) vì đó là UX chủ đích riêng của client, không phải bug.
+        const axiosErr = err as {response?: {status?: number}};
         if (axiosErr?.response?.status === 410) {
           // Code expired
           setError('Mã xác nhận đã hết hạn. Vui lòng yêu cầu mã mới.');
@@ -217,9 +224,7 @@ export default function OTPVerifyScreen() {
           // Refocus first input
           inputRefs.current[0]?.focus();
         } else {
-          setError(
-            axiosErr?.response?.data?.message || 'Có lỗi xảy ra. Vui lòng thử lại.',
-          );
+          setError(getFriendlyErrorMessage(err, 'Có lỗi xảy ra. Vui lòng thử lại.'));
         }
       } finally {
         setIsVerifying(false);
@@ -231,11 +236,16 @@ export default function OTPVerifyScreen() {
   verifyOtpRef.current = verifyOtp;
 
   const handleResend = useCallback(async () => {
-    if (countdown > 0 || isLocked || isVerifying) {
+    // isResending chặn bấm trùng trong lúc request đang bay — trước đây không có cờ
+    // này, chỉ chặn theo countdown/isLocked/isVerifying (không phải trạng thái của
+    // chính request gửi lại), nên bấm 2 lần liên tiếp lúc countdown vừa về 0 sẽ bắn
+    // 2 request gửi OTP giống hệt nhau.
+    if (countdown > 0 || isLocked || isVerifying || isResending) {
       return;
     }
 
     setError(null);
+    setIsResending(true);
 
     try {
       const response = await authService.requestOtp(phone);
@@ -244,10 +254,23 @@ export default function OTPVerifyScreen() {
         setOtp(Array(OTP_LENGTH).fill(''));
         inputRefs.current[0]?.focus();
       }
-    } catch {
-      setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+    } catch (err: unknown) {
+      // Rate limiter (middleware/rateLimit.ts) trả lỗi 429 dạng {error: string}, khác
+      // với field "message" các lỗi 400/410 ở trên dùng — đọc đúng field mới hiện được
+      // thông điệp cooldown thật từ server thay vì rơi về câu chung chung.
+      const axiosErr = err as {response?: {status?: number; data?: {error?: string}}};
+      if (axiosErr?.response?.status === 429) {
+        setError(
+          axiosErr.response.data?.error ||
+            'Bạn đã yêu cầu gửi lại mã quá nhiều lần. Vui lòng thử lại sau ít phút.',
+        );
+      } else {
+        setError('Không thể gửi lại mã. Vui lòng thử lại sau.');
+      }
+    } finally {
+      setIsResending(false);
     }
-  }, [countdown, isLocked, isVerifying, phone]);
+  }, [countdown, isLocked, isVerifying, isResending, phone]);
 
   const formatCountdown = (seconds: number): string => {
     const m = Math.floor(seconds / 60);
@@ -266,14 +289,20 @@ export default function OTPVerifyScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <FadeInView style={styles.container}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>← Sửa SĐT</Text>
         </TouchableOpacity>
 
-        <Text style={styles.title}>Nhập mã xác nhận</Text>
+        <FadeInView delay={60} pop style={styles.iconWrap}>
+          <View style={styles.iconCircle}>
+            <Icon name="shield-checkmark-outline" color={Colors.primary} size={30} style={styles.iconEmoji} />
+          </View>
+        </FadeInView>
+
+        <Text style={styles.title}>Xác nhận mã OTP</Text>
         <Text style={styles.subtitle}>
           Mã gồm 6 số đã gửi đến{'\n'}
           <Text style={styles.phoneText}>{formatPhoneDisplay(phone)}</Text>
@@ -319,13 +348,13 @@ export default function OTPVerifyScreen() {
           ) : (
             <TouchableOpacity
               onPress={handleResend}
-              disabled={isLocked || isVerifying}>
+              disabled={isLocked || isVerifying || isResending}>
               <Text
                 style={[
                   styles.resendActive,
-                  (isLocked || isVerifying) && styles.resendDisabled,
+                  (isLocked || isVerifying || isResending) && styles.resendDisabled,
                 ]}>
-                Gửi lại mã xác nhận
+                {isResending ? 'Đang gửi lại...' : 'Gửi lại mã xác nhận'}
               </Text>
             </TouchableOpacity>
           )}
@@ -340,7 +369,7 @@ export default function OTPVerifyScreen() {
         ) : (
           <View style={styles.buttonContainer}>
             <Button
-              title="XÁC NHẬN"
+              title="Xác nhận tài khoản →"
               onPress={() => verifyOtp(otp.join(''))}
               disabled={!allDigitsFilled || isLocked}
               loading={isVerifying}
@@ -348,7 +377,11 @@ export default function OTPVerifyScreen() {
             />
           </View>
         )}
-      </View>
+
+        <Text style={styles.securityNote}>
+          <Icon name="lock-closed-outline" color={Colors.textMuted} size={12} /> Bảo mật thông tin tài khoản của bạn
+        </Text>
+      </FadeInView>
     </SafeAreaView>
   );
 }
@@ -373,17 +406,27 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontWeight: '500',
   },
+  iconWrap: {alignItems: 'center', marginBottom: Spacing.lg},
+  iconCircle: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: Colors.primaryLight,
+  },
+  iconEmoji: {fontSize: 30},
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
     color: Colors.textSecondary,
     lineHeight: 22,
     marginBottom: Spacing.xl,
+    textAlign: 'center',
   },
   phoneText: {
     color: Colors.textPrimary,
@@ -446,5 +489,11 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     marginTop: Spacing.sm,
+  },
+  securityNote: {
+    fontSize: 12,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: Spacing.lg,
   },
 });

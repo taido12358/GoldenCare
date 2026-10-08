@@ -1,0 +1,82 @@
+@startuml
+' GM-CLS-02 — Create Lunar Event & Daily Reminder — Class Diagram
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-CLS-02 — Lunar Event & Daily Reminder — Class Diagram
+
+skinparam class {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+class CreateEventScreen <<screen/page>> {
+  -isLunarInput: boolean
+  -solarDate: Date
+  -lunarDate: {m, d, leap}
+  +onDateChanged(): void  // chuyển đổi 2 chiều
+  +onSave(): Promise<void>
+}
+
+class LunarCalendar <<util, 3 bản app/web/server>> {
+  +solarToLunar(d: Date): LunarDate
+  +lunarToSolar(m, d, leap, year): Date
+  // Hồ Ngọc Đức, 1200–2199
+}
+
+class CalendarService <<service>> {
+  +createEvent(dto): Promise<CalendarEvent>
+  +listEvents(familyId, range): Promise<Occurrence[]>
+  +searchEvents(q): Promise<CalendarEvent[]>
+}
+
+class CalendarController <<server>> {
+  +POST /v1/calendar/events
+  +GET /v1/calendar/events?from&to
+  +GET /v1/widget
+}
+
+class RecurrenceEngine <<server>> {
+  +expand(event, from, to): Occurrence[]
+  // daily/weekly/monthly (tuần thứ N)/
+  // yearly_solar/yearly_lunar (nhuận đúng)
+}
+
+class HolidayGenerator <<server>> {
+  +generateForYear(year): CalendarEvent[]
+  // Tết, Rằm T.Giêng, Giỗ Tổ, Vu Lan,
+  // Trung Thu + 30/4, 1/5, 2/9, Noel, Tết DL
+}
+
+class WidgetStateJob <<cron 23:00>> {
+  +run(): void
+  // expand + upcoming N ngày
+  // + fallback gần nhất → widget_state
+}
+
+class VoiceReminderJob <<cron 08:00>> {
+  +run(): void
+  +composeSentence(events): string
+}
+
+class TtsProvider <<adapter none|http>> {
+  +synthesize(text, voice): WavUrl
+  // Supertonic :7788, WAV 16-bit
+}
+
+class ReminderCard <<UI app+web>> {
+  +sentence: string
+  +audioUrl?: string
+  +onPlay(): void  // 1 chạm
+}
+
+CreateEventScreen --> LunarCalendar : chuyển đổi\nngay khi nhập
+CreateEventScreen --> CalendarService
+CalendarService --> CalendarController : HTTPS /v1
+CalendarController --> RecurrenceEngine
+CalendarController ..> LunarCalendar
+RecurrenceEngine ..> LunarCalendar
+WidgetStateJob --> RecurrenceEngine
+WidgetStateJob --> HolidayGenerator
+VoiceReminderJob --> TtsProvider
+ReminderCard ..> VoiceReminderJob : đọc kết quả\n(voice_reminders)
+@enduml

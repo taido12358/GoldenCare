@@ -1,0 +1,60 @@
+@startuml
+' GM-SF-01-EN — Screens Flow for Grandchild (Mobile App) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-SF-01 — Screens Flow — Grandchild (Mobile App)
+
+skinparam state {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+
+[*] --> Splash
+Splash --> Login : no session
+Splash --> Home : valid MMKV session\n+ restore family (GET /families)
+
+state "Auth Stack" as Auth {
+  Login --> PhoneInput
+  PhoneInput --> OTPVerify : send OTP
+  OTPVerify --> CompleteProfile : first time
+  CompleteProfile --> CreateFamily
+  CompleteProfile --> JoinFamily
+  CreateFamily --> Home
+  JoinFamily --> Home
+  OTPVerify --> Home : already has profile + family
+}
+
+state "MainTab (Bottom Tabs)" as Main {
+  state "Home" as Home
+  state "Calendar" as Calendar
+  state "Medication" as Medication
+  state "Profile" as Profile
+}
+
+Home --> Timeline : Memories
+Timeline --> CreateMemory : + button
+CreateMemory --> UploadPhotos
+Timeline --> MemoryDetail : tap a memory
+Home --> TemplateBrowser : Greetings
+TemplateBrowser --> ComposeGreeting
+Home --> Subscription : Subscription (Grandchild only)
+Subscription --> PaymentMethod
+PaymentMethod --> PaymentResult
+Home --> HealthStack : Health
+state HealthStack {
+  state Steps
+  state BMI
+  state Water
+  state MedicationManage
+}
+
+Calendar --> EventDetail : tap an event
+Calendar --> CreateEvent : + button
+EventDetail --> EventTodos
+EventDetail --> EventInvitees
+
+Profile --> Settings
+Settings --> MemberManage
+Settings --> ElderSetup
+Settings --> Login : Sign out\n(clear session + family)
+@enduml

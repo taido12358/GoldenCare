@@ -1,0 +1,16 @@
+[Unit]
+Description=Golden Memories — tự pull và build nhánh @BRANCH@
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=@RUN_USER@
+Environment=REPO_DIR=@REPO_DIR@
+Environment=BRANCH=@BRANCH@
+# Gọi qua /bin/bash: không phụ thuộc bit thực thi của file (git reset --hard từng làm mất bit này → status=203/EXEC)
+ExecStart=/bin/bash @REPO_DIR@/deploy/autodeploy/autodeploy.sh
+# Build lần đầu ~8 phút; chừa dư cho build + healthcheck + rollback.
+TimeoutStartSec=2400
+Nice=10

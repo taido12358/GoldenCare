@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  Alert,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native';
@@ -17,13 +16,16 @@ import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
 import ProgressBar from '../../components/ProgressBar';
-import {
-  pickFromLibrary,
-  takePhoto,
-  uploadPhotoToMemory,
-  type PickedPhoto,
-} from '../../services/photoService';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
+import {toast} from '../../store/useToastStore';
+import {uploadPhotosToMemory} from '../../services/photoService';
+import {usePhotoPicker} from '../../hooks/usePhotoPicker';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {checkIsOnline} from '../../hooks/useNetworkStatus';
+import {enqueueAddPhotos} from '../../services/uploadQueueService';
 
 const MAX_PHOTOS = 20;
 
@@ -33,54 +35,10 @@ export default function UploadPhotosScreen() {
   const {memoryId, memoryTitle: memoryName} = route.params;
   const familyId = useFamilyStore(state => state.familyId);
 
-  const [selectedPhotos, setSelectedPhotos] = useState<PickedPhoto[]>([]);
+  const {selectedPhotos, handleAddPhotos, handleRemovePhoto} = usePhotoPicker({maxPhotos: MAX_PHOTOS});
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-
-  const remainingSlots = MAX_PHOTOS - selectedPhotos.length;
-
-  const handleAddPhotos = () => {
-    if (remainingSlots <= 0) {
-      Alert.alert('Đã đủ ảnh', `Tối đa ${MAX_PHOTOS} ảnh.`);
-      return;
-    }
-    Alert.alert(
-      'Chọn ảnh',
-      `Bạn có thể thêm tối đa ${remainingSlots} ảnh`,
-      [
-        {
-          text: 'Chụp ảnh',
-          onPress: async () => {
-            try {
-              const photo = await takePhoto();
-              if (photo) {setSelectedPhotos(prev => [...prev, photo]);}
-            } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được camera');
-            }
-          },
-        },
-        {
-          text: 'Chọn từ thư viện',
-          onPress: async () => {
-            try {
-              const photos = await pickFromLibrary(remainingSlots);
-              if (photos.length > 0) {
-                setSelectedPhotos(prev => [...prev, ...photos].slice(0, MAX_PHOTOS));
-              }
-            } catch (err: unknown) {
-              Alert.alert('Lỗi', err instanceof Error ? err.message : 'Không mở được thư viện ảnh');
-            }
-          },
-        },
-        {text: 'Huỷ', style: 'cancel'},
-      ],
-    );
-  };
-
-  const handleRemovePhoto = (photoId: string) => {
-    setSelectedPhotos(prev => prev.filter(p => p.id !== photoId));
-  };
 
   const handleUpload = async () => {
     if (!familyId || selectedPhotos.length === 0) {
@@ -92,31 +50,36 @@ export default function UploadPhotosScreen() {
     setError(null);
 
     try {
-      const totalPhotos = selectedPhotos.length;
-      let failed = 0;
-
-      for (let i = 0; i < totalPhotos; i++) {
-        try {
-          await uploadPhotoToMemory(familyId, memoryId, selectedPhotos[i]);
-        } catch {
-          failed += 1;
-        }
-        setUploadProgress(Math.round(((i + 1) / totalPhotos) * 100));
+      const online = await checkIsOnline();
+      if (!online) {
+        await enqueueAddPhotos({familyId, memoryId, photos: selectedPhotos});
+        toast.success('Đã lưu — sẽ tự động gửi khi có mạng.');
+        navigation.goBack();
+        return;
       }
+
+      const totalPhotos = selectedPhotos.length;
+
+      // Upload song song có giới hạn (3 ảnh/lượt) thay vì tuần tự từng ảnh — nhanh hơn
+      // đáng kể khi chọn nhiều ảnh, không đổi cách báo lỗi/tiến độ cho người dùng.
+      const {succeeded, failed} = await uploadPhotosToMemory(
+        familyId,
+        memoryId,
+        selectedPhotos,
+        completedCount => setUploadProgress(Math.round((completedCount / totalPhotos) * 100)),
+      );
 
       if (failed === totalPhotos) {
         throw new Error('Không tải được ảnh nào lên. Vui lòng thử lại.');
       }
 
       const msg = failed > 0
-        ? `Đã thêm ${totalPhotos - failed}/${totalPhotos} ảnh (một số ảnh lỗi).`
+        ? `Đã thêm ${succeeded}/${totalPhotos} ảnh (một số ảnh lỗi).`
         : `Đã thêm ${totalPhotos} ảnh vào kỷ niệm!`;
-      Alert.alert('Thành công', msg, [
-        {text: 'OK', onPress: () => navigation.goBack()},
-      ]);
+      toast.success(msg);
+      navigation.goBack();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Lỗi tải ảnh lên';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải ảnh lên. Vui lòng thử lại.'));
     } finally {
       setIsUploading(false);
     }
@@ -130,6 +93,7 @@ export default function UploadPhotosScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -164,8 +128,8 @@ export default function UploadPhotosScreen() {
             )}
 
             {/* Selected photos */}
-            {selectedPhotos.map(photo => (
-              <View key={photo.id} style={styles.photoCell}>
+            {selectedPhotos.map((photo, index) => (
+              <ListReveal key={photo.id} index={index} style={styles.photoCell}>
                 <Image
                   source={{uri: photo.uri}}
                   style={styles.photoThumb}
@@ -179,7 +143,7 @@ export default function UploadPhotosScreen() {
                     <Text style={styles.removePhotoIcon}>✕</Text>
                   </TouchableOpacity>
                 )}
-              </View>
+              </ListReveal>
             ))}
 
             {/* Fill remaining grid cells */}
@@ -194,7 +158,8 @@ export default function UploadPhotosScreen() {
         {/* Error */}
         {error && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>⚠️ {error}</Text>
+            <Icon name="alert-circle-outline" size={16} color={Colors.danger} />
+            <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
 
@@ -219,6 +184,7 @@ export default function UploadPhotosScreen() {
           disabled={!canUpload}
           style={styles.uploadButton}
         />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );
@@ -334,6 +300,9 @@ const styles = StyleSheet.create({
   },
   // Error
   errorContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
     padding: Spacing.md,
@@ -341,6 +310,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   errorText: {
+    flex: 1,
     fontSize: 14,
     color: Colors.danger,
   },

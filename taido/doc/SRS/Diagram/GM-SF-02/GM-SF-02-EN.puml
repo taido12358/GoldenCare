@@ -1,0 +1,34 @@
+@startuml
+' GM-SF-02-EN — Screens Flow for Elder (Mobile App) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-SF-02 — Screens Flow — Elder (Elder Mode, max 2 levels)
+
+skinparam state {
+  BackgroundColor #FDF2E9
+  BorderColor #C2410C
+  FontSize 14
+}
+
+[*] --> ElderHome : open app\n(session saved in MMKV)
+
+state "ElderHome — Elder Home Screen\n(family photo, latest greeting,\ntoday's steps, reminder)" as ElderHome
+
+ElderHome --> MemoryView : tap photo\n(view memory)
+ElderHome --> GreetingView : tap greeting
+GreetingView --> GreetingView : send heart (1 tap,\nno screen change)
+ElderHome --> VoicePlay : ▶ listen to reminder\n(system player)
+ElderHome --> MedicationReminder : medication reminder card
+MedicationReminder --> ElderHome : Taken / Skipped\n(1 tap back to home)
+ElderHome --> HealthLog : log steps / water
+HealthLog --> ElderHome : clear Back button
+MemoryView --> ElderHome : clear Back button
+GreetingView --> ElderHome : clear Back button
+
+note bottom of ElderHome
+  UX rules: 1 tap = 1 action; font >= 18sp;
+  buttons >= 56x56dp; NO multi-level menus (<= 2 levels);
+  always show a Back button; warm language;
+  DO NOT show payment / storage information.
+end note
+@enduml

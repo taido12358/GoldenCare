@@ -1,0 +1,252 @@
+import { Suspense, lazy, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { useAuthStore } from './store/useAuthStore'
+import { useFamilyStore } from './store/useFamilyStore'
+import { useThemeStore } from './store/useThemeStore'
+import { Layout } from './components/Layout'
+import { PageTransition } from './components/PageTransition'
+import { PageLoader } from './components/Spinner'
+import { ToastHost } from './components/Toast'
+import { OfflineBanner } from './components/OfflineBanner'
+import { GlobalSearchModal } from './components/GlobalSearchModal'
+import { trackWebVisit } from './services/trackService'
+import { authService } from './services/authService'
+
+// Lazy-load pages for code splitting
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
+const OTPPage = lazy(() => import('./pages/auth/OTPPage'))
+const EmailOTPPage = lazy(() => import('./pages/auth/EmailOTPPage'))
+const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage'))
+const ProfileSetupPage = lazy(() => import('./pages/auth/ProfileSetupPage'))
+const CreateFamilyPage = lazy(() => import('./pages/auth/CreateFamilyPage'))
+const JoinFamilyPage = lazy(() => import('./pages/auth/JoinFamilyPage'))
+const GrandchildHomePage = lazy(() => import('./pages/home/GrandchildHomePage'))
+const ElderHomePage = lazy(() => import('./pages/home/ElderHomePage'))
+const TimelinePage = lazy(() => import('./pages/timeline/TimelinePage'))
+const YearInReviewPage = lazy(() => import('./pages/timeline/YearInReviewPage'))
+const CreateMemoryPage = lazy(() => import('./pages/timeline/CreateMemoryPage'))
+const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
+const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'))
+const AddEventPage = lazy(() => import('./pages/calendar/AddEventPage'))
+const UpcomingEventsPage = lazy(() => import('./pages/calendar/UpcomingEventsPage'))
+const EventDetailPage = lazy(() => import('./pages/calendar/EventDetailPage'))
+const SearchEventsPage = lazy(() => import('./pages/calendar/SearchEventsPage'))
+const GreetingsPage = lazy(() => import('./pages/greetings/GreetingsPage'))
+const SendGreetingPage = lazy(() => import('./pages/greetings/SendGreetingPage'))
+const HealthDashboardPage = lazy(() => import('./pages/health/HealthDashboardPage'))
+const StepsPage = lazy(() => import('./pages/health/StepsPage'))
+const WaterTrackerPage = lazy(() => import('./pages/health/WaterTrackerPage'))
+const MedicationPage = lazy(() => import('./pages/health/MedicationPage'))
+const BMIPage = lazy(() => import('./pages/health/BMIPage'))
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
+const ProfilePage = lazy(() => import('./pages/settings/ProfilePage'))
+const AddElderPage = lazy(() => import('./pages/settings/AddElderPage'))
+const ElderCarePage = lazy(() => import('./pages/family/ElderCarePage'))
+const DigestPage = lazy(() => import('./pages/digest/DigestPage'))
+const FamilyGroupPage = lazy(() => import('./pages/family/FamilyGroupPage'))
+const FamilyTreePage = lazy(() => import('./pages/family/FamilyTreePage'))
+const PersonProfilePage = lazy(() => import('./pages/family/PersonProfilePage'))
+const BuildTreePage = lazy(() => import('./pages/family/BuildTreePage'))
+const TreePreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/dev/TreePreviewPage')) : null
+const MemberProfilePage = lazy(() => import('./pages/family/MemberProfilePage'))
+const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
+const CreateFamilyBranchPage = lazy(() => import('./pages/family/CreateFamilyBranchPage'))
+const GroupStatsPage = lazy(() => import('./pages/family/GroupStatsPage'))
+const StoryPage = lazy(() => import('./pages/timeline/StoryPage'))
+const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'))
+const PairPage = lazy(() => import('./pages/auth/PairPage'))
+const PublicPrivacyPage = lazy(() => import('./pages/public/PublicPrivacyPage'))
+const PublicTermsPage = lazy(() => import('./pages/public/PublicTermsPage'))
+const PublicSupportPage = lazy(() => import('./pages/public/PublicSupportPage'))
+const HowItWorksPage = lazy(() => import('./pages/public/HowItWorksPage'))
+const AboutPage = lazy(() => import('./pages/public/AboutPage'))
+const PricingPage = lazy(() => import('./pages/public/PricingPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
+const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
+const PaymentResultPage = lazy(() => import('./pages/subscription/PaymentResultPage'))
+const TransactionHistoryPage = lazy(() => import('./pages/subscription/TransactionHistoryPage'))
+const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const GettingStartedPage = lazy(() => import('./pages/onboarding/GettingStartedPage'))
+
+function RequireAuth() {
+  const { isAuthenticated } = useAuthStore()
+  if (!isAuthenticated) return <Navigate to="/" replace />
+  return <Outlet />
+}
+
+function RequireFamily() {
+  const { currentFamily } = useFamilyStore()
+  if (!currentFamily) return <Navigate to="/create-family" replace />
+  return <Outlet />
+}
+
+// Chặn Ông bà (role='elder') khỏi trang chủ Con cháu và toàn bộ luồng thanh toán/dung lượng — đúng
+// nguyên tắc bất biến của dự án ("Ông bà không bao giờ thấy thông báo thanh toán/dung lượng").
+// Trước đây chỉ có PlansPage/PaymentPage/TransactionHistoryPage tự kiểm tra role RIÊNG LẺ bên trong
+// từng trang (và có nơi còn fetch dữ liệu trước khi kiểm tra) — gom vào 1 route guard dùng chung để
+// không bỏ sót trang nào, kể cả bookmark/gõ thẳng URL. Backend cũng tự chặn ở tầng API (không chỉ
+// dựa vào guard này) — xem `requireFamilyRole`/checkout ở server.
+function RequireNotElder() {
+  const { user } = useAuthStore()
+  if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
+  return <Outlet />
+}
+
+function AppLayout() {
+  return (
+    <Layout>
+      <PageTransition>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </PageTransition>
+    </Layout>
+  )
+}
+
+// `/` phải phục vụ cả khách chưa đăng nhập (trang giới thiệu công khai — trước đây không tồn tại,
+// khách bị đá thẳng sang /login vì "/" nằm trong cây route yêu cầu RequireAuth) lẫn người đã đăng
+// nhập (về thẳng trang chủ đúng vai trò). Đặt NGOÀI RequireAuth để LandingPage tải được không cần
+// token; tự điều hướng tiếp nếu đã đăng nhập, giữ đúng luồng cũ (chưa có gia đình → /create-family).
+function RootRoute() {
+  const { isAuthenticated, user } = useAuthStore()
+  const { currentFamily } = useFamilyStore()
+  if (!isAuthenticated) return <LandingPage />
+  if (!currentFamily) return <Navigate to="/create-family" replace />
+  return <Navigate to={user?.role === 'elder' ? '/elder-home' : '/home'} replace />
+}
+
+export default function App() {
+  const themePreference = useThemeStore(s => s.preference)
+  const userRole = useAuthStore(s => s.user?.role)
+  const fontScale = useAuthStore(s => s.user?.font_size)
+
+  // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê cho trang quản trị riêng) + làm mới
+  // thông tin user để các cờ mới cập nhật vào phiên đã đăng nhập sẵn.
+  useEffect(() => {
+    trackWebVisit(window.location.pathname)
+    if (useAuthStore.getState().isAuthenticated) {
+      authService.getMe()
+        .then(r => useAuthStore.getState().setUser(r.data.data.user))
+        .catch(() => { /* token hỏng thì interceptor tự xử lý */ })
+    }
+  }, [])
+
+  // Ông bà luôn bị ép giao diện sáng — đọc `userRole` (không chỉ `themePreference`) để tự
+  // gỡ class `.dark` ngay khi tài khoản Ông bà đăng nhập trên cùng trình duyệt đã bật dark
+  // mode ở phiên Con cháu trước đó (thiết bị dùng chung), theo Rule/05-ux-ong-ba.md.
+  useEffect(() => {
+    const shouldBeDark = themePreference === 'dark' && userRole !== 'elder'
+    document.documentElement.classList.toggle('dark', shouldBeDark)
+  }, [themePreference, userRole])
+
+  // Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx đã lưu được lên server nhưng chưa từng có nơi nào
+  // đọc lại để áp dụng — xem chú thích chi tiết ở styles/index.css.
+  useEffect(() => {
+    if (fontScale === 'large' || fontScale === 'x-large') {
+      document.documentElement.setAttribute('data-font-scale', fontScale)
+    } else {
+      document.documentElement.removeAttribute('data-font-scale')
+    }
+  }, [fontScale])
+
+  return (
+    <BrowserRouter>
+      <OfflineBanner />
+      <ToastHost />
+      <GlobalSearchModal />
+      <Suspense fallback={<div className="flex items-center justify-center h-screen"><PageLoader /></div>}>
+        <Routes>
+          {/* Trang giới thiệu công khai / cổng vào theo trạng thái đăng nhập */}
+          <Route path="/" element={<RootRoute />} />
+
+          {/* Auth */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/otp" element={<OTPPage />} />
+          <Route path="/email-otp" element={<EmailOTPPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/pair" element={<PairPage />} />
+          <Route path="/profile-setup" element={<ProfileSetupPage />} />
+          <Route path="/create-family" element={<CreateFamilyPage />} />
+          <Route path="/join-family" element={<JoinFamilyPage />} />
+          <Route path="/subscription/result" element={<PaymentResultPage />} />
+          <Route path="/privacy" element={<PublicPrivacyPage />} />
+          <Route path="/terms" element={<PublicTermsPage />} />
+          <Route path="/support" element={<PublicSupportPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+
+          {/* Protected */}
+          <Route element={<RequireAuth />}>
+            <Route element={<RequireFamily />}>
+              <Route element={<AppLayout />}>
+                <Route element={<RequireNotElder />}>
+                  <Route path="/home" element={<GrandchildHomePage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
+                  <Route path="/elder-care" element={<ElderCarePage />} />
+                  <Route path="/digest" element={<DigestPage />} />
+                  <Route path="/getting-started" element={<GettingStartedPage />} />
+                </Route>
+                <Route path="/elder-home" element={<ElderHomePage />} />
+
+                {/* Timeline */}
+                <Route path="/memories" element={<TimelinePage />} />
+                <Route path="/memories/year-review" element={<YearInReviewPage />} />
+                <Route path="/memories/create" element={<CreateMemoryPage />} />
+                <Route path="/story" element={<StoryPage />} />
+                <Route path="/assistant" element={<AssistantPage />} />
+                <Route path="/memories/:id" element={<MemoryDetailPage />} />
+
+                {/* Calendar */}
+                <Route path="/calendar" element={<CalendarPage />} />
+                <Route path="/calendar/add" element={<AddEventPage />} />
+                <Route path="/calendar/upcoming" element={<UpcomingEventsPage />} />
+                <Route path="/calendar/search" element={<SearchEventsPage />} />
+                <Route path="/calendar/event/:id" element={<EventDetailPage />} />
+
+                {/* Greetings */}
+                <Route path="/greetings" element={<GreetingsPage />} />
+                <Route path="/greetings/send" element={<SendGreetingPage />} />
+
+                {/* Health */}
+                <Route path="/health" element={<HealthDashboardPage />} />
+                <Route path="/health/steps" element={<StepsPage />} />
+                <Route path="/health/water" element={<WaterTrackerPage />} />
+                <Route path="/health/medications" element={<MedicationPage />} />
+                <Route path="/health/bmi" element={<BMIPage />} />
+
+                {/* Settings */}
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/profile" element={<ProfilePage />} />
+
+                {/* Dòng họ (ADR-0014: gộp Dòng họ + Thành viên, đưa ra ngoài /settings) */}
+                <Route path="/family-group" element={<FamilyGroupPage />} />
+                <Route path="/family-group/members/:userId" element={<MemberProfilePage />} />
+                <Route path="/family-group/add-elder" element={<AddElderPage />} />
+                <Route path="/family-group/create-branch" element={<CreateFamilyBranchPage />} />
+                <Route path="/family-group/elders-today" element={<GroupEldersTodayPage />} />
+                <Route path="/family-group/stats" element={<GroupStatsPage />} />
+                <Route path="/family-tree" element={<FamilyTreePage />} />
+                <Route path="/family-tree/people/:pid" element={<PersonProfilePage />} />
+                <Route path="/family-tree/build" element={<BuildTreePage />} />
+
+                {/* Subscription — chỉ Con cháu (RequireNotElder) */}
+                <Route element={<RequireNotElder />}>
+                  <Route path="/subscription" element={<PlansPage />} />
+                  <Route path="/subscription/payment" element={<PaymentPage />} />
+                  <Route path="/subscription/history" element={<TransactionHistoryPage />} />
+                </Route>
+              </Route>
+            </Route>
+          </Route>
+
+          {TreePreviewPage && <Route path="/dev/tree-preview" element={<TreePreviewPage />} />}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  )
+}

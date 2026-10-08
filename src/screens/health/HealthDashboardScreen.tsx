@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   Alert,
+  Linking,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
@@ -16,15 +17,22 @@ import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {healthService} from '../../services/healthService';
+import {toast} from '../../store/useToastStore';
 import {logger} from '../../utils/logger';
+import {todayYMD} from '../../utils/dateFormatter';
 import type {HealthStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
 import HealthStat from '../../components/HealthStat';
 import ProgressBar from '../../components/ProgressBar';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
-import EmptyState from '../../components/EmptyState';
 import Avatar from '../../components/Avatar';
+import MedicationManagerScreen from './MedicationManagerScreen';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
 
 interface MedicationSummary {
   id: string;
@@ -32,7 +40,7 @@ interface MedicationSummary {
   medication_name: string;
   dosage: string | null;
   reminder_time: string;
-  status: 'taken' | 'skipped' | 'pending';
+  status: 'taken' | 'skipped' | 'pending' | 'missed';
 }
 
 export default function HealthDashboardScreen() {
@@ -51,6 +59,17 @@ export default function HealthDashboardScreen() {
   } = useHealthStore();
 
   const isElder = user?.role === 'elder';
+  // Bug thật: các style elderXxx bên dưới trước đây hardcode fontSize cố định (thiết kế theo mức
+  // x-large), bỏ qua hẳn 3 mức "Cỡ chữ" thật của người dùng (user.font_size) — cùng lỗi đã tìm và
+  // sửa ở WaterTrackerScreen.tsx/StepCounterScreen.tsx. Co giãn theo đúng tỉ lệ.
+  const fontSizeScale = useFontSizeScale();
+  const elderFontSizes = {
+    title: scaledElderFontSize(30, fontSizeScale, 'headline'),
+    sosButtonText: scaledElderFontSize(19, fontSizeScale, 'subtitle'),
+    medTitle: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    medDosage: scaledElderFontSize(16, fontSizeScale, 'body1'),
+    medTakenText: scaledElderFontSize(18, fontSizeScale, 'body1'),
+  };
   const elders = members.filter(m => m.role === 'elder');
   const [selectedElderId, setSelectedElderId] = useState<string | null>(
     elders[0]?.user_id ?? null,
@@ -59,53 +78,73 @@ export default function HealthDashboardScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [medications, setMedications] = useState<MedicationSummary[]>([]);
+  const [activeTab, setActiveTab] = useState<'overview' | 'medication'>('overview');
+  // Bug thật: `bmi` trong useHealthStore chỉ được set khi người dùng bấm "Tính" ở BMITDEEScreen —
+  // store này không persist, nên mỗi lần mở lại app, bmi reset về null và thẻ BMI ở Tổng quan luôn
+  // hiện "--" dù server đã có sẵn weight_kg/height_cm (record vừa fetch bên dưới đã có 2 trường
+  // này, chỉ là trước đây bị bỏ qua). Tính tạm BMI từ record làm fallback khi chưa tính trong phiên.
+  const [recordBmi, setRecordBmi] = useState<number | null>(null);
+
+  // Danh sách thành viên (elders) có thể nạp SAU khi màn hình này đã mount (gọi song song lúc
+  // đăng nhập) — nếu chỉ khởi tạo 1 lần trong useState, selectedElderId sẽ kẹt ở null mãi mãi
+  // và không có dữ liệu nào tải được dù server đã có dữ liệu thật.
+  useEffect(() => {
+    if (!selectedElderId && elders.length > 0) {
+      setSelectedElderId(elders[0].user_id);
+    }
+  }, [elders, selectedElderId]);
 
   const fetchData = useCallback(async () => {
     try {
       setError(null);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayYMD();   // ngày LOCAL — không dùng UTC (lệch 1 ngày lúc 0h–7h sáng)
       const targetId = isElder ? user?.id : selectedElderId;
       if (!targetId) {
         return;
       }
 
-      const [recordRes, medRes, logRes] = await Promise.all([
-        healthService.getRecord(today, targetId),
-        healthService.getMedications(targetId),
-        healthService.getMedicationLogs(targetId, today),
-      ]);
-
+      const recordRes = await healthService.getRecord(today, targetId);
       const record = recordRes.data?.data;
       if (record) {
         setTodaySteps(record.steps ?? 0);
         setWaterData(record.water_intake_ml ?? 0, record.water_goal_ml ?? 0);
+        setRecordBmi(
+          record.weight_kg && record.height_cm
+            ? record.weight_kg / (record.height_cm / 100) ** 2
+            : null,
+        );
       }
 
-      const logs = logRes.data?.data?.logs ?? [];
-      const meds = medRes.data?.data?.medications ?? [];
-      const todayMeds: MedicationSummary[] = meds
-        .filter(m => m.is_active)
-        .flatMap(m =>
-          m.reminder_times.map(time => {
-            // Ghép với log để biết đã uống/bỏ qua (theo reminder + giờ).
-            const log = logs.find(
-              l => l.reminder_id === m.id && (l.scheduled_time ?? '').includes(time),
-            );
-            return {
-              id: m.id,
-              logId: log?.id ?? null,
-              medication_name: m.medication_name,
-              dosage: m.dosage,
-              reminder_time: time,
-              status: log?.status ?? ('pending' as const),
-            };
-          }),
-        );
-      setMedications(todayMeds);
+      // Chỉ Ông/Bà cần thẻ nhắc thuốc ngay trên Tổng quan — Con cháu quản lý thuốc ở tab "Thuốc" riêng.
+      if (isElder) {
+        const [medRes, logRes] = await Promise.all([
+          healthService.getMedications(targetId),
+          healthService.getMedicationLogs(targetId, today),
+        ]);
+        const logs = logRes.data?.data?.logs ?? [];
+        const meds = medRes.data?.data?.medications ?? [];
+        const todayMeds: MedicationSummary[] = meds
+          .filter(m => m.is_active)
+          .flatMap(m =>
+            m.reminder_times.map(time => {
+              // Ghép với log để biết đã uống/bỏ qua (theo reminder + giờ).
+              const log = logs.find(
+                l => l.medication_id === m.id && (l.scheduled_time ?? '').includes(time),
+              );
+              return {
+                id: m.id,
+                logId: log?.id ?? null,
+                medication_name: m.medication_name,
+                dosage: m.dosage,
+                reminder_time: time,
+                status: log?.status ?? ('pending' as const),
+              };
+            }),
+          );
+        setMedications(todayMeds);
+      }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tải dữ liệu sức khoẻ';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu sức khoẻ'));
     }
   }, [isElder, selectedElderId, user?.id, setTodaySteps, setWaterData]);
 
@@ -120,25 +159,55 @@ export default function HealthDashboardScreen() {
     setRefreshing(false);
   }, [fetchData]);
 
+  // Bug thật: TouchableOpacity "Đã uống rồi" (bên dưới) trước đây không hề chặn double-tap — bấm 2
+  // lần liên tiếp (rất tự nhiên, nhất là với Ông/Bà thao tác chậm) gửi 2 request gần như đồng thời,
+  // gây trừ tồn thuốc 2 lần cho 1 liều thật (xem race fix ở server/src/routes/health.ts). Thêm cờ
+  // đang xử lý để chặn tap thứ 2 khi request đầu chưa xong.
+  const markingRef = useRef(false);
   const handleMarkMedication = useCallback(
     async (logId: string | null, status: 'taken' | 'skipped') => {
       if (!logId) {
-        Alert.alert('Chưa thể cập nhật', 'Lịch uống thuốc hôm nay chưa sẵn sàng.');
+        toast.warning('Lịch uống thuốc hôm nay chưa sẵn sàng.');
         return;
       }
+      if (markingRef.current) {return;}
+      markingRef.current = true;
       try {
         await healthService.updateMedicationLog(logId, status);
         await fetchData();
       } catch (err: unknown) {
         logger.warn('HealthDashboard: cập nhật log thuốc thất bại', err);
-        Alert.alert('Lỗi', 'Không cập nhật được. Vui lòng thử lại.');
+        toast.error(getFriendlyErrorMessage(err, 'Không cập nhật được. Vui lòng thử lại.'));
+      } finally {
+        markingRef.current = false;
       }
     },
     [fetchData],
   );
 
-  const targetUserId = isElder ? user?.id : selectedElderId;
   const firstPendingMed = medications.find(m => m.status === 'pending');
+
+  // Gọi thẳng tổng đài cấp cứu 115 (Việt Nam) — chưa có API gửi cảnh báo tới cả gia
+  // đình (backend hiện chưa có endpoint broadcast/push thật), nên KHÔNG giả vờ "đã báo
+  // cho người thân". Đây là hành động thật, hoạt động ngay cả khi offline.
+  const handleSOS = useCallback(() => {
+    Alert.alert(
+      'Gọi cấp cứu 115?',
+      'Cuộc gọi sẽ được thực hiện tới tổng đài cấp cứu y tế quốc gia.',
+      [
+        {text: 'Huỷ', style: 'cancel'},
+        {
+          text: 'Gọi ngay',
+          style: 'destructive',
+          onPress: () => {
+            Linking.openURL('tel:115').catch(() =>
+              toast.error('Không mở được ứng dụng gọi điện.'),
+            );
+          },
+        },
+      ],
+    );
+  }, []);
 
   if (loading) {
     return <LoadingScreen message="Đang tải dữ liệu sức khoẻ..." />;
@@ -150,16 +219,56 @@ export default function HealthDashboardScreen() {
 
   const stepMessage = getStepMessage(todaySteps, stepGoal);
   const waterPercent = waterGoal > 0 ? waterMl / waterGoal : 0;
+  const displayBmi = bmi ?? recordBmi;
 
   return (
     <View style={styles.container}>
+      {!isElder && (
+        <View style={styles.tabBar}>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'overview' && styles.tabBtnActive]}
+            activeOpacity={0.8}
+            onPress={() => setActiveTab('overview')}>
+            <Text
+              style={[
+                styles.tabBtnText,
+                activeTab === 'overview' && styles.tabBtnTextActive,
+              ]}>
+              Tổng quan
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'medication' && styles.tabBtnActive]}
+            activeOpacity={0.8}
+            onPress={() => setActiveTab('medication')}>
+            <View style={styles.tabBtnContent}>
+              <Icon
+                name="medkit-outline"
+                size={15}
+                color={activeTab === 'medication' ? Colors.primaryDark : Colors.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabBtnText,
+                  activeTab === 'medication' && styles.tabBtnTextActive,
+                ]}>
+                Thuốc
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {!isElder && activeTab === 'medication' ? (
+        <MedicationManagerScreen />
+      ) : (
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
+        <Text style={[styles.title, isElder && {fontSize: elderFontSizes.title, marginBottom: Spacing.lg}]}>
           {isElder ? 'Sức khoẻ của Ông' : 'Sức khoẻ gia đình'}
         </Text>
 
@@ -191,6 +300,7 @@ export default function HealthDashboardScreen() {
           </ScrollView>
         )}
 
+        <FadeInView>
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => navigation.navigate('StepCounter')}>
@@ -202,139 +312,83 @@ export default function HealthDashboardScreen() {
             isElderMode={isElder}
           />
         </TouchableOpacity>
+        </FadeInView>
 
         {!isElder && (
+          <FadeInView delay={80}>
           <View style={styles.statRow}>
             <View style={styles.statHalf}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('BMITDEE')}>
-                <Card style={styles.bmiCard}>
-                  <Text style={styles.statIcon}>🏋️</Text>
-                  <Text style={styles.statLabel}>BMI</Text>
-                  <Text style={styles.statValue}>
-                    {bmi !== null ? bmi.toFixed(1) : '--'}
+              <Card style={styles.bmiCard} onPress={() => navigation.navigate('BMITDEE')}>
+                <Icon name="body-outline" size={28} style={styles.statIcon} />
+                <Text style={styles.statLabel}>BMI</Text>
+                <Text style={styles.statValue}>
+                  {displayBmi !== null ? displayBmi.toFixed(1) : '--'}
+                </Text>
+                {displayBmi !== null && (
+                  <Text
+                    style={[
+                      styles.bmiCategory,
+                      {color: getBMIColor(displayBmi)},
+                    ]}>
+                    {getBMICategory(displayBmi)}
                   </Text>
-                  {bmi !== null && (
-                    <Text
-                      style={[
-                        styles.bmiCategory,
-                        {color: getBMIColor(bmi)},
-                      ]}>
-                      {getBMICategory(bmi)}
-                    </Text>
-                  )}
-                </Card>
-              </TouchableOpacity>
+                )}
+              </Card>
             </View>
             <View style={styles.statHalf}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('WaterTracker')}>
-                <Card style={styles.waterMiniCard}>
-                  <Text style={styles.statIcon}>💧</Text>
-                  <Text style={styles.statLabel}>Nước</Text>
-                  <Text style={styles.statValue}>{waterMl}ml</Text>
-                  <Text style={styles.statSub}>/ {waterGoal}ml</Text>
-                  <ProgressBar
-                    progress={waterPercent}
-                    height={6}
-                    style={styles.miniProgress}
-                  />
-                </Card>
-              </TouchableOpacity>
+              <Card style={styles.waterMiniCard} onPress={() => navigation.navigate('WaterTracker')}>
+                <Icon name="water-outline" size={28} style={styles.statIcon} />
+                <Text style={styles.statLabel}>Nước</Text>
+                <Text style={styles.statValue}>{waterMl}ml</Text>
+                <Text style={styles.statSub}>/ {waterGoal}ml</Text>
+                <ProgressBar
+                  progress={waterPercent}
+                  height={6}
+                  style={styles.miniProgress}
+                />
+              </Card>
             </View>
           </View>
+          </FadeInView>
         )}
 
         {isElder && firstPendingMed && (
           <Card style={styles.elderMedCard}>
-            <Text style={styles.elderMedTitle}>
-              💊 Đến giờ uống {firstPendingMed.medication_name} rồi ông/bà ơi!
+            <Text style={[styles.elderMedTitle, {fontSize: elderFontSizes.medTitle}]}>
+              <Icon name="medkit-outline" size={20} color={Colors.textPrimary} /> Đến giờ uống {firstPendingMed.medication_name} rồi ông/bà ơi!
             </Text>
             {firstPendingMed.dosage ? (
-              <Text style={styles.elderMedDosage}>{firstPendingMed.dosage}</Text>
+              <Text style={[styles.elderMedDosage, {fontSize: elderFontSizes.medDosage}]}>{firstPendingMed.dosage}</Text>
             ) : null}
             {/* UX ông bà: 1 thao tác = 1 hành động → chỉ 1 nút lớn. */}
             <TouchableOpacity
               style={styles.elderMedTaken}
               activeOpacity={0.8}
               onPress={() => handleMarkMedication(firstPendingMed.logId, 'taken')}>
-              <Text style={styles.elderMedTakenText}>✅ Đã uống rồi</Text>
+              <View style={styles.elderMedTakenContent}>
+                <Icon name="checkmark-circle" size={18} color={Colors.white} />
+                <Text style={[styles.elderMedTakenText, {fontSize: elderFontSizes.medTakenText}]}>Đã uống rồi</Text>
+              </View>
             </TouchableOpacity>
           </Card>
         )}
 
-        {!isElder && medications.length > 0 && (
-          <Card style={styles.medCard}>
-            <View style={styles.medHeaderRow}>
-              <Text style={styles.sectionTitle}>💊 Thuốc hôm nay</Text>
-              {targetUserId && (
-                <TouchableOpacity
-                  onPress={() =>
-                    navigation.navigate('MedicationManager', {elderId: targetUserId})
-                  }>
-                  <Text style={styles.medManageLink}>Quản lý</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-            {medications.map(med => (
-              <TouchableOpacity
-                key={`${med.id}-${med.reminder_time}`}
-                style={styles.medRow}
-                activeOpacity={0.7}
-                disabled={!med.logId || med.status !== 'pending'}
-                onPress={() =>
-                  Alert.alert(med.medication_name, `Giờ uống: ${med.reminder_time}`, [
-                    {text: 'Đã uống', onPress: () => handleMarkMedication(med.logId, 'taken')},
-                    {text: 'Bỏ qua', style: 'destructive', onPress: () => handleMarkMedication(med.logId, 'skipped')},
-                    {text: 'Huỷ', style: 'cancel'},
-                  ])
-                }>
-                <Text style={styles.medStatus}>
-                  {med.status === 'taken'
-                    ? '✅'
-                    : med.status === 'skipped'
-                    ? '❌'
-                    : '⏳'}
-                </Text>
-                <Text style={styles.medTime}>{med.reminder_time}</Text>
-                <Text style={styles.medName}>{med.medication_name}</Text>
-                {med.dosage && (
-                  <Text style={styles.medDosage}>{med.dosage}</Text>
-                )}
-                <Text style={styles.medStatusLabel}>
-                  {med.status === 'taken'
-                    ? 'Đã uống'
-                    : med.status === 'skipped'
-                    ? 'Bỏ qua'
-                    : 'Chờ'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </Card>
-        )}
+        <FadeInView delay={140}>
+          <TouchableOpacity
+            style={[styles.sosButton, isElder && styles.sosButtonElder]}
+            activeOpacity={0.85}
+            onPress={handleSOS}
+            accessibilityLabel="Gọi cấp cứu 115"
+            accessibilityRole="button">
+            <Icon name="alert-circle" size={isElder ? 30 : 22} color={Colors.white} />
+            <Text style={[styles.sosButtonText, isElder && {fontSize: elderFontSizes.sosButtonText}]}>
+              SOS Khẩn cấp — Gọi 115
+            </Text>
+          </TouchableOpacity>
+        </FadeInView>
 
-        {!isElder && medications.length === 0 && (
-          <>
-            <EmptyState
-              icon="💊"
-              title="Chưa có lịch thuốc"
-              message="Thêm lịch uống thuốc cho Ông/Bà để theo dõi sức khoẻ tốt hơn"
-            />
-            {targetUserId && (
-              <TouchableOpacity
-                style={styles.addMedButton}
-                activeOpacity={0.8}
-                onPress={() =>
-                  navigation.navigate('MedicationManager', {elderId: targetUserId})
-                }>
-                <Text style={styles.addMedButtonText}>+ Thêm lịch uống thuốc</Text>
-              </TouchableOpacity>
-            )}
-          </>
-        )}
       </ScrollView>
+      )}
     </View>
   );
 }
@@ -397,15 +451,43 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
   },
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: Spacing.md,
+    marginTop: Spacing.md,
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: Spacing.sm,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  tabBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  tabBtnActive: {
+    backgroundColor: Colors.primaryLight,
+  },
+  tabBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  tabBtnTextActive: {
+    color: Colors.primaryDark,
+  },
   title: {
     fontSize: 22,
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
-  },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.lg,
   },
   memberSelector: {
     marginBottom: Spacing.md,
@@ -454,7 +536,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
   },
   statIcon: {
-    fontSize: 28,
     marginBottom: Spacing.xs,
   },
   statLabel: {
@@ -481,66 +562,6 @@ const styles = StyleSheet.create({
   miniProgress: {
     width: '80%',
   },
-  medCard: {
-    marginTop: Spacing.md,
-  },
-  medHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: Spacing.md,
-  },
-  medManageLink: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.primary,
-  },
-  addMedButton: {
-    marginTop: Spacing.md,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 12,
-    paddingVertical: Spacing.md,
-    alignItems: 'center',
-  },
-  addMedButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.primaryDark,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-  },
-  medRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: Spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    gap: Spacing.sm,
-  },
-  medStatus: {
-    fontSize: 16,
-  },
-  medTime: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textPrimary,
-  },
-  medName: {
-    fontSize: 14,
-    color: Colors.textPrimary,
-    flex: 1,
-  },
-  medDosage: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
-  medStatusLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
   elderMedCard: {
     marginTop: Spacing.lg,
     padding: Spacing.lg,
@@ -559,10 +580,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: Spacing.lg,
   },
-  elderMedButtons: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
   elderMedTaken: {
     backgroundColor: Colors.success,
     borderRadius: 16,
@@ -571,22 +588,34 @@ const styles = StyleSheet.create({
     minWidth: 140,
     alignItems: 'center',
   },
+  elderMedTakenContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
   elderMedTakenText: {
     fontSize: 18,
     fontWeight: '700',
     color: Colors.white,
   },
-  elderMedRemind: {
-    backgroundColor: Colors.border,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.md,
-    minWidth: 140,
+  sosButton: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.danger,
+    borderRadius: 16,
+    height: 56,
+    marginTop: Spacing.lg,
   },
-  elderMedRemindText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.textSecondary,
+  sosButtonElder: {
+    height: 72,
+    borderRadius: 20,
+  },
+  sosButtonText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: Colors.white,
+    letterSpacing: 0.3,
   },
 });

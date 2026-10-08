@@ -14,7 +14,7 @@ import {useWidgetStore} from '../store/useWidgetStore';
 import {logger} from '../utils/logger';
 
 interface FamilyWidgetProps {
-  userId: string;
+  familyId: string;
   onPress?: () => void;
 }
 
@@ -25,7 +25,7 @@ interface WidgetContent {
   eventReminder: string | null;
 }
 
-export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
+export default function FamilyWidget({familyId, onPress}: FamilyWidgetProps) {
   const persistWidget = useWidgetStore(s => s.setWidgetData);
 
   const [loading, setLoading] = useState(true);
@@ -54,8 +54,7 @@ export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
           return;
         }
 
-        const res = await widgetService.getWidgetData(userId);
-        const data: WidgetData = res.data?.data;
+        const data: WidgetData = await widgetService.getWidgetData(familyId);
 
         if (data && mounted) {
           const newContent: WidgetContent = {
@@ -88,7 +87,7 @@ export default function FamilyWidget({userId, onPress}: FamilyWidgetProps) {
     return () => {
       mounted = false;
     };
-  }, [userId, persistWidget]);
+  }, [familyId, persistWidget]);
 
   const hasData =
     content.photoUrl || content.greetingContent || content.eventReminder;

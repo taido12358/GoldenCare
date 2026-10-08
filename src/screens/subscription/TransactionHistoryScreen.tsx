@@ -6,6 +6,8 @@ import {
   StyleSheet,
   RefreshControl,
 } from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
@@ -17,6 +19,13 @@ import Card from '../../components/Card';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import PressScale from '../../components/PressScale';
+import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
+import type {SettingsStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface TransactionGroup {
   month: string;
@@ -24,6 +33,7 @@ interface TransactionGroup {
 }
 
 export default function TransactionHistoryScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const familyId = useFamilyStore(s => s.familyId);
 
   const [loading, setLoading] = useState(true);
@@ -41,11 +51,11 @@ export default function TransactionHistoryScreen() {
       const transactions = res.data?.data?.transactions ?? [];
       setGroups(groupByMonth(transactions));
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Không thể tải lịch sử giao dịch';
-      setError(message);
+      // Bug thật: err instanceof Error luôn đúng với lỗi Axios (AxiosError kế thừa Error) nên
+      // err.message luôn được dùng — đó là chuỗi kỹ thuật tiếng Anh của Axios (vd "Request failed
+      // with status code 404"), không phải thông điệp tiếng Việt server thật sự trả về. Dùng
+      // getFriendlyErrorMessage (đúng convention, đọc field `error` server trả) thay vì err.message.
+      setError(getFriendlyErrorMessage(err, 'Không thể tải lịch sử giao dịch'));
     }
   }, [familyId]);
 
@@ -70,17 +80,17 @@ export default function TransactionHistoryScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Lịch sử thanh toán" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        <Text style={styles.title}>Lịch sử thanh toán</Text>
-
+        <FadeInView>
         {groups.length === 0 ? (
           <EmptyState
-            icon="📋"
+            icon="receipt-outline"
             title="Chưa có giao dịch nào"
             message="Lịch sử thanh toán sẽ hiển thị ở đây"
           />
@@ -88,23 +98,31 @@ export default function TransactionHistoryScreen() {
           groups.map(group => (
             <View key={group.month}>
               <Text style={styles.monthHeader}>{group.month}</Text>
-              {group.transactions.map(tx => (
-                <Card key={tx.id} style={styles.txCard}>
+              {group.transactions.map((tx, index) => (
+                <ListReveal key={tx.id} index={index}>
+                <PressScale onPress={() => navigation.navigate('TransactionDetail', {transaction: tx})}>
+                <Card style={styles.txCard}>
                   <View style={styles.txHeader}>
-                    <Text style={styles.txPlan}>
-                      💎 {tx.plan} —{' '}
-                      {tx.amount_vnd.toLocaleString('vi-VN')}đ
-                    </Text>
-                    <Text style={styles.txStatus}>
-                      {getStatusIcon(tx.status)}
-                    </Text>
+                    <View style={styles.txPlanRow}>
+                      <Icon name="diamond-outline" size={14} color={Colors.primary} />
+                      <Text style={styles.txPlan}>
+                        {getPlanLabel(tx.plan)} — {tx.amount_vnd.toLocaleString('vi-VN')}đ
+                      </Text>
+                    </View>
+                    <View style={[styles.statusBadge, statusBadgeStyles[tx.status]]}>
+                      <Icon
+                        name={getStatusIconName(tx.status)}
+                        size={12}
+                        color={getStatusIconColor(tx.status)}
+                      />
+                      <Text style={[styles.statusBadgeText, statusTextStyles[tx.status]]}>
+                        {getStatusLabel(tx.status)}
+                      </Text>
+                    </View>
                   </View>
                   <View style={styles.txDetails}>
                     <Text style={styles.txDate}>
                       {formatDate(tx.created_at)}
-                    </Text>
-                    <Text style={styles.txStatusLabel}>
-                      {getStatusLabel(tx.status)}
                     </Text>
                     {tx.payment_method && (
                       <Text style={styles.txMethod}>
@@ -113,29 +131,45 @@ export default function TransactionHistoryScreen() {
                     )}
                   </View>
                 </Card>
+                </PressScale>
+                </ListReveal>
               ))}
             </View>
           ))
         )}
+        </FadeInView>
       </ScrollView>
     </View>
   );
 }
 
-function getStatusIcon(status: PaymentTransaction['status']): string {
+export function getStatusIconName(status: PaymentTransaction['status']): string {
   switch (status) {
     case 'success':
-      return '✅';
+      return 'checkmark-circle';
     case 'pending':
-      return '⏳';
+      return 'time-outline';
     case 'failed':
-      return '❌';
+      return 'close-circle';
     case 'refunded':
-      return '↩️';
+      return 'arrow-undo-outline';
   }
 }
 
-function getStatusLabel(status: PaymentTransaction['status']): string {
+export function getStatusIconColor(status: PaymentTransaction['status']): string {
+  switch (status) {
+    case 'success':
+      return Colors.success;
+    case 'pending':
+      return Colors.warning;
+    case 'failed':
+      return Colors.danger;
+    case 'refunded':
+      return Colors.textSecondary;
+  }
+}
+
+export function getStatusLabel(status: PaymentTransaction['status']): string {
   switch (status) {
     case 'success':
       return 'Thành công';
@@ -148,7 +182,7 @@ function getStatusLabel(status: PaymentTransaction['status']): string {
   }
 }
 
-function getMethodName(method: string): string {
+export function getMethodName(method: string): string {
   const map: Record<string, string> = {
     momo: 'MoMo',
     zalopay: 'ZaloPay',
@@ -158,7 +192,21 @@ function getMethodName(method: string): string {
   return map[method] ?? method;
 }
 
-function formatDate(dateStr: string): string {
+// Bug thật: trước đây hiện thẳng tx.plan (ID nội bộ, vd "free") trong danh sách VÀ màn chi tiết
+// giao dịch — plan ID 'free' thật ra ánh xạ tên hiển thị "BASIC" (gói TRẢ PHÍ 129.000đ/tháng, xem
+// PLAN_FALLBACK ở PaymentMethodScreen.tsx), không phải gói miễn phí. Hiện "free" ngay cạnh số tiền
+// đã charge thật trong 1 chứng từ thanh toán là hiểu lầm nghiêm trọng — đồng bộ đúng tên hiển thị.
+export function getPlanLabel(planId: string): string {
+  const map: Record<string, string> = {
+    free: 'BASIC',
+    basic: 'BASIC',
+    premium: 'PREMIUM',
+    family_plus: 'FAMILY+',
+  };
+  return map[planId.toLowerCase()] ?? planId.toUpperCase();
+}
+
+export function formatDate(dateStr: string): string {
   const d = new Date(dateStr);
   const day = String(d.getDate()).padStart(2, '0');
   const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -202,12 +250,6 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.lg,
-  },
   monthHeader: {
     fontSize: 16,
     fontWeight: '700',
@@ -224,14 +266,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xs,
   },
+  txPlanRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+  },
   txPlan: {
     fontSize: 15,
     fontWeight: '700',
     color: Colors.textPrimary,
   },
-  txStatus: {
-    fontSize: 20,
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.tintBlue,
+    borderRadius: 20,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
+  statusBadgeText: {fontSize: 11, fontWeight: '700', color: Colors.info},
   txDetails: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -241,13 +296,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.textSecondary,
   },
-  txStatusLabel: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
   txMethod: {
     fontSize: 13,
     color: Colors.textSecondary,
   },
+});
+
+const statusBadgeStyles: Record<PaymentTransaction['status'], object> = StyleSheet.create({
+  success: {backgroundColor: Colors.successLight},
+  pending: {backgroundColor: Colors.warningLight},
+  failed: {backgroundColor: Colors.dangerLight},
+  refunded: {backgroundColor: Colors.tintPurple},
+});
+
+const statusTextStyles: Record<PaymentTransaction['status'], object> = StyleSheet.create({
+  success: {color: Colors.success},
+  pending: {color: Colors.warning},
+  failed: {color: Colors.danger},
+  refunded: {color: Colors.textSecondary},
 });

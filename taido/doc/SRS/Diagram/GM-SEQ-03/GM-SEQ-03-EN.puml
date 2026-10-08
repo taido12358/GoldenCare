@@ -1,0 +1,46 @@
+@startuml
+' GM-SEQ-03-EN — Send Greeting & Elder Reaction — Sequence Diagram (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-SEQ-03 — Greeting & Elder Reaction — Sequence
+
+actor "Grandchild" as GC
+participant "TemplateBrowser" as TB
+participant "ComposeGreeting" as CG
+participant "GreetingService\n(ApiClient)" as GS
+participant "Backend /v1" as API
+database "MySQL" as DB
+participant "ElderHome\n(Elder mode)" as EH
+actor "Elder" as E
+
+== Send Greeting ==
+GC -> TB : pick an occasion (Tet, birthday,\nget well soon...)
+TB -> GS : listTemplates(occasion)
+GS -> API : GET /greetings/templates
+API -> DB : SELECT greeting_templates
+API --> TB : templates (warm / humorous / formal)
+GC -> TB : pick a template
+TB -> CG : pre-fill content
+GC -> CG : select recipients\n(one / many / "Whole family")\n+ edit content
+CG -> GS : send(dto)
+GS -> API : POST /greetings (JWT)
+API -> DB : INSERT greetings\n(recipient NULL = whole family)
+API --> CG : 201 sent
+CG --> GC : return to "Sent" inbox
+
+== Elder Receives & Sends Heart ==
+E -> EH : open app
+EH -> GS : inbox(received)
+GS -> API : GET /greetings?box=received
+API --> EH : the latest greeting\n(large text, on home screen)
+E -> EH : tap ❤ (1 tap)
+EH -> GS : react(greetingId, heart)
+GS -> API : POST /greetings/:id/react
+API -> DB : UPDATE greetings.reaction
+API --> EH : OK (heart shows immediately)
+
+== Grandchild Views Status ==
+GC -> GS : inbox(sent)
+GS -> API : GET /greetings?box=sent
+API --> GC : list + status\n"Elder sent a heart ❤"
+@enduml

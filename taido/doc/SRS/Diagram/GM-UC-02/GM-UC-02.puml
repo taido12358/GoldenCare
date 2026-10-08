@@ -1,0 +1,72 @@
+@startuml
+' GM-UC-02 — Grandchild (Member) Use Cases
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-UC-02 — Use Cases for Grandchild (Member)
+
+left to right direction
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+
+actor "Grandchild\n(Member)" as M
+
+rectangle "Kỷ niệm (MF-03)" {
+  usecase "UC-02.1 Tạo kỷ niệm" as T1
+  usecase "UC-02.2 Upload ảnh\n(nén thumbnail + full, presigned)" as T2
+  usecase "UC-02.3 Xem timeline / chi tiết /\ntrình xem ảnh toàn màn" as T3
+}
+
+rectangle "Lịch Âm & Sự kiện (MF-04)" {
+  usecase "UC-02.4 Tạo sự kiện Dương/Âm\n(tự chuyển đổi 2 chiều)" as C1
+  usecase "UC-02.5 Đặt lặp lại\n(ngày/tuần/tháng/năm Dương/năm Âm)" as C2
+  usecase "UC-02.6 Quản lý phân loại màu/icon" as C3
+  usecase "UC-02.7 Quản lý to-do sự kiện\n(mẫu gợi ý theo loại)" as C4
+  usecase "UC-02.8 Quản lý khách mời & trạng thái" as C5
+  usecase "UC-02.9 Tìm kiếm sự kiện" as C6
+  usecase "UC-02.10 Xem lịch Tuần/Tháng/Năm,\nbật/tắt Âm-Dương" as C7
+  usecase "UC-02.11 Đặt sự kiện riêng tư" as C8
+}
+
+rectangle "Lời chúc (MF-05)" {
+  usecase "UC-02.12 Gửi lời chúc\n(1 người / nhiều người / cả nhà)" as G1
+  usecase "UC-02.13 Dùng mẫu lời chúc\n(dịp x phong cách)" as G2
+  usecase "UC-02.14 Xem hộp thư đã nhận/đã gửi\n& trạng thái thả tim" as G3
+}
+
+rectangle "Sức khỏe (MF-06)" {
+  usecase "UC-02.15 Ghi bước chân / nước" as H1
+  usecase "UC-02.16 Tính BMI / TDEE\n(tuổi tự tính từ ngày sinh)" as H2
+  usecase "UC-02.17 Quản lý thuốc & lịch nhắc" as H3
+  usecase "UC-02.18 Xem sức khỏe người thân" as H4
+}
+
+rectangle "Gói cước (MF-10) — chỉ Con cháu" {
+  usecase "UC-02.19 Chọn gói & thanh toán MoMo" as P1
+  usecase "UC-02.20 Xem dung lượng &\nlịch sử giao dịch" as P2
+}
+
+M --> T1
+M --> T2
+M --> T3
+M --> C1
+M --> C2
+M --> C3
+M --> C4
+M --> C5
+M --> C6
+M --> C7
+M --> C8
+M --> G1
+M --> G2
+M --> G3
+M --> H1
+M --> H2
+M --> H3
+M --> H4
+M --> P1
+M --> P2
+
+T1 ..> T2 : <<include>>
+G1 <.. G2 : <<extend>>
+C1 <.. C2 : <<extend>>
+@enduml

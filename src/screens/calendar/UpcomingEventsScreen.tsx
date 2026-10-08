@@ -1,31 +1,35 @@
-import React, {useState, useEffect, useCallback, useRef} from 'react';
+import React, {useState, useEffect, useCallback} from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  Animated,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {calendarService, CalendarEvent, EventType} from '../../services/calendarService';
+import {toast} from '../../store/useToastStore';
 import {formatLunarDate} from '../../utils/lunarCalendar';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
+import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
+import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 const EVENT_ICONS: Record<EventType, string> = {
-  death_anniversary: '🕯',
-  birthday: '🎂',
-  anniversary: '💍',
-  holiday: '🎄',
-  other: '📋',
+  death_anniversary: 'flame-outline',
+  birthday: 'gift-outline',
+  anniversary: 'heart-outline',
+  holiday: 'star-outline',
+  other: 'document-text-outline',
 };
 
 const EVENT_LABELS: Record<EventType, string> = {
@@ -52,12 +56,16 @@ interface EventGroup {
 
 interface SwipeableEventItemProps {
   event: CalendarEvent;
+  onPress: (event: CalendarEvent) => void;
   onDelete: (eventId: string) => void;
 }
 
-function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
-  const translateX = useRef(new Animated.Value(0)).current;
-
+// Trước đây có "vuốt để xoá" (Animated.Value translateX + nền xoá ẩn phía sau) nhưng không có
+// PanResponder/gesture handler nào set giá trị đó — translateX luôn bằng 0 nên nền xoá bị thẻ sự
+// kiện che kín vĩnh viễn, không ai chạm tới được (nút xoá tồn tại trong cây view nhưng vô dụng
+// thật sự). Thay bằng nút xoá hiện rõ ngay trên thẻ — chắc chắn bấm được, không giả vờ có gesture.
+function SwipeableEventItem({event, onPress, onDelete}: SwipeableEventItemProps) {
+  const familyId = useFamilyStore(s => s.familyId);
   const handleDelete = useCallback(() => {
     Alert.alert(
       'Xoá sự kiện',
@@ -79,48 +87,42 @@ function SwipeableEventItem({event, onDelete}: SwipeableEventItemProps) {
   };
 
   return (
-    <View style={styles.swipeContainer}>
-      <TouchableOpacity
-        style={styles.deleteBackground}
-        onPress={handleDelete}
-        activeOpacity={0.8}>
-        <Text style={styles.deleteText}>🗑 Xoá</Text>
-      </TouchableOpacity>
-
-      <Animated.View
-        style={[
-          styles.eventItem,
-          {transform: [{translateX}]},
-        ]}>
-        <TouchableOpacity
-          activeOpacity={0.95}
-          style={styles.eventTouchable}>
-          <Card style={styles.eventCard}>
-            <View style={styles.eventContent}>
-              <Text style={styles.eventIcon}>
-                {EVENT_ICONS[event.event_type]}
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onPress(event)}>
+      <Card style={styles.eventCard}>
+        <View style={styles.eventContent}>
+          <Icon name={EVENT_ICONS[event.event_type]} size={28} style={styles.eventIcon} />
+          <View style={styles.eventInfo}>
+            <Text style={styles.eventTitle}>{event.title}</Text>
+            <Text style={styles.eventDate}>
+              {formatSolarDate(event.solar_date)}
+              {'  '}({formatLunarDate(event.lunar_month, event.lunar_day, event.is_leap_month)})
+            </Text>
+            {event.remind_days_before !== undefined && (
+              <Text style={styles.reminderInfo}>
+                Nhắc: trước {event.remind_days_before} ngày
+                {event.remind_morning ? ' + sáng' : ''}
               </Text>
-              <View style={styles.eventInfo}>
-                <Text style={styles.eventTitle}>{event.title}</Text>
-                <Text style={styles.eventDate}>
-                  {formatSolarDate(event.solar_date)}
-                  {'  '}({formatLunarDate(event.lunar_month, event.lunar_day, event.is_leap_month)})
-                </Text>
-                {event.remind_days_before !== undefined && (
-                  <Text style={styles.reminderInfo}>
-                    Nhắc: trước {event.remind_days_before} ngày
-                    {event.remind_morning ? ' + sáng' : ''}
-                  </Text>
-                )}
-              </View>
-              <Text style={styles.eventTypeBadge}>
-                {EVENT_LABELS[event.event_type]}
-              </Text>
-            </View>
-          </Card>
-        </TouchableOpacity>
-      </Animated.View>
-    </View>
+            )}
+            {event.family_id && event.family_id !== familyId && event.family_name && (
+              <Badge label={event.family_name} variant="neutral" style={styles.eventFamilyBadge} />
+            )}
+          </View>
+          <Text style={styles.eventTypeBadge}>
+            {EVENT_LABELS[event.event_type]}
+          </Text>
+          <TouchableOpacity
+            onPress={handleDelete}
+            hitSlop={8}
+            style={styles.deleteButton}
+            accessibilityLabel={`Xoá sự kiện "${event.title}"`}
+            accessibilityRole="button">
+            <Icon name="trash-outline" size={18} />
+          </TouchableOpacity>
+        </View>
+      </Card>
+    </TouchableOpacity>
   );
 }
 
@@ -148,7 +150,7 @@ export default function UpcomingEventsScreen() {
         setEventGroups(grouped);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tải sự kiện');
+      setError(getFriendlyErrorMessage(err, 'Không thể tải sự kiện'));
     } finally {
       setLoading(false);
     }
@@ -172,7 +174,7 @@ export default function UpcomingEventsScreen() {
             .filter(g => g.events.length > 0),
         );
       } catch (err: unknown) {
-        Alert.alert('Lỗi', 'Không thể xoá sự kiện');
+        toast.error('Không thể xoá sự kiện');
       }
     },
     [familyId],
@@ -204,7 +206,7 @@ export default function UpcomingEventsScreen() {
     return (
       <View style={styles.loadingContainer}>
         <EmptyState
-          icon="⚠️"
+          icon="alert-circle-outline"
           title="Không thể tải sự kiện"
           message={error}
         />
@@ -228,7 +230,7 @@ export default function UpcomingEventsScreen() {
           <View style={styles.headerSpacer} />
         </View>
         <EmptyState
-          icon="📅"
+          icon="calendar-outline"
           title="Không có sự kiện sắp tới"
           message="Tất cả sự kiện trong 30 ngày tới đã được hiển thị"
         />
@@ -246,7 +248,7 @@ export default function UpcomingEventsScreen() {
         <View style={styles.headerSpacer} />
       </View>
 
-      <FlatList
+      <FlashList
         data={eventGroups}
         keyExtractor={item => `group-${item.daysUntil}`}
         contentContainerStyle={styles.listContent}
@@ -258,20 +260,25 @@ export default function UpcomingEventsScreen() {
                 {backgroundColor: getGroupHeaderColor(group.daysUntil)},
               ]}>
               {group.daysUntil <= 3 && (
-                <Text style={styles.groupEmoji}>
-                  {group.daysUntil === 0 ? '🔴' : group.daysUntil === 1 ? '🟡' : '🟠'}
-                </Text>
+                <Icon
+                  name="ellipse"
+                  size={10}
+                  color={Colors.white}
+                  style={styles.groupEmoji}
+                />
               )}
               <Text style={styles.groupHeaderText}>
                 {getDaysLabel(group.daysUntil)}
               </Text>
             </View>
-            {group.events.map(event => (
-              <SwipeableEventItem
-                key={event.id}
-                event={event}
-                onDelete={handleDelete}
-              />
+            {group.events.map((event, index) => (
+              <ListReveal key={event.id} index={index}>
+                <SwipeableEventItem
+                  event={event}
+                  onPress={ev => navigation.navigate('EventDetail', {eventId: ev.id, title: ev.title})}
+                  onDelete={handleDelete}
+                />
+              </ListReveal>
             ))}
           </View>
         )}
@@ -342,7 +349,6 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   groupEmoji: {
-    fontSize: 14,
     marginRight: Spacing.sm,
   },
   groupHeaderText: {
@@ -350,41 +356,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.white,
   },
-  swipeContainer: {
-    marginBottom: Spacing.sm,
-    position: 'relative',
-  },
-  deleteBackground: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: 80,
-    backgroundColor: Colors.danger,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteText: {
-    color: Colors.white,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  eventItem: {
-    backgroundColor: 'transparent',
-  },
-  eventTouchable: {
-    flex: 1,
-  },
   eventCard: {
-    marginBottom: 0,
+    marginBottom: Spacing.sm,
+  },
+  deleteButton: {
+    paddingHorizontal: Spacing.xs,
+    paddingVertical: Spacing.xs,
+    marginLeft: Spacing.xs,
   },
   eventContent: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   eventIcon: {
-    fontSize: 28,
     marginRight: Spacing.md,
   },
   eventInfo: {
@@ -406,6 +390,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontStyle: 'italic',
   },
+  eventFamilyBadge: {marginTop: 4, alignSelf: 'flex-start'},
   eventTypeBadge: {
     fontSize: 12,
     color: Colors.textSecondary,

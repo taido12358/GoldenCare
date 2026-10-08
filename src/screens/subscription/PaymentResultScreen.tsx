@@ -5,13 +5,15 @@ import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 
 function storageGbForPlan(planName: string): number {
   const n = planName.toLowerCase();
   if (n.includes('family')) {return 50;}
   if (n.includes('premium')) {return 10;}
-  return 1;
+  return 2;
 }
 
 function formatRenewalDate(): string {
@@ -49,7 +51,10 @@ export default function PaymentResultScreen() {
     return (
       <View style={styles.container}>
         <View style={styles.content}>
-          <Text style={styles.successIcon}>✅</Text>
+          <FadeInView pop>
+            <Icon name="checkmark-circle" size={80} color={Colors.success} style={styles.successIcon} />
+          </FadeInView>
+          <FadeInView delay={120}>
           <Text style={styles.successTitle}>
             THANH TOÁN THÀNH CÔNG!
           </Text>
@@ -80,6 +85,7 @@ export default function PaymentResultScreen() {
             onPress={handleGoHome}
             style={styles.primaryButton}
           />
+          </FadeInView>
         </View>
       </View>
     );
@@ -88,7 +94,10 @@ export default function PaymentResultScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.failureIcon}>❌</Text>
+        <FadeInView pop>
+          <Icon name="close-circle" size={80} color={Colors.danger} style={styles.failureIcon} />
+        </FadeInView>
+        <FadeInView delay={120}>
         <Text style={styles.failureTitle}>Thanh toán thất bại</Text>
         <Text style={styles.failureMessage}>{errorMessage}</Text>
 
@@ -106,6 +115,7 @@ export default function PaymentResultScreen() {
             style={styles.halfButton}
           />
         </View>
+        </FadeInView>
       </View>
     </View>
   );
@@ -123,7 +133,6 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
   },
   successIcon: {
-    fontSize: 80,
     marginBottom: Spacing.lg,
   },
   successTitle: {
@@ -180,7 +189,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   failureIcon: {
-    fontSize: 80,
     marginBottom: Spacing.lg,
   },
   failureTitle: {

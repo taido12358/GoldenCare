@@ -1,0 +1,77 @@
+@startuml
+' GM-ERD-01-EN — Entity Relationship Diagram (entity level) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-ERD-01 — Entity Relationship Diagram — Golden Memories (22 tables)
+
+hide circle
+skinparam linetype ortho
+skinparam entity {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+entity users
+entity otp_codes
+entity email_otp_codes
+entity refresh_tokens
+entity families
+entity family_members
+entity memories
+entity photos
+entity upload_tokens
+entity calendar_events
+entity event_categories
+entity event_todos
+entity event_invitees
+entity voice_reminders
+entity greetings
+entity greeting_templates
+entity health_records
+entity medications
+entity medication_logs
+entity subscriptions
+entity transactions
+entity widget_state
+
+' ── Authentication ──
+users ||--o{ refresh_tokens : "has session"
+users ||--o{ otp_codes : "phone receives OTP"
+users ||--o{ email_otp_codes : "email receives code/link"
+
+' ── Family ──
+users ||--o{ family_members : "joins"
+families ||--o{ family_members : "includes"
+
+' ── Memories ──
+families ||--o{ memories : "owns"
+users ||--o{ memories : "creates"
+memories ||--o{ photos : "contains"
+users ||--o{ upload_tokens : "is issued"
+
+' ── Calendar & Events ──
+families ||--o{ calendar_events : "has"
+users ||--o{ calendar_events : "creates"
+families ||--o{ event_categories : "shares"
+event_categories ||--o{ calendar_events : "categorizes"
+calendar_events ||--o{ event_todos : "to-dos"
+calendar_events ||--o{ event_invitees : "invitees"
+families ||--o{ voice_reminders : "reminds every morning"
+
+' ── Greetings ──
+families ||--o{ greetings : "within"
+users ||--o{ greetings : "sends / receives"
+greeting_templates ||--o{ greetings : "used as template (optional)"
+
+' ── Health ──
+users ||--o{ health_records : "logs daily"
+users ||--o{ medications : "has medication schedule"
+medications ||--o{ medication_logs : "intake log"
+
+' ── Subscription ──
+families ||--|| subscriptions : "current plan"
+families ||--o{ transactions : "transactions"
+
+' ── Widget ──
+families ||--|| widget_state : "widget state"
+@enduml

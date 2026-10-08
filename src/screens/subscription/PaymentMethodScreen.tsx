@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   Linking,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
@@ -17,6 +16,11 @@ import {logger} from '../../utils/logger';
 import type {SettingsStackParamList} from '../../navigation/AppNavigator';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import PressScale from '../../components/PressScale';
+import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 
 type PaymentMethod = 'momo' | 'zalopay' | 'vnpay' | 'bank_card';
 
@@ -25,27 +29,31 @@ interface PaymentMethodOption {
   icon: string;
   name: string;
   description: string;
+  iconBg: string;
 }
 
 const PAYMENT_METHODS: PaymentMethodOption[] = [
-  {id: 'momo', icon: '💰', name: 'MoMo', description: 'Ví điện tử MoMo'},
+  {id: 'momo', icon: 'wallet-outline', name: 'MoMo', description: 'Ví điện tử MoMo', iconBg: Colors.tintRed},
   {
     id: 'zalopay',
-    icon: '💰',
+    icon: 'phone-portrait-outline',
     name: 'ZaloPay',
     description: 'Ví điện tử ZaloPay',
+    iconBg: Colors.infoLight,
   },
   {
     id: 'vnpay',
-    icon: '💰',
+    icon: 'business-outline',
     name: 'VNPay',
     description: 'Cổng thanh toán VNPay',
+    iconBg: Colors.successLight,
   },
   {
     id: 'bank_card',
-    icon: '💳',
+    icon: 'card-outline',
     name: 'Thẻ ngân hàng',
     description: 'Visa, Mastercard, JCB',
+    iconBg: Colors.secondaryLight,
   },
 ];
 
@@ -57,7 +65,14 @@ export default function PaymentMethodScreen() {
 
   // Gói lấy từ tham số điều hướng (do PlansScreen truyền sang).
   const planId = route.params?.plan ?? 'premium';
-  const [plan, setPlan] = useState<Plan | null>(null);
+  // PlansScreen đã có sẵn tên/giá thật (từ server) lúc điều hướng — dùng ngay làm giá trị khởi tạo
+  // để tránh nhấp nháy "0đ" trong lúc fetch lại /subscriptions/plans bên dưới còn đang chạy.
+  const {planName: navPlanName, planPrice: navPlanPrice} = route.params ?? {};
+  const [plan, setPlan] = useState<Plan | null>(
+    navPlanName && navPlanPrice !== undefined
+      ? {id: planId, name: navPlanName, storage_gb: 0, price_vnd: navPlanPrice}
+      : null,
+  );
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(
     null,
   );
@@ -142,11 +157,11 @@ export default function PaymentMethodScreen() {
 
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Thanh toán" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>Thanh toán</Text>
-
+        <FadeInView>
         <Card style={styles.planInfoCard}>
           <Text style={styles.planInfoLabel}>Gói đã chọn</Text>
           <Text style={styles.planInfoValue}>
@@ -158,11 +173,9 @@ export default function PaymentMethodScreen() {
           Chọn phương thức thanh toán:
         </Text>
 
-        {PAYMENT_METHODS.map(method => (
-          <TouchableOpacity
-            key={method.id}
-            activeOpacity={0.7}
-            onPress={() => setSelectedMethod(method.id)}>
+        {PAYMENT_METHODS.map((method, index) => (
+          <ListReveal key={method.id} index={index}>
+          <PressScale onPress={() => setSelectedMethod(method.id)}>
             <Card
               style={[
                 styles.methodCard,
@@ -178,14 +191,17 @@ export default function PaymentMethodScreen() {
                     <View style={styles.radioInner} />
                   )}
                 </View>
-                <Text style={styles.methodIcon}>{method.icon}</Text>
+                <View style={[styles.methodIconCircle, {backgroundColor: method.iconBg}]}>
+                  <Icon name={method.icon} size={20} color={Colors.primary} />
+                </View>
                 <View style={styles.methodInfo}>
                   <Text style={styles.methodName}>{method.name}</Text>
                   <Text style={styles.methodDesc}>{method.description}</Text>
                 </View>
               </View>
             </Card>
-          </TouchableOpacity>
+          </PressScale>
+          </ListReveal>
         ))}
 
         <Button
@@ -198,11 +214,12 @@ export default function PaymentMethodScreen() {
         />
 
         <View style={styles.securityBadge}>
-          <Text style={styles.securityIcon}>🔒</Text>
+          <Icon name="lock-closed-outline" size={16} color={Colors.textSecondary} />
           <Text style={styles.securityText}>
             Thanh toán an toàn & bảo mật
           </Text>
         </View>
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -219,12 +236,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
   },
   planInfoCard: {
     marginBottom: Spacing.lg,
@@ -279,8 +290,9 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: Colors.primary,
   },
-  methodIcon: {
-    fontSize: 28,
+  methodIconCircle: {
+    width: 44, height: 44, borderRadius: 22,
+    alignItems: 'center', justifyContent: 'center',
     marginRight: Spacing.md,
   },
   methodInfo: {
@@ -305,9 +317,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: Spacing.lg,
     gap: Spacing.sm,
-  },
-  securityIcon: {
-    fontSize: 16,
   },
   securityText: {
     fontSize: 14,

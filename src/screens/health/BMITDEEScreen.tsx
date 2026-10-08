@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,22 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useHealthStore} from '../../store/useHealthStore';
-import {healthService, BMITDEEResult} from '../../services/healthService';
+import {healthService, BMITDEEResult, HealthRecord} from '../../services/healthService';
+import {authService} from '../../services/authService';
+import {calcAge} from '../../utils/age';
 import Card from '../../components/Card';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import {useFontSizeScale} from '../../components/ElderText';
+import {scaledElderFontSize} from '../../theme/typography';
+
+const TREND_DAYS = 90;
+
+function toYMD(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active';
 
@@ -24,27 +37,93 @@ const ACTIVITY_OPTIONS: {value: ActivityLevel; label: string}[] = [
   {value: 'active', label: 'Năng động'},
 ];
 
+type Gender = 'male' | 'female';
+
+// Chỉ dùng để chọn đúng công thức Harris-Benedict tính TDEE (nam/nữ chênh lệch vài trăm kcal/ngày)
+// — không lưu vào hồ sơ. Trước đây server luôn dùng công thức nam cho MỌI người vì app không có
+// trường giới tính ở đâu cả, khiến TDEE sai có hệ thống với người dùng nữ.
+const GENDER_OPTIONS: {value: Gender; label: string}[] = [
+  {value: 'male', label: 'Nam'},
+  {value: 'female', label: 'Nữ'},
+];
+
 export default function BMITDEEScreen() {
   const user = useAuthStore(s => s.user);
+  const setUser = useAuthStore(s => s.setUser);
   const {weightKg, heightCm, setBodyMetrics, setBMITDEE} = useHealthStore();
   const isElder = user?.role === 'elder';
+  // Bug thật: các style elderXxx bên dưới trước đây hardcode fontSize cố định (thiết kế theo mức
+  // x-large), bỏ qua hẳn 3 mức "Cỡ chữ" thật của người dùng (user.font_size) — cùng lỗi đã tìm và
+  // sửa ở WaterTrackerScreen.tsx/StepCounterScreen.tsx/HealthDashboardScreen.tsx. Co giãn đúng tỉ lệ.
+  const fontSizeScale = useFontSizeScale();
+  const elderFontSizes = {
+    title: scaledElderFontSize(30, fontSizeScale, 'headline'),
+    input: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+    ageHint: scaledElderFontSize(18, fontSizeScale, 'body1'),
+    radioLabel: scaledElderFontSize(20, fontSizeScale, 'subtitle'),
+  };
 
   const [weight, setWeight] = useState(weightKg?.toString() ?? '');
   const [height, setHeight] = useState(heightCm?.toString() ?? '');
-  const [age, setAge] = useState('70');
+  const [birthDate, setBirthDate] = useState(user?.birth_date ?? '');
   const [activityLevel, setActivityLevel] =
     useState<ActivityLevel>('light');
+  const [gender, setGender] = useState<Gender | null>(null);
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<BMITDEEResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<HealthRecord[]>([]);
+
+  // Tuổi tự tính từ ngày sinh (không nhập tay như trước).
+  const age = birthDate ? calcAge(birthDate) : null;
+
+  const loadHistory = useCallback(() => {
+    const now = new Date();
+    healthService
+      .getRecords(toYMD(new Date(now.getTime() - (TREND_DAYS - 1) * 86400000)), toYMD(now))
+      .then(res => setHistory(res.data?.data?.records ?? []))
+      .catch(() => undefined);
+  }, []);
+
+  // Gợi ý cân nặng/chiều cao từ bản ghi gần nhất + tải xu hướng 90 ngày.
+  useEffect(() => {
+    loadHistory();
+    healthService
+      .getRecord(toYMD(new Date()))
+      .then(res => {
+        const r = res.data?.data;
+        if (r?.weight_kg) {setWeight(prev => prev || String(r.weight_kg));}
+        if (r?.height_cm) {setHeight(prev => prev || String(r.height_cm));}
+      })
+      .catch(() => undefined);
+  }, [loadHistory]);
+
+  // Điểm dữ liệu cân nặng cho biểu đồ xu hướng (chỉ ngày có ghi cân nặng).
+  const weightPoints = useMemo(
+    () =>
+      history
+        .filter(r => r.weight_kg != null)
+        .map(r => ({
+          label: (r.record_date ?? '').slice(5, 10),
+          value: Number(r.weight_kg),
+        })),
+    [history],
+  );
+  const weightDelta =
+    weightPoints.length >= 2
+      ? +(weightPoints[weightPoints.length - 1].value - weightPoints[0].value).toFixed(1)
+      : 0;
 
   const handleCalculate = useCallback(async () => {
     const w = parseFloat(weight);
     const h = parseFloat(height);
-    const a = parseInt(age, 10);
 
-    if (!w || !h || !a) {
-      setError('Vui lòng nhập đầy đủ cân nặng, chiều cao và tuổi');
+    if (!w || !h || age === null) {
+      setError('Vui lòng nhập cân nặng, chiều cao và ngày sinh hợp lệ');
+      return;
+    }
+    if (!gender) {
+      setError('Vui lòng chọn giới tính để tính TDEE chính xác');
       return;
     }
 
@@ -55,8 +134,9 @@ export default function BMITDEEScreen() {
       const res = await healthService.calculateBMI({
         weight_kg: w,
         height_cm: h,
-        age: a,
+        age,
         activity_level: activityLevel,
+        gender,
       });
 
       const data = res.data?.data;
@@ -65,17 +145,32 @@ export default function BMITDEEScreen() {
         setBodyMetrics(w, h);
         setBMITDEE(data.bmi, data.tdee_kcal);
 
-        const today = new Date().toISOString().slice(0, 10);
+        // Ngày LOCAL (không dùng UTC) — khớp với ngày các màn khác đọc/ghi.
+        const today = toYMD(new Date());
         await healthService.upsertRecord(today, {weight_kg: w, height_cm: h});
+        loadHistory();
+
+        // Lưu ngày sinh vào hồ sơ để lần sau tự điền + màn khác dùng chung.
+        if (user && birthDate && birthDate !== user.birth_date) {
+          try {
+            const pr = await authService.updateProfile({
+              name: user.name ?? '',
+              role: user.role ?? 'grandchild',
+              font_size: user.font_size,
+              birth_date: birthDate,
+            });
+            setUser(pr.data.data.user);
+          } catch {
+            /* lưu hồ sơ lỗi — vẫn hiển thị kết quả, không chặn người dùng */
+          }
+        }
       }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Không thể tính BMI';
-      setError(message);
+      setError(getFriendlyErrorMessage(err, 'Không thể tính BMI'));
     } finally {
       setCalculating(false);
     }
-  }, [weight, height, age, activityLevel, setBodyMetrics, setBMITDEE]);
+  }, [weight, height, age, birthDate, activityLevel, gender, user, setUser, setBodyMetrics, setBMITDEE, loadHistory]);
 
   const bmiCategoryColor = result
     ? getBMIColor(result.bmi_category)
@@ -87,7 +182,8 @@ export default function BMITDEEScreen() {
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, isElder && styles.elderScrollContent]}
         keyboardShouldPersistTaps="handled">
-        <Text style={[styles.title, isElder && styles.elderTitle]}>
+        <FadeInView>
+        <Text style={[styles.title, isElder && {fontSize: elderFontSizes.title, marginBottom: Spacing.lg}]}>
           BMI & TDEE
         </Text>
 
@@ -102,7 +198,7 @@ export default function BMITDEEScreen() {
 
           <Text style={styles.inputLabel}>Cân nặng (kg)</Text>
           <TextInput
-            style={[styles.input, isElder && styles.elderInput]}
+            style={[styles.input, isElder && styles.elderInput, isElder && {fontSize: elderFontSizes.input}]}
             value={weight}
             onChangeText={setWeight}
             keyboardType="decimal-pad"
@@ -112,7 +208,7 @@ export default function BMITDEEScreen() {
 
           <Text style={styles.inputLabel}>Chiều cao (cm)</Text>
           <TextInput
-            style={[styles.input, isElder && styles.elderInput]}
+            style={[styles.input, isElder && styles.elderInput, isElder && {fontSize: elderFontSizes.input}]}
             value={height}
             onChangeText={setHeight}
             keyboardType="decimal-pad"
@@ -120,15 +216,42 @@ export default function BMITDEEScreen() {
             placeholderTextColor={Colors.textLight}
           />
 
-          <Text style={styles.inputLabel}>Tuổi</Text>
+          <Text style={styles.inputLabel}>Ngày sinh (YYYY-MM-DD)</Text>
           <TextInput
-            style={[styles.input, isElder && styles.elderInput]}
-            value={age}
-            onChangeText={setAge}
-            keyboardType="number-pad"
-            placeholder="Ví dụ: 70"
+            style={[styles.input, isElder && styles.elderInput, isElder && {fontSize: elderFontSizes.input}]}
+            value={birthDate ?? ''}
+            onChangeText={setBirthDate}
+            placeholder="Ví dụ: 1955-03-20"
             placeholderTextColor={Colors.textLight}
+            autoCapitalize="none"
           />
+          {age !== null && (
+            <Text style={[styles.ageHint, isElder && {fontSize: elderFontSizes.ageHint}]}>{age} tuổi</Text>
+          )}
+
+          <Text style={styles.inputLabel}>Giới tính (chỉ để tính TDEE)</Text>
+          {GENDER_OPTIONS.map(option => (
+            <TouchableOpacity
+              key={option.value}
+              style={styles.radioRow}
+              onPress={() => setGender(option.value)}
+              activeOpacity={0.7}>
+              <View
+                style={[
+                  styles.radio,
+                  gender === option.value && styles.radioSelected,
+                ]}>
+                {gender === option.value && <View style={styles.radioInner} />}
+              </View>
+              <Text
+                style={[
+                  styles.radioLabel,
+                  isElder && {fontSize: elderFontSizes.radioLabel},
+                ]}>
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
 
           <Text style={styles.inputLabel}>Mức vận động</Text>
           {ACTIVITY_OPTIONS.map(option => (
@@ -149,7 +272,7 @@ export default function BMITDEEScreen() {
               <Text
                 style={[
                   styles.radioLabel,
-                  isElder && styles.elderRadioLabel,
+                  isElder && {fontSize: elderFontSizes.radioLabel},
                 ]}>
                 {option.label}
               </Text>
@@ -163,7 +286,7 @@ export default function BMITDEEScreen() {
           onPress={handleCalculate}
           loading={calculating}
           disabled={
-            calculating || !weight || !height || !age
+            calculating || !weight || !height || age === null
           }
           style={styles.calculateButton}
         />
@@ -209,36 +332,134 @@ export default function BMITDEEScreen() {
 
         {result && (
           <Card style={styles.nutritionCard}>
-            <Text style={styles.sectionTitle}>
-              🥗 Gợi ý dinh dưỡng
-            </Text>
+            <View style={styles.sectionTitleRow}>
+              <Icon name="nutrition-outline" size={17} />
+              <Text style={styles.sectionTitle}>Gợi ý dinh dưỡng</Text>
+            </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>🥗</Text>
+              <Icon name="leaf-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Rau xanh: ~300g/ngày
               </Text>
             </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>🥩</Text>
+              <Icon name="restaurant-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Protein: ~{Math.round(result.tdee_kcal * 0.15 / 4)}g/ngày
               </Text>
             </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>🍚</Text>
+              <Icon name="nutrition-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Tinh bột: ~{Math.round(result.tdee_kcal * 0.55 / 4)}g/ngày
               </Text>
             </View>
             <View style={styles.nutritionItem}>
-              <Text style={styles.nutritionIcon}>💧</Text>
+              <Icon name="water-outline" size={20} style={styles.nutritionIcon} />
               <Text style={styles.nutritionText}>
                 Nước: ~2.000ml/ngày
               </Text>
             </View>
           </Card>
         )}
+
+        {result && (
+          <Card style={styles.scaleCard}>
+            <Text style={styles.sectionTitle}>Thang đo BMI tiêu chuẩn</Text>
+            <View style={styles.scaleBar}>
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.info}]} />
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.success}]} />
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.warning}]} />
+              <View style={[styles.scaleSegment, {backgroundColor: Colors.danger}]} />
+            </View>
+            <View style={styles.scaleLabels}>
+              <Text style={styles.scaleLabel}>Thiếu</Text>
+              <Text style={styles.scaleLabel}>Bình thường</Text>
+              <Text style={styles.scaleLabel}>Thừa cân</Text>
+              <Text style={styles.scaleLabel}>Béo phì</Text>
+            </View>
+          </Card>
+        )}
+
+        {/* Xu hướng cân nặng 90 ngày — chỉ hiện khi có từ 2 lần ghi */}
+        {weightPoints.length >= 2 && (
+          <Card style={styles.trendCard}>
+            <View style={styles.trendHeader}>
+              <View>
+                <View style={styles.sectionTitleRow}>
+                  <Icon name="trending-down-outline" size={17} />
+                  <Text style={styles.sectionTitle}>Xu hướng cân nặng</Text>
+                </View>
+                <Text style={styles.trendSub}>
+                  {weightPoints.length} lần ghi · {TREND_DAYS} ngày
+                </Text>
+              </View>
+              {weightDelta !== 0 && (
+                <View
+                  style={[
+                    styles.trendChip,
+                    {backgroundColor: weightDelta < 0 ? Colors.successLight : Colors.dangerLight},
+                  ]}>
+                  <Text
+                    style={[
+                      styles.trendChipText,
+                      {color: weightDelta < 0 ? Colors.success : Colors.danger},
+                    ]}>
+                    {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg
+                  </Text>
+                </View>
+              )}
+            </View>
+            <WeightTrendChart points={weightPoints} />
+            <View style={styles.trendRange}>
+              <Text style={styles.trendRangeText}>{weightPoints[0].label}</Text>
+              <Text style={styles.trendRangeText}>
+                {weightPoints[weightPoints.length - 1].label} ·{' '}
+                {weightPoints[weightPoints.length - 1].value}kg
+              </Text>
+            </View>
+          </Card>
+        )}
+        </FadeInView>
       </ScrollView>
+    </View>
+  );
+}
+
+interface TrendPoint {
+  label: string;
+  value: number;
+}
+
+/** Biểu đồ cột đơn giản cho xu hướng cân nặng — chuẩn hoá theo min/max để thấy rõ thay đổi nhỏ. */
+function WeightTrendChart({points}: {points: TrendPoint[]}) {
+  const values = points.map(p => p.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+
+  return (
+    <View style={styles.chartRow}>
+      {points.map((p, idx) => {
+        const ratio = 0.25 + ((p.value - min) / range) * 0.75;
+        const isLast = idx === points.length - 1;
+        return (
+          <View key={`${p.label}-${idx}`} style={styles.chartBarSlot}>
+            <Text style={styles.chartBarValue} numberOfLines={1}>
+              {isLast ? p.value : ''}
+            </Text>
+            <View
+              style={[
+                styles.chartBar,
+                {
+                  height: `${ratio * 100}%`,
+                  backgroundColor: isLast ? Colors.primary : Colors.primaryLight,
+                },
+              ]}
+            />
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -262,6 +483,85 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  scaleCard: {
+    marginTop: Spacing.md,
+  },
+  scaleBar: {
+    flexDirection: 'row',
+    height: 12,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: Spacing.sm,
+  },
+  scaleSegment: {
+    flex: 1,
+  },
+  scaleLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+  },
+  scaleLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  trendCard: {
+    marginTop: Spacing.md,
+  },
+  trendHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: Spacing.sm,
+  },
+  trendSub: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
+  trendChip: {
+    borderRadius: 12,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+  },
+  trendChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  chartRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    height: 120,
+    gap: 3,
+    marginTop: Spacing.sm,
+  },
+  chartBarSlot: {
+    flex: 1,
+    height: '100%',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  chartBarValue: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  chartBar: {
+    width: '100%',
+    borderRadius: 3,
+    minHeight: 4,
+  },
+  trendRange: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: Spacing.xs,
+  },
+  trendRangeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
   scroll: {
     flex: 1,
   },
@@ -277,10 +577,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
-  },
-  elderTitle: {
-    fontSize: 30,
-    marginBottom: Spacing.lg,
   },
   errorBanner: {
     backgroundColor: Colors.danger,
@@ -302,6 +598,12 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: Spacing.md,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: Spacing.md,
+  },
   inputLabel: {
     fontSize: 14,
     fontWeight: '600',
@@ -319,9 +621,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   elderInput: {
-    fontSize: 20,
     padding: Spacing.lg,
     borderRadius: 16,
+  },
+  ageHint: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+    marginTop: Spacing.xs,
   },
   radioRow: {
     flexDirection: 'row',
@@ -350,9 +657,6 @@ const styles = StyleSheet.create({
   radioLabel: {
     fontSize: 15,
     color: Colors.textPrimary,
-  },
-  elderRadioLabel: {
-    fontSize: 20,
   },
   calculateButton: {
     marginBottom: Spacing.md,
@@ -412,7 +716,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   nutritionIcon: {
-    fontSize: 20,
     marginRight: Spacing.sm,
   },
   nutritionText: {

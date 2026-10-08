@@ -1,0 +1,34 @@
+@startuml
+' GM-PM-01-EN — Management Approach (Hybrid Iterative & Incremental) (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-PM-01 — Management Approach — Hybrid Iterative & Incremental
+
+skinparam activity {
+  BackgroundColor #FFF7ED
+  BorderColor #C2410C
+}
+
+start
+:Divide the system into subsystems\nby Major Features (MF-01..MF-11);
+note right
+  Increment order:
+  1. Foundation (Auth, Family, API, Persist)
+  2. Memory Timeline + Photo upload
+  3. Lunar Calendar (9 features from Commad.md)
+  4. Greetings + Health
+  5. Subscription / Payment
+  6. Voice reminder + Web redesign
+end note
+
+repeat
+  :Planning\n(select increment, specify, business rules);
+  :Implementation\n(app + web + server in parallel,\nidempotent migrations 001-006);
+  :Verification\n(tsc --noEmit 3 packages,\nweb npm run build, Jest lunarCalendar);
+  :Evaluation\n(run end-to-end with dev providers:\nconsole OTP/email, mock MoMo, local storage;\ntest Elder UX with real users);
+  backward :Feedback & refine\n(adjust the backlog for the next increment;)
+repeat while (More increments?) is (Yes) not (No)
+
+:Release increment\n(deploy to mini PC + Cloudflare Tunnel\nPM2: gc-api / gc-web / gc-tts);
+stop
+@enduml

@@ -1,0 +1,198 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Token màu lõi thích ứng dark mode — dùng bởi tailwind.config.ts (bg-*, text-ink, border-*,
+     bg-primary...) qua `rgb(var(--color-x) / <alpha-value>)`. Giá trị dark lấy từ
+     `palette.dark` (src/config/theme.ts) — đã chuẩn bị sẵn từ trước, giờ mới thật sự bật UI. */
+  :root {
+    --color-bg: 243 243 243;
+    --color-surface: 255 255 255;
+    --color-border: 235 216 203;
+    --color-muted: 76 76 76;
+    --color-ink: 0 0 0;
+    --color-ink-soft: 52 52 52;
+    --color-ink-faint: 76 76 76;
+    --color-primary: 226 92 49;
+    --color-secondary: 180 83 9;
+    --color-sage: 47 107 68;
+    --color-warm-50: 252 239 234;
+    --color-warm-100: 249 222 214;
+  }
+
+  .dark {
+    --color-bg: 27 18 16;
+    --color-surface: 42 29 24;
+    --color-border: 78 59 50;
+    --color-muted: 183 154 139;
+    --color-ink: 251 243 238;
+    --color-ink-soft: 230 211 200;
+    --color-ink-faint: 183 154 139;
+    --color-primary: 242 126 88;
+    --color-secondary: 224 160 59;
+    --color-sage: 95 174 121;
+    /* warm-50/100 (chip/track nền) — chưa có giá trị "surfaceAlt" thứ 2 chuẩn bị sẵn ngoài
+       palette.dark.surfaceAlt, dùng lại cho cả 2 mức (khác biệt 50 vs 100 ở light mode rất nhỏ
+       — 2 màu kem gần nhau — không đáng tạo thêm 1 token dark riêng cho khác biệt không thấy rõ). */
+    --color-warm-50: 27 18 16;
+    --color-warm-100: 58 42 35;
+  }
+
+  /* Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx (normal/large/x-large) đã có UI chọn, đã lưu được
+     lên server, nhưng KHÔNG có bất kỳ nơi nào trong app thực sự áp dụng — chọn "Rất lớn" không đổi
+     bất kỳ chữ nào trên màn hình. Cỡ chữ Tailwind ở dự án này dùng đơn vị rem (vd 2xl/3xl/4xl trong
+     tailwind.config.ts, và mặc định text-sm/base/lg/xl của Tailwind cũng là rem) — nên chỉ cần
+     scale font-size gốc của <html> là toàn bộ chữ rem trong app tự scale theo tỉ lệ tương ứng,
+     không phải sửa từng component. Áp dụng qua thuộc tính data-font-scale ở App.tsx (cùng cách
+     `.dark` đã làm cho theme tối). Tỉ lệ khớp với base px đã mô tả sẵn ở FONT_SIZES
+     (constants.ts): normal 14px giữ nguyên 100%, large ≈16px, x-large ≈18px.
+     Ông bà mặc định là "large" từ lúc tạo hồ sơ (ProfileSetupPage.tsx) — trước bug này, mặc định đó
+     chưa từng thực sự phóng to chữ cho Ông bà. */
+  :root[data-font-scale="large"] { font-size: 112.5%; }
+  :root[data-font-scale="x-large"] { font-size: 125%; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    @apply font-sans bg-bg text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input, textarea, select {
+    @apply outline-none;
+  }
+
+  /* Accessible keyboard focus — visible ring only for keyboard users.
+     The ring (box-shadow) follows each element's own border-radius. */
+  :focus-visible {
+    @apply outline-none ring-4 ring-primary/25 ring-offset-2 ring-offset-bg;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { @apply bg-transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-border/80 rounded-full hover:bg-muted/30 transition-colors; }
+
+  /* Tôn trọng "prefers-reduced-motion" ở TOÀN BỘ animation/transition thuần CSS (trước đây chỉ
+     `PageTransition.tsx` tự tắt qua framer-motion's `useReducedMotion`, mọi hiệu ứng CSS khác —
+     fade/slide/scale/shimmer/stagger-list/hover... — phớt lờ hẳn cờ hệ điều hành này). Giữ lại
+     `animate-spin` (spinner tải) và dải sáng `shimmer` — cả 2 là tín hiệu ĐANG TẢI, tắt hẳn dễ
+     khiến người dùng tưởng app bị đứng, không phải hiệu ứng trang trí thuần tuý nên không tính
+     là "chuyển động gây khó chịu" mà prefers-reduced-motion nhắm tới. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .animate-spin { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
+    /* `.skeleton` là `@apply rounded-2xl shimmer` — Tailwind nhân bản luôn cả rule `::after`
+       của `.shimmer` sang `.skeleton::after` khi build, nên phải liệt kê riêng cả 2 selector ở
+       đây (không thể chỉ viết `.shimmer::after` rồi trông chờ `.skeleton` "kế thừa"). */
+    .shimmer::after, .skeleton::after { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply max-w-5xl mx-auto px-4 py-8 animate-slide-up;
+  }
+
+  .section-title {
+    @apply text-xl font-bold text-ink mb-5 tracking-tight flex items-center gap-2;
+  }
+
+  .link {
+    @apply text-primary hover:text-primary-dark underline-offset-4 hover:underline cursor-pointer transition-colors;
+  }
+
+  /* Glassmorphism Styles */
+  .glass-card {
+    @apply bg-surface/80 backdrop-blur-md border border-white/20 shadow-card transition-[box-shadow,border-color] duration-300;
+  }
+
+  .glass-panel {
+    @apply bg-surface/70 backdrop-blur-lg border border-white/30 shadow-lg;
+  }
+
+  /* Text Gradients */
+  .text-gradient-primary {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-mid;
+  }
+
+  .text-gradient-gold {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-secondary-dark via-secondary to-amber-500;
+  }
+
+  /* Hover Animations — chỉ transition đúng 3 thuộc tính đổi khi hover (transform/box-shadow/
+     border-color) thay vì `transition-all`: tránh trình duyệt phải theo dõi mọi thuộc tính CSS
+     (kể cả những cái không đổi) mỗi lần style recalc, và tránh vô tình bắt animate luôn những
+     thuộc tính gây reflow (vd. width/height) nếu class khác đổi chúng cùng lúc. transform +
+     box-shadow đều compositor-only (không layout, chạy trên GPU thread) nên hover mượt kể cả
+     khi nhiều card hover/rời chuột liên tục. */
+  .hover-lift {
+    @apply transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 hover:shadow-soft hover:border-primary/20 active:translate-y-0;
+  }
+
+  /* Soft section heading eyebrow */
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-wider text-muted;
+  }
+
+  /* Skeleton block using the shimmer animation */
+  .skeleton {
+    @apply rounded-2xl shimmer;
+  }
+
+  /* Shimmer Loading — warm-toned sweep, used for image placeholders. Dải sáng chạy bằng
+     `transform: translateX()` trên 1 pseudo-element phủ kín (thay vì animate trực tiếp
+     `background-position` trên chính element) — translateX là thuộc tính compositor-only nên
+     GPU đảm nhận, không tốn paint mỗi frame. Quan trọng vì `.shimmer` thường xuất hiện hàng
+     chục cái cùng lúc (mọi ảnh đang tải trong 1 lưới ảnh Timeline) — animate background-position
+     buộc trình duyệt paint lại từng ô mỗi frame, rất dễ giật trên máy yếu/điện thoại. */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background: rgb(var(--color-warm-100));
+  }
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(var(--color-surface) / 0.7), transparent);
+    animation: loading-shimmer 1.5s infinite;
+  }
+
+  /* Danh sách xuất hiện lần lượt (nhẹ) ngay khi tải xong — chỉ 8 mục đầu có độ trễ tăng dần
+     40ms/mục, từ mục thứ 9 trở đi hiện ngay cùng lúc (tránh danh sách dài làm mục cuối phải
+     đợi rất lâu mới thấy). Dùng `animation-fill-mode: both` để mục chưa tới lượt giữ trạng
+     thái đầu keyframe (ẩn) thay vì lóe sáng đầy đủ trước khi animation-delay trôi qua. */
+  .stagger-list > * {
+    animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .stagger-list > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger-list > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger-list > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger-list > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger-list > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger-list > *:nth-child(7) { animation-delay: 240ms; }
+  .stagger-list > *:nth-child(n+8) { animation-delay: 280ms; }
+
+  /* Gradient banner của Figma: cam đặc ở bên trái → cam 20% ở bên phải (linearGradient x1→x2, stop
+     #E25C31 alpha 1 → alpha 0.2). Dùng cho banner chào, PageHeader hero, thẻ gradient màn xác thực. */
+  .bg-figma-gradient {
+    background-image: linear-gradient(90deg, rgb(var(--color-primary)) 0%, rgb(var(--color-primary) / 0.2) 100%);
+  }
+  /* Thẻ gradient dọc của màn Đăng ký (Figma): trắng-ấm ở trên → cam đặc ở dưới. */
+  .bg-figma-auth {
+    background-image:
+      radial-gradient(120% 70% at 50% 0%, rgb(255 244 236) 0%, transparent 70%),
+      linear-gradient(180deg, rgb(var(--color-primary) / 0.55) 0%, rgb(var(--color-primary)) 100%);
+  }
+}
+
+@keyframes loading-shimmer {
+  100% { transform: translateX(100%); }
+}

@@ -1,0 +1,46 @@
+@startuml
+' GM-SEQ-03 — Send Greeting & Elder Reaction — Sequence Diagram
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-SEQ-03 — Greeting & Elder Reaction — Sequence
+
+actor "Con cháu" as GC
+participant "TemplateBrowser" as TB
+participant "ComposeGreeting" as CG
+participant "GreetingService\n(ApiClient)" as GS
+participant "Backend /v1" as API
+database "MySQL" as DB
+participant "ElderHome\n(Elder mode)" as EH
+actor "Ông bà" as E
+
+== Gửi lời chúc ==
+GC -> TB : chọn dịp (Tết, sinh nhật,\nphục hồi sức khỏe...)
+TB -> GS : listTemplates(occasion)
+GS -> API : GET /greetings/templates
+API -> DB : SELECT greeting_templates
+API --> TB : mẫu (ấm áp / hài hước / trang trọng)
+GC -> TB : chọn 1 mẫu
+TB -> CG : điền sẵn nội dung
+GC -> CG : chọn người nhận\n(1 người / nhiều người / "Cả gia đình")\n+ chỉnh nội dung
+CG -> GS : send(dto)
+GS -> API : POST /greetings (JWT)
+API -> DB : INSERT greetings\n(recipient NULL = cả nhà)
+API --> CG : 201 sent
+CG --> GC : về hộp thư "Đã gửi"
+
+== Ông bà nhận & thả tim ==
+E -> EH : mở app
+EH -> GS : inbox(received)
+GS -> API : GET /greetings?box=received
+API --> EH : lời chúc mới nhất\n(chữ to, trang chủ)
+E -> EH : chạm ❤ (1 chạm)
+EH -> GS : react(greetingId, heart)
+GS -> API : POST /greetings/:id/react
+API -> DB : UPDATE greetings.reaction
+API --> EH : OK (hiện tim ngay)
+
+== Con cháu xem trạng thái ==
+GC -> GS : inbox(sent)
+GS -> API : GET /greetings?box=sent
+API --> GC : danh sách + trạng thái\n"Ông bà đã thả tim ❤"
+@enduml

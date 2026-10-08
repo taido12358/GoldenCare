@@ -1,0 +1,72 @@
+@startuml
+' GM-UC-02-EN — Grandchild (Member) Use Cases (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-UC-02 — Use Cases for Grandchild (Member)
+
+left to right direction
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+
+actor "Grandchild\n(Member)" as M
+
+rectangle "Memories (MF-03)" {
+  usecase "UC-02.1 Create a memory" as T1
+  usecase "UC-02.2 Upload photos\n(compress thumbnail + full, presigned)" as T2
+  usecase "UC-02.3 View timeline / detail /\nfull-screen photo viewer" as T3
+}
+
+rectangle "Lunar Calendar & Events (MF-04)" {
+  usecase "UC-02.4 Create solar/lunar event\n(2-way auto conversion)" as C1
+  usecase "UC-02.5 Set recurrence\n(daily/weekly/monthly/solar yearly/lunar yearly)" as C2
+  usecase "UC-02.6 Manage color/icon categories" as C3
+  usecase "UC-02.7 Manage event to-dos\n(suggested templates by type)" as C4
+  usecase "UC-02.8 Manage invitees & status" as C5
+  usecase "UC-02.9 Search events" as C6
+  usecase "UC-02.10 View Week/Month/Year calendar,\ntoggle solar-lunar" as C7
+  usecase "UC-02.11 Mark event as private" as C8
+}
+
+rectangle "Greetings (MF-05)" {
+  usecase "UC-02.12 Send a greeting\n(one / many / whole family)" as G1
+  usecase "UC-02.13 Use a greeting template\n(occasion x style)" as G2
+  usecase "UC-02.14 View received/sent inbox\n& heart reaction status" as G3
+}
+
+rectangle "Health (MF-06)" {
+  usecase "UC-02.15 Log steps / water" as H1
+  usecase "UC-02.16 Calculate BMI / TDEE\n(age auto-computed from birth date)" as H2
+  usecase "UC-02.17 Manage medication & reminder schedule" as H3
+  usecase "UC-02.18 View a relative's health" as H4
+}
+
+rectangle "Subscription (MF-10) — Grandchild only" {
+  usecase "UC-02.19 Choose a plan & pay via MoMo" as P1
+  usecase "UC-02.20 View storage usage &\ntransaction history" as P2
+}
+
+M --> T1
+M --> T2
+M --> T3
+M --> C1
+M --> C2
+M --> C3
+M --> C4
+M --> C5
+M --> C6
+M --> C7
+M --> C8
+M --> G1
+M --> G2
+M --> G3
+M --> H1
+M --> H2
+M --> H3
+M --> H4
+M --> P1
+M --> P2
+
+T1 ..> T2 : <<include>>
+G1 <.. G2 : <<extend>>
+C1 <.. C2 : <<extend>>
+@enduml

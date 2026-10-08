@@ -2,7 +2,6 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
-  FlatList,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -10,20 +9,31 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useNavigation, useFocusEffect} from '@react-navigation/native';
+import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useAuthStore} from '../../store/useAuthStore';
 import {useFamilyStore} from '../../store/useFamilyStore';
+import {useUploadQueueStore} from '../../store/useUploadQueueStore';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
 import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
 import LoadingScreen from '../../components/LoadingScreen';
 import ErrorState from '../../components/ErrorState';
 import EmptyState from '../../components/EmptyState';
-import {memoryService, Memory} from '../../services/memoryService';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import OnThisDayCard from '../../components/OnThisDayCard';
+import Icon from '../../components/Icon';
+import {memoryService, Memory, MemorySort} from '../../services/memoryService';
+import type {CreateMemoryQueueItem} from '../../store/useUploadQueueStore';
+import {useRefetchOnFocus} from '../../hooks/useRefetchOnFocus';
+import {retryQueueItem} from '../../services/uploadQueueService';
 import {formatMedium} from '../../utils/dateFormatter';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 import type {TimelineStackParamList} from '../../navigation/AppNavigator';
 
 const PAGE_SIZE = 20;
@@ -32,12 +42,21 @@ interface TimelineItem {
   id: string;
   title: string;
   eventDate: string;
-  coverPhotoUrl: string;
+  coverPhotoUrl: string | null;
   photoCount: number;
-  previewUrls: string[];
+  previewUrls: (string | null)[];
   createdByName: string;
   createdByAvatar: string | null;
   contributorCount: number;
+  // Chỉ có ở kỷ niệm được tạo lúc offline, đang chờ/đã lỗi gửi lên server (xem
+  // useUploadQueueStore) — chưa có id thật, không thể bấm vào xem chi tiết.
+  isPending?: boolean;
+  syncFailed?: boolean;
+  queueLocalId?: string;
+  // Cross-nhánh (ADR-0013): khác familyId đang xem = kỷ niệm phạm vi 'group' do 1 nhánh khác trong
+  // cùng dòng họ tạo. Item tạo lúc offline (pendingTimelineItems) luôn cùng nhánh, không có field này.
+  familyId?: string;
+  familyName?: string | null;
 }
 
 export default function TimelineScreen() {
@@ -56,14 +75,45 @@ export default function TimelineScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [sort, setSort] = useState<MemorySort>('newest');
+  const [totalCount, setTotalCount] = useState(0);
 
   const isElderMode = user?.role === 'elder';
 
+  // Kỷ niệm tạo lúc offline (chưa có id thật từ server) — chỉ Con cháu mới tạo được (nút "+" đã ẩn
+  // với Ông/Bà), nên chỉ chèn vào lưới ảnh của Con cháu, giữ màn Ông/Bà tối giản theo Rule 05.
+  const queueItems = useUploadQueueStore(state => state.items);
+  const pendingCreateItems = queueItems.filter(
+    (it): it is CreateMemoryQueueItem => it.kind === 'create-memory',
+  );
+  const pendingTimelineItems: TimelineItem[] = isElderMode
+    ? []
+    : pendingCreateItems.map(it => ({
+        id: it.localId,
+        title: it.title,
+        eventDate: it.eventDate,
+        coverPhotoUrl: it.photos[0]?.uri ?? null,
+        photoCount: it.photos.length,
+        previewUrls: [it.photos[0]?.uri ?? null],
+        createdByName: user?.name ?? '',
+        createdByAvatar: null,
+        contributorCount: 1,
+        isPending: it.status !== 'failed',
+        syncFailed: it.status === 'failed',
+        queueLocalId: it.localId,
+      }));
+
   const availableMonths = useRef(generateMonthOptions());
+  // Chặn 2 lệnh gọi fetchMemories chồng nhau (vd bấm "Thử lại" liên tục, hoặc "Thử lại"
+  // trong lúc pull-to-refresh đang chạy) — trước đây không có guard nào ở đây, chỉ dựa
+  // vào cờ isLoading/isLoadingMore/refreshing riêng của TỪNG nơi gọi, không chặn được
+  // trường hợp 2 nơi khác nhau cùng gọi hàm này gần như đồng thời.
+  const isFetchingRef = useRef(false);
 
   const fetchMemories = useCallback(
     async (pageNum: number, month: string, append = false) => {
-      if (!familyId) {return;}
+      if (!familyId || isFetchingRef.current) {return;}
+      isFetchingRef.current = true;
       try {
         setError(null);
 
@@ -72,6 +122,7 @@ export default function TimelineScreen() {
           pageNum,
           PAGE_SIZE,
           month,
+          sort,
         );
         const rawMemories: Memory[] = res.data?.data?.memories ?? [];
         const pagination = res.data?.data?.pagination;
@@ -87,6 +138,8 @@ export default function TimelineScreen() {
           createdByName: m.created_by?.name ?? 'Không rõ',
           createdByAvatar: null,
           contributorCount: 1,
+          familyId: m.family_id,
+          familyName: m.family_name,
         }));
 
         if (append) {
@@ -96,12 +149,14 @@ export default function TimelineScreen() {
         }
 
         setHasMore(pageNum * PAGE_SIZE < total);
+        setTotalCount(total);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Lỗi tải dữ liệu';
-        setError(message);
+        setError(getFriendlyErrorMessage(err, 'Không thể tải dữ liệu. Vui lòng thử lại.'));
+      } finally {
+        isFetchingRef.current = false;
       }
     },
-    [familyId],
+    [familyId, sort],
   );
 
   useEffect(() => {
@@ -115,14 +170,9 @@ export default function TimelineScreen() {
   }, [familyId, selectedMonth, fetchMemories]);
 
   // Khi quay lại màn hình (vd: sau khi tạo kỷ niệm) → tải lại để thấy mục mới.
-  // Bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount.
-  const isFirstFocus = useRef(true);
-  useFocusEffect(
+  // useRefetchOnFocus tự bỏ qua lần focus đầu tiên vì useEffect ở trên đã tải lúc mount.
+  useRefetchOnFocus(
     useCallback(() => {
-      if (isFirstFocus.current) {
-        isFirstFocus.current = false;
-        return;
-      }
       if (familyId) {
         setPage(1);
         fetchMemories(1, selectedMonth, false);
@@ -164,77 +214,119 @@ export default function TimelineScreen() {
     );
   }
 
-  const renderTimelineItem = ({item}: {item: TimelineItem}) => (
-    <View style={styles.timelineRow}>
-      {/* Timeline left: dot + line */}
+  // Ông/Bà: giữ nguyên dạng timeline dọc (ngày + tên người tạo to, dễ đọc) theo Rule 05 —
+  // không đổi sang lưới ảnh dày đặc, khó nhìn với người lớn tuổi.
+  const renderTimelineItemElder = ({item, index}: {item: TimelineItem; index: number}) => (
+    <ListReveal index={index} style={styles.timelineRow}>
       <View style={styles.timelineLeft}>
         <View style={styles.timelineDot} />
         <View style={styles.timelineLine} />
       </View>
-
-      {/* Content */}
       <TouchableOpacity
         style={styles.timelineContent}
         activeOpacity={0.7}
         onPress={() => navigation.navigate('MemoryDetail', {memoryId: item.id})}>
-        {/* Date + Title */}
         <View style={styles.itemHeader}>
-          <Text style={styles.itemDate}>
-            {formatMedium(item.eventDate)}
-          </Text>
+          <Text style={styles.itemDate}>{formatMedium(item.eventDate)}</Text>
           <Text style={styles.itemTitle}>— {item.title}</Text>
-        </View>
-
-        {/* Photo previews */}
-        <View
-          style={[
-            styles.previewRow,
-            isElderMode && styles.previewRowElder,
-          ]}>
-          {item.previewUrls.slice(0, isElderMode ? 1 : 3).map((url, idx) => (
-            <Image
-              key={`${item.id}-${idx}`}
-              source={{uri: url}}
-              style={[
-                styles.previewThumb,
-                isElderMode && styles.previewThumbElder,
-              ]}
-              resizeMode="cover"
-            />
-          ))}
-          {!isElderMode && item.photoCount > 3 && (
-            <View style={styles.photoCountOverlay}>
-              <Text style={styles.photoCountText}>
-                +{item.photoCount - 3}
-              </Text>
-            </View>
+          {item.familyId && item.familyId !== familyId && item.familyName && (
+            <Badge label={item.familyName} variant="neutral" />
           )}
-          {isElderMode && item.photoCount > 1 && (
+        </View>
+        <View style={[styles.previewRow, styles.previewRowElder]}>
+          {item.previewUrls.slice(0, 1).map((url, idx) =>
+            url ? (
+              <Image
+                key={`${item.id}-${idx}`}
+                source={{uri: url}}
+                style={styles.previewThumbElder}
+                resizeMode="cover"
+              />
+            ) : (
+              <View key={`${item.id}-${idx}`} style={[styles.previewThumbElder, styles.previewThumbPlaceholder]}>
+                <Icon name="image-outline" size={32} color={Colors.textLight} />
+              </View>
+            ),
+          )}
+          {item.photoCount > 1 && (
             <View style={styles.photoCountBadge}>
-              <Text style={styles.photoCountBadgeText}>
-                +{item.photoCount - 1}
-              </Text>
+              <Text style={styles.photoCountBadgeText}>+{item.photoCount - 1}</Text>
             </View>
           )}
         </View>
-
-        {/* Creator info */}
         <View style={styles.creatorRow}>
-          <Avatar name={item.createdByName} size={isElderMode ? 28 : 20} />
-          <Text
-            style={[
-              styles.creatorName,
-              isElderMode && styles.creatorNameElder,
-            ]}>
+          <Avatar name={item.createdByName} size={28} />
+          <Text style={[styles.creatorName, styles.creatorNameElder]}>
             {item.createdByName}
-            {item.contributorCount > 1
-              ? ` + ${item.contributorCount - 1} người khác`
-              : ''}
           </Text>
         </View>
       </TouchableOpacity>
-    </View>
+    </ListReveal>
   );
+
+  // Con cháu: lưới ảnh vuông sát cạnh — giống cách trình duyệt ảnh trên điện thoại (Google
+  // Photos/Ảnh iOS) hiển thị album, thay vì danh sách dòng thời gian chữ + ảnh nhỏ trước đây.
+  const renderGridItem = ({item, index}: {item: TimelineItem; index: number}) => {
+    const coverUrl = item.previewUrls[0];
+    const handlePress = () => {
+      if (item.syncFailed && item.queueLocalId) {
+        retryQueueItem(item.queueLocalId);
+        return;
+      }
+      if (item.isPending) {return;} // chưa có id thật, chưa thể mở xem chi tiết
+      navigation.navigate('MemoryDetail', {memoryId: item.id});
+    };
+    // Theo góp ý UI/UX (đánh giá độ rõ ràng cho người dùng lớn tuổi, không rành công nghệ):
+    // báo rõ bằng accessibilityLabel cho bộ đọc màn hình, vì badge trạng thái chỉ là ảnh/text
+    // nhỏ trên thumbnail, không phải lúc nào cũng đọc được rõ ràng qua giọng đọc mặc định.
+    const pendingA11yLabel = item.syncFailed
+      ? `${item.title}, chưa gửi lên được, chạm để thử gửi lại`
+      : item.isPending
+      ? `${item.title}, đã lưu vào máy, đang chờ gửi khi có mạng`
+      : undefined;
+    return (
+      <ListReveal index={Math.min(index, 8)} style={styles.gridCellWrap}>
+        <TouchableOpacity
+          style={styles.gridCell}
+          activeOpacity={0.85}
+          onPress={handlePress}
+          accessibilityRole="button"
+          accessibilityLabel={pendingA11yLabel}>
+          {coverUrl ? (
+            <Image source={{uri: coverUrl}} style={styles.gridImage} resizeMode="cover" />
+          ) : (
+            <View style={[styles.gridImage, styles.previewThumbPlaceholder]}>
+              <Icon name="image-outline" size={28} color={Colors.textLight} />
+            </View>
+          )}
+          <View style={styles.gridScrim} />
+          {item.photoCount > 1 && (
+            <View style={styles.gridPhotoCountBadge}>
+              <Icon name="images-outline" size={11} color={Colors.white} />
+              <Text style={styles.gridPhotoCountText}>{item.photoCount}</Text>
+            </View>
+          )}
+          {(item.isPending || item.syncFailed) ? (
+            // Theo góp ý UI/UX: badge lỗi rút ngắn còn "Thử lại" — chữ dài dễ bị cắt trên
+            // thumbnail lưới 3 cột; badge "đang chờ" đổi sang tông trung tính (neutral) thay
+            // vì vàng cảnh báo, tránh khiến người dùng lớn tuổi tưởng app đang gặp sự cố.
+            <Badge
+              label={item.syncFailed ? 'Thử lại' : 'Đang chờ'}
+              variant={item.syncFailed ? 'danger' : 'neutral'}
+              style={styles.gridPendingBadge}
+            />
+          ) : (
+            // Item chờ gửi luôn cùng nhánh (tạo lúc offline) — không xung đột vị trí với badge nhánh.
+            item.familyId && item.familyId !== familyId && item.familyName && (
+              <Badge label={item.familyName} variant="neutral" style={styles.gridPendingBadge} />
+            )
+          )}
+          <Text style={styles.gridTitle} numberOfLines={1}>{item.title}</Text>
+          <Text style={styles.gridDate} numberOfLines={1}>{formatMedium(item.eventDate)}</Text>
+        </TouchableOpacity>
+      </ListReveal>
+    );
+  };
 
   const renderFooter = () => {
     if (!isLoadingMore) {return null;}
@@ -248,27 +340,73 @@ export default function TimelineScreen() {
 
   const renderEmpty = () => (
     <EmptyState
-      icon="📷"
+      icon="camera-outline"
       title="Chưa có kỷ niệm nào"
       message="Hãy tạo kỷ niệm đầu tiên cho gia đình nhé!"
     />
   );
 
+  // Chỉ Con cháu — giữ màn Ông bà tối giản theo Rule 05, không thêm khối mới.
+  const renderHeader = () => (
+    <>
+      {!isElderMode && queueItems.length > 0 && (
+        // Theo góp ý UI/UX: đổi nền vàng cảnh báo sang tông trung tính ấm (backgroundAlt) +
+        // đổi câu chữ sang hướng trấn an ("đã lưu vào máy") thay vì chỉ nói "đang chờ" —
+        // tránh gây cảm giác lo lắng/app gặp sự cố cho người dùng lớn tuổi không rành công nghệ.
+        <View style={styles.pendingBanner} accessibilityLabel={`Đã lưu ${queueItems.length} mục vào máy, sẽ tự động gửi khi có mạng`}>
+          <Icon name="cloud-upload-outline" size={16} color={Colors.textSecondary} />
+          <Text style={styles.pendingBannerText}>
+            Đã lưu {queueItems.length} mục vào máy. Sẽ tự động gửi khi có mạng.
+          </Text>
+        </View>
+      )}
+      {!isElderMode && familyId && (
+        <OnThisDayCard
+          familyId={familyId}
+          onPressMemory={memoryId => navigation.navigate('MemoryDetail', {memoryId})}
+        />
+      )}
+    </>
+  );
+
+  const displayItems = [...pendingTimelineItems, ...memories];
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Dòng thời gian</Text>
+      <FadeInView style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>Kỷ niệm</Text>
+          {totalCount > 0 && <Text style={styles.headerSubtitle}>{totalCount} kỷ niệm</Text>}
+        </View>
         <View style={styles.headerActions}>
+          {!isElderMode && (
+            <TouchableOpacity
+              style={styles.headerButton}
+              onPress={() => navigation.navigate('YearInReview')}
+              activeOpacity={0.7}
+              accessibilityLabel="Năm nhìn lại">
+              <Icon name="sparkles-outline" size={18} color={Colors.primary} />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={[styles.sortButton, isElderMode && styles.sortButtonElder]}
+            onPress={() => setSort(s => (s === 'newest' ? 'oldest' : 'newest'))}
+            activeOpacity={0.7}
+            accessibilityLabel="Đổi thứ tự sắp xếp theo thời gian">
+            <Text style={[styles.sortButtonText, isElderMode && styles.sortButtonTextElder]}>
+              {sort === 'newest' ? '↓ Mới nhất' : '↑ Cũ nhất'}
+            </Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={[styles.headerButton, isElderMode && styles.headerButtonElder]}
             onPress={() => setShowMonthPicker(!showMonthPicker)}
             activeOpacity={0.7}
             accessibilityLabel="Chọn tháng">
-            <Text style={[styles.headerButtonIcon, isElderMode && styles.headerButtonIconElder]}>📅</Text>
+            <Icon name="calendar-outline" size={isElderMode ? 26 : 18} color={Colors.primary} />
           </TouchableOpacity>
         </View>
-      </View>
+      </FadeInView>
 
       {/* Month Picker */}
       <TouchableOpacity
@@ -316,14 +454,17 @@ export default function TimelineScreen() {
         </Card>
       )}
 
-      {/* Timeline List */}
-      <FlatList
-        data={memories}
+      {/* Danh sách: Ông/Bà dùng timeline dọc, Con cháu dùng lưới ảnh 3 cột kiểu ứng dụng Ảnh */}
+      <FlashList
+        key={isElderMode ? 'timeline' : 'grid'}
+        data={displayItems}
         keyExtractor={item => item.id}
-        renderItem={renderTimelineItem}
+        renderItem={isElderMode ? renderTimelineItemElder : renderGridItem}
+        numColumns={isElderMode ? 1 : 3}
+        ListHeaderComponent={renderHeader}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={isElderMode ? styles.listContent : styles.gridListContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -398,9 +539,38 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.textPrimary,
   },
+  headerSubtitle: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
+  },
   headerActions: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.sm,
+  },
+  sortButton: {
+    paddingHorizontal: Spacing.md,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sortButtonElder: {
+    height: 56,
+    borderRadius: 28,
+    paddingHorizontal: Spacing.lg,
+  },
+  sortButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  sortButtonTextElder: {
+    fontSize: 17,
   },
   headerButton: {
     width: 40,
@@ -414,12 +584,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-  },
-  headerButtonIcon: {
-    fontSize: 18,
-  },
-  headerButtonIconElder: {
-    fontSize: 26,
   },
   // Month Selector
   monthSelector: {
@@ -478,12 +642,99 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.primary,
   },
-  // List
+  // List (Ông/Bà — timeline dọc)
   listContent: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: 100,
   },
-  // Timeline Items
+  // Lưới ảnh (Con cháu) — sát cạnh, 3 cột, giống app Ảnh trên điện thoại.
+  // FlashList (khác FlatList) không hỗ trợ `columnWrapperStyle` — gap ngang giữa các cột được
+  // thay bằng padding trên chính từng ô (1px mỗi bên = 2px gap, khớp số cũ).
+  gridListContent: {
+    paddingHorizontal: 1,
+    paddingBottom: 100,
+  },
+  gridCellWrap: {
+    flex: 1 / 3,
+    paddingHorizontal: 1,
+    marginBottom: 2,
+  },
+  gridCell: {
+    aspectRatio: 1,
+    borderRadius: 4,
+    overflow: 'hidden',
+    backgroundColor: Colors.border,
+  },
+  gridImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gridScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '55%',
+    backgroundColor: Colors.overlayDark,
+  },
+  gridPhotoCountBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.overlayDarker,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  gridPhotoCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  gridTitle: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
+    bottom: 20,
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.white,
+  },
+  gridDate: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
+    bottom: 6,
+    fontSize: 10,
+    color: Colors.white,
+    opacity: 0.85,
+  },
+  gridPendingBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+  },
+  // Banner "đang chờ gửi"
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: Spacing.lg,
+    marginBottom: Spacing.sm,
+    padding: Spacing.sm,
+    backgroundColor: Colors.backgroundAlt,
+    borderRadius: 12,
+  },
+  pendingBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.textSecondary,
+  },
+  // Timeline Items (Ông/Bà)
   timelineRow: {
     flexDirection: 'row',
     marginBottom: Spacing.xs,
@@ -527,7 +778,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.xs,
     flex: 1,
   },
-  // Previews
+  // Previews (Ông/Bà)
   previewRow: {
     flexDirection: 'row',
     gap: 6,
@@ -536,29 +787,15 @@ const styles = StyleSheet.create({
   previewRowElder: {
     gap: 0,
   },
-  previewThumb: {
-    width: 80,
-    height: 80,
-    borderRadius: 10,
-    backgroundColor: Colors.border,
-  },
   previewThumbElder: {
     width: 120,
     height: 120,
     borderRadius: 12,
   },
-  photoCountOverlay: {
-    width: 80,
-    height: 80,
-    borderRadius: 10,
-    backgroundColor: Colors.overlayDark,
+  previewThumbPlaceholder: {
+    backgroundColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  photoCountText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: Colors.white,
   },
   photoCountBadge: {
     position: 'absolute',

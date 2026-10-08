@@ -2,19 +2,24 @@ import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   TouchableOpacity,
-  Image,
   Dimensions,
   Animated,
 } from 'react-native';
+import {FlashList, type FlashListRef} from '@shopify/flash-list';
 import {useRoute, useNavigation, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {formatFull} from '../../utils/dateFormatter';
 import {useAuthStore} from '../../store/useAuthStore';
+import {useFamilyStore} from '../../store/useFamilyStore';
+import {toast} from '../../store/useToastStore';
+import {memoryService} from '../../services/memoryService';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+import ZoomableImage from '../../components/ZoomableImage';
+import Icon from '../../components/Icon';
 import type {RootStackParamList} from '../../navigation/AppNavigator';
 
 interface PhotoItem {
@@ -33,20 +38,38 @@ export default function PhotoViewerScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const photos = route.params.photos;
   const initialIndex = route.params.initialIndex ?? 0;
+  const memoryId = route.params.memoryId;
   const user = useAuthStore(state => state.user);
+  const familyId = useFamilyStore(state => state.familyId);
   const isElderMode = user?.role === 'elder';
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [isZoomed, setIsZoomed] = useState(false);
   const [hearts, setHearts] = useState<{id: number; x: number; y: number}[]>(
     [],
   );
-  const [likedPhotos, setLikedPhotos] = useState<Set<string>>(new Set());
+  // Bug thật: trước đây nút tim chỉ đổi state cục bộ (likedPhotos theo từng ảnh) — không hề gọi
+  // API, nên cảm xúc "biến mất" khi rời màn hình và không đồng bộ với các thành viên khác. Backend
+  // chỉ lưu 1 cảm xúc CHO CẢ kỷ niệm (memory_reactions, xem memory.ts), không phải theo từng ảnh —
+  // dùng đúng model đó (giống MemoryDetailScreen.tsx) thay vì Set theo photo id.
+  const [reacted, setReacted] = useState(route.params.initialReaction === 'heart');
+  const [reactionCount, setReactionCount] = useState(route.params.initialReactionCount);
+  const [reacting, setReacting] = useState(false);
 
-  const flatListRef = useRef<FlatList<PhotoItem>>(null);
+  const flatListRef = useRef<FlashListRef<PhotoItem>>(null);
   const headerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastTapRef = useRef<number>(0);
   const heartIdCounter = useRef(0);
+  const heartTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+
+  // Bug thật: spawnHeartAnimation đặt setTimeout xoá heart khỏi state sau 1s nhưng không hề dọn
+  // dẹp — double-tap/bấm tim rồi rời màn hình (đóng, vuốt xuống, back) trong vòng 1s khiến
+  // setTimeout gọi setHearts trên component đã unmount ("Can't perform a state update on an
+  // unmounted component"). Dọn tất cả timer còn treo khi unmount.
+  useEffect(() => () => {
+    heartTimersRef.current.forEach(clearTimeout);
+    heartTimersRef.current.clear();
+  }, []);
 
   const resetHeaderTimer = useCallback(() => {
     if (headerTimerRef.current) {
@@ -77,59 +100,51 @@ export default function PhotoViewerScreen() {
 
   const viewabilityConfig = useRef({itemVisiblePercentThreshold: 50}).current;
 
-  const handleDoubleTap = (event: {nativeEvent: {locationX: number; locationY: number}}) => {
-    const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300;
-
-    if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-      // Double tap detected - spawn heart
-      const photo = photos[currentIndex];
-      if (photo) {
-        const heartId = heartIdCounter.current++;
-        setHearts(prev => [
-          ...prev,
-          {
-            id: heartId,
-            x: event.nativeEvent.locationX,
-            y: event.nativeEvent.locationY,
-          },
-        ]);
-
-        // Remove heart after animation
-        setTimeout(() => {
-          setHearts(prev => prev.filter(h => h.id !== heartId));
-        }, 1000);
-
-        // Mark photo as liked
-        setLikedPhotos(prev => {
-          const next = new Set(prev);
-          next.add(photo.id);
-          return next;
-        });
-      }
-    }
-    lastTapRef.current = now;
-  };
-
-  const handleHeartPress = () => {
-    const photo = photos[currentIndex];
-    if (!photo) {return;}
-
-    setLikedPhotos(prev => {
-      const next = new Set(prev);
-      next.add(photo.id);
-      return next;
-    });
-
-    // Spawn heart at center-right (near the heart button)
+  // Hiệu ứng bay lên thuần hình ảnh — không đổi state cảm xúc.
+  const spawnHeartAnimation = useCallback((x: number, y: number) => {
     const heartId = heartIdCounter.current++;
-    setHearts(prev => [
-      ...prev,
-      {id: heartId, x: SCREEN_WIDTH - 60, y: 60},
-    ]);
-    setTimeout(() => {
+    setHearts(prev => [...prev, {id: heartId, x, y}]);
+    const timer = setTimeout(() => {
+      heartTimersRef.current.delete(timer);
       setHearts(prev => prev.filter(h => h.id !== heartId));
     }, 1000);
+    heartTimersRef.current.add(timer);
+  }, []);
+
+  const persistReaction = useCallback(
+    async (nextReacted: boolean) => {
+      if (!familyId || reacting) {return;}
+      setReacting(true);
+      const prevReacted = reacted;
+      const prevCount = reactionCount;
+      setReacted(nextReacted);
+      setReactionCount(c => c + (nextReacted ? 1 : -1));
+      try {
+        const res = await memoryService.toggleReaction(familyId, memoryId, 'heart');
+        const data = res.data?.data;
+        setReacted((data?.user_reaction ?? null) === 'heart');
+        setReactionCount(data?.reaction_count ?? prevCount);
+      } catch (err: unknown) {
+        toast.error(getFriendlyErrorMessage(err, 'Không thể thả cảm xúc. Vui lòng thử lại.'));
+        setReacted(prevReacted);
+        setReactionCount(prevCount);
+      } finally {
+        setReacting(false);
+      }
+    },
+    [familyId, memoryId, reacted, reactionCount, reacting],
+  );
+
+  const handleHeartPress = () => {
+    // Thả tim gần nút tim (góc trên phải) — khác vị trí double-tap (giữa nơi vừa bấm).
+    spawnHeartAnimation(SCREEN_WIDTH - 60, 60);
+    void persistReaction(!reacted);
+  };
+
+  const handleDoubleTapPhoto = () => {
+    spawnHeartAnimation(SCREEN_WIDTH / 2 - 20, SCREEN_HEIGHT / 2 - 20);
+    // Double-tap kiểu Instagram: chỉ THÊM cảm xúc nếu chưa có, không bỏ khi đã thả rồi.
+    if (!reacted) {void persistReaction(true);}
   };
 
   const handleClose = () => {
@@ -142,42 +157,33 @@ export default function PhotoViewerScreen() {
 
   const renderPhoto = ({item}: {item: PhotoItem}) => (
     <View style={styles.photoContainer}>
-      <TouchableOpacity
-        activeOpacity={1}
-        onPress={event => {
-          handleScreenPress();
-          handleDoubleTap(event);
-        }}
-        style={styles.photoTouchable}>
-        <Image
-          source={{uri: item.uri}}
-          style={styles.fullScreenPhoto}
-          resizeMode="contain"
-        />
-      </TouchableOpacity>
+      <ZoomableImage
+        uri={item.uri}
+        width={SCREEN_WIDTH}
+        height={SCREEN_HEIGHT * 0.75}
+        onSingleTap={handleScreenPress}
+        onDoubleTap={handleDoubleTapPhoto}
+        onDismiss={handleClose}
+        onZoomChange={setIsZoomed}
+      />
     </View>
   );
 
   const currentPhoto = photos[currentIndex];
-  const isCurrentLiked = currentPhoto ? likedPhotos.has(currentPhoto.id) : false;
 
   return (
     <View style={styles.container}>
-      {/* Photo FlatList */}
-      <FlatList
+      {/* Photo FlashList — item cỡ cố định (SCREEN_WIDTH x SCREEN_HEIGHT) nên đo/định vị tức thì */}
+      <FlashList
         ref={flatListRef}
         data={photos}
         keyExtractor={item => item.id}
         renderItem={renderPhoto}
         horizontal
         pagingEnabled
+        scrollEnabled={!isZoomed}
         showsHorizontalScrollIndicator={false}
         initialScrollIndex={initialIndex}
-        getItemLayout={(_, index) => ({
-          length: SCREEN_WIDTH,
-          offset: SCREEN_WIDTH * index,
-          index,
-        })}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
         onMomentumScrollEnd={() => {
@@ -229,14 +235,15 @@ export default function PhotoViewerScreen() {
             activeOpacity={0.6}
             accessibilityLabel="Thả tim"
             accessibilityRole="button">
-            <Text
-              style={[
-                styles.heartIcon,
-                isElderMode && styles.heartIconElder,
-                isCurrentLiked && styles.heartIconLiked,
-              ]}>
-              {isCurrentLiked ? '❤️' : '🤍'}
-            </Text>
+            <Icon
+              name={reacted ? 'heart' : 'heart-outline'}
+              size={isElderMode ? 36 : 28}
+              color={reacted ? Colors.danger : Colors.white}
+              style={styles.heartIcon}
+            />
+            {reactionCount > 0 && (
+              <Text style={styles.heartCountText}>{reactionCount}</Text>
+            )}
           </TouchableOpacity>
         </View>
       )}
@@ -296,7 +303,7 @@ function AnimatedHeart({x, y}: {x: number; y: number}) {
         },
       ]}
       pointerEvents="none">
-      <Text style={styles.floatingHeartText}>❤️</Text>
+      <Icon name="heart" size={36} color={Colors.danger} />
     </Animated.View>
   );
 }
@@ -311,16 +318,6 @@ const styles = StyleSheet.create({
     height: SCREEN_HEIGHT,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  photoTouchable: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  fullScreenPhoto: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.75,
   },
   // Header
   header: {
@@ -375,14 +372,12 @@ const styles = StyleSheet.create({
     minWidth: 56,
     minHeight: 56,
   },
-  heartIcon: {
-    fontSize: 28,
-  },
-  heartIconElder: {
-    fontSize: 36,
-  },
-  heartIconLiked: {
-    // Already shows ❤️
+  heartIcon: {},
+  heartCountText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.white,
+    marginTop: 2,
   },
   // Counter
   counterContainer: {
@@ -410,8 +405,5 @@ const styles = StyleSheet.create({
   // Floating hearts
   floatingHeart: {
     position: 'absolute',
-  },
-  floatingHeartText: {
-    fontSize: 36,
   },
 });

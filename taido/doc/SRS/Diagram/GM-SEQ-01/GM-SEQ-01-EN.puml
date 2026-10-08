@@ -1,0 +1,51 @@
+@startuml
+' GM-SEQ-01-EN — Create Memory & Upload Photos — Sequence Diagram (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-SEQ-01 — Create Memory & Upload Photos — Sequence
+
+actor "Grandchild" as GC
+participant "CreateMemoryScreen" as SCR
+participant "PhotoService" as PS
+participant "MemoryService\n(ApiClient)" as MS
+participant "Backend /v1" as API
+participant "QuotaService" as QS
+participant "StorageProvider\n(local | R2)" as ST
+database "MySQL" as DB
+
+GC -> SCR : enter title, date,\npick/take photos
+SCR -> PS : compress(assets)
+PS -> PS : resize to 200px (thumb)\n+ 1080px (full)
+GC -> SCR : tap Save
+SCR -> MS : createMemory(dto)
+MS -> API : POST /memories (JWT)
+API -> DB : INSERT memories
+API --> MS : memory {id}
+
+SCR -> MS : requestUploadTokens(2 x photo count)
+MS -> API : POST /uploads/presign
+API -> QS : checkFamilyQuota(bytes)
+alt storage available
+  QS --> API : OK
+  API -> ST : presign(keys)
+  ST --> API : presigned URLs
+  API -> DB : INSERT upload_tokens
+  API --> MS : tokens
+
+  loop for each photo (thumb + full)
+    MS -> ST : PUT presignedUrl (file)
+    ST --> MS : 200 OK
+  end
+
+  MS -> API : POST /memories/:id/photos\n(urls + size_bytes)
+  API -> DB : INSERT photos
+  API --> MS : photos saved
+  MS --> SCR : success
+  SCR --> GC : return to Timeline
+  note over SCR : Timeline uses useFocusEffect\n→ refetch, memory appears immediately
+else plan quota exceeded
+  QS --> API : quota exceeded
+  API --> MS : 403 upload locked
+  MS --> SCR : show a warm error message\n(only Grandchild sees plan info)
+end
+@enduml

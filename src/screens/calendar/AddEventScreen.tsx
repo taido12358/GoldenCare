@@ -1,4 +1,4 @@
-import React, {useState, useCallback} from 'react';
+import React, {useState, useCallback, useEffect, useMemo} from 'react';
 import {
   View,
   Text,
@@ -7,16 +7,44 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
-  Alert,
+  Modal,
 } from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
-import {calendarService, EventType} from '../../services/calendarService';
+import {toast} from '../../store/useToastStore';
+import {
+  calendarService,
+  EventType,
+  Recurrence,
+  EventCategory,
+  CreateEventPayload,
+} from '../../services/calendarService';
 import type {CalendarStackParamList} from '../../navigation/AppNavigator';
 import Button from '../../components/Button';
+import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
+
+interface RecurrenceChip {
+  value: Recurrence;
+  label: string;
+}
+
+const SOLAR_RECURRENCES: RecurrenceChip[] = [
+  {value: 'none', label: 'Không lặp'},
+  {value: 'daily', label: 'Hằng ngày'},
+  {value: 'weekly', label: 'Hằng tuần'},
+  {value: 'monthly', label: 'Hằng tháng'},
+  {value: 'yearly', label: 'Hằng năm'},
+];
+
+const LUNAR_RECURRENCES: RecurrenceChip[] = [
+  {value: 'none', label: 'Không lặp'},
+  {value: 'lunar_yearly', label: 'Hằng năm (Âm)'},
+];
 
 interface EventTypeChip {
   type: EventType;
@@ -25,15 +53,29 @@ interface EventTypeChip {
 }
 
 const EVENT_TYPES: EventTypeChip[] = [
-  {type: 'birthday', icon: '🎂', label: 'Sinh nhật'},
-  {type: 'death_anniversary', icon: '🕯', label: 'Giỗ'},
-  {type: 'anniversary', icon: '💍', label: 'Kỷ niệm'},
-  {type: 'holiday', icon: '🎄', label: 'Lễ'},
-  {type: 'other', icon: '📋', label: 'Khác'},
+  {type: 'birthday', icon: 'gift-outline', label: 'Sinh nhật'},
+  {type: 'death_anniversary', icon: 'flame-outline', label: 'Giỗ'},
+  {type: 'anniversary', icon: 'heart-outline', label: 'Kỷ niệm'},
+  {type: 'holiday', icon: 'star-outline', label: 'Lễ'},
+  {type: 'other', icon: 'document-text-outline', label: 'Khác'},
 ];
 
 const LUNAR_MONTHS = Array.from({length: 12}, (_, i) => i + 1);
 const LUNAR_DAYS = Array.from({length: 30}, (_, i) => i + 1);
+
+// Bảng chọn nhanh khi tạo phân loại mới (khớp bộ màu/icon của web).
+const CATEGORY_COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#DB2777'];
+// Tên tiếng Việt cho từng mã màu ở trên — dùng làm accessibilityLabel (đọc màn hình
+// không "thấy" được ô màu, cần tên bằng lời).
+const CATEGORY_COLOR_NAMES: Record<string, string> = {
+  '#2563EB': 'Xanh dương',
+  '#DC2626': 'Đỏ',
+  '#16A34A': 'Xanh lá',
+  '#D97706': 'Cam',
+  '#7C3AED': 'Tím',
+  '#DB2777': 'Hồng',
+};
+const CATEGORY_ICONS = ['📅', '🎂', '🕯', '💍', '🎄', '⭐', '🏠', '💊'];
 
 export default function AddEventScreen() {
   const navigation =
@@ -52,10 +94,52 @@ export default function AddEventScreen() {
   const [notes, setNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  const [recurrence, setRecurrence] = useState<Recurrence>('yearly');
+  const [categories, setCategories] = useState<EventCategory[]>([]);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [isPrivate, setIsPrivate] = useState<boolean>(false);
+  // ADR-0011: mặc định chỉ gia đình mình — bật "Cả dòng họ" cho giỗ tổ, họp mặt chung.
+  const [visibilityScope, setVisibilityScope] = useState<'family' | 'group'>('family');
+
   const [showMonthPicker, setShowMonthPicker] = useState<boolean>(false);
   const [showDayPicker, setShowDayPicker] = useState<boolean>(false);
 
+  // Tạo phân loại mới ngay trong màn (không phải rời form) — như web.
+  const [showCatModal, setShowCatModal] = useState<boolean>(false);
+  const [catName, setCatName] = useState<string>('');
+  const [catColor, setCatColor] = useState<string>(CATEGORY_COLORS[0]);
+  const [catIcon, setCatIcon] = useState<string>(CATEGORY_ICONS[0]);
+  const [catSaving, setCatSaving] = useState<boolean>(false);
+
   const isFormValid = title.trim().length >= 2;
+
+  const recurrenceOptions = useMemo(
+    () => (calendarType === 'lunar' ? LUNAR_RECURRENCES : SOLAR_RECURRENCES),
+    [calendarType],
+  );
+
+  // Khi đổi Dương ↔ Âm, đảm bảo kiểu lặp hợp lệ với loại lịch.
+  useEffect(() => {
+    const valid = recurrenceOptions.some(r => r.value === recurrence);
+    if (!valid) {
+      setRecurrence(calendarType === 'lunar' ? 'lunar_yearly' : 'yearly');
+    }
+  }, [recurrenceOptions, recurrence, calendarType]);
+
+  // Tải danh mục dùng chung của gia đình.
+  useEffect(() => {
+    if (!familyId) {
+      return;
+    }
+    calendarService
+      .getCategories(familyId)
+      .then(res => {
+        if (res.data.success) {
+          setCategories(res.data.data.categories);
+        }
+      })
+      .catch(() => undefined);
+  }, [familyId]);
 
   const formatSolarDate = useCallback((d: Date): string => {
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -69,28 +153,43 @@ export default function AddEventScreen() {
     });
   }, []);
 
+  const handleCreateCategory = useCallback(async () => {
+    if (!familyId || catName.trim().length === 0) {return;}
+    setCatSaving(true);
+    try {
+      const res = await calendarService.createCategory(familyId, {
+        name: catName.trim(),
+        color: catColor,
+        icon: catIcon,
+      });
+      if (res.data.success) {
+        const cat = res.data.data.category;
+        setCategories(prev => [...prev, cat]);
+        setCategoryId(cat.id);
+        setShowCatModal(false);
+        setCatName('');
+      }
+    } catch (err: unknown) {
+      toast.error(getFriendlyErrorMessage(err, 'Không tạo được phân loại'));
+    } finally {
+      setCatSaving(false);
+    }
+  }, [familyId, catName, catColor, catIcon]);
+
   const handleSave = useCallback(async () => {
     if (!familyId || !isFormValid) {return;}
 
     try {
       setIsSubmitting(true);
-      const payload: {
-        title: string;
-        event_type: EventType;
-        solar_date?: string;
-        lunar_month?: number;
-        lunar_day?: number;
-        is_leap_month?: boolean;
-        repeat_yearly: boolean;
-        remind_days_before: number;
-        remind_morning: boolean;
-        notes?: string;
-      } = {
+      const payload: CreateEventPayload = {
         title: title.trim(),
         event_type: eventType,
-        repeat_yearly: true,
+        recurrence,
+        category_id: categoryId,
+        is_private: isPrivate,
         remind_days_before: remindDaysBefore,
         remind_morning: remindMorning,
+        visibility_scope: visibilityScope,
       };
 
       if (calendarType === 'solar') {
@@ -107,13 +206,11 @@ export default function AddEventScreen() {
 
       const response = await calendarService.createEvent(familyId, payload);
       if (response.data.success) {
-        Alert.alert('Thành công', 'Đã thêm sự kiện mới!', [
-          {text: 'OK', onPress: () => navigation.goBack()},
-        ]);
+        toast.success('Đã thêm sự kiện mới!');
+        navigation.goBack();
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể lưu sự kiện';
-      Alert.alert('Lỗi', message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể lưu sự kiện'));
     } finally {
       setIsSubmitting(false);
     }
@@ -127,9 +224,13 @@ export default function AddEventScreen() {
     lunarMonth,
     lunarDay,
     isLeapMonth,
+    recurrence,
+    categoryId,
+    isPrivate,
     remindDaysBefore,
     remindMorning,
     notes,
+    visibilityScope,
     navigation,
   ]);
 
@@ -146,6 +247,7 @@ export default function AddEventScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         <Text style={styles.label}>Loại sự kiện *</Text>
         <ScrollView
           horizontal
@@ -161,7 +263,7 @@ export default function AddEventScreen() {
               ]}
               onPress={() => setEventType(chip.type)}
               activeOpacity={0.7}>
-              <Text style={styles.chipIcon}>{chip.icon}</Text>
+              <Icon name={chip.icon} size={20} />
               <Text
                 style={[
                   styles.chipLabel,
@@ -320,6 +422,99 @@ export default function AddEventScreen() {
           )}
         </View>
 
+        <Text style={styles.label}>Lặp lại</Text>
+        <View style={styles.chipsWrap}>
+          {recurrenceOptions.map(chip => (
+            <TouchableOpacity
+              key={chip.value}
+              style={[styles.recurChip, recurrence === chip.value && styles.recurChipSelected]}
+              onPress={() => setRecurrence(chip.value)}
+              activeOpacity={0.7}>
+              <Text
+                style={[
+                  styles.recurChipText,
+                  recurrence === chip.value && styles.recurChipTextSelected,
+                ]}>
+                {chip.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Phân loại</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContainer}>
+          <TouchableOpacity
+            style={[styles.chip, categoryId === null && styles.chipSelected]}
+            onPress={() => setCategoryId(null)}
+            activeOpacity={0.7}>
+            <Icon name="close-circle-outline" size={20} />
+            <Text style={[styles.chipLabel, categoryId === null && styles.chipLabelSelected]}>
+              Không
+            </Text>
+          </TouchableOpacity>
+          {categories.map(cat => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[
+                styles.chip,
+                categoryId === cat.id && styles.chipSelected,
+                categoryId === cat.id && {borderColor: cat.color},
+              ]}
+              onPress={() => setCategoryId(cat.id)}
+              activeOpacity={0.7}>
+              <Text style={styles.chipIcon}>{cat.icon}</Text>
+              <Text
+                style={[
+                  styles.chipLabel,
+                  categoryId === cat.id && styles.chipLabelSelected,
+                  categoryId === cat.id && {color: cat.color},
+                ]}>
+                {cat.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity
+            style={[styles.chip, styles.chipCreate]}
+            onPress={() => setShowCatModal(true)}
+            activeOpacity={0.7}>
+            <Text style={styles.chipIcon}>＋</Text>
+            <Text style={styles.chipLabel}>Tạo mới</Text>
+          </TouchableOpacity>
+        </ScrollView>
+
+        <View style={styles.privateCard}>
+          <View style={styles.flex1}>
+            <Text style={styles.switchLabel}>Chỉ riêng tôi thấy</Text>
+            <Text style={styles.privateHint}>
+              Tắt = cả gia đình cùng thấy. Bật = chỉ mình bạn thấy lịch này.
+            </Text>
+          </View>
+          <Switch
+            value={isPrivate}
+            onValueChange={setIsPrivate}
+            trackColor={{false: Colors.border, true: Colors.primaryLight}}
+            thumbColor={isPrivate ? Colors.primary : Colors.textLight}
+          />
+        </View>
+
+        <View style={styles.privateCard}>
+          <View style={styles.flex1}>
+            <Text style={styles.switchLabel}>Cả dòng họ cùng xem</Text>
+            <Text style={styles.privateHint}>
+              Tắt = chỉ gia đình mình. Bật = giỗ tổ, họp mặt cả dòng họ đều thấy sự kiện này.
+            </Text>
+          </View>
+          <Switch
+            value={visibilityScope === 'group'}
+            onValueChange={v => setVisibilityScope(v ? 'group' : 'family')}
+            trackColor={{false: Colors.border, true: Colors.primaryLight}}
+            thumbColor={visibilityScope === 'group' ? Colors.primary : Colors.textLight}
+          />
+        </View>
+
         <Text style={styles.label}>Nhắc nhở</Text>
         <View style={styles.card}>
           <View style={styles.reminderRow}>
@@ -397,7 +592,80 @@ export default function AddEventScreen() {
           loading={isSubmitting}
           style={styles.saveButton}
         />
+        </FadeInView>
       </ScrollView>
+
+      {/* Modal tạo phân loại mới */}
+      <Modal
+        visible={showCatModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCatModal(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Tạo phân loại mới</Text>
+
+            <Text style={styles.pickerLabel}>Tên phân loại</Text>
+            <TextInput
+              style={styles.input}
+              value={catName}
+              onChangeText={setCatName}
+              placeholder="Ví dụ: Việc nhà, Họ hàng..."
+              placeholderTextColor={Colors.textLight}
+              maxLength={40}
+            />
+
+            <Text style={[styles.pickerLabel, styles.modalFieldGap]}>Màu sắc</Text>
+            <View style={styles.catOptionRow}>
+              {CATEGORY_COLORS.map(c => (
+                <TouchableOpacity
+                  key={c}
+                  style={[
+                    styles.colorDot,
+                    {backgroundColor: c},
+                    catColor === c && styles.colorDotSelected,
+                  ]}
+                  onPress={() => setCatColor(c)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Màu ${CATEGORY_COLOR_NAMES[c] ?? c}`}
+                  accessibilityState={{selected: catColor === c}}
+                />
+              ))}
+            </View>
+
+            <Text style={[styles.pickerLabel, styles.modalFieldGap]}>Biểu tượng</Text>
+            <View style={styles.catOptionRow}>
+              {CATEGORY_ICONS.map(ic => (
+                <TouchableOpacity
+                  key={ic}
+                  style={[styles.iconOption, catIcon === ic && styles.iconOptionSelected]}
+                  onPress={() => setCatIcon(ic)}
+                  activeOpacity={0.7}>
+                  <Text style={styles.iconOptionText}>{ic}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={styles.modalButtons}>
+              <Button
+                title="HUỶ"
+                variant="ghost"
+                onPress={() => setShowCatModal(false)}
+                style={styles.modalButton}
+              />
+              <Button
+                title="TẠO"
+                variant="primary"
+                onPress={handleCreateCategory}
+                loading={catSaving}
+                disabled={catSaving || catName.trim().length === 0}
+                style={styles.modalButton}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -445,6 +713,51 @@ const styles = StyleSheet.create({
   chipsContainer: {
     flexDirection: 'row',
     gap: Spacing.sm,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  recurChip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  recurChipSelected: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  recurChipText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  recurChipTextSelected: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
+  privateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    marginTop: Spacing.md,
+  },
+  flex1: {
+    flex: 1,
+    paddingRight: Spacing.md,
+  },
+  privateHint: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 2,
   },
   chip: {
     alignItems: 'center',
@@ -714,5 +1027,72 @@ const styles = StyleSheet.create({
   saveButton: {
     marginTop: Spacing.xl,
     marginBottom: Spacing.xxl,
+  },
+  // Modal tạo phân loại
+  chipCreate: {
+    borderStyle: 'dashed',
+    borderColor: Colors.primary,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: Colors.overlayDark,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: Spacing.xl,
+  },
+  modalContent: {
+    backgroundColor: Colors.white,
+    borderRadius: 16,
+    padding: Spacing.lg,
+    width: '100%',
+    maxWidth: 360,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+  },
+  modalFieldGap: {
+    marginTop: Spacing.md,
+  },
+  catOptionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  colorDot: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+  },
+  colorDotSelected: {
+    borderWidth: 3,
+    borderColor: Colors.textPrimary,
+  },
+  iconOption: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.background,
+  },
+  iconOptionSelected: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  iconOptionText: {
+    fontSize: 22,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+    marginTop: Spacing.lg,
+  },
+  modalButton: {
+    flex: 1,
   },
 });

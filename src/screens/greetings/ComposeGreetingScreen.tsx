@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Image,
   Alert,
 } from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
@@ -14,9 +15,19 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {greetingService} from '../../services/greetingService';
+import {toast} from '../../store/useToastStore';
 import Button from '../../components/Button';
 import Avatar from '../../components/Avatar';
+import FadeInView from '../../components/FadeInView';
+import Icon from '../../components/Icon';
+import {
+  pickFromLibrary,
+  takePhoto,
+  uploadGreetingPhoto,
+  type PickedPhoto,
+} from '../../services/photoService';
 import type {HomeStackParamList} from '../../navigation/AppNavigator';
+import {getFriendlyErrorMessage} from '../../utils/errorMessage';
 
 interface OccasionChip {
   key: string;
@@ -25,13 +36,13 @@ interface OccasionChip {
 }
 
 const OCCASIONS: OccasionChip[] = [
-  {key: 'birthday', icon: '🎂', label: 'Sinh nhật'},
-  {key: 'death_anniversary', icon: '🕯', label: 'Giỗ'},
-  {key: 'recovery', icon: '💪', label: 'Ốm dậy'},
-  {key: 'goal_achieved', icon: '🎉', label: 'Mục tiêu'},
-  {key: 'holiday', icon: '🎄', label: 'Lễ'},
-  {key: 'general', icon: '💌', label: 'Chỉ vì muốn'},
-  {key: 'other', icon: '📋', label: 'Khác'},
+  {key: 'birthday', icon: 'gift-outline', label: 'Sinh nhật'},
+  {key: 'death_anniversary', icon: 'flame-outline', label: 'Giỗ'},
+  {key: 'recovery', icon: 'fitness-outline', label: 'Ốm dậy'},
+  {key: 'goal_achieved', icon: 'trophy-outline', label: 'Mục tiêu'},
+  {key: 'holiday', icon: 'sparkles-outline', label: 'Lễ'},
+  {key: 'general', icon: 'mail-outline', label: 'Chỉ vì muốn'},
+  {key: 'other', icon: 'document-text-outline', label: 'Khác'},
 ];
 
 export default function ComposeGreetingScreen() {
@@ -50,7 +61,7 @@ export default function ComposeGreetingScreen() {
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(
     prefillOccasion || null,
   );
-  const [attachedPhoto, setAttachedPhoto] = useState<string | null>(null);
+  const [attachedPhoto, setAttachedPhoto] = useState<PickedPhoto | null>(null);
   const templateId: number | null = null;
   const [isSending, setIsSending] = useState<boolean>(false);
   const [showReceiverPicker, setShowReceiverPicker] = useState<boolean>(false);
@@ -74,18 +85,25 @@ export default function ComposeGreetingScreen() {
   }, [navigation, selectedOccasion]);
 
   const handleAttachPhoto = useCallback(() => {
-    // For now, simulate photo selection with a placeholder
-    // In production, use react-native-image-picker
     Alert.alert(
       'Thêm ảnh',
       'Chọn ảnh từ thư viện hoặc chụp ảnh mới',
       [
-        {text: 'Thư viện', onPress: () => {
-          // Placeholder for image picker integration
-          setAttachedPhoto('photo://placeholder');
+        {text: 'Thư viện', onPress: async () => {
+          try {
+            const photos = await pickFromLibrary(1);
+            if (photos[0]) {setAttachedPhoto(photos[0]);}
+          } catch (err: unknown) {
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được thư viện ảnh'));
+          }
         }},
-        {text: 'Chụp ảnh', onPress: () => {
-          setAttachedPhoto('camera://placeholder');
+        {text: 'Chụp ảnh', onPress: async () => {
+          try {
+            const photo = await takePhoto();
+            if (photo) {setAttachedPhoto(photo);}
+          } catch (err: unknown) {
+            toast.error(getFriendlyErrorMessage(err, 'Không mở được camera'));
+          }
         }},
         {text: 'Huỷ', style: 'cancel'},
       ],
@@ -101,23 +119,24 @@ export default function ComposeGreetingScreen() {
 
     try {
       setIsSending(true);
+      const photoUrl = attachedPhoto
+        ? await uploadGreetingPhoto(familyId, attachedPhoto)
+        : null;
       const response = await greetingService.sendGreeting(familyId, {
         receiver_id: receiverId,
         content: content.trim(),
         template_id: templateId || undefined,
         occasion: selectedOccasion || undefined,
-        photo_url: attachedPhoto,
+        photo_url: photoUrl,
       });
 
       if (response.data.success) {
         const receiverName = selectedReceiver?.name || 'Ông/Bà';
-        Alert.alert('Thành công', `Đã gửi lời chúc đến ${receiverName}! ❤️`, [
-          {text: 'OK', onPress: () => navigation.goBack()},
-        ]);
+        toast.success(`Đã gửi lời chúc đến ${receiverName}! ❤️`);
+        navigation.goBack();
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Không thể gửi lời chúc';
-      Alert.alert('Lỗi', message);
+      toast.error(getFriendlyErrorMessage(err, 'Không thể gửi lời chúc'));
     } finally {
       setIsSending(false);
     }
@@ -136,6 +155,7 @@ export default function ComposeGreetingScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}>
+        <FadeInView>
         <Text style={styles.label}>Gửi đến:</Text>
         <TouchableOpacity
           style={styles.receiverSelector}
@@ -205,7 +225,7 @@ export default function ComposeGreetingScreen() {
                 )
               }
               activeOpacity={0.7}>
-              <Text style={styles.chipIcon}>{chip.icon}</Text>
+              <Icon name={chip.icon} size={14} color={Colors.primary} />
               <Text
                 style={[
                   styles.chipLabel,
@@ -234,17 +254,16 @@ export default function ComposeGreetingScreen() {
           style={styles.browseTemplates}
           onPress={handleSelectTemplate}
           activeOpacity={0.7}>
+          <Icon name="document-text-outline" size={14} color={Colors.primary} />
           <Text style={styles.browseTemplatesText}>
-            📋 Chọn từ kho mẫu
+            Chọn từ kho mẫu
           </Text>
         </TouchableOpacity>
 
         <Text style={styles.label}>Đính kèm:</Text>
         {attachedPhoto ? (
           <View style={styles.photoPreview}>
-            <View style={styles.photoPlaceholder}>
-              <Text style={styles.photoPlaceholderText}>📷 Ảnh đã chọn</Text>
-            </View>
+            <Image source={{uri: attachedPhoto.uri}} style={styles.photoPlaceholder} />
             <TouchableOpacity
               style={styles.removePhoto}
               onPress={removeAttachedPhoto}>
@@ -268,6 +287,7 @@ export default function ComposeGreetingScreen() {
           loading={isSending}
           style={styles.sendButton}
         />
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -396,9 +416,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     borderColor: Colors.primary,
   },
-  chipIcon: {
-    fontSize: 14,
-  },
   chipLabel: {
     fontSize: 13,
     color: Colors.textSecondary,
@@ -420,6 +437,9 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   browseTemplates: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     alignSelf: 'flex-start',
     marginTop: Spacing.sm,
     paddingHorizontal: Spacing.md,
@@ -468,11 +488,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  photoPlaceholderText: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    textAlign: 'center',
   },
   removePhoto: {
     position: 'absolute',

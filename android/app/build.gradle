@@ -9,9 +9,19 @@ project.ext.envConfigFiles = [
     release: ".env.production",
 ]
 apply from: "../../node_modules/react-native-config/android/dotenv.gradle"
+// react-native-vector-icons: chỉ đóng gói bộ Ionicons (đủ icon outline/filled cần dùng) thay vì
+// toàn bộ ~15 bộ font mặc định — tránh phình APK. Thiếu dòng apply này thì icon hiện ô vuông rỗng.
+project.ext.vectoricons = [
+    iconFontNames: ["Ionicons.ttf"],
+]
+apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
 
 react {
     autolinkLibrariesWithApp()
+    // Tắt warning "variable X was not declared" của Hermes khi build release — các warning này
+    // đến từ polyfill whatwg-fetch mà react-native tự đóng gói sẵn (Headers/Request/Response/FileReader
+    // là global thật cấp bởi native lúc runtime), không phải lỗi trong code app. Không ảnh hưởng chức năng.
+    hermesFlags = ["-O", "-output-source-map", "-w"]
 }
 
 android {

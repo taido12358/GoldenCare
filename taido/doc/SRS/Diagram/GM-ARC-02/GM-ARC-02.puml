@@ -1,0 +1,76 @@
+@startuml
+' GM-ARC-02 — Software Architecture Diagram (Layered + Provider Adapters)
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-ARC-02 — Software Architecture — Layered + Pluggable Providers
+
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+package "Frontends (cấu trúc soi gương nhau)" {
+  package "Mobile App (src/) — tông xanh #2563EB" {
+    [Screens theo domain] as MSCR
+    [Components + Theme tokens] as MCMP
+    [Zustand stores\n(persist MMKV)] as MSTORE
+    [Services (axios +\nrefresh interceptor)] as MSVC
+    [utils/lunarCalendar] as MLUNAR
+  }
+  package "Web App (web/) — 'Ấm Gia Đình'" {
+    [Pages theo domain] as WPAGE
+    [Components + Tailwind tokens] as WCMP
+    [Zustand stores\n(persist localStorage)] as WSTORE
+    [Services (axios +\nrefresh interceptor)] as WSVC
+    [utils/lunarCalendar\n+ imageResize (Canvas)] as WLUNAR
+  }
+}
+
+package "Backend (server/) — Layered Architecture" {
+  [Routes / Controllers (/v1)\n+ Middlewares (JWT, error)] as ROUTES
+  [Services — Business Logic\n(auth, family, memory, calendar,\ngreeting, health, subscription, widget)] as BL
+  [Data Access (mysql2)] as DA
+  [Cron Jobs\n23:00 widget · 08:00 voice] as CRON
+  [utils/lunarCalendar] as SLUNAR
+
+  package "Provider Adapters (chọn bằng .env)" {
+    [Storage: local | r2] as PSTOR
+    [SMS: console | esms | twilio] as PSMS
+    [Email: console | smtp] as PMAIL
+    [Payment: mock | momo] as PPAY
+    [TTS: none | http (Supertonic)] as PTTS
+  }
+}
+
+database "MySQL 8" as DB
+
+MSCR --> MSTORE
+MSTORE --> MSVC
+WPAGE --> WSTORE
+WSTORE --> WSVC
+MSVC --> ROUTES : HTTPS REST
+WSVC --> ROUTES : HTTPS REST
+ROUTES --> BL
+BL --> DA
+DA --> DB
+CRON --> BL
+BL --> PSTOR
+BL --> PSMS
+BL --> PMAIL
+BL --> PPAY
+BL --> PTTS
+BL --> SLUNAR
+
+note bottom of SLUNAR
+  Thuật toán Hồ Ngọc Đức (1200–2199,
+  nhuận đúng) được cài đặt GIỐNG NHAU
+  ở cả 3 package: app, web, server
+end note
+
+note right of ROUTES
+  Trade-off chấp nhận: layered đơn giản,
+  coupling chặt hơn Clean Architecture —
+  phù hợp team nhỏ, tốc độ phát triển
+end note
+@enduml

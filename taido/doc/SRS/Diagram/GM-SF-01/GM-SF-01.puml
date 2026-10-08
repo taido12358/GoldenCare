@@ -1,0 +1,60 @@
+@startuml
+' GM-SF-01 — Screens Flow for Grandchild (Mobile App)
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-SF-01 — Screens Flow — Con cháu (Mobile App)
+
+skinparam state {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+
+[*] --> Splash
+Splash --> Login : chưa có phiên
+Splash --> Home : phiên MMKV hợp lệ\n+ khôi phục gia đình (GET /families)
+
+state "Auth Stack" as Auth {
+  Login --> PhoneInput
+  PhoneInput --> OTPVerify : gửi OTP
+  OTPVerify --> CompleteProfile : lần đầu
+  CompleteProfile --> CreateFamily
+  CompleteProfile --> JoinFamily
+  CreateFamily --> Home
+  JoinFamily --> Home
+  OTPVerify --> Home : đã có hồ sơ + gia đình
+}
+
+state "MainTab (Bottom Tabs)" as Main {
+  state "Home (Trang chủ)" as Home
+  state "Calendar (Lịch)" as Calendar
+  state "Medication (Thuốc)" as Medication
+  state "Profile (Hồ sơ)" as Profile
+}
+
+Home --> Timeline : Kỷ niệm
+Timeline --> CreateMemory : nút +
+CreateMemory --> UploadPhotos
+Timeline --> MemoryDetail : chạm kỷ niệm
+Home --> TemplateBrowser : Lời chúc
+TemplateBrowser --> ComposeGreeting
+Home --> Subscription : Gói cước (chỉ Con cháu)
+Subscription --> PaymentMethod
+PaymentMethod --> PaymentResult
+Home --> HealthStack : Sức khỏe
+state HealthStack {
+  state Steps
+  state BMI
+  state Water
+  state MedicationManage
+}
+
+Calendar --> EventDetail : chạm sự kiện
+Calendar --> CreateEvent : nút +
+EventDetail --> EventTodos
+EventDetail --> EventInvitees
+
+Profile --> Settings
+Settings --> MemberManage
+Settings --> ElderSetup
+Settings --> Login : Đăng xuất\n(xoá phiên + gia đình)
+@enduml

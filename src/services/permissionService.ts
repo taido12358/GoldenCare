@@ -1,4 +1,5 @@
 import {Platform, PermissionsAndroid} from 'react-native';
+import notifee from '@notifee/react-native';
 
 export async function requestCameraPermission(): Promise<boolean> {
   if (Platform.OS === 'ios') {
@@ -22,7 +23,14 @@ export async function requestCameraPermission(): Promise<boolean> {
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === 'ios') {
-    return true;
+    // Bug thật: trước đây return true ngay, không thật sự xin quyền — khác iOS notification cần
+    // xin quyền rõ ràng (không như camera, không có prompt hệ điều hành nào tự hiện thay). Hệ quả:
+    // SettingsScreen/PermissionScreen luôn hiện "đã bật thông báo" thành công dù người dùng đã từ
+    // chối ở Cài đặt hệ thống hoặc chưa từng được hỏi — thông báo thật (ảnh mới, lời chúc) không
+    // bao giờ tới mà app không hề báo. medicationReminderService.ts đã dùng đúng
+    // notifee.requestPermission() cho lịch nhắc thuốc — áp dụng cùng cách ở đây.
+    const settings = await notifee.requestPermission();
+    return settings.authorizationStatus >= 1;
   }
   try {
     if (Number(Platform.Version) >= 33) {

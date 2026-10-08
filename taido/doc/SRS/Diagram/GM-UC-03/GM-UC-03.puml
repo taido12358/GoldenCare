@@ -1,0 +1,38 @@
+@startuml
+' GM-UC-03 — Elder Use Cases
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-UC-03 — Use Cases for Elder (Ông bà — giao diện tối giản)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "Elder\n(Ông bà)" as E
+
+rectangle "Golden Memories — Elder Mode" {
+  usecase "UC-03.1 Xem ảnh gia đình &\nkỷ niệm mới nhất" as UC1
+  usecase "UC-03.2 Xem lời chúc mới nhất" as UC2
+  usecase "UC-03.3 Thả tim / cảm xúc\n(1 chạm)" as UC3
+  usecase "UC-03.4 Nghe lời nhắc hôm nay\n(▶ giọng tiếng Việt)" as UC4
+  usecase "UC-03.5 Xem lời nhắc sự kiện\n(giỗ, lễ, sinh nhật)" as UC5
+  usecase "UC-03.6 Nhận nhắc uống thuốc &\nđánh dấu Đã uống / Bỏ qua" as UC6
+  usecase "UC-03.7 Ghi bước chân / uống nước" as UC7
+  usecase "UC-03.8 Xem tóm tắt sức khỏe\ncủa mình" as UC8
+}
+
+E --> UC1
+E --> UC2
+E --> UC3
+E --> UC4
+E --> UC5
+E --> UC6
+E --> UC7
+E --> UC8
+
+note bottom
+  Luật UX bắt buộc: 1 thao tác = 1 hành động;
+  chữ >= 18sp; nút >= 56x56dp; tương phản >= 4.5:1;
+  tối đa 2 cấp điều hướng; luôn có nút Quay lại;
+  KHÔNG hiển thị thanh toán / dung lượng.
+end note
+@enduml

@@ -15,6 +15,10 @@ export const ENV = {
   API_TIMEOUT_MS: Number(Config.API_TIMEOUT_MS ?? 15000),
 
   SENTRY_DSN: Config.SENTRY_DSN ?? '',
+
+  // Web Client ID (OAuth 2.0) từ Google Cloud Console — PHẢI trùng GOOGLE_CLIENT_ID
+  // phía server để server xác minh được idToken. Để trống = ẩn nút đăng nhập Google.
+  GOOGLE_WEB_CLIENT_ID: Config.GOOGLE_WEB_CLIENT_ID ?? '',
 } as const;
 
 export const isProduction = ENV.APP_ENV === 'production';

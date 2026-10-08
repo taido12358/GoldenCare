@@ -1,0 +1,38 @@
+@startuml
+' GM-UC-00 — Common User Use Cases
+' Render tại https://www.plantuml.com/plantuml
+
+title GM-UC-00 — Use Cases for User (chung mọi vai trò)
+
+left to right direction
+skinparam actorStyle awesome
+
+actor "User" as U
+
+rectangle "Golden Memories" {
+  usecase "UC-00.1 Đăng nhập bằng SĐT + OTP" as UC1
+  usecase "UC-00.2 Đăng nhập bằng Google" as UC2
+  usecase "UC-00.3 Đăng nhập bằng Email OTP\n(mã 6 số hoặc magic link)" as UC3
+  usecase "UC-00.4 Hoàn tất hồ sơ &\nchọn vai trò (Con cháu / Ông bà)" as UC4
+  usecase "UC-00.5 Quản lý hồ sơ cá nhân\n(tên, ngày sinh, cỡ chữ)" as UC5
+  usecase "UC-00.6 Đổi ảnh đại diện\n(nén client + upload presigned)" as UC6
+  usecase "UC-00.7 Tạo gia đình mới\n(sinh mã mời)" as UC7
+  usecase "UC-00.8 Tham gia gia đình\nbằng mã mời" as UC8
+  usecase "UC-00.9 Chuyển / khôi phục gia đình\n(GET /families)" as UC9
+  usecase "UC-00.10 Đăng xuất" as UC10
+}
+
+U --> UC1
+U --> UC2
+U --> UC3
+U --> UC4
+U --> UC5
+U --> UC6
+U --> UC7
+U --> UC8
+U --> UC9
+U --> UC10
+
+UC5 <.. UC6 : <<extend>>
+UC1 ..> UC4 : <<include>>\n(lần đầu)
+@enduml

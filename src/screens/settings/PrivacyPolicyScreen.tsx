@@ -3,6 +3,10 @@ import {View, Text, ScrollView, StyleSheet} from 'react-native';
 import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import Card from '../../components/Card';
+import FadeInView from '../../components/FadeInView';
+import ListReveal from '../../components/ListReveal';
+import Icon from '../../components/Icon';
+import ScreenHeader from '../../components/ScreenHeader';
 
 interface CommitmentItem {
   number: string;
@@ -52,13 +56,15 @@ const COMMITMENTS: CommitmentItem[] = [
 export default function PrivacyPolicyScreen() {
   return (
     <View style={styles.container}>
+      <ScreenHeader title="Chính sách bảo mật" />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.title}>Chính sách bảo mật</Text>
-
+        <FadeInView>
         <Card style={styles.introCard}>
-          <Text style={styles.introIcon}>🔒</Text>
+          <View style={styles.introIconCircle}>
+            <Icon name="lock-closed-outline" size={28} color={Colors.success} />
+          </View>
           <Text style={styles.introTitle}>
             CAM KẾT CỦA CHÚNG TÔI
           </Text>
@@ -69,8 +75,9 @@ export default function PrivacyPolicyScreen() {
           </Text>
         </Card>
 
-        {COMMITMENTS.map(commitment => (
-          <Card key={commitment.number} style={styles.commitmentCard}>
+        {COMMITMENTS.map((commitment, index) => (
+          <ListReveal key={commitment.number} index={index}>
+          <Card style={styles.commitmentCard}>
             <View style={styles.commitmentHeader}>
               <View style={styles.commitmentNumber}>
                 <Text style={styles.commitmentNumberText}>
@@ -83,6 +90,7 @@ export default function PrivacyPolicyScreen() {
               {commitment.description}
             </Text>
           </Card>
+          </ListReveal>
         ))}
 
         <Card style={styles.contactCard}>
@@ -106,6 +114,7 @@ export default function PrivacyPolicyScreen() {
         <Text style={styles.updateDate}>
           Cập nhật lần cuối: 01/06/2026
         </Text>
+        </FadeInView>
       </ScrollView>
     </View>
   );
@@ -123,20 +132,16 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     paddingBottom: Spacing.xxl,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    marginBottom: Spacing.md,
-  },
   introCard: {
     marginBottom: Spacing.md,
     alignItems: 'center',
     borderLeftWidth: 4,
     borderLeftColor: Colors.success,
   },
-  introIcon: {
-    fontSize: 40,
+  introIconCircle: {
+    width: 64, height: 64, borderRadius: 32,
+    backgroundColor: Colors.successLight,
+    alignItems: 'center', justifyContent: 'center',
     marginBottom: Spacing.sm,
   },
   introTitle: {

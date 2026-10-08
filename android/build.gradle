@@ -19,3 +19,35 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Plugin gradle của React Native tự chèn repo snapshots oss.sonatype.org vào ĐẦU danh sách
+// repo của mọi project (phục vụ bản RN nightly — xem DependencyUtils.kt trong @react-native/
+// gradle-plugin). Khi sonatype sập (504), mọi dependency chưa có trong cache đều fail vì
+// Gradle hỏi nó trước và lỗi 5xx thì dừng luôn (khác 404 là thử repo kế tiếp).
+allprojects { p ->
+    p.repositories {
+        // @notifee/react-native kèm sẵn .aar trong node_modules nhưng khai báo version động
+        // "app.notifee:core:+" (phải liệt kê version từ MỌI repo) — exclusiveContent ép group
+        // app.notifee CHỈ tìm trong repo cục bộ này, miễn nhiễm với repo ngoài sập.
+        exclusiveContent {
+            filter {
+                includeGroup "app.notifee"
+            }
+            forRepository {
+                maven {
+                    url "$rootDir/../node_modules/@notifee/react-native/android/libs"
+                }
+            }
+        }
+    }
+    // Repo snapshots chỉ chứa bản -SNAPSHOT (nightly) — khai báo đúng bản chất bằng
+    // snapshotsOnly() để Gradle KHÔNG BAO GIỜ hỏi nó với version release thường
+    // (androidx.work 2.8.0, eventbus 3.3.1...). repositories.all bắt cả repo được plugin
+    // RN thêm SAU khối này.
+    p.repositories.all { repo ->
+        if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository
+                && repo.url.toString().startsWith('https://oss.sonatype.org/content/repositories/snapshots')) {
+            repo.mavenContent { snapshotsOnly() }
+        }
+    }
+}

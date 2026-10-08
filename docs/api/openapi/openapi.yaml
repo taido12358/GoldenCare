@@ -1,0 +1,2597 @@
+openapi: 3.0.3
+info:
+  title: Golden Memories API
+  description: |
+    API backend cho ứng dụng Golden Memories (app di động `src/` + web `web/`).
+    Monolith REST, không microservices — xem `docs/architecture/overview.md`.
+
+    Mọi response thành công có dạng `{ "success": true, "data": {...} }`;
+    mọi response lỗi có dạng `{ "success": false, "error": "..." }` (tiếng Việt,
+    hiển thị thẳng cho người dùng).
+
+    Nguồn thật (source of truth) là code tại `server/src/routes/` — spec này được
+    viết bằng tay để đối chiếu lại với route thật, có thể lệch nhẹ nếu route đổi
+    sau khi viết spec mà quên cập nhật. Không tự sinh (không server tự generate).
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000/v1
+    description: Dev (Laragon/local MySQL)
+  - url: https://api.goldenmemories.vn/v1
+    description: Production (VPS Nhân Hòa) — domain dự kiến, chưa deploy; xem docs/architecture/infrastructure.md
+
+tags:
+  - name: Auth
+    description: SĐT+OTP, OTP qua email, Google Sign-In, refresh token, hồ sơ cá nhân
+  - name: Families
+    description: Tạo/tham gia gia đình, thành viên, insight gắn kết
+  - name: FamilyGroups
+    description: "Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ, role cấp dòng họ tách khỏi role cấp gia đình nhỏ"
+  - name: Memories
+    description: Dòng thời gian kỷ niệm, ảnh, bình luận, thả tim
+  - name: Upload
+    description: Upload ảnh 2 bước (presigned URL rồi PUT file)
+  - name: Calendar
+    description: Sự kiện Âm/Dương lịch, sự kiện lặp lại, ngày lễ, xuất .ics
+  - name: Event Extras
+    description: Phân loại sự kiện, việc cần làm, người cần mời (thuộc 1 sự kiện)
+  - name: Greetings
+    description: Lời chúc + thả tim giữa các thành viên
+  - name: Voice Reminder
+    description: Nhắc bằng giọng nói (TTS) cho sự kiện hôm nay
+  - name: Health
+    description: Chỉ số sức khoẻ (bước chân, nước, cân nặng), thuốc, BMI/TDEE
+  - name: Prescriptions
+    description: Quét đơn thuốc (OCR chạy trên máy, backend chỉ nhận text đã đọc)
+  - name: Subscriptions
+    description: Gói dịch vụ, thanh toán, dung lượng lưu trữ
+  - name: Widget
+    description: Dữ liệu cho widget màn hình chính
+  - name: Admin
+    description: Quản trị hệ thống (chỉ `users.is_admin`)
+  - name: Notifications
+    description: Trung tâm thông báo trong app (theo người dùng)
+  - name: Search
+    description: Tìm kiếm toàn cục trong 1 gia đình
+  - name: Year In Review
+    description: Tổng hợp hoạt động 1 năm của gia đình
+  - name: Track
+    description: Ghi nhận lượt truy cập (public, không cần đăng nhập)
+  - name: FamilyTree
+    description: "Cây dòng họ / phả hệ (ADR-0016): người, quan hệ cha mẹ–con, vợ/chồng, nhận nút, xưng hô, nhập/xuất. Cờ FAMILY_TREE_ENABLED / FAMILY_TREE_GROUP_ALLOWLIST; chưa bật cho dòng họ → 404."
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        `Authorization: Bearer <access_token>`. Access token hết hạn theo `JWT_EXPIRES_IN`
+        (mặc định 7d) — dùng POST /auth/token/refresh để lấy cặp token mới trước khi hết hạn.
+
+  parameters:
+    FamilyId:
+      name: fid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID gia đình — người gọi phải là thành viên (kiểm tra qua `requireFamilyMember`).
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    GroupId:
+      name: gid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID dòng họ (family_groups) — người gọi phải thuộc một gia đình nhỏ của dòng họ hoặc là quản trị dòng họ.
+    PersonId:
+      name: pid
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID người trên cây (persons) — phải thuộc đúng dòng họ `gid`.
+
+  responses:
+    BadRequest:
+      description: Thiếu field bắt buộc hoặc dữ liệu không hợp lệ
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Thiếu/sai/hết hạn access token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Đã đăng nhập nhưng không có quyền (không thuộc gia đình, không đúng vai trò, không sở hữu tài nguyên)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Không tìm thấy tài nguyên
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    FeatureOff:
+      description: "Cây dòng họ chưa bật cho dòng họ này (cờ tắt hoặc ngoài danh sách beta) — trả 404 như thể route không tồn tại"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooMany:
+      description: "Vượt giới hạn thao tác (ghi 300/10 phút/người/dòng họ; nhập, xuất, đồng bộ lịch… có hạn mức riêng)"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    RelationConflict:
+      description: "Quan hệ bị chặn (block) hoặc cần xác nhận (confirm) — xem schema RelationConflict"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RelationConflict' }
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success: { type: boolean, enum: [false] }
+        error: { type: string, example: "Bạn không thuộc gia đình này" }
+      required: [success, error]
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        phone: { type: string, nullable: true, example: "0901000001" }
+        name: { type: string, nullable: true }
+        role: { type: string, enum: [grandchild, elder], description: "Vai trò cá nhân — quyết định giao diện tối giản + ẩn thanh toán cho elder" }
+        avatar_url: { type: string, nullable: true }
+        font_size: { type: string, enum: [normal, large] }
+        birth_date: { type: string, format: date, nullable: true }
+        email: { type: string, nullable: true }
+        is_admin: { type: boolean, description: "Quản trị TOÀN HỆ THỐNG — khác role trong 1 gia đình" }
+
+    AuthSession:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        access_token: { type: string }
+        refresh_token: { type: string }
+        is_new_user: { type: boolean }
+
+    Family:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        invite_code: { type: string, example: "AB12CD" }
+        created_by: { type: string, format: uuid }
+        subscription_plan: { type: string, enum: [free, premium, family_plus] }
+        my_role: { type: string, enum: [admin, member, elder], description: "Chỉ có ở GET /families (list)" }
+        storage_used_bytes: { type: integer }
+        storage_limit_bytes: { type: integer }
+        family_group_id: { type: string, format: uuid, description: "Dòng họ chứa gia đình nhỏ này (ADR-0011)" }
+        group_role: { type: string, enum: [group_admin, group_elder, group_member], nullable: true, description: "Vai trò của người gọi ở cấp dòng họ — null nếu chưa từng được gán (vẫn có thể xem)" }
+
+    FamilyGroup:
+      type: object
+      description: "Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ (Family)"
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        invite_code: { type: string, example: "AB12CD" }
+        subscription_plan: { type: string, enum: [free, premium, family_plus] }
+        storage_quota_bytes: { type: integer }
+        subscription_owner_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    FamilyMember:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        role: { type: string, enum: [admin, member, elder] }
+        joined_at: { type: string, format: date-time }
+        name: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+
+    EngagementInsightMember:
+      type: object
+      properties:
+        user_id: { type: string, format: uuid }
+        name: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+        days_since_active: { type: integer, nullable: true }
+        days_since_greeting: { type: integer, nullable: true }
+        needs_attention: { type: boolean }
+
+    UserRef:
+      type: object
+      description: Tham chiếu rút gọn tới 1 user (dùng trong created_by/uploaded_by/sender/receiver)
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, nullable: true }
+        avatar_url: { type: string, nullable: true }
+
+    Photo:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        memory_id: { type: string, format: uuid }
+        original_url: { type: string }
+        thumbnail_url: { type: string }
+        file_size_bytes: { type: integer }
+        taken_at: { type: string, format: date-time, nullable: true }
+        uploaded_by: { $ref: '#/components/schemas/UserRef' }
+
+    Memory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        event_date: { type: string, format: date, nullable: true }
+        location: { type: string, nullable: true }
+        cover_photo_url: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        photo_count: { type: integer }
+        created_by: { $ref: '#/components/schemas/UserRef' }
+        family_id: { type: string, format: uuid, description: "Gia đình nhỏ đã tạo ra kỷ niệm này — có thể khác :fid trên URL nếu visibility_scope=group (nội dung chung dòng họ)" }
+        visibility_scope: { type: string, enum: [family, group], default: family, description: "ADR-0011. 'group' = hiển thị cho mọi nhánh cùng dòng họ" }
+
+    MemoryDetail:
+      allOf:
+        - $ref: '#/components/schemas/Memory'
+        - type: object
+          properties:
+            photos: { type: array, items: { $ref: '#/components/schemas/Photo' } }
+            comment_count: { type: integer }
+            reaction_count: { type: integer }
+            user_reaction: { type: string, enum: [heart, smile, wow], nullable: true }
+
+    Comment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        content: { type: string, maxLength: 1000 }
+        created_at: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/UserRef' }
+
+    CalendarOccurrence:
+      type: object
+      description: >
+        1 LẦN xảy ra của sự kiện (khai triển từ sự kiện gốc theo recurrence trong khoảng ngày
+        được hỏi — 1 sự kiện lặp lại có thể trả ra nhiều occurrence trong cùng response).
+        `is_holiday=true` là ngày lễ truyền thống sinh tự động, `id` dạng `holiday:...`, không sửa/xoá được.
+      properties:
+        id: { type: string, description: "UUID sự kiện thật, hoặc 'holiday:<slug>' nếu is_holiday" }
+        family_id: { type: string, format: uuid, description: "Gia đình nhỏ đã tạo — có thể khác :fid trên URL nếu visibility_scope=group" }
+        visibility_scope: { type: string, enum: [family, group], default: family, description: "ADR-0011. 'group' = hiển thị cho mọi nhánh cùng dòng họ" }
+        title: { type: string }
+        event_type: { type: string, enum: [birthday, death_anniversary, anniversary, holiday, other] }
+        solar_date: { type: string, format: date, description: "Ngày của LẦN xảy ra này" }
+        anchor_solar_date: { type: string, format: date, nullable: true, description: "Ngày dương gốc đã lưu (bản ghi gốc, không phải lần lặp lại)" }
+        lunar_month: { type: integer, nullable: true }
+        lunar_day: { type: integer, nullable: true }
+        is_leap_month: { type: boolean }
+        recurrence: { type: string, enum: [none, daily, weekly, monthly, yearly, lunar_yearly] }
+        recurrence_interval: { type: integer }
+        recurrence_weekday: { type: integer, nullable: true }
+        recurrence_week_of_month: { type: integer, nullable: true }
+        recurrence_end_date: { type: string, format: date, nullable: true }
+        category_id: { type: string, format: uuid, nullable: true }
+        category_name: { type: string, nullable: true }
+        category_color: { type: string, nullable: true }
+        category_icon: { type: string, nullable: true }
+        is_private: { type: boolean, description: "Riêng tư chỉ người tạo thấy — đã lọc ở tầng query, không lộ cho người khác" }
+        remind_days_before: { type: integer }
+        remind_morning: { type: boolean }
+        notes: { type: string, nullable: true }
+        days_until: { type: integer, description: "Âm nếu đã qua" }
+        is_holiday: { type: boolean }
+
+    EventCategory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid }
+        name: { type: string }
+        color: { type: string, example: "#C2410C" }
+        icon: { type: string, example: "🎂" }
+
+    EventTodo:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        title: { type: string }
+        is_done: { type: boolean }
+        sort_order: { type: integer }
+
+    EventInvitee:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid }
+        name: { type: string }
+        phone: { type: string, nullable: true }
+        status: { type: string, enum: [pending, invited, confirmed, declined] }
+        note: { type: string, nullable: true }
+
+    GreetingTemplate:
+      type: object
+      properties:
+        id: { type: integer }
+        occasion: { type: string }
+        style: { type: string }
+        content: { type: string }
+
+    Greeting:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        occasion: { type: string, nullable: true, example: "birthday" }
+        content: { type: string }
+        photo_url: { type: string, nullable: true }
+        reaction: { type: string, nullable: true }
+        read_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        sender: { $ref: '#/components/schemas/UserRef' }
+        receiver: { $ref: '#/components/schemas/UserRef' }
+
+    HealthRecord:
+      type: object
+      properties:
+        id: { type: string, format: uuid, nullable: true, description: "null nếu ngày đó chưa có bản ghi (server trả giá trị mặc định)" }
+        user_id: { type: string, format: uuid }
+        record_date: { type: string, format: date }
+        steps: { type: integer }
+        step_goal: { type: integer }
+        water_intake_ml: { type: integer }
+        water_goal_ml: { type: integer }
+        weight_kg: { type: number, nullable: true }
+        height_cm: { type: number, nullable: true }
+
+    Medication:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        created_by: { type: string, format: uuid }
+        medication_name: { type: string }
+        dosage: { type: string, nullable: true }
+        reminder_times: { type: array, items: { type: string, example: "08:00" } }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        is_active: { type: boolean }
+        notes: { type: string, nullable: true }
+        quantity_total: { type: integer, nullable: true, description: "null = không theo dõi tồn thuốc" }
+        quantity_remaining: { type: integer, nullable: true }
+        photo_url: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    MedicationLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        medication_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        scheduled_time: { type: string, example: "08:00" }
+        log_date: { type: string, format: date }
+        status: { type: string, enum: [pending, taken, skipped, missed] }
+        taken_at: { type: string, format: date-time, nullable: true }
+        medication_name: { type: string }
+        dosage: { type: string, nullable: true }
+        photo_url: { type: string, nullable: true }
+
+    AdherenceDay:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        total: { type: integer }
+        taken: { type: integer }
+        missed: { type: integer }
+        percent: { type: integer, nullable: true, description: "null nếu ngày đó không có liều nào (không phải 0%)" }
+
+    PrescriptionMedicationDraft:
+      type: object
+      description: Gợi ý đọc được từ OCR — CHƯA lưu vào bảng medications, cần POST .../confirm.
+      properties:
+        medication_name: { type: string }
+        dosage: { type: string, nullable: true }
+        reminder_times: { type: array, items: { type: string } }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        notes: { type: string, nullable: true }
+        confidence: { type: number, description: "0-1, độ tin cậy tách chữ" }
+
+    SubscriptionPlan:
+      type: object
+      properties:
+        id: { type: string, enum: [free, premium, family_plus] }
+        name: { type: string }
+        storage_gb: { type: number }
+        price_vnd: { type: integer }
+
+    Subscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid }
+        plan: { type: string, enum: [free, premium, family_plus] }
+        storage_used_bytes: { type: integer }
+        storage_limit_bytes: { type: integer }
+        expires_at: { type: string, format: date-time, nullable: true }
+        storage_percent: { type: integer }
+
+    Transaction:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid }
+        plan: { type: string }
+        amount_vnd: { type: integer }
+        payment_method: { type: string, example: "mock" }
+        status: { type: string, enum: [success, pending, failed] }
+        completed_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    WidgetState:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid }
+        data:
+          type: object
+          description: "Sinh bởi cron 23:00 hằng ngày — { upcoming_events: [...], updated_at }"
+        updated_at: { type: string, format: date-time }
+
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid, nullable: true }
+        type: { type: string, enum: [greeting, heart, memory, comment] }
+        title: { type: string }
+        body: { type: string, nullable: true }
+        data: { type: object, nullable: true }
+        is_read: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    SearchResult:
+      type: object
+      properties:
+        memories:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              event_date: { type: string, format: date, nullable: true }
+              cover_photo_url: { type: string, nullable: true }
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              title: { type: string }
+              event_type: { type: string }
+              solar_date: { type: string, format: date }
+        members:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string, nullable: true }
+              avatar_url: { type: string, nullable: true }
+              role: { type: string, enum: [admin, member, elder] }
+        greetings:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              content: { type: string }
+              occasion: { type: string, nullable: true }
+              created_at: { type: string, format: date-time }
+              sender: { $ref: '#/components/schemas/UserRef' }
+              receiver: { $ref: '#/components/schemas/UserRef' }
+
+    YearInReview:
+      type: object
+      properties:
+        year: { type: integer }
+        total_memories: { type: integer }
+        total_photos: { type: integer }
+        total_greetings: { type: integer }
+        total_family_events: { type: integer }
+        top_contributor:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: object
+              properties:
+                memory_count: { type: integer }
+        highlights:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              event_date: { type: string, format: date, nullable: true }
+              cover_photo_url: { type: string, nullable: true }
+              photo_count: { type: integer }
+
+    # ── Cây dòng họ (ADR-0016) ──
+    TreePerson:
+      type: object
+      description: "Một người trên cây. Người CÒN SỐNG bị che với người xem không đủ quyền (không phải quản trị dòng họ/nhánh, không phải chính chủ): `birth_date` chỉ còn năm, không âm lịch/tiểu sử/nơi an táng/biệt danh, `redacted=true`. `user_id` không bao giờ được trả về. Ngày là chuỗi khuyết: `YYYY` | `YYYY-MM` | `YYYY-MM-DD` (hoặc null)."
+      properties:
+        id: { type: string, format: uuid }
+        family_id: { type: string, format: uuid, nullable: true, description: "Nhánh (gia đình nhỏ) của người này" }
+        family_name: { type: string, nullable: true, description: "Họ" }
+        given_name: { type: string, nullable: true, description: "Tên đệm + tên" }
+        display_name: { type: string }
+        alias_names: { type: array, items: { type: string }, description: "Biệt danh/tên húy/tên thường gọi (rỗng với người sống bị che)" }
+        gender: { type: string, enum: [male, female, unknown] }
+        avatar_url: { type: string, nullable: true }
+        birth_date: { type: string, nullable: true, example: "1950-03" }
+        birth_lunar_day: { type: integer, nullable: true }
+        birth_lunar_month: { type: integer, nullable: true }
+        birth_lunar_is_leap: { type: boolean }
+        is_deceased: { type: boolean }
+        death_date: { type: string, nullable: true }
+        death_lunar_day: { type: integer, nullable: true }
+        death_lunar_month: { type: integer, nullable: true }
+        death_lunar_is_leap: { type: boolean }
+        burial_place: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        visibility: { type: string, enum: [group, branch, private_details], description: "group = cả dòng họ; branch = chỉ trong nhánh; private_details = chỉ quản trị và chính chủ thấy chi tiết" }
+        has_account: { type: boolean, description: "Đã liên kết với một tài khoản (không lộ tài khoản nào)" }
+        is_me: { type: boolean }
+        deleted: { type: boolean }
+        redacted: { type: boolean }
+        can_edit: { type: boolean, description: "Chỉ ở GET/POST/PATCH một người" }
+        generation: { type: integer, description: "Chỉ trong /tree: số đời tính từ tổ tiên xa nhất (0 = đời đầu)" }
+    TreePersonInput:
+      type: object
+      description: "POST: `display_name`, hoặc `family_name`+`given_name`, là bắt buộc. PATCH: chỉ gửi trường cần sửa (chính chủ chỉ sửa được `bio`, `avatar_url`). Ngày dạng `YYYY` | `YYYY-MM` | `YYYY-MM-DD` hoặc null (độ chính xác suy ra từ độ dài); ngày mất không được trước ngày sinh."
+      properties:
+        family_id: { type: string, format: uuid, nullable: true }
+        family_name: { type: string, maxLength: 60 }
+        given_name: { type: string, maxLength: 100 }
+        display_name: { type: string, maxLength: 160 }
+        alias_names: { type: array, nullable: true, maxItems: 10, items: { type: string, maxLength: 100 } }
+        gender: { type: string, enum: [male, female, unknown] }
+        avatar_url: { type: string, nullable: true, description: "Phải là ảnh người gọi vừa tải lên" }
+        birth_date: { type: string, nullable: true }
+        birth_lunar_day: { type: integer, minimum: 1, maximum: 30, nullable: true }
+        birth_lunar_month: { type: integer, minimum: 1, maximum: 12, nullable: true }
+        birth_lunar_is_leap: { type: boolean }
+        is_deceased: { type: boolean }
+        death_date: { type: string, nullable: true }
+        death_lunar_day: { type: integer, minimum: 1, maximum: 30, nullable: true }
+        death_lunar_month: { type: integer, minimum: 1, maximum: 12, nullable: true }
+        death_lunar_is_leap: { type: boolean }
+        burial_place: { type: string, maxLength: 255, nullable: true }
+        bio: { type: string, maxLength: 5000, nullable: true }
+        visibility: { type: string, enum: [group, branch, private_details] }
+    AddRelativeInput:
+      type: object
+      required: [person]
+      properties:
+        person: { $ref: '#/components/schemas/TreePersonInput' }
+        kind: { type: string, enum: [biological, adopted, step], description: "Loại quan hệ cha mẹ–con (add-parent/add-child/add-sibling; mặc định biological). `avatar_url` trong `person` bị bỏ qua — thêm ảnh sau bằng PATCH." }
+        union_kind: { type: string, enum: [marriage, partner], description: "Chỉ add-spouse (mặc định marriage)" }
+        started_at: { type: string, description: "Chỉ add-spouse: ngày bắt đầu hôn nhân" }
+        force: { type: boolean, description: "Xác nhận bỏ qua cảnh báo mức confirm (mức block không bao giờ bỏ qua được)" }
+    TreeData:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            root_id: { type: string, format: uuid, nullable: true }
+            root_ids: { type: array, items: { type: string, format: uuid }, description: "Rừng: nhiều gốc; còn lại là [root_id]" }
+            total_persons: { type: integer, description: "Tổng số người của dòng họ (không chỉ phần được trả về)" }
+            persons: { type: array, items: { $ref: '#/components/schemas/TreePerson' } }
+            parents: { type: array, items: { type: object, properties: { child_id: { type: string }, parent_id: { type: string }, kind: { type: string, enum: [biological, adopted, step] } } } }
+            unions: { type: array, items: { type: object, properties: { id: { type: string }, person_a_id: { type: string }, person_b_id: { type: string }, kind: { type: string }, started_at: { type: string, nullable: true }, ended_at: { type: string, nullable: true }, end_reason: { type: string, nullable: true } } } }
+            expandable: { type: array, items: { type: string, format: uuid }, description: "Nút còn nhánh chưa trả về — gọi lại với root=<id>" }
+            truncated: { type: boolean, description: "true khi chạm giới hạn 500 nút" }
+    ImportInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, description: "Bảng dán (cột: tên | giới | sinh | mất | cha | mẹ | vợ/chồng) hoặc nội dung GEDCOM" }
+        family_id: { type: string, format: uuid, description: "Nhánh gán cho người mới (tuỳ chọn)" }
+        dry_run: { type: boolean, description: "Chỉ báo cáo kế hoạch, không ghi (cũng nhận ?dry_run=1)" }
+        force: { type: boolean, description: "Chấp nhận các cảnh báo cần xác nhận" }
+    RelationConflict:
+      type: object
+      description: "409 — `error` là câu đọc được. `needs_confirmation=true` khi chỉ có cảnh báo mức confirm (gửi lại với force=true); false = bị chặn hẳn (block)."
+      properties:
+        success: { type: boolean, enum: [false] }
+        error: { type: string }
+        code: { type: string }
+        needs_confirmation: { type: boolean }
+        conflicts: { type: array, items: { type: object, properties: { code: { type: string }, message: { type: string } } } }
+
+paths:
+  # ── Auth ──────────────────────────────────────────────────────────────────
+  /auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: Xin mã OTP về SĐT (chế độ dev in ra log server, production gửi SMS thật qua ESMS)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties: { phone: { type: string, example: "0901000001" } }
+      responses:
+        '200':
+          description: Đã tạo OTP (rate-limit 5 lần/10 phút/SĐT)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties: { message: { type: string }, expires_in_seconds: { type: integer, example: 600 } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Xác thực OTP SĐT — tạo tài khoản mới nếu SĐT chưa từng đăng nhập
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, otp_code]
+              properties: { phone: { type: string }, otp_code: { type: string, example: "123456" } }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/AuthSession' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403':
+          description: Tài khoản bị khoá
+          content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+
+  /auth/email/request:
+    post:
+      tags: [Auth]
+      summary: Gửi mã OTP + magic link qua email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email], properties: { email: { type: string, format: email } } }
+      responses:
+        '200': { description: Đã gửi email }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '500': { description: "Server chưa cấu hình gửi email, hoặc gửi thất bại" }
+
+  /auth/email/verify:
+    post:
+      tags: [Auth]
+      summary: Xác thực bằng mã 6 số gửi qua email
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email, otp_code], properties: { email: { type: string }, otp_code: { type: string } } }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/AuthSession' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /auth/email/verify-link:
+    post:
+      tags: [Auth]
+      summary: Xác thực bằng token trong magic link (không cần nhập mã)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], properties: { token: { type: string } } }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/AuthSession' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /auth/google:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập bằng Google Identity Services (ID token)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [credential], properties: { credential: { type: string, description: "Google ID token (JWT) từ nút Sign in with Google" } } }
+      responses:
+        '200':
+          description: Đăng nhập thành công (liên kết theo google_id, hoặc theo email nếu đã có tài khoản)
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/AuthSession' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: "Token Google không hợp lệ" }
+
+  /auth/pair/redeem:
+    post:
+      tags: [Auth]
+      summary: Ông bà đổi link ghép (dùng 1 lần, hết hạn 24 giờ) lấy phiên đăng nhập
+      description: Công khai, rate limit 10/10 phút/IP. Link sai/đã dùng/hết hạn đều trả 401 cùng một thông điệp. Phiên của tài khoản managed sống 365 ngày.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } }
+      responses:
+        '200': { description: "Như các luồng đăng nhập khác: user, access_token, refresh_token" }
+        '401': { description: "Mã không hợp lệ hoặc đã hết hạn" }
+        '403': { description: "Tài khoản bị khóa" }
+        '429': { description: "Thử quá nhiều lần" }
+
+  /auth/me/health-sharing:
+    put:
+      tags: [Auth]
+      summary: Tự bật/tắt chia sẻ thông tin sức khỏe với gia đình (chỉ cho chính mình)
+      description: "share=false → người khác trong gia đình bị 403 khi xem sức khỏe/Hôm nay, không nhận thông báo về người này. Ghi lại `health_consent_at`. `scope` (ADR-0012): 'family' (mặc định, chỉ nhánh mình) hoặc 'group' (cả dòng họ cùng xem, qua GET /family-groups/{gid}/elders/today) — không gửi thì giữ nguyên giá trị hiện tại."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [share], properties: { share: { type: boolean }, scope: { type: string, enum: [family, group] } } } } }
+      responses:
+        '200': { description: "data: { share_health, health_consent_at, health_share_scope }" }
+        '400': { description: "share không phải boolean, hoặc scope không hợp lệ" }
+
+  /push/public-key:
+    get:
+      tags: [Notifications]
+      summary: Khoá công khai VAPID để đăng ký Web Push (công khai)
+      responses:
+        '200': { description: "data: { enabled, public_key } — enabled=false khi máy chủ chưa cấu hình VAPID" }
+
+  /push/subscribe:
+    post:
+      tags: [Notifications]
+      summary: Đăng ký nhận thông báo đẩy trên thiết bị này
+      description: endpoint phải là https tới dịch vụ push của trình duyệt (fcm.googleapis.com, *.push.services.mozilla.com, *.push.apple.com, *.notify.windows.com). Cùng trình duyệt đổi tài khoản → chuyển sang tài khoản mới.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [endpoint, keys], properties: { endpoint: { type: string }, keys: { type: object, properties: { p256dh: { type: string }, auth: { type: string } } } } } } }
+      responses:
+        '201': { description: Đã đăng ký }
+        '400': { description: "endpoint/khoá không hợp lệ" }
+        '503': { description: "Máy chủ chưa bật thông báo đẩy" }
+    delete:
+      tags: [Notifications]
+      summary: Huỷ thông báo đẩy trên thiết bị này (chỉ subscription của chính mình)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [endpoint], properties: { endpoint: { type: string } } } } }
+      responses:
+        '200': { description: Đã huỷ }
+
+  /auth/token/refresh:
+    post:
+      tags: [Auth]
+      summary: Cấp lại cặp access+refresh token mới (rotate — refresh token cũ bị xoá)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses:
+        '200':
+          description: Token mới
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, properties: { access_token: { type: string }, refresh_token: { type: string } } }
+        '401': { description: "Refresh token không hợp lệ/hết hạn, hoặc tài khoản bị khoá" }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Lấy hồ sơ người dùng hiện tại
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/profile:
+    put:
+      tags: [Auth]
+      summary: Cập nhật hồ sơ (tên, avatar, cỡ chữ, ngày sinh, vai trò)
+      description: >
+        `role` chỉ đổi được TRƯỚC KHI tham gia gia đình nào — sau khi đã vào ≥1 gia đình,
+        đổi vai trò TRONG gia đình phải qua PUT /families/:fid/members/:mid (chỉ admin gia đình).
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                role: { type: string, enum: [grandchild, elder] }
+                font_size: { type: string, enum: [normal, large] }
+                avatar_url: { type: string }
+                birth_date: { type: string, format: date, nullable: true }
+      responses:
+        '200':
+          description: Đã cập nhật
+          content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } } }
+        '400': { description: "role không hợp lệ, hoặc cố đổi role sau khi đã vào gia đình" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Đăng xuất (xoá toàn bộ refresh token của user trên mọi thiết bị)
+      responses:
+        '200': { description: Đã đăng xuất }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  # ── Families ──────────────────────────────────────────────────────────────
+  /family-groups:
+    post:
+      tags: [FamilyGroups]
+      summary: Tạo dòng họ mới (người tạo tự động là group_admin)
+      description: "ADR-0011. Không tự tạo gia đình nhỏ nào — dùng POST /family-groups/{gid}/families để thêm nhánh."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { group_role: { type: string, enum: [group_admin] }, family_group: { $ref: '#/components/schemas/FamilyGroup' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /family-groups/{gid}:
+    get:
+      tags: [FamilyGroups]
+      summary: Thông tin dòng họ + tóm tắt số nhánh/thành viên
+      description: "Xem được nếu là thành viên của BẤT KỲ gia đình nhỏ nào thuộc dòng họ này (không cần row group_members riêng). Danh sách nhánh đầy đủ (phân trang) ở GET /family-groups/{gid}/families."
+      parameters: [{ name: gid, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { family_group: { $ref: '#/components/schemas/FamilyGroup' }, group_role: { type: string, enum: [group_admin, group_elder, group_member], nullable: true }, family_count: { type: integer }, member_count: { type: integer } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /family-groups/{gid}/families:
+    get:
+      tags: [FamilyGroups]
+      summary: Danh sách gia đình nhỏ (nhánh) trong dòng họ — có phân trang/search
+      description: "Bắt buộc phân trang (ADR-0011): dòng họ lớn có thể vài trăm người, không load hết 1 lần."
+      parameters:
+        - { name: gid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, required: false, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, default: 20, maximum: 100 } }
+        - { name: search, in: query, required: false, schema: { type: string }, description: "Lọc theo tên gia đình nhỏ (LIKE)" }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { families: { type: array, items: { $ref: '#/components/schemas/Family' } } , pagination: { type: object, properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer } } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [FamilyGroups]
+      summary: Tạo gia đình nhỏ (nhánh) mới trong dòng họ — chỉ group_admin
+      description: "Người tạo trở thành admin của gia đình nhỏ mới (không tự thành group_admin của dòng họ)."
+      parameters: [{ name: gid, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { family: { $ref: '#/components/schemas/Family' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { description: "Không thuộc dòng họ này, hoặc không phải group_admin" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /family-groups/{gid}/elders/today:
+    get:
+      tags: [FamilyGroups]
+      summary: "Ông bà cả họ hôm nay thế nào — tổng hợp cross-nhánh (ADR-0012)"
+      description: "Gom TẤT CẢ ông bà trong dòng họ (kể cả nhánh của chính người gọi, không chỉ nhánh khác — 1 danh sách duy nhất). Ông bà ở nhánh KHÁC chỉ xuất hiện nếu đã chủ động bật `health_share_scope='group'` (mặc định 'family', không tự động mở rộng) — xem PUT /auth/me/health-sharing. Gate bằng cùng quyền GET /family-groups/{gid} (thành viên bất kỳ nhánh nào trong dòng họ)."
+      parameters:
+        - { name: gid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: false, schema: { type: string, example: "2026-09-22" } }
+      responses:
+        '200': { description: "OK — data: { date, elders: [{ family_id, family_name, date, person, medications, water, steps, events, unread_greetings }] }" }
+        '400': { description: "date không đúng YYYY-MM-DD" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families:
+    post:
+      tags: [Families]
+      summary: Tạo gia đình mới (người tạo tự động là admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { family: { $ref: '#/components/schemas/Family' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    get:
+      tags: [Families]
+      summary: Danh sách gia đình của tôi
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { families: { type: array, items: { $ref: '#/components/schemas/Family' } } } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /families/join:
+    post:
+      tags: [Families]
+      summary: Tham gia gia đình bằng mã mời
+      description: Vai trò trong gia đình (member/elder) suy ra từ `users.role` cá nhân tại thời điểm tham gia.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [invite_code], properties: { invite_code: { type: string, example: "AB12CD" } } } } }
+      responses:
+        '200': { description: Đã tham gia }
+        '400': { description: "invite_code thiếu, hoặc đã là thành viên rồi" }
+        '404': { description: "Mã mời không hợp lệ" }
+
+  /families/{fid}/elders:
+    post:
+      tags: [Families]
+      summary: Tạo hộ tài khoản ông bà + link/QR ghép (chỉ admin gia đình)
+      description: Tài khoản `is_managed=1`, không email/SĐT. Trả link `…/pair#t=<token>` — token chỉ hiện đúng 1 lần; DB lưu SHA-256.
+      parameters: [{ name: fid, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string, maxLength: 100 }, contact_phone: { type: string, example: "0901234567" } } } } }
+      responses:
+        '201': { description: "Đã tạo — data: { elder, pairing: { url, expires_at } }" }
+        '400': { description: "Dữ liệu sai hoặc gia đình đã đủ thành viên theo gói" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/elders/{uid}/pairing:
+    post:
+      tags: [Families]
+      summary: Cấp lại link ghép cho ông bà (thu hồi link cũ chưa dùng)
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { revoke_sessions: { type: boolean, description: "true = đăng xuất ông bà khỏi mọi máy" } } } } }
+      responses:
+        '200': { description: "data: { pairing: { url, expires_at } }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{fid}/members/{uid}/today:
+    get:
+      tags: [Health]
+      summary: Gom "Hôm nay" của một thành viên — thuốc, nước, bước chân, sự kiện 7 ngày, lời chúc chưa đọc
+      description: Người gọi và `uid` phải cùng gia đình. `unread_greetings` chỉ có khi xem chính mình (người khác nhận null). Không trả thanh toán/dung lượng.
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: uid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: false, schema: { type: string, example: "2026-09-22" } }
+      responses:
+        '200': { description: OK }
+        '400': { description: "date không đúng YYYY-MM-DD" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{fid}/memories/{mid}/audio:
+    post:
+      tags: [Memories]
+      summary: Gắn bản ghi âm "Kể chuyện" vào kỷ niệm (mọi thành viên)
+      description: File đã PUT lên presigned (đuôi .webm/.m4a/.ogg, Content-Type audio/* khớp đuôi). audio_url phải nằm trên máy chủ này (/static/…). 1–600 giây, ≤ 15MB, tính vào hạn mức dung lượng (413 khi hết). Chi tiết kỷ niệm trả thêm mảng `audio`.
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [audio_url, duration_sec, file_size_bytes], properties: { audio_url: { type: string }, duration_sec: { type: integer, minimum: 1, maximum: 600 }, file_size_bytes: { type: integer, minimum: 0, maximum: 15728640 }, transcript: { type: string, maxLength: 20000 } } } } }
+      responses:
+        '201': { description: "data: { audio }" }
+        '400': { description: "audio_url/thời lượng/dung lượng/văn bản không hợp lệ" }
+        '413': { description: "Hết dung lượng lưu trữ" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{fid}/memories/{mid}/audio/{aid}:
+    patch:
+      tags: [Memories]
+      summary: Sửa văn bản của lời kể (người ghi âm hoặc con cháu; ông bà khác bị 403)
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: aid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [transcript], properties: { transcript: { type: string, maxLength: 20000 } } } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Memories]
+      summary: Xoá bản ghi âm (người ghi âm hoặc admin) — giải phóng dung lượng, xoá file
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: aid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /assistant/ask:
+    post:
+      tags: [Assistant]
+      summary: Hỏi trợ lý (không LLM) — an toàn → dữ liệu của chính người hỏi → FAQ đã duyệt → chuyển con cháu
+      description: |
+        Dấu hiệu nguy hiểm/quá liều/tự làm hại → `kind=emergency` (hướng dẫn gọi 115, actions có nút gọi 115 và con cháu; báo con cháu nếu người hỏi còn chia sẻ sức khỏe, `notified`). Xin tư vấn liều/uống chung/ngừng thuốc → `kind=deferred` (từ chối). FAQ sức khỏe chỉ trả lời khi máy chủ bật ASSISTANT_HEALTH_FAQ=1 (mặc định tắt → deferred). Không hiểu → `kind=unknown`. `audio_url` chỉ có khi máy chủ bật TTS.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 300 }, family_id: { type: string, format: uuid } } } } }
+      responses:
+        '200': { description: "data: { intent, kind, text, disclaimer, actions[{type: call|forward|open, label, phone?, path?}], notified, audio_url }" }
+        '400': { description: "Câu hỏi rỗng/quá dài/sai kiểu" }
+        '403': { description: "Chưa thuộc gia đình nào / family_id không phải của mình" }
+        '429': { description: "Hỏi quá nhanh (40 lần/10 phút)" }
+
+  /assistant/forward:
+    post:
+      tags: [Assistant]
+      summary: Ông bà CHỦ ĐỘNG nhắn một câu tới con cháu trong gia đình
+      description: Gửi thông báo assistant_question tới con cháu (không phụ thuộc cờ chia sẻ sức khỏe vì là hành động chủ động của người dùng).
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [text], properties: { text: { type: string, maxLength: 300 } } } } }
+      responses:
+        '200': { description: "data: { sent, message }" }
+        '400': { description: "Câu cần nhắn không hợp lệ" }
+
+  /families/{id}:
+    get:
+      tags: [Families]
+      summary: Chi tiết 1 gia đình (chỉ thành viên của chính gia đình đó)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{id}/members:
+    get:
+      tags: [Families]
+      summary: Danh sách thành viên gia đình
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { members: { type: array, items: { $ref: '#/components/schemas/FamilyMember' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/members/{mid}:
+    put:
+      tags: [Families]
+      summary: Đổi vai trò 1 thành viên (chỉ admin của chính gia đình đó)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [role], properties: { role: { type: string, enum: [admin, member, elder] } } } } }
+      responses:
+        '200': { description: Đã cập nhật }
+        '400': { description: "role không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Families]
+      summary: Xoá 1 thành viên khỏi gia đình (chỉ admin của chính gia đình đó)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/engagement-insight:
+    get:
+      tags: [Families]
+      summary: Nhắc admin "cháu nào lâu chưa gửi lời chúc/ghé thăm" (chỉ admin, chỉ tính con cháu)
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { members: { type: array, items: { $ref: '#/components/schemas/EngagementInsightMember' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── Memories ──────────────────────────────────────────────────────────────
+  /families/{fid}/memories:
+    get:
+      tags: [Memories]
+      summary: Danh sách kỷ niệm (phân trang, lọc theo tháng)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: month, in: query, schema: { type: string, example: "2026-09" } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, oldest], default: newest } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      memories: { type: array, items: { $ref: '#/components/schemas/Memory' } }
+                      pagination: { type: object, properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Memories]
+      summary: Tạo kỷ niệm mới (báo cho cả gia đình trừ người tạo)
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [title], properties: { title: { type: string }, event_date: { type: string, format: date }, description: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { memory: { $ref: '#/components/schemas/Memory' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/memories/on-this-day:
+    get:
+      tags: [Memories]
+      summary: "\"Ngày này năm xưa\" — kỷ niệm cùng ngày-tháng ở các năm trước"
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/memories/{mid}:
+    get:
+      tags: [Memories]
+      summary: Chi tiết 1 kỷ niệm (kèm ảnh, số bình luận/thả tim)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { memory: { $ref: '#/components/schemas/MemoryDetail' } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Memories]
+      summary: Xoá kỷ niệm (và toàn bộ ảnh/ghi âm/bình luận/thả tim liên quan qua CASCADE)
+      description: "Người tạo kỷ niệm HOẶC quản trị gia đình (cùng gia đình; kỷ niệm phạm vi dòng họ của nhánh khác → 404). Xoá VĨNH VIỄN: trừ dung lượng (ảnh + ghi âm), xoá file vật lý. Quản trị xoá kỷ niệm của người khác → người tạo nhận thông báo type `memory_deleted`. Thành viên khác → 403 'Chỉ người tạo hoặc quản trị gia đình mới xoá được kỷ niệm'. Giao diện web không hiện nút xoá cho ông bà (server vẫn cho ông bà xoá kỷ niệm do chính mình tạo)."
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/memories/{mid}/comments:
+    get:
+      tags: [Memories]
+      summary: Danh sách bình luận của 1 kỷ niệm
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Memories]
+      summary: Thêm bình luận (báo cho chủ kỷ niệm nếu không phải chính họ bình luận)
+      description: "Chỉ Con cháu/Bố mẹ. Ông bà — vai trò TÀI KHOẢN `elder` hoặc vai trò TRONG GIA ĐÌNH `elder` — nhận 403 'Tính năng này dành cho Con cháu' (ông bà vẫn đọc bình luận và thả cảm xúc được)."
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [content], properties: { content: { type: string, maxLength: 1000 } } } } }
+      responses:
+        '201': { description: Đã thêm, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { comment: { $ref: '#/components/schemas/Comment' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: "Không tìm thấy kỷ niệm (trong đúng gia đình :fid)" }
+
+  /families/{fid}/memories/{mid}/comments/{cid}:
+    delete:
+      tags: [Memories]
+      summary: Xoá bình luận (người viết hoặc quản trị gia đình)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: cid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+        '403': { description: "Không phải người viết và không phải quản trị gia đình" }
+        '404': { description: "Không tìm thấy bình luận (trong đúng kỷ niệm/gia đình)" }
+
+  /families/{fid}/memories/{mid}/reaction:
+    post:
+      tags: [Memories]
+      summary: Thả/bỏ cảm xúc cho kỷ niệm (bấm lại cùng cảm xúc để bỏ, cảm xúc khác để đổi)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { reaction: { type: string, enum: [heart, smile, wow], default: heart } } } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, properties: { user_reaction: { type: string, nullable: true }, reaction_count: { type: integer } } }
+        '400': { description: "reaction không hợp lệ" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /families/{fid}/memories/{mid}/photos:
+    post:
+      tags: [Memories]
+      summary: Lưu metadata 1 ảnh vào kỷ niệm (gọi SAU KHI đã PUT file lên qua /upload/presigned)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [original_url]
+              properties:
+                original_url: { type: string }
+                thumbnail_url: { type: string }
+                file_size_bytes: { type: integer }
+                taken_at: { type: string, format: date-time }
+      responses:
+        '201': { description: Đã lưu (tự đặt làm ảnh bìa nếu kỷ niệm chưa có, cộng dồn storage_used_bytes), content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { photo: { $ref: '#/components/schemas/Photo' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: "mid không thuộc fid" }
+
+  /families/{fid}/memories/{mid}/photos/{pid}:
+    delete:
+      tags: [Memories]
+      summary: Xoá 1 ảnh (trừ lại storage_used_bytes)
+      description: "Người TẢI ảnh, người TẠO kỷ niệm hoặc quản trị gia đình; thành viên khác → 403. (Mọi thành viên vẫn THÊM ảnh được.) Xoá vĩnh viễn."
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: mid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: pid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ── Upload ────────────────────────────────────────────────────────────────
+  /upload/presigned:
+    post:
+      tags: [Upload]
+      summary: Bước 1 — xin URL tải lên tạm thời (15 phút) cho 1 file ảnh
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [file_name], properties: { file_name: { type: string, example: "photo.jpg" } } } } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      upload_url: { type: string, description: "PUT file nhị phân vào đây" }
+                      file_key: { type: string }
+                      public_url: { type: string, description: "URL public sau khi PUT xong, dùng cho original_url/avatar_url/..." }
+                      expires_in_seconds: { type: integer, example: 900 }
+
+  /upload/{filename}:
+    put:
+      tags: [Upload]
+      summary: Bước 2 — PUT nội dung file nhị phân lên URL đã xin ở bước 1
+      description: "Chỉ chấp nhận `Content-Type: image/*`, tối đa 15MB (đếm byte thật, không chỉ dựa Content-Length)."
+      parameters: [{ name: filename, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content: { "image/*": { schema: { type: string, format: binary } } }
+      responses:
+        '200': { description: "OK (text \"OK\")" }
+        '403': { description: "Token tải lên không hợp lệ/hết hạn, hoặc không thuộc về bạn" }
+        '413': { description: "File quá lớn (>15MB)" }
+        '415': { description: "Content-Type không phải image/*" }
+
+  # ── Calendar ──────────────────────────────────────────────────────────────
+  /families/{fid}/events/upcoming:
+    get:
+      tags: [Calendar]
+      summary: Sự kiện sắp tới trong N ngày (fallback tìm xa hơn nếu N ngày tới trống)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: days, in: query, schema: { type: integer, default: 30 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { events: { type: array, items: { $ref: '#/components/schemas/CalendarOccurrence' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/events/search:
+    get:
+      tags: [Calendar]
+      summary: Tìm sự kiện theo tên (chỉ dùng cho màn Lịch — tìm toàn cục dùng GET /families/{fid}/search)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/events/{eid}/ics:
+    get:
+      tags: [Calendar]
+      summary: Xuất 1 sự kiện ra file .ics (tải về, không phải feed webcal tự làm mới)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "File .ics", content: { text/calendar: { schema: { type: string } } } }
+        '404': { description: "Không tìm thấy sự kiện trong cửa sổ 2 năm tới" }
+
+  /families/{fid}/calendar.ics:
+    get:
+      tags: [Calendar]
+      summary: Xuất TOÀN BỘ sự kiện sắp tới (2 năm) ra 1 file .ics
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: "File .ics", content: { text/calendar: { schema: { type: string } } } }
+
+  /families/{fid}/events:
+    get:
+      tags: [Calendar]
+      summary: Danh sách sự kiện đã khai triển theo khoảng ngày (?month=YYYY-MM hoặc ?from&to)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: month, in: query, schema: { type: string, example: "2026-09" } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { events: { type: array, items: { $ref: '#/components/schemas/CalendarOccurrence' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Calendar]
+      summary: Tạo sự kiện mới
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string }
+                event_type: { type: string, enum: [birthday, death_anniversary, anniversary, holiday, other], default: other }
+                solar_date: { type: string, format: date, nullable: true }
+                lunar_month: { type: integer, nullable: true }
+                lunar_day: { type: integer, nullable: true }
+                is_leap_month: { type: boolean }
+                recurrence: { type: string, enum: [none, daily, weekly, monthly, yearly, lunar_yearly] }
+                repeat_yearly: { type: boolean, description: "Cờ cũ tương thích ngược — suy ra recurrence nếu không truyền recurrence" }
+                recurrence_interval: { type: integer, default: 1 }
+                recurrence_weekday: { type: integer, nullable: true }
+                recurrence_week_of_month: { type: integer, nullable: true }
+                recurrence_end_date: { type: string, format: date, nullable: true }
+                category_id: { type: string, format: uuid, nullable: true }
+                is_private: { type: boolean, default: false }
+                remind_days_before: { type: integer, default: 3 }
+                remind_morning: { type: boolean, default: true }
+                notes: { type: string, nullable: true }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { event: { $ref: '#/components/schemas/CalendarOccurrence' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /families/{fid}/events/{eid}:
+    get:
+      tags: [Calendar]
+      summary: Chi tiết 1 sự kiện (bản gốc đã lưu, kèm days_until tới lần xảy ra sắp tới)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { event: { $ref: '#/components/schemas/CalendarOccurrence' } } } } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Calendar]
+      summary: Cập nhật sự kiện (thay toàn bộ field, không phải PATCH từng phần)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { $ref: '#/paths/~1families~1{fid}~1events/post/requestBody/content/application~1json/schema' } } }
+      responses:
+        '200': { description: Đã cập nhật }
+    delete:
+      tags: [Calendar]
+      summary: Xoá sự kiện
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+
+  # ── Event Extras: categories ──────────────────────────────────────────────
+  /families/{fid}/categories:
+    get:
+      tags: [Event Extras]
+      summary: Danh sách phân loại sự kiện (tự tạo bộ mặc định nếu gia đình chưa có phân loại nào)
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { categories: { type: array, items: { $ref: '#/components/schemas/EventCategory' } } } } } } } } }
+    post:
+      tags: [Event Extras]
+      summary: Tạo phân loại mới
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, color: { type: string }, icon: { type: string } } } } }
+      responses:
+        '201': { description: Đã tạo }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /families/{fid}/categories/{cid}:
+    put:
+      tags: [Event Extras]
+      summary: Sửa phân loại
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: cid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string }, color: { type: string }, icon: { type: string } } } } }
+      responses:
+        '200': { description: Đã cập nhật }
+    delete:
+      tags: [Event Extras]
+      summary: Xoá phân loại (sự kiện đang dùng phân loại này được gỡ về category_id=NULL, không bị xoá theo)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: cid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+
+  # ── Event Extras: todos ───────────────────────────────────────────────────
+  /families/{fid}/events/{eid}/todos:
+    get:
+      tags: [Event Extras]
+      summary: Danh sách việc cần làm của 1 sự kiện
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { todos: { type: array, items: { $ref: '#/components/schemas/EventTodo' } } } } } } } } }
+        '404': { description: "eid không thuộc fid" }
+    post:
+      tags: [Event Extras]
+      summary: Thêm 1 việc cần làm
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [title], properties: { title: { type: string } } } } }
+      responses:
+        '201': { description: Đã thêm }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /families/{fid}/events/{eid}/todos/apply-template:
+    post:
+      tags: [Event Extras]
+      summary: Tạo sẵn danh sách việc cần làm theo mẫu ứng với loại sự kiện
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { event_type: { type: string, description: "Mặc định lấy event_type của chính sự kiện nếu không truyền" } } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { todos: { type: array, items: { $ref: '#/components/schemas/EventTodo' } } } } } } } } }
+
+  /families/{fid}/events/{eid}/todos/{tid}:
+    put:
+      tags: [Event Extras]
+      summary: Sửa 1 việc cần làm (đổi tên và/hoặc đánh dấu hoàn thành)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: tid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { title: { type: string }, is_done: { type: boolean } } } } }
+      responses:
+        '200': { description: Đã cập nhật }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Event Extras]
+      summary: Xoá 1 việc cần làm
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: tid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+
+  # ── Event Extras: invitees ────────────────────────────────────────────────
+  /families/{fid}/events/{eid}/invitees:
+    get:
+      tags: [Event Extras]
+      summary: Danh sách người cần mời của 1 sự kiện
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { invitees: { type: array, items: { $ref: '#/components/schemas/EventInvitee' } } } } } } } } }
+    post:
+      tags: [Event Extras]
+      summary: Thêm người cần mời
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string }, phone: { type: string }, status: { type: string, enum: [pending, invited, confirmed, declined] }, note: { type: string } } } } }
+      responses:
+        '201': { description: Đã thêm }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /families/{fid}/events/{eid}/invitees/{iid}:
+    put:
+      tags: [Event Extras]
+      summary: Sửa 1 người mời (thường dùng đổi status theo vòng pending→invited→confirmed→declined)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: iid, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string }, phone: { type: string }, status: { type: string, enum: [pending, invited, confirmed, declined] }, note: { type: string } } } } }
+      responses:
+        '200': { description: Đã cập nhật }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Event Extras]
+      summary: Xoá 1 người mời
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: eid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: iid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Đã xoá }
+
+  # ── Greetings ─────────────────────────────────────────────────────────────
+  /greetings/templates:
+    get:
+      tags: [Greetings]
+      summary: Kho mẫu lời chúc (lọc theo dịp/phong cách)
+      parameters:
+        - { name: occasion, in: query, schema: { type: string } }
+        - { name: style, in: query, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { templates: { type: array, items: { $ref: '#/components/schemas/GreetingTemplate' } } } } } } } } }
+
+  /greetings/received:
+    get:
+      tags: [Greetings]
+      summary: Lời chúc đã nhận
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { greetings: { type: array, items: { $ref: '#/components/schemas/Greeting' } } } } } } } } }
+
+  /greetings/sent:
+    get:
+      tags: [Greetings]
+      summary: Lời chúc đã gửi
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { greetings: { type: array, items: { $ref: '#/components/schemas/Greeting' } } } } } } } } }
+
+  /greetings/{gid}/react:
+    put:
+      tags: [Greetings]
+      summary: Phản hồi cảm xúc cho 1 lời chúc đã nhận (chỉ người nhận mới phản hồi được)
+      parameters: [{ name: gid, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { reaction: { type: string } } } } }
+      responses:
+        '200': { description: "Đã phản hồi (no-op nếu gid không phải lời chúc gửi tới mình)" }
+
+  /families/{fid}/greetings:
+    post:
+      tags: [Greetings]
+      summary: Gửi lời chúc cho 1 thành viên cùng gia đình
+      description: "`occasion=goal_achieved` dùng cho luồng \"gửi tim nhanh\" (SendHeartScreen), không phải lời chúc soạn tay."
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receiver_id, content]
+              properties:
+                receiver_id: { type: string, format: uuid }
+                content: { type: string }
+                occasion: { type: string, nullable: true }
+                photo_url: { type: string, nullable: true, description: "Public URL đã upload qua /upload/presigned, không phải URI local trên máy" }
+      responses:
+        '201': { description: Đã gửi, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { greeting: { $ref: '#/components/schemas/Greeting' } } } } } } } }
+        '400': { description: "Thiếu field bắt buộc, hoặc receiver_id không thuộc gia đình này" }
+
+  # ── Voice Reminder ────────────────────────────────────────────────────────
+  /families/{fid}/voice-reminder/today:
+    get:
+      tags: [Voice Reminder]
+      summary: Câu nhắc giọng nói hôm nay (cache theo ngày, TTS qua Supertonic nếu bật)
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: refresh, in: query, schema: { type: string, enum: ["0", "1"], default: "0" }, description: "refresh=1 để tạo lại audio thay vì dùng cache" }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      reminder: { type: object, properties: { text: { type: string }, audio_url: { type: string, nullable: true }, date: { type: string, format: date } } }
+                      tts_enabled: { type: boolean }
+
+  # ── Health ────────────────────────────────────────────────────────────────
+  /health/records:
+    get:
+      tags: [Health]
+      summary: Lịch sử chỉ số sức khoẻ theo khoảng ngày (cho biểu đồ)
+      parameters:
+        - { name: user_id, in: query, schema: { type: string, format: uuid }, description: "Mặc định là chính mình — phải cùng ≥1 gia đình với user_id nếu khác" }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { records: { type: array, items: { $ref: '#/components/schemas/HealthRecord' } } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /health/records/{date}:
+    get:
+      tags: [Health]
+      summary: Chỉ số sức khoẻ 1 ngày (trả giá trị mặc định nếu chưa có bản ghi)
+      parameters:
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/HealthRecord' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Health]
+      summary: Ghi chỉ số sức khoẻ 1 ngày — LUÔN ghi cho chính người gọi (không nhận user_id)
+      parameters: [{ name: date, in: path, required: true, schema: { type: string, format: date } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                steps: { type: integer }
+                step_goal: { type: integer }
+                water_intake_ml: { type: integer }
+                water_goal_ml: { type: integer }
+                weight_kg: { type: number }
+                height_cm: { type: number }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/HealthRecord' } } } } } }
+
+  /health/medications/today:
+    get:
+      tags: [Health]
+      summary: Lịch uống thuốc hôm nay (tự sinh log còn thiếu nếu chưa có)
+      parameters:
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: date, in: query, schema: { type: string, format: date }, description: "Mặc định hôm nay theo giờ VN" }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { logs: { type: array, items: { $ref: '#/components/schemas/MedicationLog' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /health/medications:
+    get:
+      tags: [Health]
+      summary: Danh sách thuốc đang quản lý cho 1 người
+      parameters: [{ name: user_id, in: query, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { medications: { type: array, items: { $ref: '#/components/schemas/Medication' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Health]
+      summary: Thêm thuốc mới cho 1 người (mặc định chính mình nếu không truyền user_id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [medication_name, start_date]
+              properties:
+                user_id: { type: string, format: uuid }
+                medication_name: { type: string }
+                dosage: { type: string }
+                reminder_times: { type: array, items: { type: string, example: "08:00" }, description: "Bắt buộc ≥1 giờ nếu truyền, định dạng HH:MM" }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date, nullable: true }
+                notes: { type: string }
+                quantity_total: { type: integer, nullable: true, description: "Số nguyên dương, hoặc null = không theo dõi tồn thuốc" }
+                photo_url: { type: string, nullable: true }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { medication: { $ref: '#/components/schemas/Medication' } } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /health/medications/{id}:
+    put:
+      tags: [Health]
+      summary: Sửa thuốc (chỉ người cùng gia đình với chủ thuốc mới sửa được)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                medication_name: { type: string }
+                dosage: { type: string }
+                reminder_times: { type: array, items: { type: string } }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date, nullable: true }
+                notes: { type: string }
+                is_active: { type: boolean }
+                quantity_total: { type: integer, nullable: true }
+                quantity_remaining: { type: integer, nullable: true }
+                photo_url: { type: string, nullable: true }
+      responses:
+        '200': { description: Đã cập nhật }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Health]
+      summary: Xoá thuốc
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Đã xoá }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /health/medications/adherence:
+    get:
+      tags: [Health]
+      summary: Tỷ lệ tuân thủ uống thuốc theo ngày (cho biểu đồ, 1-90 ngày)
+      parameters:
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: days, in: query, schema: { type: integer, default: 7, minimum: 1, maximum: 90 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      days: { type: integer }
+                      overall_percent: { type: integer, nullable: true }
+                      daily: { type: array, items: { $ref: '#/components/schemas/AdherenceDay' } }
+
+  /health/medications/logs:
+    get:
+      tags: [Health]
+      summary: Nhật ký uống thuốc 1 ngày cụ thể
+      parameters:
+        - { name: user_id, in: query, schema: { type: string, format: uuid } }
+        - { name: date, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { logs: { type: array, items: { $ref: '#/components/schemas/MedicationLog' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /health/medications/logs/{logId}:
+    put:
+      tags: [Health]
+      summary: Đánh dấu 1 liều thuốc (chỉ được cập nhật lịch của CHÍNH MÌNH, không hộ người khác)
+      parameters: [{ name: logId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [taken, skipped, pending] } } } } }
+      responses:
+        '200': { description: "Đã cập nhật (tự trừ/cộng lại quantity_remaining nếu thuốc có theo dõi tồn)" }
+        '400': { description: "Trạng thái không hợp lệ" }
+        '403': { description: "Không phải lịch uống thuốc của chính mình" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /health/medications/logs/{logId}/voice:
+    get:
+      tags: [Health]
+      summary: Lời nhắc giọng nói cho 1 liều thuốc cụ thể (chỉ nghe được của chính mình)
+      parameters: [{ name: logId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, properties: { text: { type: string }, audio_url: { type: string, nullable: true } } }
+        '403': { description: "Không phải lịch uống thuốc của chính mình" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /health/calculate:
+    post:
+      tags: [Health]
+      summary: Tính BMI + TDEE (thuần công thức, không đọc/ghi DB)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weight_kg, height_cm, age]
+              properties:
+                weight_kg: { type: number }
+                height_cm: { type: number }
+                age: { type: integer }
+                activity_level: { type: string, enum: [sedentary, light, moderate, active, very_active], default: sedentary }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      bmi: { type: number }
+                      bmi_category: { type: string, example: "Bình thường" }
+                      tdee_kcal: { type: integer }
+                      friendly_message: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  # ── Prescriptions ─────────────────────────────────────────────────────────
+  /health/prescriptions/scan:
+    post:
+      tags: [Prescriptions]
+      summary: Nhận text đã OCR từ ảnh đơn thuốc (OCR chạy trên máy qua ML Kit), tách thành gợi ý thuốc
+      description: CHƯA lưu vào bảng `medications` — cần gọi tiếp POST .../confirm để lưu thật.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id, image_url, raw_text]
+              properties:
+                user_id: { type: string, format: uuid }
+                image_url: { type: string }
+                raw_text: { type: string, description: "Văn bản đã OCR được — rỗng nếu không đọc được chữ" }
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      scan_id: { type: string, format: uuid }
+                      raw_text: { type: string }
+                      medications: { type: array, items: { $ref: '#/components/schemas/PrescriptionMedicationDraft' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: "raw_text rỗng — ảnh không đọc được chữ" }
+
+  /health/prescriptions/{scanId}/confirm:
+    post:
+      tags: [Prescriptions]
+      summary: Xác nhận (sau khi người dùng xem/sửa) — lưu thật vào bảng medications
+      parameters: [{ name: scanId, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [medications]
+              properties:
+                medications:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      medication_name: { type: string }
+                      dosage: { type: string, nullable: true }
+                      reminder_times: { type: array, items: { type: string } }
+                      start_date: { type: string, format: date }
+                      end_date: { type: string, format: date, nullable: true }
+                      notes: { type: string, nullable: true }
+      responses:
+        '201': { description: "Đã lưu (bỏ qua từng dòng thiếu tên/ngày bắt đầu, không lỗi cả request)" }
+        '400': { description: "Không có thuốc hợp lệ nào để lưu" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: "Lượt quét này đã được xác nhận từ trước" }
+
+  /health/prescriptions/{scanId}:
+    delete:
+      tags: [Prescriptions]
+      summary: Bỏ qua kết quả quét (không tạo lịch thuốc nào)
+      parameters: [{ name: scanId, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Đã bỏ qua }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ── Subscriptions ─────────────────────────────────────────────────────────
+  /subscriptions/plans:
+    get:
+      tags: [Subscriptions]
+      summary: Danh sách gói dịch vụ
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { plans: { type: array, items: { $ref: '#/components/schemas/SubscriptionPlan' } } } } } } } } }
+
+  /subscriptions/checkout:
+    post:
+      tags: [Subscriptions]
+      summary: Nâng cấp gói cho 1 gia đình
+      description: >
+        Chỉ admin/member của CHÍNH gia đình đó (không phải elder) mới gọi được — chặn ở server,
+        không chỉ ẩn UI. `payment_method=mock` (mặc định) bị CHẶN CỨNG khi `NODE_ENV=production`
+        để không "nâng cấp miễn phí" thật ngoài dev; cổng thanh toán thật khác hiện trả 501
+        (chưa nối, xem tasks/backlog).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [family_id, plan]
+              properties:
+                family_id: { type: string, format: uuid }
+                plan: { type: string, enum: [free, premium, family_plus] }
+                payment_method: { type: string, default: mock }
+      responses:
+        '200':
+          description: OK (chỉ mock — cổng thật khác trả 501)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data: { type: object, properties: { transaction_id: { type: string, format: uuid }, payment_url: { type: string, example: "mock" }, expires_in_seconds: { type: integer } } }
+        '400': { description: "Thiếu field, hoặc plan không hợp lệ" }
+        '403': { description: "Không thuộc gia đình này, hoặc là elder" }
+        '501': { description: "Cổng thanh toán chưa được hỗ trợ" }
+        '503': { description: "payment_method=mock nhưng NODE_ENV=production" }
+
+  /families/{fid}/subscription:
+    get:
+      tags: [Subscriptions]
+      summary: Thông tin gói + dung lượng đã dùng của 1 gia đình
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/Subscription' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/transactions:
+    get:
+      tags: [Subscriptions]
+      summary: Lịch sử giao dịch của 1 gia đình
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { transactions: { type: array, items: { $ref: '#/components/schemas/Transaction' } } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── Widget ────────────────────────────────────────────────────────────────
+  /families/{fid}/widget:
+    get:
+      tags: [Widget]
+      summary: Dữ liệu widget màn hình chính (sinh sẵn bởi cron 23:00 hằng ngày)
+      parameters: [{ $ref: '#/components/parameters/FamilyId' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { widget_state: { $ref: '#/components/schemas/WidgetState' } } } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── Admin ─────────────────────────────────────────────────────────────────
+  /admin/overview:
+    get:
+      tags: [Admin]
+      summary: Số liệu tổng quan toàn hệ thống (chỉ users.is_admin)
+      responses:
+        '200': { description: OK }
+        '403': { description: "Không phải quản trị viên hệ thống" }
+
+  /admin/timeseries:
+    get:
+      tags: [Admin]
+      summary: Số liệu theo ngày cho biểu đồ admin (7-60 ngày)
+      parameters: [{ name: days, in: query, schema: { type: integer, default: 14, minimum: 7, maximum: 60 } }]
+      responses:
+        '200': { description: OK }
+        '403': { description: "Không phải quản trị viên hệ thống" }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Danh sách người dùng (tìm theo tên/SĐT/email)
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 50, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        '200': { description: OK }
+        '403': { description: "Không phải quản trị viên hệ thống" }
+
+  /admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Khoá/mở tài khoản, cấp/thu quyền admin hệ thống
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { is_locked: { type: boolean }, is_admin: { type: boolean } } } } }
+      responses:
+        '200': { description: "Đã cập nhật (khoá tài khoản thu hồi luôn mọi refresh token)" }
+        '400': { description: "Cố tự khoá/tự thu quyền của chính mình" }
+        '403': { description: "Không phải quản trị viên hệ thống" }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/families:
+    get:
+      tags: [Admin]
+      summary: Danh sách gia đình + gói + dung lượng (tối đa 200, mới nhất trước)
+      responses:
+        '200': { description: OK }
+        '403': { description: "Không phải quản trị viên hệ thống" }
+
+  # ── Track ─────────────────────────────────────────────────────────────────
+  /track/visit:
+    post:
+      tags: [Track]
+      summary: Ghi 1 lượt truy cập (public — không cần đăng nhập, gắn user nếu có token hợp lệ)
+      security: []
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { platform: { type: string, enum: [app, web] }, path: { type: string } } } } }
+      responses:
+        '200': { description: OK }
+
+  # ── Notifications ─────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Danh sách thông báo của tôi + số chưa đọc
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: object
+                    properties:
+                      notifications: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                      unread_count: { type: integer }
+                      pagination: { type: object, properties: { page: { type: integer }, limit: { type: integer } } }
+
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Chỉ số chưa đọc (cho badge chuông, không tải cả danh sách)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { type: object, properties: { unread_count: { type: integer } } } } } } } }
+
+  /notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Đánh dấu 1 thông báo đã đọc
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: OK }
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Đánh dấu tất cả thông báo đã đọc
+      responses:
+        '200': { description: OK }
+
+  /notifications/{id}:
+    delete:
+      tags: [Notifications]
+      summary: Xoá 1 thông báo
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        '200': { description: Đã xoá }
+
+  # ── Search ────────────────────────────────────────────────────────────────
+  /families/{fid}/search:
+    get:
+      tags: [Search]
+      summary: Tìm kiếm toàn cục trong 1 gia đình (kỷ niệm/sự kiện/thành viên/lời chúc)
+      description: >
+        Sự kiện riêng tư chỉ khớp nếu chính người tìm là người tạo; lời chúc chỉ khớp nếu
+        chính người tìm là người gửi hoặc người nhận — không lộ dữ liệu riêng tư của người khác.
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: q, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/SearchResult' } } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── Year In Review ────────────────────────────────────────────────────────
+  /families/{fid}/year-in-review:
+    get:
+      tags: [Year In Review]
+      summary: Tổng hợp hoạt động 1 năm của gia đình
+      parameters:
+        - { $ref: '#/components/parameters/FamilyId' }
+        - { name: year, in: query, schema: { type: integer, example: 2026 }, description: "Mặc định năm hiện tại" }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { success: { type: boolean, enum: [true] }, data: { $ref: '#/components/schemas/YearInReview' } } } } } }
+        '400': { description: "year không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ── Cây dòng họ / phả hệ (ADR-0016) ─────────────────────────────────────────────────────────────
+  # Mọi route dưới đây trả 404 {error:'Không tìm thấy'} khi tính năng chưa bật cho dòng họ (FAMILY_TREE_ENABLED / FAMILY_TREE_GROUP_ALLOWLIST).
+  # Ghi (POST/PUT/PATCH/DELETE) tối đa 300 lần / 10 phút / người / dòng họ → 429. Người còn sống bị che theo quyền người xem (xem schema TreePerson).
+  /family-groups/{gid}/persons:
+    get:
+      tags: [FamilyTree]
+      summary: Danh sách/tìm người trong cây (phân trang)
+      description: "Thành viên dòng họ. Tìm theo tên/biệt danh không phân biệt dấu (`dao` ra `Đào`). Người đã xoá mềm không có trong danh sách."
+      parameters:
+        - { $ref: '#/components/parameters/GroupId' }
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: family_id, in: query, schema: { type: string, format: uuid }, description: "Lọc theo nhánh" }
+        - { $ref: '#/components/parameters/Page' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200': { description: "OK — data: { persons: TreePerson[], page, limit, total }", content: { application/json: { schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { persons: { type: array, items: { $ref: '#/components/schemas/TreePerson' } }, page: { type: integer }, limit: { type: integer }, total: { type: integer } } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+    post:
+      tags: [FamilyTree]
+      summary: Thêm một người vào cây
+      description: "Quản trị dòng họ, hoặc quản trị nhánh khi `family_id` là nhánh của mình. Ngày khuyết (năm / tháng-năm / đầy đủ / không rõ) qua `*_precision`. `avatar_url` phải là ảnh người gọi vừa tải lên. Tự đồng bộ giỗ/sinh nhật vào Lịch."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TreePersonInput' } } } }
+      responses:
+        '201': { description: "Đã tạo — data: TreePerson (+ can_edit)" }
+        '400': { description: "Dữ liệu không hợp lệ (errors[]: tên trống, ngày sai, ngày mất trước ngày sinh…)" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/FeatureOff' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/persons/{pid}:
+    parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+    get:
+      tags: [FamilyTree]
+      summary: Hồ sơ một người
+      description: "Người còn sống bị che với người xem không đủ quyền: chỉ năm sinh, không âm lịch/tiểu sử/nơi an táng/biệt danh. `user_id` không bao giờ được trả về."
+      responses:
+        '200': { description: "OK — data: TreePerson (+ can_edit)" }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [FamilyTree]
+      summary: Sửa hồ sơ
+      description: "Quản trị dòng họ/nhánh sửa mọi trường; chính chủ (đã nhận nút) chỉ sửa `bio` và `avatar_url`. Ghi nhật ký thay đổi."
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TreePersonInput' } } } }
+      responses:
+        '200': { description: "OK — data: TreePerson" }
+        '400': { description: "Dữ liệu không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [FamilyTree]
+      summary: Xoá mềm
+      description: "Người bị ẩn khỏi cây, cạnh quan hệ giữ nguyên để khôi phục; liên kết tài khoản bị gỡ; giỗ/sinh nhật tự sinh bị xoá khỏi Lịch."
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/restore:
+    post:
+      tags: [FamilyTree]
+      summary: Khôi phục người đã xoá mềm
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/sync-calendar:
+    post:
+      tags: [FamilyTree]
+      summary: Đồng bộ lại giỗ/sinh nhật của cả cây sang Lịch
+      description: "Chỉ quản trị dòng họ; 5 lần/giờ. Không đụng sự kiện do người dùng tự tạo."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { persons, created, updated, removed, skipped }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/persons/{pid}/add-parent:
+    post:
+      tags: [FamilyTree]
+      summary: "Thêm nhanh người mới làm cha/mẹ (tạo người + cạnh trong một giao dịch)"
+      description: "Cùng 3 route `add-child`, `add-spouse`, `add-sibling` (cùng body). Quy tắc ràng buộc: block (409 + `conflicts`) / confirm (409 `needs_confirmation`, gửi lại `force: true`) / info (trong `warnings`)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo — data: { id, display_name, family_id, relation, warnings[] }" }
+        '400': { description: "Dữ liệu không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/add-child:
+    post:
+      tags: [FamilyTree]
+      summary: Thêm nhanh người mới làm con (xem add-parent)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/add-spouse:
+    post:
+      tags: [FamilyTree]
+      summary: Thêm nhanh người mới làm vợ/chồng (xem add-parent)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/add-sibling:
+    post:
+      tags: [FamilyTree]
+      summary: Thêm nhanh anh/chị/em (nối vào cha mẹ hiện có) (xem add-parent)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AddRelativeInput' } } } }
+      responses:
+        '201': { description: "Đã tạo" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/parents:
+    post:
+      tags: [FamilyTree]
+      summary: Nối cha/mẹ cho người đã có
+      description: "Quyền theo nhánh của NGƯỜI CON. Chặn: vòng lặp tổ tiên, tự làm cha mẹ của mình, quá 2 cha mẹ ruột, trùng cạnh…"
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [parent_id], properties: { parent_id: { type: string, format: uuid }, kind: { type: string, enum: [biological, adopted, step], default: biological }, force: { type: boolean } } } } } }
+      responses:
+        '201': { description: "OK — data: { child_id, parent_id, kind, warnings[] }" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/children:
+    post:
+      tags: [FamilyTree]
+      summary: Nối con cho người đã có
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [child_id], properties: { child_id: { type: string, format: uuid }, kind: { type: string, enum: [biological, adopted, step], default: biological }, force: { type: boolean } } } } } }
+      responses:
+        '201': { description: "OK" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/persons/{pid}/parents/{parentId}:
+    parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' }, { name: parentId, in: path, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [FamilyTree]
+      summary: Đổi loại quan hệ cha/mẹ–con (ruột / nuôi / kế)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [kind], properties: { kind: { type: string, enum: [biological, adopted, step] } } } } } }
+      responses:
+        '200': { description: "OK — data: { child_id, parent_id, kind }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+    delete:
+      tags: [FamilyTree]
+      summary: Gỡ quan hệ cha/mẹ–con (không xoá người)
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/unions:
+    post:
+      tags: [FamilyTree]
+      summary: Nối vợ/chồng (hôn nhân) giữa hai người đã có
+      description: "Quyền theo nhánh của MỘT trong hai người. Cho phép nhiều hôn nhân (tái hôn); chặn cùng cha mẹ/ông bà–cháu, tự kết hôn, trùng cặp…"
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [partner_id], properties: { partner_id: { type: string, format: uuid }, kind: { type: string, enum: [marriage, partner], default: marriage }, started_at: { type: string, example: "1975-05" }, force: { type: boolean } } } } } }
+      responses:
+        '201': { description: "OK — data: { id, person_a_id, person_b_id, kind, warnings[] }" }
+        '409': { $ref: '#/components/responses/RelationConflict' }
+  /family-groups/{gid}/unions/{uid}:
+    parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: uid, in: path, required: true, schema: { type: string, format: uuid } } ]
+    patch:
+      tags: [FamilyTree]
+      summary: Sửa thông tin hôn nhân (ngày bắt đầu/kết thúc, lý do kết thúc)
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { kind: { type: string, enum: [marriage, partner] }, started_at: { type: string, nullable: true }, ended_at: { type: string, nullable: true }, end_reason: { type: string, enum: [death, divorce, separated, other], nullable: true } } } } } }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [FamilyTree]
+      summary: Gỡ quan hệ vợ/chồng
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/relatives:
+    get:
+      tags: [FamilyTree]
+      summary: Cha mẹ, vợ/chồng (kể cả cũ), con, anh chị em của một người
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { parents: [{person, kind}], spouses: [{person, union}], children: [{person, kind}], siblings: [{person, half}] } (người sống bị che theo quyền)" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/history:
+    get:
+      tags: [FamilyTree]
+      summary: Nhật ký thay đổi của một người
+      description: "Chỉ quản trị dòng họ/nhánh của người đó."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { history: [...] } (nhật ký gần đây)" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/persons/{pid}/relation-to/{otherId}:
+    get:
+      tags: [FamilyTree]
+      summary: "Xưng hô giữa hai người (vd: \"Bác ruột\", \"Cháu họ\")"
+      description: "`a_calls_b`: người ở `{pid}` gọi `{otherId}` là gì (và chiều ngược lại). `order=rank|age` chọn cách xếp bậc anh/em họ. Không đủ dữ kiện (thiếu thứ tự anh/em, nhánh nội/ngoại…) thì trả `insufficient` thay vì đoán. Quy tắc: docs/project/kinship-rules.md."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' }, { name: otherId, in: path, required: true, schema: { type: string, format: uuid } }, { name: order, in: query, schema: { type: string, enum: [rank, age], default: rank } } ]
+      responses:
+        '200': { description: "OK — data: { a, b, order, a_calls_b: Kinship, b_calls_a: Kinship } — Kinship: { status (ok|insufficient|…), term, side, relation, degree, explanation, missing[] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/tree:
+    get:
+      tags: [FamilyTree]
+      summary: Dữ liệu để vẽ cây (một đoạn của đồ thị quanh người gốc)
+      description: "Không có `root` + `direction=descendants` → rừng (mọi tổ tiên gốc của dòng họ). Tối đa 500 nút/lần: vượt thì `truncated=true`, `expandable` liệt kê nút còn nhánh con để tải tiếp bằng `root=<id>`. Người sống bị che."
+      parameters:
+        - { $ref: '#/components/parameters/GroupId' }
+        - { name: root, in: query, schema: { type: string, format: uuid } }
+        - { name: direction, in: query, schema: { type: string, enum: [descendants, ancestors, both], default: both } }
+        - { name: depth, in: query, schema: { type: integer, minimum: 1, maximum: 6, default: 3 } }
+      responses:
+        '200': { description: "OK", content: { application/json: { schema: { $ref: '#/components/schemas/TreeData' } } } }
+        '400': { description: "direction không hợp lệ" }
+        '404': { description: "Tính năng chưa bật, hoặc `root` không có trong cây" }
+  /family-groups/{gid}/tree/path:
+    get:
+      tags: [FamilyTree]
+      summary: Đường nối giữa hai người (dùng để giải thích xưng hô)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: from, in: query, required: true, schema: { type: string, format: uuid } }, { name: to, in: query, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: "OK — data: { connected: boolean, path: [{ id, via, display_name }] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/tree/health:
+    get:
+      tags: [FamilyTree]
+      summary: Gợi ý rà soát cây (người chưa nối, cha mẹ nhỏ tuổi hơn con, nghi trùng tên)
+      description: "Chỉ quản trị dòng họ/nhánh."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { persons, roots, max_import_rows, isolated[], isolated_total, age_warnings[], age_warnings_total, possible_duplicates[] }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/me/person:
+    get:
+      tags: [FamilyTree]
+      summary: Người trên cây mà tôi đã được liên kết (nếu có)
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { person_id | null, display_name | null, pending_claims: [person_id] }" }
+  /family-groups/{gid}/claims:
+    get:
+      tags: [FamilyTree]
+      summary: Yêu cầu "đây là tôi" (chờ duyệt, hoặc tất cả)
+      description: "Người duyệt (quản trị dòng họ; quản trị nhánh với người thuộc nhánh mình) thấy yêu cầu và người gửi; người gửi chỉ thấy yêu cầu của chính mình."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: status, in: query, schema: { type: string, enum: [pending, all], default: pending } } ]
+      responses:
+        '200': { description: "OK — data: { claims: [{ id, person_id, person_name, user_id?, user_name?, status, message, created_at, decided_at, can_decide, mine }] }" }
+  /family-groups/{gid}/persons/{pid}/claim:
+    post:
+      tags: [FamilyTree]
+      summary: "Gửi yêu cầu nhận một người trên cây là mình"
+      description: "Tối đa 3 yêu cầu chờ duyệt/người. Người duyệt nhận thông báo (type `tree_claim`)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { message: { type: string, maxLength: 500 } } } } } }
+      responses:
+        '201': { description: "OK — data: { id, person_id, status: pending }" }
+        '409': { description: "Người đã được liên kết / bạn đã liên kết với người khác / đã gửi yêu cầu" }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/claims/{cid}/approve:
+    post:
+      tags: [FamilyTree]
+      summary: Duyệt yêu cầu nhận người
+      description: "Một tài khoản chỉ gắn với một người/dòng họ và ngược lại (ràng buộc UNIQUE ở DB, an toàn khi hai quản trị duyệt đồng thời)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: cid, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: "OK — data: { id, status: approved, person_id }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: "Đã được xử lý / người đã có chủ" }
+  /family-groups/{gid}/claims/{cid}/reject:
+    post:
+      tags: [FamilyTree]
+      summary: Từ chối yêu cầu nhận người
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { name: cid, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /family-groups/{gid}/persons/{pid}/link-user:
+    put:
+      tags: [FamilyTree]
+      summary: Quản trị gắn trực tiếp một thành viên với một người trên cây
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [user_id], properties: { user_id: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: "Đã có liên kết" }
+    delete:
+      tags: [FamilyTree]
+      summary: Gỡ liên kết tài khoản khỏi người trên cây
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/persons/{pid}/invite:
+    get:
+      tags: [FamilyTree]
+      summary: Mã mời nhánh của một người chưa có tài khoản (để gửi cho họ)
+      parameters: [ { $ref: '#/components/parameters/GroupId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { family_id, family_name, invite_code, join_path, person_id, hint }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /family-groups/{gid}/persons/bootstrap:
+    post:
+      tags: [FamilyTree]
+      summary: Tạo cây khởi đầu từ danh sách thành viên hiện có
+      description: "Chỉ quản trị dòng họ; 5 lần/giờ. Mỗi thành viên có tên → một người trên cây (gắn sẵn tài khoản). Chạy lại không tạo trùng (UNIQUE dòng họ+tài khoản)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { created, candidates, skipped, linked_total, persons[], limit_reached }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/persons/import:
+    post:
+      tags: [FamilyTree]
+      summary: Nhập hàng loạt từ bảng dán (tên | giới | sinh | mất | cha | mẹ | vợ/chồng)
+      description: "Một giao dịch duy nhất (lỗi → không ghi gì). `dry_run=true` chỉ báo cáo kế hoạch. Gộp với người đã có (cùng tên chuẩn hoá + năm sinh tương thích) thay vì tạo trùng; chạy lại cùng dữ liệu là idempotent. 20 lần/giờ (dry-run 120)."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportInput' } } } }
+      responses:
+        '200': { description: "Chỉ khi dry_run — data: { issues[], confirmations[], summary: { people, parents, unions }, applied: false, ok, needs_confirmation }" }
+        '201': { description: "Đã ghi — data: { issues[], confirmations[], summary, applied: true, ok: true }" }
+        '400': { description: "Thiếu `text` / nhánh không thuộc dòng họ" }
+        '409': { description: "Cần xác nhận (confirmations[]) — gửi lại với force: true" }
+        '422': { description: "Có lỗi dữ liệu (issues[] kèm số dòng); KHÔNG ghi gì" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/import/gedcom:
+    post:
+      tags: [FamilyTree]
+      summary: Nhập GEDCOM 5.5.1 (UTF-8, tối đa 5 MB / 5000 người)
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportInput' } } } }
+      responses:
+        '200': { description: "dry_run — như /persons/import" }
+        '201': { description: "Đã ghi — như /persons/import" }
+        '409': { description: "Cần xác nhận — gửi lại với force: true" }
+        '413': { description: "Tệp quá lớn" }
+        '422': { description: "Tệp không hợp lệ; KHÔNG ghi gì" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/export/gedcom:
+    get:
+      tags: [FamilyTree]
+      summary: Xuất GEDCOM 5.5.1 (UTF-8) — đầy đủ dữ liệu, chỉ quản trị dòng họ
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "Tệp gia-pha.ged", content: { text/plain: { schema: { type: string } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /family-groups/{gid}/export/tree:
+    get:
+      tags: [FamilyTree]
+      summary: Dữ liệu để in sách/sơ đồ phả hệ (PDF dựng ở trình duyệt)
+      description: "Mọi thành viên; người sống đã bị che theo quyền người xem."
+      parameters: [ { $ref: '#/components/parameters/GroupId' } ]
+      responses:
+        '200': { description: "OK — data: { group_name, persons[], parents[], unions[] }" }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /families/{fid}/memories/{mid}/persons:
+    parameters: [ { $ref: '#/components/parameters/FamilyId' }, { name: mid, in: path, required: true, schema: { type: string, format: uuid } } ]
+    get:
+      tags: [FamilyTree]
+      summary: Những người trên cây được gắn vào một kỷ niệm
+      responses:
+        '200': { description: "OK — data: { people: [{ id, display_name, avatar_url, is_deceased }] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [FamilyTree]
+      summary: Thay toàn bộ danh sách người được gắn vào kỷ niệm (tối đa 20)
+      description: "Người tạo kỷ niệm hoặc quản trị gia đình. Chỉ gắn được người CÙNG dòng họ với gia đình của kỷ niệm."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [person_ids], properties: { person_ids: { type: array, maxItems: 20, items: { type: string, format: uuid } } } } } } }
+      responses:
+        '200': { description: "OK — data: { person_ids }" }
+        '400': { description: "Danh sách không hợp lệ / người thuộc dòng họ khác" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /families/{fid}/persons/{pid}/memories:
+    get:
+      tags: [FamilyTree]
+      summary: Kỷ niệm có một người trên cây (chỉ những kỷ niệm người xem được thấy)
+      parameters: [ { $ref: '#/components/parameters/FamilyId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { memories[] }" }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /families/{fid}/persons/{pid}/events:
+    get:
+      tags: [FamilyTree]
+      summary: Giỗ/sinh nhật (sự kiện Lịch tự sinh) của một người
+      parameters: [ { $ref: '#/components/parameters/FamilyId' }, { $ref: '#/components/parameters/PersonId' } ]
+      responses:
+        '200': { description: "OK — data: { events[] }" }
+        '404': { $ref: '#/components/responses/NotFound' }

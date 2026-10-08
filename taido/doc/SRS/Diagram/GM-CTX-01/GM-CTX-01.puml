@@ -1,0 +1,40 @@
+@startuml
+' GM-CTX-01 — System Context Diagram — Golden Memories
+' Render tại https://www.plantuml.com/plantuml (cần internet để include C4)
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title GM-CTX-01 — System Context Diagram — Golden Memories
+
+'──────────────── NGƯỜI DÙNG ────────────────
+Person(grandchild, "Con Cháu (Grandchild)", "Thành viên 18–45 tuổi.\nThiết lập nhóm gia đình, upload kỷ niệm,\ntạo sự kiện Âm lịch, chi trả gói dịch vụ.")
+
+Person(elder, "Ông Bà (Elder)", "Người dùng cao tuổi 55+.\nXem kỷ niệm, nhận lời chúc & thả tim,\nnghe nhắc giọng nói, ghi sức khỏe hàng ngày.")
+
+'──────────────── HỆ THỐNG CHÍNH ────────────────
+System(golden_memories, "Golden Memories", "Nền tảng FamilyTech kết nối gia đình\nnhiều thế hệ — Mobile App + Web App +\nBackend API (/v1) + cron 23:00 & 08:00.")
+
+'──────────────── HỆ THỐNG NGOÀI ────────────────
+System_Ext(sms_provider, "SMS Provider\n(ESMS.vn / Twilio)", "Gửi mã OTP đăng nhập SĐT.\nDev: console.")
+System_Ext(smtp, "SMTP Email Service", "Gửi email chứa mã 6 số +\nmagic link đăng nhập.\nDev: console.")
+System_Ext(google_gis, "Google Identity Services", "Xác minh ID token\ncho Đăng nhập Google.")
+System_Ext(momo, "MoMo Payment Gateway", "Khởi tạo giao dịch + webhook\nxác nhận thanh toán gói cước.\nDev: mock.")
+System_Ext(r2, "Cloudflare R2\nObject Storage", "Lưu ảnh kỷ niệm (thumbnail + full,\nupload presigned).\nDev: local /static.")
+System_Ext(tts, "Supertonic TTS Service", "Tổng hợp giọng tiếng Việt (WAV)\ncho lời nhắc buổi sáng.\nHTTP nội bộ :7788.")
+System_Ext(push_service, "Push Service (FCM/APNs)\n[planned]", "Gửi push nhắc nhở thật —\nbackend đã lưu token.")
+System_Ext(health_platform, "Google Fit / HealthKit\n[planned]", "Dữ liệu bước chân từ cảm biến.")
+
+'──────────────── LUỒNG DỮ LIỆU ────────────────
+Rel(grandchild, golden_memories, "Tạo nhóm & mã mời, upload ảnh,\nsự kiện Âm/Dương + to-do + khách mời,\ngửi lời chúc, mua gói (MoMo)")
+Rel(elder, golden_memories, "Xem kỷ niệm & lời chúc, thả tim,\nnghe nhắc giọng nói, đánh dấu\nuống thuốc, ghi bước chân/nước")
+
+Rel(golden_memories, sms_provider, "Yêu cầu gửi OTP SMS")
+Rel(golden_memories, smtp, "Gửi email mã OTP + magic link")
+Rel(golden_memories, google_gis, "Xác minh Google ID token")
+Rel(golden_memories, momo, "Khởi tạo giao dịch / nhận webhook")
+Rel(golden_memories, r2, "Cấp presigned upload,\nlưu & phục vụ ảnh")
+Rel(golden_memories, tts, "Gửi câu nhắc tiếng Việt,\nnhận WAV 16-bit")
+Rel(golden_memories, push_service, "Gửi payload nhắc nhở (kế hoạch)")
+Rel(golden_memories, health_platform, "Đọc bước chân (kế hoạch, có consent)")
+@enduml

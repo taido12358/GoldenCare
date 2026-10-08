@@ -1,15 +1,22 @@
 import {create} from 'zustand';
 import {createJSONStorage, persist} from 'zustand/middleware';
 import {zustandStorage} from './storage';
+import type {UserRole} from '../services/authService';
 
 interface User {
   id: string;
   name: string | null;
-  phone: string;
+  phone: string | null;
   email?: string | null;
   avatar_url?: string | null;
-  role: 'grandchild' | 'elder' | null;
+  birth_date?: string | null;
+  role: UserRole | null;
   font_size: 'normal' | 'large' | 'x-large';
+  // Chia sẻ sức khỏe (ADR-0010/0012) — mỗi người tự bật/tắt cho CHÍNH MÌNH, không phụ thuộc role.
+  share_health?: boolean;
+  health_consent_at?: string | null;
+  // 'family' (mặc định) = chỉ nhánh mình xem được; 'group' = cả dòng họ (ADR-0012).
+  health_share_scope?: 'family' | 'group';
 }
 
 interface AuthState {

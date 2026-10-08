@@ -1,0 +1,71 @@
+@startuml
+' GM-CLS-03-EN — Send Greeting & Elder Reaction — Class Diagram (English)
+' Render at https://www.plantuml.com/plantuml
+
+title GM-CLS-03 — Greeting & Elder Reaction — Class Diagram
+
+skinparam class {
+  BackgroundColor #FFF7ED
+  BorderColor #A66A00
+}
+
+class TemplateBrowserScreen <<screen/page>> {
+  -occasion: string
+  -style: TemplateStyle
+  +loadTemplates(): Promise<void>
+  +onPick(template): void
+}
+
+class ComposeGreetingScreen <<screen/page>> {
+  -recipients: UserRef[]  // one / many / whole family
+  -occasion: string
+  -message: string
+  +onSend(): Promise<void>
+}
+
+class GreetingService <<service>> {
+  +listTemplates(occasion?): Promise<GreetingTemplate[]>
+  +send(dto): Promise<Greeting>
+  +inbox(tab: received|sent): Promise<Greeting[]>
+  +react(greetingId, emoji): Promise<void>
+  +sendQuickHeart(): Promise<void>
+}
+
+class GreetingController <<server>> {
+  +GET /v1/greetings/templates
+  +POST /v1/greetings
+  +GET /v1/greetings?box=received|sent
+  +POST /v1/greetings/:id/react
+}
+
+class GreetingStore <<zustand>> {
+  +received: Greeting[]
+  +sent: Greeting[]
+  +updateReaction(id, emoji): void
+}
+
+class ElderHomeScreen <<screen, elder mode>> {
+  +latestGreeting: Greeting
+  +onHeartTap(): void  // 1 tap
+}
+
+class GreetingCard <<component>> {
+  +greeting: Greeting
+  +showReactionStatus: boolean
+}
+
+TemplateBrowserScreen --> GreetingService
+ComposeGreetingScreen --> GreetingService
+ComposeGreetingScreen ..> TemplateBrowserScreen : receives selected template
+ElderHomeScreen --> GreetingService : react()
+GreetingService --> GreetingController : HTTPS /v1
+GreetingStore --> GreetingService
+GreetingCard ..> GreetingStore
+ElderHomeScreen --> GreetingCard
+
+note bottom of ElderHomeScreen
+  Elder mode: the latest greeting appears
+  right on the home screen, sending a heart
+  takes exactly 1 tap, font >= 18sp, buttons >= 56dp
+end note
+@enduml
