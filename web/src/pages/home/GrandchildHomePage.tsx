@@ -21,7 +21,9 @@ import { subscriptionService, Subscription } from '../../services/subscriptionSe
 import { familyService, FamilyDashboard } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
 import { familyGroupService } from '../../services/familyGroupService'
-import { healthService, HealthRecord, TodayMedLog } from '../../services/healthService'
+import { healthService, HealthRecord } from '../../services/healthService'
+import { useHomeTasks } from '../../hooks/useHomeTasks'
+import { TodayTasks } from '../../components/TodayTasks'
 import { greetingService, Greeting } from '../../services/greetingService'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
@@ -111,30 +113,20 @@ export default function GrandchildHomePage() {
       .catch(() => setElderHealth(null))
   }, [isElder, elderUserId])
 
-  // "Nhiệm vụ hôm nay" — nhắc thuốc chưa uống của Ông/Bà ngay trên Dashboard, theo đề xuất ưu
-  // tiên cao nhất từ đánh giá tính năng (dựa trên tham khảo Figma + nhu cầu gia đình nhiều thế
-  // hệ): Con cháu THẤY ngay hôm nay còn việc gì cần nhắc mà không phải vào tận màn Quản lý thuốc.
-  //
-  // CHỈ HIỂN THỊ, không cho tích hoàn thành hộ — server chặn đúng (403 "Chỉ có thể cập nhật lịch
-  // uống thuốc của chính mình", xem PUT /health/medications/logs/:id) vì lý do chính đáng: tránh
-  // người khác tích khống "đã uống" thay Ông/Bà, làm sai lệch dữ liệu tuân thủ. Bản đầu tiên có
-  // nút tích hoàn thành trực tiếp ở đây — phát hiện vi phạm đúng luật này khi test thật qua UI,
-  // đã bỏ nút, chỉ còn xem để nhắc bằng lời/điện thoại.
-  const [todayTasks, setTodayTasks] = useState<TodayMedLog[]>([])
+  // "Nhiệm vụ hôm nay" (TASK-058) — danh sách THẬT từ server: thuốc của TẤT CẢ ông bà còn chưa uống / đã trễ,
+  // ông bà báo "cần gọi"/"mệt", và việc cần làm của sự kiện sắp tới. Con cháu tích "đã nhắc" (cả nhà cùng thấy)
+  // hoặc tích xong việc thật; thuốc thì chỉ ông bà tự bấm "đã uống" được (server chặn tích hộ — giữ nguyên luật).
+  // Một hook giữ state cho cả hai bố cục (thẻ dưới `xl`, panel phải từ `xl`) để chỉ gọi API một lần.
+  const homeTasks = useHomeTasks(currentFamily?.id, !isElder && !!currentFamily)
+
+  // Chỉ dùng cho checklist "Bắt đầu nhanh" (ông/bà đã có lịch nhắc thuốc chưa).
   const [hasMedication, setHasMedication] = useState(false)
   useEffect(() => {
-    if (isElder || !elderUserId) { setTodayTasks([]); setHasMedication(false); return }
-    const d = new Date()
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    healthService.getMedicationsToday(elderUserId, today)
-      .then(r => setTodayTasks(r.data.data.logs))
-      .catch(() => setTodayTasks([]))
+    if (isElder || !elderUserId) { setHasMedication(false); return }
     healthService.getMedications(elderUserId)
       .then(r => setHasMedication(r.data.data.medications.length > 0))
       .catch(() => setHasMedication(false))
   }, [isElder, elderUserId])
-
-  const pendingTasks = todayTasks.filter(t => t.status === 'pending' || t.status === 'missed')
 
   // Family Dashboard — trạng thái ông bà + thuốc hôm nay + sự kiện 7 ngày
   const [dashboard, setDashboard] = useState<FamilyDashboard | null>(null)
@@ -403,30 +395,10 @@ export default function GrandchildHomePage() {
             còn dấu vết gì, trên mọi màn hình hẹp hơn desktop rộng (laptop 13"-14" phổ biến cũng dưới
             1280px). Bug thật phát hiện khi rà soát theo góp ý ChatGPT ("Ông bà chưa ghi nhận sức khỏe
             hôm nay" nên luôn thấy được ở Trang chủ, không phải tuỳ độ rộng cửa sổ trình duyệt). */}
-        {pendingTasks.length > 0 && (
-          <Card padding="lg" className="xl:hidden space-y-4">
-            <h2 className="text-lg font-semibold text-ink leading-tight">Nhiệm vụ hôm nay{elderMember ? ` · ${elderMember.name}` : ''}</h2>
-            <div className="space-y-3">
-              {pendingTasks.map(task => (
-                <button
-                  type="button"
-                  key={task.id}
-                  onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
-                  className="w-full flex items-center gap-3 text-left group"
-                >
-                  <span className={`w-[18px] h-[18px] rounded-[4px] flex-shrink-0 border-2 ${task.status === 'missed' ? 'border-danger' : 'border-primary'}`} aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">{task.medication_name}</p>
-                    <p className="text-xs font-medium text-ink-soft mt-0.5">
-                      {task.scheduled_time}{task.dosage ? ` · ${task.dosage}` : ''}{task.status === 'missed' && ' · Đã trễ giờ'}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </Card>
-        )}
-
+        <Card padding="lg" className="xl:hidden space-y-4" aria-label="Nhiệm vụ hôm nay">
+          <h2 className="text-lg font-semibold text-ink leading-tight">Nhiệm vụ hôm nay</h2>
+          <TodayTasks state={homeTasks} variant="card" />
+        </Card>
         {/* Nhắc bằng giọng nói hôm nay */}
         {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
 
@@ -562,36 +534,14 @@ export default function GrandchildHomePage() {
             </div>
           )}
 
-          {/* Nhiệm vụ hôm nay — CHỈ để Con cháu biết mà nhắc bằng lời/điện thoại, không có nút tích
-              hoàn thành hộ (xem ghi chú ở khai báo pendingTasks phía trên). Bấm vào để đi thẳng
-              tới màn Quản lý thuốc — nơi ĐÚNG người (Ông/Bà) mới tự đánh dấu đã uống được. */}
-          {pendingTasks.length > 0 && (
-            <div className="mt-[62px]">
-              <h3 className="text-xl font-semibold text-ink leading-6">Nhiệm vụ</h3>
-              <div className="mt-6 space-y-4">
-                {pendingTasks.map(task => (
-                  <button
-                    type="button"
-                    key={task.id}
-                    onClick={() => navigate(`/health/medications?user_id=${elderUserId}`)}
-                    className="w-full flex items-center gap-3 text-left group"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-base font-semibold text-ink truncate leading-[22px] group-hover:text-primary transition-colors">{task.medication_name}</p>
-                      <p className="text-xs font-medium text-primary mt-[7px] leading-4">
-                        {task.scheduled_time}{task.dosage ? ` | ${task.dosage}` : ''}
-                        {task.status === 'missed' && ' | Đã trễ giờ'}
-                      </p>
-                    </div>
-                    <span
-                      className={`w-[21px] h-[21px] rounded-[4px] flex-shrink-0 border-2 ${task.status === 'missed' ? 'border-danger' : 'border-primary'}`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                ))}
-              </div>
+          {/* Nhiệm vụ hôm nay — danh sách thật, tích được (xem ghi chú ở `useHomeTasks`): tích "đã nhắc"
+              cho thuốc/báo mệt, tích xong cho việc cần làm của sự kiện; thuốc chỉ ông bà tự bấm "đã uống". */}
+          <div className="mt-[62px]">
+            <h3 className="text-xl font-semibold text-ink leading-6">Nhiệm vụ hôm nay</h3>
+            <div className="mt-6">
+              <TodayTasks state={homeTasks} variant="panel" />
             </div>
-          )}
+          </div>
 
           {/* Dung lượng lưu trữ */}
           <div className="mt-[56px]">

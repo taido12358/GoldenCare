@@ -22,6 +22,7 @@ import familyTreeImportRouter from './routes/familyTreeImport'
 import memoryPersonsRouter from './routes/memoryPersons'
 import { familyRouter as pairingFamilyRouter, authRouter as pairingAuthRouter } from './routes/pairing'
 import todayRouter           from './routes/today'
+import homeTasksRouter       from './routes/homeTasks'
 import memoryRouter, { uploadPresignedRouter } from './routes/memory'
 import calendarRouter        from './routes/calendar'
 import eventExtrasRouter     from './routes/eventExtras'
@@ -133,6 +134,7 @@ app.use('/v1/family-groups', familyTreeImportRouter)    // nhập hàng loạt +
 app.use('/v1/families',      memoryPersonsRouter)     // kỷ niệm/sự kiện ↔ người trên cây (TASK-046)
 app.use('/v1/families',      pairingFamilyRouter)     // POST /:fid/elders, /:fid/elders/:uid/pairing
 app.use('/v1/families',      todayRouter)             // GET /:fid/members/:uid/today — màn "Hôm nay"
+app.use('/v1/families',      homeTasksRouter)         // GET /:fid/tasks/today, PUT|DELETE /:fid/tasks/:key/ack — "Nhiệm vụ hôm nay" (TASK-058)
 app.use('/v1/families',      memoryRouter)
 app.use('/v1/families',      calendarRouter)
 app.use('/v1/families',      eventExtrasRouter)

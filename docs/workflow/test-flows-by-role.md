@@ -143,6 +143,14 @@ Ba lớp vai trò **không** trộn nhau: (1) vai trò **tài khoản** `users.r
 | HOME-06 | D | Nước: **+1 ly** | Tăng số ml hôm nay; thanh tiến độ cập nhật | ☐ |
 | HOME-07 | A | Vào trang A bằng `/elder-home` | Xem được trang của ông bà (chế độ xem) | ☐ |
 | HOME-08 | D | Thẻ "Lời nhắc hôm nay" | Có chữ nhắc (vd ngày giỗ); nút ▶ **chỉ hiện** khi đã bật TTS (hiện đang tắt) | ☐ |
+| HOME-09 | A/B | Chuẩn bị: ông bà có thuốc chưa uống (có liều đã quá giờ), 1 ông bà bấm "Gọi cho tôi", sự kiện 2 ngày tới có việc cần làm. Mở `/home` | Thẻ **"Nhiệm vụ hôm nay"** (panel phải từ 1280 px, thẻ trong cột chính dưới 1280 px) liệt kê: thuốc **của mọi ông bà** (liều trễ tô đỏ, ghi "Đã trễ giờ"), "Gọi cho …", việc cần làm kèm "Ngày mai / Còn N ngày"; dòng "Còn N việc" | ☐ |
+| HOME-10 | A | Bấm ô vuông của một thuốc / "Gọi cho …" | Ô thành dấu ✓, hiện nhãn **"Đã nhắc · <tên A>"** ngay; tải lại trang vẫn còn; ông bà vẫn chưa "đã uống" (không bị tích hộ) | ☐ |
+| HOME-11 | B | Cùng gia đình với A, mở `/home` sau HOME-10 | B thấy **"Đã nhắc · <tên A>"** (khỏi nhắc trùng); B bấm lại ô ⇒ bỏ dấu, A thấy trở về "chưa nhắc" sau lần làm mới (≤ 60 giây hoặc khi quay lại tab) | ☐ |
+| HOME-12 | A | Bấm ô của **việc cần làm** (sự kiện) | Gạch ngang; mở trang chi tiết sự kiện ⇒ việc đó đã **hoàn thành thật**; lần làm mới sau việc biến khỏi danh sách | ☐ |
+| HOME-13 | D | Ông bà bấm **Đã uống** cho liều trong HOME-09 | Làm mới Trang chủ của A ⇒ nhiệm vụ thuốc đó **tự biến mất** (kể cả khi A đã bấm "đã nhắc") | ☐ |
+| HOME-14 | A | Ông bà C **tắt chia sẻ sức khỏe**; tạo việc trong sự kiện **riêng tư** của B | Nhiệm vụ của C **không** hiện; việc của sự kiện riêng tư của B **không** hiện với A (B vẫn thấy) | ☐ |
+| HOME-15 | A | Gia đình không có ông bà nào, không sự kiện | Thẻ hiện "Hôm nay không còn việc cần làm" + giải thích việc sẽ hiện ở đây | ☐ |
+| HOME-16 | D/E | Gọi API `GET /v1/families/:fid/tasks/today` bằng tài khoản ông bà | 403 "Chỉ người chăm sóc mới xem được nhiệm vụ hôm nay" | ☐ |
 
 ---
 
