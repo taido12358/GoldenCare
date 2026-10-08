@@ -46,7 +46,7 @@ Ba lớp vai trò **không** trộn nhau: (1) vai trò **tài khoản** `users.r
 | Tạo nhánh mới, thống kê dòng họ (`group_admin`) | ✗ | ✅ | ✗ | ✗ | ✗ |
 | Tạo kỷ niệm, ảnh | ✗ | ✅ | ✅ | ✅ (kể chuyện) | ✗ |
 | Sửa kỷ niệm | ✗ | người tạo **hoặc** admin | người tạo | người tạo | ✗ |
-| **Xoá** kỷ niệm | ✗ | **chỉ người tạo** | chỉ người tạo | chỉ người tạo | ✗ |
+| **Xoá** kỷ niệm (server) | ✗ | ✅ **mọi** kỷ niệm của gia đình mình | chỉ người tạo | chỉ người tạo | ✗ |
 | Bình luận kỷ niệm | ✗ | ✅ | ✅ | **✗** ("dành cho Con cháu") | ✗ |
 | Ghi âm "Kể chuyện" | ✗ | ✅ | ✅ | ✅ | ✗ |
 | Sửa chữ của bản ghi âm | ✗ | ✅ | ✅ | chỉ bản **của mình** | ✗ |
@@ -157,11 +157,11 @@ Ba lớp vai trò **không** trộn nhau: (1) vai trò **tài khoản** `users.r
 | MEM-05 | B | Mở chi tiết, bấm ảnh | Trình xem ảnh toàn màn, lướt được | ☐ |
 | MEM-06 | A | Sửa kỷ niệm do **B** tạo (A là admin) | Được phép | ☐ |
 | MEM-07 | B (không phải người tạo) | Sửa kỷ niệm của người khác | Chặn: "Chỉ người tạo hoặc quản trị gia đình mới sửa được" | ☐ |
-| MEM-08 | A (admin) | **Xoá** kỷ niệm do B tạo | **Chặn**: "Bạn chỉ có thể xoá kỷ niệm do mình tạo" | ☐ |
-| MEM-09 | B (người tạo) | Xoá kỷ niệm của mình | Xoá; file ảnh bị dọn; **dung lượng giảm** | ☐ |
-| MEM-10 | B | Thêm/xoá ảnh trong kỷ niệm đã tạo | Thành công; hết dung lượng → "Đã hết dung lượng lưu trữ…" (413) | ☐ |
+| MEM-08 | A (admin) | **Xoá** kỷ niệm do B tạo | **Server cho phép** (người tạo **hoặc** quản trị gia đình). ⚠ Giao diện web **chưa có nút "Xoá kỷ niệm"** nên chưa test được bằng tay — xem [TASK-053](../../tasks/backlog/TASK-053.md). Muốn kiểm ngay: gọi API `DELETE /families/:fid/memories/:mid` bằng token của A | ☐ |
+| MEM-09 | B (người tạo) | Xoá kỷ niệm của mình (API; web chưa có nút) | Xoá; file ảnh + ghi âm bị dọn; **dung lượng giảm**; B' (thành viên thường, không phải người tạo) gọi cùng API → 403 "Bạn chỉ có thể xoá kỷ niệm do mình tạo" (câu báo lỗi này gây hiểu nhầm là admin cũng bị chặn — sẽ sửa ở TASK-053) | ☐ |
+| MEM-10 | B | Thêm/xoá ảnh trong kỷ niệm (kể cả kỷ niệm của người khác) | Thành công — **hiện mọi thành viên gia đình đều thêm/xoá được ảnh** của mọi kỷ niệm (không kiểm người tạo; xem TASK-055); hết dung lượng → "Đã hết dung lượng lưu trữ…" (413) | ☐ |
 | MEM-11 | B | **Bình luận** + thả cảm xúc; xoá bình luận của mình | Hoạt động; người khác không xoá được bình luận của bạn | ☐ |
-| MEM-12 | D/E | Mở kỷ niệm: **thả cảm xúc** rồi thử **bình luận** | Thả cảm xúc ✅ (cả hai vai); bình luận **bị chặn** ("Tính năng này dành cho Con cháu"). Nếu giao diện vẫn hiện ô bình luận cho ông bà, ghi nhận là điểm cần cải thiện (server đã chặn đúng) | ☐ |
+| MEM-12 | D/E | Mở kỷ niệm: **thả cảm xúc** rồi tìm ô **bình luận** | Thả cảm xúc ✅ (cả hai vai). Ô viết bình luận **bị ẩn** với tài khoản Ông bà; gọi API bình luận → 403 "Tính năng này dành cho Con cháu". ⚠ Ca lệch cần thử (TASK-054): tài khoản Ông bà đã **tạo gia đình** (vai trò gia đình `admin`) — giao diện ẩn nhưng server cho phép; hoặc tài khoản Con cháu bị đổi vai trò gia đình thành `elder` — giao diện hiện ô nhưng server từ chối | ☐ |
 | MEM-13 | D | `/story` (hoặc nút **Kể chuyện**): cho phép micro → ghi âm → dừng → lưu | Tự tạo kỷ niệm; hiển thị trình phát; ghi ≤ 10 phút; ghi >10 phút bị chặn/dừng | ☐ |
 | MEM-14 | D | Ghi âm khi **từ chối** quyền micro | Thông báo thân thiện, không crash | ☐ |
 | MEM-15 | A | Trong kỷ niệm của D: **nghe lại**, **Sửa văn bản** (gõ chữ thủ công), lưu | Lưu được; nhãn nguồn "Do máy nhận dạng" chỉ hiện nếu chữ do trình duyệt tạo | ☐ |
