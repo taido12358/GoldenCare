@@ -530,7 +530,7 @@ export default function MedicationPage() {
             hint="Hệ thống tự trừ dần mỗi lần đánh dấu đã uống và báo khi sắp hết"
           />
           <div>
-            <label className="block text-sm font-bold text-ink-soft mb-1.5">Ảnh viên thuốc (giúp Ông/Bà nhận diện)</label>
+            <label className="block text-sm font-bold text-ink-soft mb-1.5">Ảnh viên thuốc (giúp người thân nhận diện)</label>
             <input
               type="file"
               accept="image/*"

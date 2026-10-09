@@ -87,7 +87,7 @@ export default function GroupStatsPage() {
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           <div><p className="text-2xl font-extrabold">{totals.family_count}</p><p className="text-xs text-white/70">Nhánh</p></div>
           <div><p className="text-2xl font-extrabold">{totals.member_count}</p><p className="text-xs text-white/70">Thành viên</p></div>
-          <div><p className="text-2xl font-extrabold">{totals.elder_count}</p><p className="text-xs text-white/70">Ông bà</p></div>
+          <div><p className="text-2xl font-extrabold">{totals.elder_count}</p><p className="text-xs text-white/70">Người thân</p></div>
           <div><p className="text-2xl font-extrabold">{totals.memory_count}</p><p className="text-xs text-white/70">Kỷ niệm</p></div>
           <div><p className="text-2xl font-extrabold">{totals.event_count}</p><p className="text-xs text-white/70">Sự kiện</p></div>
         </div>
@@ -101,7 +101,7 @@ export default function GroupStatsPage() {
             <Card key={b.id} padding="md">
               <p className="font-extrabold text-ink truncate mb-1.5">{b.name}</p>
               <p className="text-xs font-medium text-muted inline-flex items-center flex-wrap gap-x-1">
-                {b.member_count} thành viên · <Icon name="user" size={12} /> {b.elder_count} ông bà · <Icon name="camera" size={12} /> {b.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {b.event_count} sự kiện
+                {b.member_count} thành viên · <Icon name="user" size={12} /> {b.elder_count} người thân · <Icon name="camera" size={12} /> {b.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {b.event_count} sự kiện
               </p>
             </Card>
           ))}

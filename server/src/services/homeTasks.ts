@@ -53,7 +53,7 @@ interface TodoRow { id: string; event_id: string; title: string }
 interface AckRow { task_key: string; acked_by_name: string | null; acked_at: string | Date | null }
 
 const placeholders = (n: number) => Array(n).fill('?').join(',')
-const shortName = (n: string | null) => (n && n.trim()) || 'Ông bà'
+const shortName = (n: string | null) => (n && n.trim()) || 'Người thân'
 
 function whenLabel(daysUntil: number): string {
   if (daysUntil <= 0) return 'Hôm nay'

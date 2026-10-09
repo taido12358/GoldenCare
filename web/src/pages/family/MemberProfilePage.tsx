@@ -19,7 +19,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   admin: { label: 'Quản trị', color: 'blue' },
   member: { label: 'Thành viên', color: 'green' },
-  elder: { label: 'Ông bà', color: 'yellow' },
+  elder: { label: 'Người thân lớn tuổi', color: 'yellow' },
 }
 
 function Stat({ icon, label, value, warn }: { icon: 'pill' | 'droplet' | 'footprints' | 'clock'; label: string; value: string; warn?: boolean }) {

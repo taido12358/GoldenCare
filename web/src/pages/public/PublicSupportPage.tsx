@@ -17,7 +17,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     q: 'Làm sao để tạo và mời thành viên vào Family Group?',
-    a: 'Sau khi đăng nhập, vào mục "Gia đình" và chọn "Tạo nhóm gia đình mới". Đặt tên nhóm và chọn ảnh đại diện. Để mời thành viên, vào trang nhóm → nhấn "Mời thành viên" → chia sẻ mã QR hoặc đường link mời. Ông bà và những thành viên không quen công nghệ chỉ cần quét mã QR là tham gia được ngay, không cần email hay mật khẩu phức tạp.',
+    a: 'Sau khi đăng nhập, vào mục "Gia đình" và chọn "Tạo nhóm gia đình mới". Đặt tên nhóm và chọn ảnh đại diện. Để mời thành viên, vào trang nhóm → nhấn "Mời thành viên" → chia sẻ mã QR hoặc đường link mời. Người thân và những thành viên không quen công nghệ chỉ cần quét mã QR là tham gia được ngay, không cần email hay mật khẩu phức tạp.',
   },
   {
     q: 'Tôi có thể tải lên bao nhiêu ảnh?',

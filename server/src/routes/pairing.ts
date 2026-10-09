@@ -29,7 +29,7 @@ familyRouter.post('/:fid/elders', requireAuth, requireFamilyMember, requireFamil
   async (req: Request, res: Response): Promise<void> => {
     const b = req.body as { name?: unknown; contact_phone?: unknown }
     const name = typeof b.name === 'string' ? b.name.trim() : ''
-    if (!name || name.length > 100) { res.status(400).json({ success: false, error: 'Tên ông bà là bắt buộc (tối đa 100 ký tự)' }); return }
+    if (!name || name.length > 100) { res.status(400).json({ success: false, error: 'Tên người thân là bắt buộc (tối đa 100 ký tự)' }); return }
     let contactPhone: string | null = null
     if (b.contact_phone !== undefined && b.contact_phone !== null && b.contact_phone !== '') {
       const p = typeof b.contact_phone === 'string' ? b.contact_phone.replace(/[\s.-]/g, '') : ''
@@ -48,7 +48,7 @@ familyRouter.post('/:fid/elders', requireAuth, requireFamilyMember, requireFamil
     })
     if (!created) return
     const pairing = await issuePairing({ familyId: req.params.fid, elderUserId: elderId, createdBy: req.user!.id })
-    logger.info(`[pairing] ${req.user!.id} tạo tài khoản ông bà ${elderId} trong gia đình ${req.params.fid}`)
+    logger.info(`[pairing] ${req.user!.id} tạo tài khoản người thân ${elderId} trong gia đình ${req.params.fid}`)
 
     res.status(201).json({ success: true, data: { elder: { id: elderId, member_id: memberId, name, contact_phone: contactPhone }, pairing } })
   })
@@ -61,7 +61,7 @@ familyRouter.post('/:fid/elders/:uid/pairing', requireAuth, requireFamilyMember,
       `SELECT u.id FROM family_members fm INNER JOIN users u ON u.id = fm.user_id
        WHERE fm.family_id=? AND fm.user_id=? AND u.is_managed=1`,
       [req.params.fid, req.params.uid])
-    if (!elder) { res.status(404).json({ success: false, error: 'Không tìm thấy tài khoản ông bà do bạn quản lý trong gia đình này' }); return }
+    if (!elder) { res.status(404).json({ success: false, error: 'Không tìm thấy tài khoản người thân do bạn quản lý trong gia đình này' }); return }
 
     if ((req.body as { revoke_sessions?: unknown })?.revoke_sessions === true) {
       await query('DELETE FROM refresh_tokens WHERE user_id=?', [elder.id])
@@ -93,6 +93,6 @@ authRouter.post('/pair/redeem', redeemLimiter, async (req: Request, res: Respons
     if (out.error === 'locked') { res.status(403).json({ success: false, error: 'Tài khoản đã bị khóa. Vui lòng liên hệ con cháu.' }); return }
     invalid(); return
   }
-  logger.info(`[pairing] ông bà ${row.elder_user_id} đã ghép thiết bị`)
+  logger.info(`[pairing] người thân ${row.elder_user_id} đã ghép thiết bị`)
   res.json({ success: true, data: out.session })
 })

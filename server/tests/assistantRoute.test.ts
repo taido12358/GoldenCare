@@ -161,7 +161,7 @@ test('FAQ sức khỏe: MẶC ĐỊNH TẮT (chưa bác sĩ duyệt) → chuyể
   d = (await ask('quên uống thuốc thì sao')).json.data
   assert.equal(d.kind, 'info'); assert.equal(d.intent, 'faq:quen-uong-thuoc')
   assert.match(d.text, /không uống gấp đôi/)
-  assert.match(d.disclaimer, /chỉ là thông tin để ông bà tham khảo/)
+  assert.match(d.disclaimer, /chỉ là thông tin để bác tham khảo/)
 })
 
 test('không hiểu → đề nghị nhắn con cháu (KHÔNG tự gửi); câu cá nhân/nguy hiểm không lưu nội dung', async () => {
@@ -176,7 +176,7 @@ test('không hiểu → đề nghị nhắn con cháu (KHÔNG tự gửi); câu 
 })
 
 test('chào hỏi / cảm ơn / gọi con cháu', async () => {
-  assert.match((await ask('xin chào')).json.data.text, /Con chào ông bà/)
+  assert.match((await ask('xin chào')).json.data.text, /Con chào bác/)
   assert.match((await ask('cảm ơn con')).json.data.text, /không có gì/)
   const call = (await ask('gọi cho con')).json.data
   assert.equal(call.actions.length, 1)

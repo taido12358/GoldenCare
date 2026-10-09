@@ -48,6 +48,7 @@
 | 14 | Nhắc thuốc bằng giọng nói (TTS) | ✔ | — | 🟡 LIVE-HẠN CHẾ | 167 bản ghi giọng. TTS qua OpenRouter (`gemini-3.8-flash-lite-tts`) **tắt**; chưa tính vào `ai_usage` |
 | 15 | Vòng chăm sóc: báo "tôi khoẻ/mệt/gọi tôi", cảnh báo bỏ lỡ liều, "lâu không mở app", Web Push | ✔ | — | ✅ LIVE | 154 cảnh báo `inactive_elder`, 704 `medication_missed` (xem N03) |
 | 15b | **Nhiệm vụ hôm nay** ở Trang chủ web: danh sách thật (thuốc của mọi ông bà, báo "cần gọi/mệt", việc cần làm của sự kiện), tích "đã nhắc" dùng chung cả gia đình, tích xong việc thật | ✔ | — | 🧪 **CODE-ONLY — đã kiểm trên MySQL thật + trình duyệt, CHƯA deploy** (migration 046, chờ chủ dự án cho phép) | TASK-058, nhánh `feat/home-tasks-real`; trước đây chỉ là danh sách thuốc của 1 ông bà, ô vuông không bấm được |
+| 15c | **Làm lại trải nghiệm theo hướng gia đình (đợt 1)**: bỏ chọn vai trò lúc đăng ký (chỉ tên + ảnh đại diện tuỳ chọn + cỡ chữ), trang Chào mừng có hoạt hình, đổi "ông bà" thành "người thân" (giao diện + thông báo), đổi ảnh đại diện không cần có gia đình. Các đợt sau: ảnh header, sidebar, lịch + ảnh, lời chúc dạng chat, cây gia đình | ✔ | — | 🧪 **CODE-ONLY** — đã kiểm trên giao diện thật (Edge), 450 test xanh, chưa deploy | Kế hoạch 5 giai đoạn; giai đoạn 1 xong ở nhánh `feat/ux-phase1-welcome-copy` |
 | 16 | Trợ lý hỏi–đáp có lớp an toàn (không LLM) | ✔ | — | ✅ LIVE | Quy tắc cứng, không gọi AI |
 | 17 | Thông báo trong ứng dụng (chuông, danh sách) | ✔ | ✔ | ✅ LIVE | 745 thông báo |
 | 18 | Tìm kiếm toàn cục (⌘K) | ✔ | ✔ | ✅ LIVE | |
@@ -308,3 +309,4 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | 2026-10-09 | Chủ dự án chốt: giữ Free = 1 thành viên (đóng quyết định chính sách Free) | Trả lời câu hỏi trước khi deploy |
 | 2026-10-09 | Thử bản chờ deploy trên bản sao dữ liệu production (migration sạch, 320/320 GET OK, hạn mức đúng, thêm ông bà + SĐT + ghép QR OK); đo lại phân bố gói (free 23); sửa đề xuất dữ liệu: KHÔNG hạ 13 gia đình Basic; thêm quyết định chính sách Free | Yêu cầu: đã có người dùng thật, bảo đảm không lỗi |
 | 2026-10-08 | Thêm N08 (gia đình free tự thành Basic mỗi lần deploy — đã sửa mã, chưa deploy, dữ liệu prod chưa sửa); cập nhật phân bố gói đo lại và số liệu: 450 test, 47 migration | Yêu cầu "kiểm tra trang thêm ông bà … gói free thêm rất nhiều" (giữ nguyên SĐT/SMS) |
+| 2026-10-09 | Thêm dòng 15c: làm lại trải nghiệm đợt 1 (bỏ chọn vai trò, trang Chào mừng, đổi "ông bà" → "người thân"; CODE-ONLY, chưa deploy) | Yêu cầu "sửa đổi lớn cho web để phù hợp thị trường" |

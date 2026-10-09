@@ -19,9 +19,9 @@ export function HealthConsentCard() {
     try {
       const res = await authService.setHealthSharing(share)
       setUser({ share_health: res.data.data.share_health, health_consent_at: res.data.data.health_consent_at })
-      toast.success(share ? 'Cảm ơn ông bà. Con cháu sẽ yên tâm hơn ạ.' : 'Con đã ghi nhận. Con cháu sẽ không xem được thông tin này.')
+      toast.success(share ? 'Cảm ơn bác. Con cháu sẽ yên tâm hơn ạ.' : 'Con đã ghi nhận. Con cháu sẽ không xem được thông tin này.')
     } catch {
-      toast.error('Chưa lưu được. Ông bà thử lại giúp con nhé.')
+      toast.error('Chưa lưu được. Bác thử lại giúp con nhé.')
     } finally {
       setBusy(null)
     }
@@ -34,7 +34,7 @@ export function HealthConsentCard() {
         <div className="space-y-1">
           <h2 className="text-2xl font-bold text-ink leading-tight">Cho con cháu yên tâm nhé?</h2>
           <p className="text-xl text-ink-soft leading-relaxed">
-            Con cháu sẽ biết ông bà đã uống thuốc, uống nước chưa, và lần cuối ông bà mở ứng dụng. Ông bà đổi ý lúc nào cũng được.
+            Con cháu sẽ biết bác đã uống thuốc, uống nước chưa, và lần cuối bác mở ứng dụng. Bác đổi ý lúc nào cũng được.
           </p>
         </div>
       </div>

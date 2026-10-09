@@ -30,7 +30,7 @@ router.put('/:fid/tasks/:key/ack', requireAuth, requireFamilyMember, ackLimiter,
   // Chỉ nhận khoá của nhiệm vụ đang thật sự tồn tại hôm nay (không để ghi rác / khoá của gia đình khác vào bảng).
   const current = await buildHomeTasks(fid, req.user!.id)
   const task = current.tasks.find(t => t.key === key && t.completable === 'ack')
-  if (!task) { res.status(404).json({ success: false, error: 'Nhiệm vụ này không còn nữa (có thể ông bà đã tự làm xong)' }); return }
+  if (!task) { res.status(404).json({ success: false, error: 'Nhiệm vụ này không còn nữa (có thể người thân đã tự làm xong)' }); return }
 
   const date = todayISO()
   await query('INSERT IGNORE INTO task_acks (family_id, task_key, task_date, acked_by) VALUES (?,?,?,?)', [fid, key, date, req.user!.id])

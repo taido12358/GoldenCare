@@ -9,7 +9,7 @@ import { toast } from '../store/useToastStore'
 import { getFriendlyErrorMessage } from '../utils/errorMessage'
 
 const RELATIONS: { value: GreetingDraftRelation; label: string }[] = [
-  { value: 'to_grandparent', label: 'Cháu gửi ông bà' },
+  { value: 'to_grandparent', label: 'Cháu gửi người lớn tuổi' },
   { value: 'to_parent', label: 'Con gửi bố mẹ' },
   { value: 'to_child', label: 'Gửi con cháu' },
   { value: 'to_sibling', label: 'Anh chị em' },

@@ -26,8 +26,8 @@ export async function saveStoryAudio(familyId: string, memoryId: string, story: 
     })
   } catch (err) {
     if (axios.isAxiosError(err) && err.response?.status === 413) throw new Error('Đã hết dung lượng lưu trữ của gia đình. Con cháu có thể nâng cấp gói để lưu thêm.')
-    if (axios.isAxiosError(err) && err.response?.status === 429) throw new Error('Thao tác quá nhanh, ông bà thử lại sau ít phút nhé.')
+    if (axios.isAxiosError(err) && err.response?.status === 429) throw new Error('Thao tác quá nhanh, bác thử lại sau ít phút nhé.')
     if (axios.isAxiosError(err) && err.response?.data && typeof (err.response.data as { error?: string }).error === 'string') throw new Error((err.response.data as { error: string }).error)
-    throw new Error('Chưa lưu được câu chuyện. Ông bà kiểm tra mạng rồi thử lại nhé.')
+    throw new Error('Chưa lưu được câu chuyện. Bác kiểm tra mạng rồi thử lại nhé.')
   }
 }

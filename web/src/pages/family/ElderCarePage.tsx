@@ -95,18 +95,18 @@ export default function ElderCarePage() {
     <div className="page-container animate-fade-in space-y-6 max-w-3xl">
       <PageHeader
         icon={<Icon name="heart-pulse" size={22} />}
-        title="Ông bà hôm nay thế nào"
-        subtitle="Thông tin do ông bà đồng ý chia sẻ — chỉ con cháu trong gia đình xem được"
+        title="Người thân hôm nay thế nào"
+        subtitle="Thông tin do người thân đồng ý chia sẻ — chỉ con cháu trong gia đình xem được"
         backTo="/home"
-        actions={<Button variant="ghost" size="sm" onClick={() => navigate('/family-group/add-elder')}><Icon name="user-plus" size={16} /> Thêm ông bà</Button>}
+        actions={<Button variant="ghost" size="sm" onClick={() => navigate('/family-group/add-elder')}><Icon name="user-plus" size={16} /> Thêm người thân</Button>}
       />
 
       {elders.length === 0 && (
         <EmptyState
           icon="👵"
-          title="Gia đình chưa có ông bà"
-          message="Thêm ông bà để cùng theo dõi việc uống thuốc và nhận nhắc khi cần."
-          action={<Button onClick={() => navigate('/family-group/add-elder')}>Thêm ông bà</Button>}
+          title="Gia đình chưa có người thân"
+          message="Thêm người thân để cùng theo dõi việc uống thuốc và nhận nhắc khi cần."
+          action={<Button onClick={() => navigate('/family-group/add-elder')}>Thêm người thân</Button>}
         />
       )}
 

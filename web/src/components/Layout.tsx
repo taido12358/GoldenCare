@@ -210,7 +210,7 @@ export function Layout({ children }: LayoutProps) {
 
 /* ── Bottom navigation bar (mobile only) ──
    Hiển thị 5 mục quan trọng nhất để di chuyển nhanh mà không cần mở drawer.
-   Ẩn hoàn toàn trên md+ (sidebar thay thế). Ông bà vẫn không thấy (sidebar của họ
+   Ẩn hoàn toàn trên md+ (sidebar thay thế). Người thân vẫn không thấy (sidebar của họ
    dùng cùng navItems sau khi lọc role). */
 function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
   const unread = useNotificationStore(s => s.unread)

@@ -21,7 +21,7 @@ function destination(t: HomeTask): string {
 
 function checkLabel(t: HomeTask, done: boolean): string {
   if (t.completable === 'todo') return done ? 'Bỏ đánh dấu đã xong' : 'Đánh dấu đã xong'
-  return t.state === 'acked' ? 'Bỏ đánh dấu đã nhắc' : t.type === 'checkin' ? 'Đánh dấu đã gọi hỏi thăm' : 'Đánh dấu đã nhắc ông bà'
+  return t.state === 'acked' ? 'Bỏ đánh dấu đã nhắc' : t.type === 'checkin' ? 'Đánh dấu đã gọi hỏi thăm' : 'Đánh dấu đã nhắc người thân'
 }
 
 interface Props {
@@ -61,7 +61,7 @@ export function TodayTasks({ state, variant }: Props) {
         <Icon name="check-circle" size={22} weight="fill" className="text-success flex-shrink-0 mt-0.5" />
         <div>
           <p className="font-semibold text-ink">Hôm nay không còn việc cần làm</p>
-          <p className="mt-1 leading-relaxed">Việc sẽ hiện ở đây khi ông bà còn thuốc chưa uống, báo "gọi cho tôi" hoặc mệt, hay sự kiện sắp tới có việc cần chuẩn bị.</p>
+          <p className="mt-1 leading-relaxed">Việc sẽ hiện ở đây khi người thân còn thuốc chưa uống, báo "gọi cho tôi" hoặc mệt, hay sự kiện sắp tới có việc cần chuẩn bị.</p>
         </div>
       </div>
     )
@@ -114,7 +114,7 @@ export function TodayTasks({ state, variant }: Props) {
       </ul>
       {tasks.some(t => t.type === 'medication') && (
         <p className="text-xs text-ink-soft leading-relaxed">
-          Thuốc: ông bà tự bấm "đã uống" trên máy của mình. Bạn bấm ô vuông để báo cả nhà "mình đã nhắc rồi".
+          Thuốc: người thân tự bấm "đã uống" trên máy của mình. Bạn bấm ô vuông để báo cả nhà "mình đã nhắc rồi".
         </p>
       )}
     </div>

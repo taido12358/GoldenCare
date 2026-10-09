@@ -25,14 +25,14 @@ import { PLANS } from '../../config/constants'
 
 const GROUP_ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   group_admin: { label: 'Trưởng họ', color: 'blue' },
-  group_elder: { label: 'Ông bà (dòng họ)', color: 'yellow' },
+  group_elder: { label: 'Người thân lớn tuổi (dòng họ)', color: 'yellow' },
   group_member: { label: 'Thành viên dòng họ', color: 'green' },
 }
 
 const ROLE_LABELS: Record<string, { label: string; color: 'blue' | 'green' | 'yellow' }> = {
   admin: { label: 'Quản trị', color: 'blue' },
   member: { label: 'Thành viên', color: 'green' },
-  elder: { label: 'Ông bà', color: 'yellow' },
+  elder: { label: 'Người thân lớn tuổi', color: 'yellow' },
 }
 
 const PAGE_SIZE = 20
@@ -319,7 +319,7 @@ export default function FamilyGroupPage() {
             <div className="space-y-2.5">
               {[
                 { label: 'Tạo gia đình', done: true },
-                { label: 'Thêm ông bà', done: hasElder },
+                { label: 'Thêm người thân', done: hasElder },
                 { label: 'Mời người thân tham gia', done: hasOtherMember },
               ].map(step => (
                 <div key={step.label} className="flex items-center gap-2.5">
@@ -334,7 +334,7 @@ export default function FamilyGroupPage() {
             </div>
             {!hasElder ? (
               <Button onClick={() => navigate('/family-group/add-elder')} size="lg" className="w-full">
-                <Icon name="user-plus" size={16} /> Thêm ông bà ngay
+                <Icon name="user-plus" size={16} /> Thêm người thân ngay
               </Button>
             ) : (
               <Button onClick={() => setShowQR(true)} size="lg" className="w-full">
@@ -348,7 +348,7 @@ export default function FamilyGroupPage() {
       {/* Chỉ Con cháu — Ông bà không cần xem tổng hợp sức khỏe của người khác (rule bất biến #2 tinh thần: giữ màn Ông bà tối giản). */}
       {!isElder && (
         <Button onClick={() => navigate('/family-group/elders-today')} variant="outline" className="w-full sm:w-auto">
-          <Icon name="heart-pulse" size={16} /> Ông bà cả họ hôm nay thế nào
+          <Icon name="heart-pulse" size={16} /> Người thân cả họ hôm nay thế nào
         </Button>
       )}
 
@@ -373,7 +373,7 @@ export default function FamilyGroupPage() {
                     <p className="font-extrabold text-ink truncate">{f.name}</p>
                     <p className="text-xs font-medium text-muted mt-1">{f.member_count} thành viên</p>
                     <p className="text-xs font-medium text-muted mt-0.5 inline-flex items-center flex-wrap gap-x-1">
-                      <Icon name="user" size={12} /> {f.elder_count} ông bà · <Icon name="camera" size={12} /> {f.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {f.event_count} sự kiện
+                      <Icon name="user" size={12} /> {f.elder_count} người thân · <Icon name="camera" size={12} /> {f.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {f.event_count} sự kiện
                     </p>
                   </div>
                   <Badge color="gray">{f.invite_code}</Badge>
@@ -420,7 +420,7 @@ export default function FamilyGroupPage() {
                   <div className="flex gap-2 flex-shrink-0 flex-wrap">
                     {/* Thêm ông bà là CTA chính — nổi bật nhất để guide người dùng mới */}
                     <Button onClick={() => navigate('/family-group/add-elder')} disabled={atMemberLimit} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
-                      <Icon name="user-plus" size={16} /> Thêm ông bà
+                      <Icon name="user-plus" size={16} /> Thêm người thân
                     </Button>
                     {atMemberLimit ? (
                       <button
@@ -453,12 +453,12 @@ export default function FamilyGroupPage() {
             {isAdmin && !hasElder && (
               <div className="bg-warm-50 rounded-3xl p-6 text-center space-y-3">
                 <p className="text-4xl">👴👵</p>
-                <p className="font-extrabold text-ink">Chưa có ông bà được kết nối</p>
+                <p className="font-extrabold text-ink">Chưa có người thân được kết nối</p>
                 <p className="text-sm text-ink-soft max-w-xs mx-auto">
-                  Thêm ông bà để bắt đầu theo dõi sức khỏe, nhắc thuốc và lưu giữ những kỷ niệm cùng gia đình.
+                  Thêm người thân để bắt đầu theo dõi sức khỏe, nhắc thuốc và lưu giữ những kỷ niệm cùng gia đình.
                 </p>
                 <Button onClick={() => navigate('/family-group/add-elder')} className="mx-auto">
-                  <Icon name="user-plus" size={16} /> Thêm ông bà ngay
+                  <Icon name="user-plus" size={16} /> Thêm người thân ngay
                 </Button>
               </div>
             )}
@@ -493,7 +493,7 @@ export default function FamilyGroupPage() {
                           className="text-xs font-bold border border-border rounded-xl px-2.5 py-2 bg-surface text-ink-soft cursor-pointer transition-[border-color,box-shadow] focus:ring-4 focus:ring-primary/10 focus:border-primary">
                           <option value="admin">Quản trị</option>
                           <option value="member">Thành viên</option>
-                          <option value="elder">Ông bà</option>
+                          <option value="elder">Người thân lớn tuổi</option>
                         </select>
                         <button onClick={() => setPendingRemoveId(m.id)} aria-label={`Xoá ${m.name} khỏi nhóm`} className="w-8 h-8 rounded-xl bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors flex-shrink-0"><Icon name="x" size={14} /></button>
                       </div>

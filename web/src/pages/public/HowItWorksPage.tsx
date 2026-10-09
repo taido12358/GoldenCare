@@ -31,10 +31,10 @@ const STEPS: {
     num: '02',
     screen: 'invite',
     title: 'Mời người thân vào không gian chung',
-    desc: 'Chỉ cần chia sẻ mã QR hoặc đường link mời, bố mẹ, ông bà, anh chị em đều có thể tham gia dễ dàng — kể cả người không quen công nghệ.',
+    desc: 'Chỉ cần chia sẻ mã QR hoặc đường link mời, bố mẹ, người thân, anh chị em đều có thể tham gia dễ dàng — kể cả người không quen công nghệ.',
     bullets: [
       'Mời qua QR code, link hoặc số điện thoại',
-      'Giao diện thân thiện cho ông bà cao tuổi',
+      'Giao diện thân thiện cho người thân cao tuổi',
       'Không giới hạn số lượng thành viên gia đình',
     ],
     cta: 'Xem thêm về tính năng mời',
@@ -58,7 +58,7 @@ const STEPS: {
     desc: 'Nhắc nhở tự động về các ngày quan trọng, lịch uống thuốc cho người cao tuổi, theo dõi sức khỏe và video call gia đình — tất cả trong một ứng dụng.',
     bullets: [
       'Lịch sự kiện và nhắc nhở thông minh',
-      'Theo dõi sức khỏe và lịch uống thuốc cho ông bà',
+      'Theo dõi sức khỏe và lịch uống thuốc cho người thân',
       'Gọi video nhóm không giới hạn thời gian',
     ],
     cta: 'Xem tất cả tính năng kết nối',

@@ -29,7 +29,7 @@ type CareType = 'medication_taken' | 'medication_missed' | 'inactive_elder' | 'a
 async function notifyCaregivers(elderUserId: string, type: CareType, title: (name: string) => string, body: string, opts: { ignoreSharing?: boolean } = {}): Promise<boolean> {
   const person = await loadPerson(elderUserId)
   if (!person || (!person.share_health && !opts.ignoreSharing)) return false
-  const name = person.name?.trim() || 'Ông bà'
+  const name = person.name?.trim() || 'Người thân'
   for (const familyId of await familiesOf(elderUserId)) {
     await notifyOtherFamilyMembers({
       familyId, excludeUserId: elderUserId, caregiversOnly: true,
@@ -45,7 +45,7 @@ async function notifyCaregivers(elderUserId: string, type: CareType, title: (nam
  */
 export async function notifyAssistantAlert(userId: string, kind: 'emergency' | 'overdose' | 'self_harm'): Promise<boolean> {
   try {
-    const body = kind === 'self_harm' ? 'Ông bà vừa nói những điều đáng lo. Bạn nên gọi hỏi thăm ngay.' : 'Ông bà vừa hỏi về dấu hiệu có thể nguy hiểm. Bạn nên gọi hỏi thăm ngay.'
+    const body = kind === 'self_harm' ? 'Người thân vừa nói những điều đáng lo. Bạn nên gọi hỏi thăm ngay.' : 'Người thân vừa hỏi về dấu hiệu có thể nguy hiểm. Bạn nên gọi hỏi thăm ngay.'
     return await notifyCaregivers(userId, 'assistant_alert', n => `${n} cần được hỏi thăm ngay`, body)
   } catch (err) {
     logger.warn('[CARE] báo con cháu về câu hỏi nguy hiểm thất bại (bỏ qua):', err instanceof Error ? err.message : String(err))

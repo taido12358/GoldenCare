@@ -86,7 +86,7 @@ export const authService = {
       '/auth/me/health-sharing', scope ? { share, scope } : { share },
     ),
 
-  updateProfile: (data: { name: string; role: UserRole; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
+  updateProfile: (data: { name?: string; role?: UserRole; font_size?: string; avatar_url?: string; birth_date?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
 
   /** Xoá (ẩn danh) tài khoản của chính mình — server yêu cầu xác nhận 'DELETE'. */

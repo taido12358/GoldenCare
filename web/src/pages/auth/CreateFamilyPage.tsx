@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon'
 import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
+import { pathAfterFamilySetup } from '../../utils/welcome'
 
 export default function CreateFamilyPage() {
   const navigate = useNavigate()
@@ -25,7 +26,7 @@ export default function CreateFamilyPage() {
       const res = await familyService.create(name.trim())
       const fam = res.data.data.family
       setCurrentFamily({ ...fam, my_role: 'admin' })
-      navigate(user?.role === 'elder' ? '/elder-home' : '/home')
+      navigate(pathAfterFamilySetup(user))
     } catch {
       setError('Không thể tạo nhóm gia đình')
     } finally {
@@ -47,7 +48,7 @@ export default function CreateFamilyPage() {
       <div className="flex items-start gap-3 bg-secondary-light border border-secondary/30 rounded-2xl px-4 py-3 mb-6">
         <Icon name="lock" size={16} className="text-secondary flex-shrink-0 mt-0.5" />
         <p className="text-xs font-medium text-secondary-dark leading-relaxed">
-          <strong>Riêng tư hoàn toàn</strong> — chỉ những người được mời mới thấy ảnh, ngày giỗ và sức khoẻ ông bà.
+          <strong>Riêng tư hoàn toàn</strong> — chỉ những người được mời mới thấy ảnh, ngày giỗ và sức khoẻ người thân.
         </p>
       </div>
 

@@ -19,7 +19,7 @@ const HOW_IT_WORKS = [
     num: '02',
     icon: 'envelope' as IconName,
     title: 'Mời người thân',
-    desc: 'Mời bố mẹ, ông bà, anh chị em cùng tham gia.',
+    desc: 'Mời bố mẹ, người thân, anh chị em cùng tham gia.',
   },
   {
     num: '03',
@@ -60,9 +60,9 @@ const USER_TYPES = [
   },
   {
     emoji: '👴',
-    tag: 'Ông bà',
+    tag: 'Người thân',
     title: 'Đơn giản, dễ dùng, không lo lắng',
-    desc: 'Chữ to, nút lớn, ít bước thao tác. Ông bà chỉ cần mở app là thấy ngay ảnh gia đình, nhận lời chúc — không cần biết nhiều về công nghệ.',
+    desc: 'Chữ to, nút lớn, ít bước thao tác. Người thân chỉ cần mở app là thấy ngay ảnh gia đình, nhận lời chúc — không cần biết nhiều về công nghệ.',
     features: [
       'Chữ cỡ lớn, dễ đọc',
       'Xem ảnh gia đình dễ dàng',
@@ -104,7 +104,7 @@ const FEATURE_SHOWCASES: FeatureShowcase[] = [
     bullets: [
       { icon: 'moon', text: 'Chuyển đổi Âm-Dương tự động, không cần tự tính' },
       { icon: 'layout', text: 'Widget màn hình chính, mở điện thoại là thấy' },
-      { icon: 'lock', text: 'Ông bà không thấy thông báo rườm rà' },
+      { icon: 'lock', text: 'Người thân không thấy thông báo rườm rà' },
     ],
     flip: true,
     bgClass: 'bg-warm-50',
@@ -112,12 +112,12 @@ const FEATURE_SHOWCASES: FeatureShowcase[] = [
   },
   {
     tag: 'Sức khỏe',
-    title: 'Quan tâm ông bà mỗi ngày',
-    desc: 'Gửi lời chúc, theo dõi bước chân và nhắc uống thuốc — ông bà luôn biết mình được quan tâm.',
+    title: 'Quan tâm người thân mỗi ngày',
+    desc: 'Gửi lời chúc, theo dõi bước chân và nhắc uống thuốc — người thân luôn biết mình được quan tâm.',
     bullets: [
       { icon: 'mail-heart', text: 'Lời chúc gửi trong vài giây, nhận trong vài nụ cười' },
       { icon: 'heart-pulse', text: 'Nhắc uống thuốc đúng giờ, theo dõi bước chân' },
-      { icon: 'users', text: 'Giao diện tối giản, chữ to cho ông bà dùng dễ' },
+      { icon: 'users', text: 'Giao diện tối giản, chữ to cho người thân dùng dễ' },
     ],
     flip: false,
     bgClass: 'bg-surface',
@@ -130,7 +130,7 @@ const TESTIMONIALS = [
     name: 'Nguyễn Thị Lan',
     role: 'Mẹ của 3 con',
     initial: 'L',
-    body: 'Từ khi dùng Golden Memories, cả gia đình mình không còn quên ngày giỗ hay sinh nhật nữa. Mấy đứa nhỏ cũng hay đăng ảnh lên, ông bà vui lắm!',
+    body: 'Từ khi dùng Golden Memories, cả gia đình mình không còn quên ngày giỗ hay sinh nhật nữa. Mấy đứa nhỏ cũng hay đăng ảnh lên, người thân vui lắm!',
   },
   {
     name: 'Trần Văn Minh',
@@ -240,7 +240,7 @@ function BannerSection() {
 function HowItWorksSection() {
   const steps: { screen: PhoneScreen; num: string; title: string; desc: string }[] = [
     { num: '1', screen: 'register', title: 'Tạo không gian gia đình', desc: 'Tạo tài khoản và thiết lập Family Group.' },
-    { num: '2', screen: 'invite', title: 'Mời người thân', desc: 'Mời bố mẹ, ông bà, anh chị em cùng tham gia.' },
+    { num: '2', screen: 'invite', title: 'Mời người thân', desc: 'Mời bố mẹ, người thân, anh chị em cùng tham gia.' },
     { num: '3', screen: 'memories', title: 'Cùng lưu giữ', desc: 'Chia sẻ ảnh, lời chúc và những khoảnh khắc đáng nhớ.' },
     { num: '4', screen: 'connect', title: 'Luôn kết nối', desc: 'Nhớ những ngày quan trọng và quan tâm nhau mỗi ngày.' },
   ]
@@ -295,7 +295,7 @@ function FeaturePhonesSection() {
             Bốn điều Golden Memories làm cho gia đình mình
           </h2>
           <p className="mt-3 text-sm md:text-base text-ink-soft max-w-xl mx-auto leading-relaxed">
-            Từ lưu giữ kỷ niệm đến chăm sóc sức khỏe ông bà — tất cả trong một ứng dụng
+            Từ lưu giữ kỷ niệm đến chăm sóc sức khỏe người thân — tất cả trong một ứng dụng
             đơn giản và ấm áp.
           </p>
         </Reveal>
@@ -333,7 +333,7 @@ function UserTypesSection() {
             Dành cho mọi thế hệ trong nhà
           </h2>
           <p className="mt-4 text-base md:text-lg text-ink-soft font-medium max-w-lg mx-auto leading-relaxed">
-            Giao diện thích nghi — hiện đại cho giới trẻ, đơn giản cho ông bà.
+            Giao diện thích nghi — hiện đại cho giới trẻ, đơn giản cho người thân.
           </p>
         </Reveal>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

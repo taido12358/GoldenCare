@@ -14,8 +14,8 @@ import { logger } from '../utils/logger'
 const router = Router()
 
 const MAX_TEXT = 300
-const askLimiter = rateLimit({ windowMs: 10 * 60_000, max: 40, message: 'Ông bà hỏi nhanh quá, xin đợi một chút rồi hỏi lại ạ.' })
-const forwardLimiter = rateLimit({ windowMs: 10 * 60_000, max: 10, message: 'Ông bà đã nhắn nhiều lần rồi ạ, xin đợi một chút.' })
+const askLimiter = rateLimit({ windowMs: 10 * 60_000, max: 40, message: 'Bác hỏi nhanh quá, xin đợi một chút rồi hỏi lại ạ.' })
+const forwardLimiter = rateLimit({ windowMs: 10 * 60_000, max: 10, message: 'Bác đã nhắn nhiều lần rồi ạ, xin đợi một chút.' })
 
 /** Gia đình dùng để trả lời: family_id người dùng gửi (phải thuộc về họ) hoặc gia đình đầu tiên của họ. */
 async function resolveFamily(userId: string, requested: unknown): Promise<string | null> {
@@ -56,7 +56,7 @@ async function speechUrl(text: string): Promise<string | null> {
 // POST /v1/assistant/ask { text, family_id? } — hỏi trợ lý (không LLM: an toàn → dữ liệu của chính họ → FAQ → chuyển con cháu).
 router.post('/ask', requireAuth, askLimiter, async (req: Request, res: Response): Promise<void> => {
   const text = readText(req.body)
-  if (!text) { res.status(400).json({ success: false, error: `Ông bà hãy nói hoặc gõ câu hỏi (tối đa ${MAX_TEXT} ký tự) ạ` }); return }
+  if (!text) { res.status(400).json({ success: false, error: `Bác hãy nói hoặc gõ câu hỏi (tối đa ${MAX_TEXT} ký tự) ạ` }); return }
   const familyId = await resolveFamily(req.user!.id, (req.body as { family_id?: unknown }).family_id)
   if (!familyId) { res.status(403).json({ success: false, error: 'Bạn chưa thuộc gia đình nào' }); return }
 
@@ -77,7 +77,7 @@ router.post('/forward', requireAuth, forwardLimiter, async (req: Request, res: R
   const text = readText(req.body)
   if (!text) { res.status(400).json({ success: false, error: 'Câu cần nhắn không hợp lệ' }); return }
   const sent = await forwardQuestionToFamily(req.user!.id, text)
-  res.json({ success: true, data: { sent, message: sent ? 'Con đã nhắn cho con cháu rồi ạ.' : 'Con chưa nhắn được — ông bà gọi điện cho con cháu giúp con nhé.' } })
+  res.json({ success: true, data: { sent, message: sent ? 'Con đã nhắn cho con cháu rồi ạ.' : 'Con chưa nhắn được — bác gọi điện cho con cháu giúp con nhé.' } })
 })
 
 export default router

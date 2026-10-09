@@ -81,7 +81,7 @@ export function useHomeTasks(familyId: string | undefined, enabled: boolean): Ho
         } catch (err) {
           if (alive.current) setTasks(ts => ts.map(t => t.key === task.key ? task : t))
           const status = (err as { response?: { status?: number } })?.response?.status
-          if (status === 404) { toast.info('Việc này không còn nữa — có thể ông bà đã tự làm xong.'); void load() }
+          if (status === 404) { toast.info('Việc này không còn nữa — có thể người thân đã tự làm xong.'); void load() }
           else toast.error(getFriendlyErrorMessage(err, 'Không đánh dấu được. Vui lòng thử lại.'))
         }
       } else if (task.completable === 'todo' && task.event_id && task.todo_id) {

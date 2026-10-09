@@ -39,7 +39,7 @@ const STEPS: Step[] = [
   {
     icon: '💌',
     title: 'Lời chúc & Sức khỏe',
-    description: 'Gửi lời chúc, thả tim cho Ông bà, và theo dõi bước chân, uống thuốc mỗi ngày.',
+    description: 'Gửi lời chúc, thả tim cho người thân, và theo dõi bước chân, uống thuốc mỗi ngày.',
   },
 ]
 
