@@ -23,7 +23,11 @@ Bản sao = bản sao lưu `db-20261009-020001` nạp vào MySQL 8 tạm trên V
 | Thêm ông bà ở gia đình Basic còn chỗ + **SĐT liên hệ** | Tạo được, SĐT lưu (chuẩn hoá); ghép QR → phiên ông bà (200); dùng lại mã → 401; ông bà gọi `tasks/today` → 403 |
 | Test tự động | 450/450; 12 lần chạy liên tiếp không lỗi (1 lần đơn lẻ từng fail không tái hiện) |
 
-## 3. Điều cần quyết TRƯỚC khi deploy: chính sách gói Free
+## 3. Chính sách gói Free — **ĐÃ QUYẾT (2026-10-09): giữ Free = 1 thành viên (phương án A)**
+
+Không đổi mã vì quyết định này. Hệ quả cần biết khi deploy: 23 gia đình Free hiện có sẽ **tiếp tục** không thêm được ông bà (như production hôm nay) và phải nâng gói; trang Thêm ông bà đã giải thích rõ "Gói Miễn phí: 1/1 thành viên" kèm nút "Xem các gói". Bảng cân nhắc ban đầu giữ lại bên dưới để tham khảo.
+
+### Bối cảnh quyết định (lưu lại)
 
 Hiện trạng thật (bản sao 2026-10-09): **23 gia đình Free, mỗi nhà đúng 1 thành viên**, và gói Free = tối đa 1 thành viên ⇒ **không nhà Free nào thêm được ông bà** — chính trên production hiện tại cũng vậy. Trước đây "mẹo" duy nhất là lần deploy kế tiếp tự nâng họ lên Basic (lỗi). Sau khi deploy bản sửa, họ **ở lại Free** và vẫn bị chặn.
 
