@@ -159,7 +159,7 @@ export default function ElderHomePage() {
   const unread = data?.unread_greetings ?? 0
 
   const tiles: { label: string; icon: IconName; to: string; badge?: number }[] = [
-    { label: 'Ảnh kỷ niệm', icon: 'image', to: '/memories' },
+    { label: 'Ảnh kỷ niệm', icon: 'image', to: '/photos' },
     { label: 'Lời chúc', icon: 'mail-heart', to: '/greetings', badge: unread },
     { label: 'Lịch sự kiện', icon: 'calendar', to: '/calendar' },
     { label: 'Sức khỏe', icon: 'heart-pulse', to: '/health' },

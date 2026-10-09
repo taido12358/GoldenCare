@@ -51,7 +51,16 @@ export interface OnThisDayMemory extends Memory { years_ago: number }
 
 export interface FamilyPhoto { id: string; memory_id: string; original_url: string; thumbnail_url: string; date: string | null; memory_title: string }
 
+/** Kỷ niệm trong khoảng ngày kèm ảnh nhỏ — để Lịch hiện ảnh thật trên từng ngày. */
+export interface RangeMemory {
+  id: string; title: string; event_date: string; cover_photo_url: string | null; photo_count: number
+  family_id?: string; visibility_scope?: 'family' | 'group'; thumbnails: string[]
+}
+
 export const memoryService = {
+  getMemoriesByRange: (fid: string, from: string, to: string) =>
+    api.get<{ success: boolean; data: { memories: RangeMemory[] } }>(`/families/${fid}/memories/by-range`, { params: { from, to } }),
+
   /** Ảnh phẳng của cả nhà (mới → cũ), phân trang — trang Ảnh và bộ chọn ảnh bìa. */
   getPhotos: (fid: string, params: { page?: number; limit?: number; from?: string; to?: string; sort?: MemorySort } = {}) =>
     api.get<{ success: boolean; data: { photos: FamilyPhoto[]; pagination: { page: number; limit: number; has_more: boolean } } }>(

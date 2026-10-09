@@ -14,6 +14,8 @@ export type NotificationType =
   | 'weekly_digest'
   // Cây dòng họ (ADR-0016, TASK-042): yêu cầu nhận nút trên cây + kết quả duyệt
   | 'tree_claim'
+  // Nhắc trước ngày đặc biệt (calendar_events.remind_days_before) — services/eventReminders.ts
+  | 'event_reminder'
 
 interface CreateNotificationParams {
   userId: string

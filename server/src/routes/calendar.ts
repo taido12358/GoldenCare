@@ -377,6 +377,10 @@ function validateLunarDate(b: EventBody): string | null {
 // client (Invalid Date) thay vì báo lỗi ngay từ lúc tạo. Phát hiện khi test biên
 // recurrence_week_of_month=-1 qua API thật, xác nhận response trả về solar_date="2026-10--9".
 function validateRecurrenceFields(b: EventBody): string | null {
+  // "Nhắc trước" phải là số ngày nguyên 0–30 (0 = không nhắc); cron nhắc chỉ khai triển tối đa 30 ngày tới.
+  if (b.remind_days_before != null && (!Number.isInteger(b.remind_days_before) || b.remind_days_before < 0 || b.remind_days_before > 30)) {
+    return 'Nhắc trước phải là số ngày từ 0 đến 30'
+  }
   if (b.recurrence_weekday != null && (b.recurrence_weekday < 0 || b.recurrence_weekday > 6)) {
     return 'Thứ trong tuần không hợp lệ (0–6)'
   }
