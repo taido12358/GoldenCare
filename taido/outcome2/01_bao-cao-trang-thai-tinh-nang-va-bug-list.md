@@ -274,7 +274,7 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 
 ### 5.2 Quyết định đang chờ chủ dự án
 
-00. **Chính sách gói Free (chặn deploy TASK-059):** 23 gia đình Free hiện có đúng 1 thành viên và không thêm được ông bà nào. Đề xuất: Free = 2 thành viên (chủ + 1 ông/bà); giữ nguyên 13 gia đình Basic và dung lượng 2GB hiện có (không hạ/thu hẹp người dùng thật). Chi tiết: `docs/workflow/release-readiness-2026-10-09.md`.
+00. ~~Chính sách gói Free~~ — **ĐÃ QUYẾT 2026-10-09: giữ Free = 1 thành viên** (không đổi mã). 23 gia đình Free tiếp tục không thêm được ông bà và phải nâng gói; giữ nguyên 13 gia đình Basic và dung lượng 2GB hiện có. Còn lại chờ lệnh: **deploy TASK-058 + 059** (hồ sơ: `docs/workflow/release-readiness-2026-10-09.md`).
 0. **Lưu trữ media trên Cloudflare R2 / video:** 9 câu hỏi D1–D9 ở [kế hoạch](../../docs/project/cloudflare-storage-plan.md) §9 (mặc định đề xuất: chuyển ảnh/ghi âm lên R2 theo giai đoạn, làm trước phần sao lưu `rclone` sang R2; video để sau). Không giai đoạn nào tự chạy.
 1. **Bật AI?** Đề xuất: lời chúc + gợi ý ảnh trước (gia đình phải bật "Tính năng AI"); bản tin tuần sau khi theo dõi; OCR cần thử ảnh đơn thật; TTS cần tính phí vào `ai_usage` trước.
 2. **Đổi khoá OpenRouter** (khoá đã gửi qua chat).
@@ -305,5 +305,6 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | 2026-10-08 | Lập báo cáo lần đầu (47 phát hiện audit, 4 deploy lỗi, số liệu production) | Yêu cầu chủ dự án |
 | 2026-10-08 | Thêm kế hoạch Cloudflare R2 + video (PLANNED, chưa triển khai); thêm quyết định chờ ở §5.2; ghi quy tắc cập nhật báo cáo | Yêu cầu "lên kế hoạch nhưng chưa triển khai" và "ghi vào rule" |
 | 2026-10-08 | Thêm dòng 15b "Nhiệm vụ hôm nay" (TASK-058, CODE-ONLY, chưa deploy); cập nhật số liệu: 444 test, 155 operation OpenAPI, 46 migration | Yêu cầu "sửa lại nhiệm vụ của trang chủ web — đưa vào hoạt động thật" |
+| 2026-10-09 | Chủ dự án chốt: giữ Free = 1 thành viên (đóng quyết định chính sách Free) | Trả lời câu hỏi trước khi deploy |
 | 2026-10-09 | Thử bản chờ deploy trên bản sao dữ liệu production (migration sạch, 320/320 GET OK, hạn mức đúng, thêm ông bà + SĐT + ghép QR OK); đo lại phân bố gói (free 23); sửa đề xuất dữ liệu: KHÔNG hạ 13 gia đình Basic; thêm quyết định chính sách Free | Yêu cầu: đã có người dùng thật, bảo đảm không lỗi |
 | 2026-10-08 | Thêm N08 (gia đình free tự thành Basic mỗi lần deploy — đã sửa mã, chưa deploy, dữ liệu prod chưa sửa); cập nhật phân bố gói đo lại và số liệu: 450 test, 47 migration | Yêu cầu "kiểm tra trang thêm ông bà … gói free thêm rất nhiều" (giữ nguyên SĐT/SMS) |
