@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { TreeLayout } from '../../utils/treeLayout'
-import type { TreePerson } from '../../services/familyTreeService'
+import type { AddRelativeMode, TreePerson } from '../../services/familyTreeService'
 import { PersonCard } from './PersonCard'
+import { Icon, type IconName } from '../Icon'
 
 interface TreeCanvasProps {
   layout: TreeLayout
@@ -19,6 +20,12 @@ interface TreeCanvasProps {
   /** bề rộng (px) bảng thông tin đang nổi bên phải — khi căn giữa một người, chừa phần này để thẻ không bị che */
   reserveRight?: number
   focus: { personId: string | null; nonce: number }
+  /** thanh "+ Cha mẹ · Vợ/chồng · Con · Anh chị em" hiện ngay dưới thẻ đang chọn (chỉ khi được phép sửa) */
+  addBar?: { personId: string; onAdd: (mode: AddRelativeMode) => void } | null
+  /** người vừa được thêm: thẻ nháy sáng vài giây để dễ thấy */
+  pulseId?: string | null
+  /** chiều cao (px) bảng thông tin dạng ngăn kéo phía dưới (màn hình hẹp) — chừa chỗ để thẻ đang chọn không bị che */
+  reserveBottom?: number
   className?: string
 }
 
@@ -26,7 +33,7 @@ interface View { x: number; y: number; k: number }
 const MIN_K = 0.04
 const MAX_K = 2.2
 /** mức thu phóng nhỏ nhất mà chữ trên thẻ còn đọc thoải mái khi mở cây */
-const READABLE_K = 0.65
+const READABLE_K = 0.85
 const CULL_ABOVE = 250
 
 /**
@@ -34,7 +41,7 @@ const CULL_ABOVE = 250
  * Thẻ là phần tử HTML (dễ truy cập), đường nối là một SVG chung. Trong lúc kéo chỉ đổi `transform` bằng ref (không render lại
  * React); cây lớn (> 250 thẻ) chỉ dựng các thẻ đang trong khung nhìn.
  */
-export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, reserveRight = 0, className = '' }: TreeCanvasProps) {
+export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, reserveRight = 0, reserveBottom = 0, addBar = null, pulseId = null, className = '' }: TreeCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const view = useRef<View>({ x: 0, y: 0, k: 1 })
@@ -45,15 +52,21 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
   // Dùng ref (không đưa vào deps): bảng thông tin mở/đóng KHÔNG được làm cây tự căn lại giữa người cũ.
   const reserveRef = useRef(reserveRight)
   reserveRef.current = reserveRight
+  const reserveBottomRef = useRef(reserveBottom)
+  reserveBottomRef.current = reserveBottom
 
   // Chỉ báo "còn N người ngoài khung" (trái/phải/trên/dưới) — cây có nhiều nhánh tách rời thì người dùng biết còn gì ở ngoài.
   const [off, setOff] = useState({ l: 0, r: 0, t: 0, b: 0 })
   const nodesRef = useRef(layout.nodes); nodesRef.current = layout.nodes
+  const addBarRef = useRef(addBar); addBarRef.current = addBar
 
   const apply = useCallback(() => {
     const w = worldRef.current
     const { x: vx, y: vy, k } = view.current
-    if (w) w.style.transform = `translate(${vx}px, ${vy}px) scale(${k})`
+    if (w) {
+      w.style.transform = `translate(${vx}px, ${vy}px) scale(${k})`
+      w.style.setProperty('--inv-k', String(1 / k)) // để thanh thêm người thân giữ cỡ chạm cố định dù cây đang thu phóng
+    }
     const host = hostRef.current
     if (!host) return
     // Nhãn "Đời N" dính mép trái khung: chỉ đổi vị trí dọc theo cây (không render lại React khi kéo)
@@ -140,7 +153,8 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
     const r = host.getBoundingClientRect()
     const k = Math.min(1, Math.max(0.6, view.current.k))
     const free = r.width > 900 ? r.width - reserveRef.current : r.width // màn hình hẹp: bảng thông tin là ngăn kéo phía dưới, không chiếm ngang
-    setView({ k, x: free / 2 - (n.x + n.w / 2) * k, y: r.height / 2 - (n.y + n.h / 2) * k }, true)
+    const freeH = r.width > 900 ? r.height : Math.max(160, r.height - reserveBottomRef.current)
+    setView({ k, x: free / 2 - (n.x + n.w / 2) * k, y: freeH / 2 - (n.y + n.h / 2) * k - (addBarRef.current ? 24 : 0) }, true)
     updateVisible()
   }, [layout.byPerson, setView, updateVisible])
 
@@ -240,7 +254,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
     <div
       ref={hostRef}
       role="application"
-      aria-label="Sơ đồ cây dòng họ. Kéo để di chuyển, cuộn chuột hoặc phím cộng/trừ để thu phóng, phím số 0 để xem toàn bộ."
+      aria-label="Sơ đồ cây gia đình. Kéo để di chuyển, cuộn chuột hoặc phím cộng/trừ để thu phóng, phím số 0 để xem toàn bộ."
       tabIndex={0}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -273,6 +287,30 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
             return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-muted) / 0.7)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={e.secondary || e.soft ? '6 5' : undefined} />
           })}
         </svg>
+        {addBar && (() => {
+          const n = layout.byPerson.get(addBar.personId)
+          if (!n) return null
+          const items: { mode: AddRelativeMode; label: string; icon: IconName }[] = [
+            { mode: 'add-parent', label: 'Cha mẹ', icon: 'plus' },
+            { mode: 'add-spouse', label: 'Vợ/chồng', icon: 'plus' },
+            { mode: 'add-child', label: 'Con', icon: 'plus' },
+            { mode: 'add-sibling', label: 'Anh chị em', icon: 'plus' },
+          ]
+          return (
+            <div
+              role="group" aria-label="Thêm người thân"
+              style={{ position: 'absolute', left: n.x + n.w / 2, top: n.y + n.h + 30, transform: 'translateX(-50%) scale(var(--inv-k, 1))', transformOrigin: 'top center', zIndex: 15 }}
+              className="flex items-center gap-1 sm:gap-1.5 rounded-2xl bg-surface/95 border border-primary/30 p-1 sm:p-1.5 shadow-lg backdrop-blur"
+            >
+              {items.map(it => (
+                <button key={it.mode} type="button" onClick={() => addBar.onAdd(it.mode)}
+                  className="inline-flex items-center gap-1 sm:gap-1.5 min-h-[44px] px-2 sm:px-3 rounded-xl text-[13px] sm:text-sm font-bold text-primary bg-primary-light/60 hover:bg-primary hover:text-white whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <Icon name={it.icon} size={14} weight="bold" className="hidden sm:inline" /> <span className="sm:hidden" aria-hidden="true">+</span>{it.label}
+                </button>
+              ))}
+            </div>
+          )
+        })()}
         {shown.map(n => {
           const p = people.get(n.personId)
           if (!p) return null
@@ -282,6 +320,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
               person={p}
               x={n.x} y={n.y} w={n.w} h={n.h}
               selected={selectedId === n.personId && !n.ghost}
+              pulse={pulseId === n.personId && !n.ghost}
               ghost={n.ghost}
               spouse={n.spouse}
               dimmed={!!highlightFamilyId && p.family_id !== highlightFamilyId}
@@ -310,10 +349,10 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
         </button>
       ))}
       <div className="absolute right-3 bottom-3 flex items-center gap-1.5 text-xs">
-        <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-10 h-10 text-lg rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">−</button>
+        <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-11 h-11 text-xl rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">−</button>
         <span className="min-w-[3rem] text-center font-semibold text-muted tabular-nums" aria-live="off">{zoomPct}%</span>
-        <button type="button" aria-label="Phóng to" title="Phóng to" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25) }} className="w-10 h-10 text-lg rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">+</button>
-        <button type="button" aria-label="Xem toàn bộ cây" onClick={() => fitAll(true)} className="h-10 px-3.5 text-sm rounded-xl bg-surface border border-border font-semibold text-ink-soft shadow-sm hover:bg-primary-light">Xem toàn bộ</button>
+        <button type="button" aria-label="Phóng to" title="Phóng to" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25) }} className="w-11 h-11 text-xl rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">+</button>
+        <button type="button" aria-label="Xem toàn bộ cây" onClick={() => fitAll(true)} className="h-11 px-3.5 text-sm rounded-xl bg-surface border border-border font-semibold text-ink-soft shadow-sm hover:bg-primary-light">Xem toàn bộ</button>
       </div>
     </div>
   )

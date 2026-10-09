@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AddRelativeMode } from '../../services/familyTreeService'
 import { RELATIVE_LABEL } from './AddRelativeModal'
 
@@ -12,23 +13,22 @@ const MODES: AddRelativeMode[] = ['add-parent', 'add-child', 'add-spouse', 'add-
 
 /** Hàng nút “+ Cha/Mẹ · + Con · + Vợ/Chồng · + Anh/Chị/Em” — thêm người thân nhanh theo ngữ cảnh. */
 export function AddRelativeMenu({ onPick, hasParents, className = '' }: AddRelativeMenuProps) {
+  const [hint, setHint] = useState(false)
   return (
-    <div className={`flex flex-wrap gap-2 ${className}`} role="group" aria-label="Thêm người thân">
-      {MODES.map(m => {
-        const disabled = m === 'add-sibling' && !hasParents
-        return (
+    <div className={className}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Thêm người thân">
+        {MODES.map(m => (
           <button
             key={m}
             type="button"
-            disabled={disabled}
-            title={disabled ? 'Hãy thêm cha/mẹ trước, rồi mới thêm anh/chị/em' : undefined}
-            onClick={() => onPick(m)}
-            className="inline-flex items-center gap-1 rounded-xl border border-primary/40 bg-surface px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light disabled:opacity-40 disabled:cursor-not-allowed"
+            onClick={() => { if (m === 'add-sibling' && !hasParents) { setHint(true); return } setHint(false); onPick(m) }}
+            className="inline-flex items-center gap-1 min-h-[44px] rounded-xl border border-primary/40 bg-surface px-3.5 text-sm font-semibold text-primary hover:bg-primary-light"
           >
             <span aria-hidden="true">+</span> {RELATIVE_LABEL[m]}
           </button>
-        )
-      })}
+        ))}
+      </div>
+      {hint && <p role="status" className="mt-2 text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">Muốn thêm anh chị em, bạn thêm cha hoặc mẹ của người này trước nhé.</p>}
     </div>
   )
 }

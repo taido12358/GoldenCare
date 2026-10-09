@@ -58,7 +58,7 @@ export default function BuildTreePage() {
     try { const p = await familyTreeService.getPerson(gid, id); setLink({ person: p.data.data, mode }) } catch { toast.error('Không mở được người này') }
   }
 
-  if (cfg && !cfg.family_tree) return <EmptyState icon="🌳" title="Cây dòng họ sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
+  if (cfg && !cfg.family_tree) return <EmptyState icon="🌳" title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
   if (!gid) return <EmptyState icon="🌳" title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước." />
   if (error) return <EmptyState icon="🌳" title="Chưa dùng được trình dựng cây" message={error} action={<Button onClick={() => navigate('/family-tree')}>Về cây dòng họ</Button>} />
   if (!health) return <PageLoader message="Đang kiểm tra cây…" />
@@ -67,7 +67,7 @@ export default function BuildTreePage() {
 
   return (
     <div className="page-container max-w-3xl space-y-5 animate-fade-in">
-      <PageHeader title="Dựng cây dòng họ" subtitle={`${health.persons} người trong cây · ${health.isolated_total} người chưa nối với ai`} backTo="/family-tree" backLabel="Cây dòng họ" icon={<Icon name="users" size={26} />} />
+      <PageHeader title="Dựng cây gia đình" subtitle={`${health.persons} người trong cây · ${health.isolated_total} người chưa nối với ai`} backTo="/family-tree" backLabel="Cây gia đình" icon={<Icon name="users" size={26} />} />
 
       <ol className="grid grid-cols-4 gap-2" aria-label="Các bước">
         {STEPS.map((s, i) => (

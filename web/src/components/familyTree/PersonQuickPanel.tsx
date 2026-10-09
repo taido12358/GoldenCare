@@ -5,7 +5,6 @@ import { Button } from '../Button'
 import { Spinner } from '../Spinner'
 import { AddRelativeMode, KinshipResult, RelationTo, TreePerson, familyTreeService, lifeSpan } from '../../services/familyTreeService'
 import { AddRelativeMenu } from './AddRelativeMenu'
-import { AddRelativeModal } from './AddRelativeModal'
 
 interface PersonQuickPanelProps {
   gid: string
@@ -18,8 +17,12 @@ interface PersonQuickPanelProps {
   onOpenProfile?: (personId: string) => void
   /** có cha/mẹ trên cây? (để bật nút thêm anh/chị/em) */
   hasParents?: boolean
-  /** sau khi thêm người thân: tải lại cây */
-  onChanged?: () => void
+  /** quyền sửa đã biết (do trang cha tra một lần); bỏ trống thì tự hỏi máy chủ */
+  canEdit?: boolean
+  /** bấm một nút thêm người thân (hộp thoại do trang cha mở) */
+  onAdd?: (mode: AddRelativeMode) => void
+  /** dạng gọn (ngăn kéo thu nhỏ trên điện thoại): chỉ tên + nút chính */
+  compact?: boolean
   /** đổi giá trị này (vd. dữ liệu cây vừa tải lại) để làm mới xưng hô */
   version?: unknown
 }
@@ -33,20 +36,21 @@ function relationLine(who: 'Bạn' | 'Người này', k: KinshipResult, other: s
 }
 
 /** Ngăn thông tin nhanh khi chọn một người trên cây (hồ sơ đầy đủ ở TASK-044). */
-export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus, onClose, onOpenProfile, hasParents = false, onChanged, version }: PersonQuickPanelProps) {
+export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus, onClose, onOpenProfile, hasParents = false, canEdit: canEditExt, onAdd, compact = false, version }: PersonQuickPanelProps) {
   const [rel, setRel] = useState<RelationTo | null>(null)
   const [relBusy, setRelBusy] = useState(false)
-  const [canEdit, setCanEdit] = useState(false)
-  const [addMode, setAddMode] = useState<AddRelativeMode | null>(null)
+  const [canEditFetched, setCanEditFetched] = useState(false)
+  const canEdit = canEditExt ?? canEditFetched
 
   // Quyền sửa do server quyết định (chỉ dùng để ẩn/hiện nút).
   useEffect(() => {
-    setCanEdit(false)
+    if (canEditExt !== undefined) return
+    setCanEditFetched(false)
     if (gid === 'dev') return
     let alive = true
-    familyTreeService.getPerson(gid, person.id).then(r => { if (alive) setCanEdit(!!r.data.data.can_edit) }).catch(() => {})
+    familyTreeService.getPerson(gid, person.id).then(r => { if (alive) setCanEditFetched(!!r.data.data.can_edit) }).catch(() => {})
     return () => { alive = false }
-  }, [gid, person.id])
+  }, [gid, person.id, canEditExt])
 
   useEffect(() => {
     setRel(null)
@@ -79,21 +83,21 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
             {branchName && <Badge color="yellow">{branchName}</Badge>}
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="text-ink-faint hover:text-ink text-xl leading-none px-1">×</button>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="w-11 h-11 -mr-2 -mt-1 rounded-full text-ink-faint hover:text-ink hover:bg-warm-100 text-2xl leading-none flex items-center justify-center flex-shrink-0">×</button>
       </div>
 
-      <dl className="text-sm grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
+      {!compact && <dl className="text-sm grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
         {lifeSpan(person) && (<><dt className="text-muted">Năm</dt><dd className="font-medium text-ink">{lifeSpan(person)}</dd></>)}
         {person.birth_date && person.birth_date.length > 4 && (<><dt className="text-muted">Ngày sinh</dt><dd className="text-ink">{person.birth_date}{birthLunar ? ` (${birthLunar})` : ''}</dd></>)}
         {person.death_date && (<><dt className="text-muted">Ngày mất</dt><dd className="text-ink">{person.death_date}{deathLunar ? ` (${deathLunar})` : ''}</dd></>)}
         {deathLunar && person.is_deceased && (<><dt className="text-muted">Ngày giỗ</dt><dd className="font-medium text-ink">{deathLunar}</dd></>)}
         {person.burial_place && (<><dt className="text-muted">Nơi an táng</dt><dd className="text-ink">{person.burial_place}</dd></>)}
-      </dl>
+      </dl>}
 
-      {person.bio && <p className="text-sm text-ink-soft whitespace-pre-line line-clamp-6">{person.bio}</p>}
-      {person.redacted && <p className="text-xs text-muted">Một số thông tin của người đang sống được ẩn theo cài đặt riêng tư của dòng họ.</p>}
+      {!compact && person.bio && <p className="text-sm text-ink-soft whitespace-pre-line line-clamp-6">{person.bio}</p>}
+      {!compact && person.redacted && <p className="text-xs text-muted">Một số thông tin của người đang sống được ẩn theo cài đặt riêng tư của gia đình.</p>}
 
-      {myPersonId && myPersonId !== person.id && (
+      {!compact && myPersonId && myPersonId !== person.id && (
         <div className="rounded-xl bg-warm-50 px-3.5 py-3 text-[15px] leading-relaxed" aria-live="polite">
           {relBusy && <span className="inline-flex items-center gap-2 text-muted"><Spinner className="w-4 h-4" /> Đang tìm cách gọi nhau…</span>}
           {!relBusy && rel && (mine || theirs) && (
@@ -110,16 +114,13 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
 
       <div className="flex flex-wrap gap-2">
         {onOpenProfile && <Button onClick={() => onOpenProfile(person.id)}>Xem hồ sơ</Button>}
-        <Button variant="outline" onClick={() => onFocus(person.id)}>Chỉ xem quanh người này</Button>
+        <Button variant="outline" onClick={() => onFocus(person.id)}>Xem quanh người này</Button>
       </div>
-      {canEdit && (
+      {!compact && canEdit && onAdd && (
         <div className="space-y-1.5">
           <p className="text-sm font-semibold text-ink-soft">Thêm người thân của {person.display_name.split(' ').slice(-1)[0]}</p>
-          <AddRelativeMenu hasParents={hasParents} onPick={setAddMode} />
+          <AddRelativeMenu hasParents={hasParents} onPick={onAdd} />
         </div>
-      )}
-      {addMode && (
-        <AddRelativeModal open gid={gid} anchor={person} mode={addMode} onClose={() => setAddMode(null)} onDone={() => onChanged?.()} onOpenProfile={onOpenProfile} />
       )}
     </aside>
   )
