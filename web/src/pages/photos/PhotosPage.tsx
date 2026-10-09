@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, FamilyPhoto } from '../../services/memoryService'
 import { PageHeader } from '../../components/PageHeader'
@@ -154,7 +155,7 @@ export default function PhotosPage() {
       )}
 
       {/* Xem ảnh to */}
-      {current && (
+      {current && createPortal(
         <div className="fixed inset-0 z-[200] bg-black/90 flex flex-col" role="dialog" aria-modal="true" aria-label="Xem ảnh">
           <div className="flex items-center justify-between px-4 py-3 text-white">
             <div className="min-w-0">
@@ -184,7 +185,8 @@ export default function PhotosPage() {
               </Button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
