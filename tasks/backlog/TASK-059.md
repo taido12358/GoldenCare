@@ -35,7 +35,7 @@ Gia đình mới ⇒ `free`/500MB; chạy lại migration 2 lần ⇒ vẫn `fre
 
 ## Cần chủ dự án quyết định
 
-1. **Sửa dữ liệu production (CHƯA làm):** 13 gia đình `basic` không có giao dịch tương ứng nên nhiều khả năng bị nâng nhầm; đề xuất đưa về `free` + 500MB sau khi deploy bản sửa. Việc này đổi dữ liệu thật nên chờ lệnh rõ ràng.
+1. **Dữ liệu production (CHƯA làm, cập nhật 2026-10-09 khi đã có người dùng thật):** 13 gia đình `basic` không có giao dịch Basic nên bị nâng nhầm, nhưng **không nên hạ về `free`** vì họ đang dùng 3 chỗ; đề xuất giữ nguyên, chỉ chặn tái diễn. 23 gia đình `free` đang có 2GB — giữ nguyên, không thu hẹp. Chi tiết và kết quả thử trên bản sao production: `docs/workflow/release-readiness-2026-10-09.md`.
 2. **Chính sách (D1, F-001):** gói Free = 1 thành viên = chỉ chính chủ ⇒ **không thêm được ông bà nào**. Từ khi lỗi nâng ngầm biến mất, gia đình mới ở gói free sẽ bị chặn ngay ông bà đầu tiên. Cần quyết: giữ như vậy, hay cho Free tối thiểu 2 chỗ (chủ + 1 ông/bà), hay cấp hạn mức beta. Sửa chỉ là đổi `PLAN_META.free.maxMembers` + `web/src/config/constants.ts`.
 3. Deploy (có migration 047) — chờ cho phép.
 
