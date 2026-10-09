@@ -2,7 +2,6 @@ import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
-import { useThemeStore } from './store/useThemeStore'
 import { Layout } from './components/Layout'
 import { PageTransition } from './components/PageTransition'
 import { PageLoader } from './components/Spinner'
@@ -105,7 +104,48 @@ function MemoriesIndex() {
   return <Navigate to="/photos" replace />
 }
 
+// Tải trước mã của các tab chính ngay khi app vào được (lúc trình duyệt rảnh) — đổi tab sau đó không còn
+// phải chờ tải file trang qua mạng. Cùng đường dẫn `import()` với các `lazy()` ở trên nên dùng chung 1 chunk.
+const PRELOADERS: Array<() => Promise<unknown>> = [
+  () => import('./pages/calendar/CalendarPage'),
+  () => import('./pages/photos/PhotosPage'),
+  () => import('./pages/greetings/GreetingsPage'),
+  () => import('./pages/greetings/ChatPage'),
+  () => import('./pages/family/FamilyGroupPage'),
+  () => import('./pages/health/HealthDashboardPage'),
+  () => import('./pages/calendar/AddEventPage'),
+  () => import('./pages/family/FamilyTreePage'),
+  () => import('./pages/settings/SettingsPage'),
+]
+
+function usePreloadMainPages() {
+  useEffect(() => {
+    // Máy yếu/tiết kiệm dữ liệu thì thôi, không tải ngầm.
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    if (conn?.saveData) return
+    let cancelled = false
+    const run = async () => {
+      for (const load of PRELOADERS) {
+        if (cancelled) return
+        try { await load() } catch { /* mạng lỗi: lúc bấm vào trang sẽ tự tải lại */ }
+      }
+    }
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (handle: number) => void
+    }
+    const useIdle = typeof w.requestIdleCallback === 'function'
+    const handle = useIdle ? w.requestIdleCallback!(() => { void run() }, { timeout: 3000 }) : window.setTimeout(() => { void run() }, 1200)
+    return () => {
+      cancelled = true
+      if (useIdle) w.cancelIdleCallback?.(handle)
+      else window.clearTimeout(handle)
+    }
+  }, [])
+}
+
 function AppLayout() {
+  usePreloadMainPages()
   return (
     <Layout>
       <PageTransition>
@@ -130,8 +170,6 @@ function RootRoute() {
 }
 
 export default function App() {
-  const themePreference = useThemeStore(s => s.preference)
-  const userRole = useAuthStore(s => s.user?.role)
   const fontScale = useAuthStore(s => s.user?.font_size)
 
   // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê cho trang quản trị riêng) + làm mới
@@ -145,13 +183,11 @@ export default function App() {
     }
   }, [])
 
-  // Ông bà luôn bị ép giao diện sáng — đọc `userRole` (không chỉ `themePreference`) để tự
-  // gỡ class `.dark` ngay khi tài khoản Ông bà đăng nhập trên cùng trình duyệt đã bật dark
-  // mode ở phiên Con cháu trước đó (thiết bị dùng chung), theo Rule/05-ux-ong-ba.md.
+  // Không còn chế độ giao diện tối (đã bỏ nút ở Cài đặt): luôn gỡ class `.dark` để người đã từng bật ở bản
+  // cũ không bị kẹt ở giao diện tối mà không còn cách tắt.
   useEffect(() => {
-    const shouldBeDark = themePreference === 'dark' && userRole !== 'elder'
-    document.documentElement.classList.toggle('dark', shouldBeDark)
-  }, [themePreference, userRole])
+    document.documentElement.classList.remove('dark')
+  }, [])
 
   // Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx đã lưu được lên server nhưng chưa từng có nơi nào
   // đọc lại để áp dụng — xem chú thích chi tiết ở styles/index.css.

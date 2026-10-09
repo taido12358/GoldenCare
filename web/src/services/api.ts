@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError } from 'axios'
 import { useAuthStore } from '../store/useAuthStore'
+import { clearPageCache } from '../utils/pageCache'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/v1'
 
@@ -30,7 +31,13 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 api.interceptors.response.use(
-  res => res,
+  res => {
+    // Mọi thao tác ghi thành công (thêm/sửa/xoá…) làm bộ nhớ đệm trang hết hiệu lực — xem utils/pageCache.ts.
+    // Nhờ vậy dữ liệu "cũ" chỉ có thể là do người KHÁC sửa, và cũng được tải lại ngay ở nền.
+    const method = res.config?.method
+    if (method && method !== 'get') clearPageCache()
+    return res
+  },
   async (error: AxiosError) => {
     const req = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
     if (error.response?.status === 401 && req && !req._retry) {

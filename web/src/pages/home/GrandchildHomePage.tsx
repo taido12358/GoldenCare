@@ -26,6 +26,8 @@ import { healthService, HealthRecord } from '../../services/healthService'
 import { useHomeTasks } from '../../hooks/useHomeTasks'
 import { TodayTasks } from '../../components/TodayTasks'
 import { greetingService, Greeting } from '../../services/greetingService'
+import { useCachedState } from '../../hooks/useCachedState'
+import { cacheGet, cacheSet } from '../../utils/pageCache'
 import { EVENT_TYPES, PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 
@@ -44,10 +46,13 @@ export default function GrandchildHomePage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const { currentFamily, members, setMembers, setCurrentFamily } = useFamilyStore()
-  const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [sub, setSub] = useState<Subscription | null>(null)
-  const [latestMemory, setLatestMemory] = useState<Memory | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Dữ liệu các thẻ được đệm (xem utils/pageCache.ts): quay lại Trang chủ là hiện ngay, tải lại ngầm ở nền;
+  // vòng xoay toàn trang chỉ hiện ở lần vào đầu tiên.
+  const fid = currentFamily?.id ?? ''
+  const [events, setEvents] = useCachedState<CalendarEvent[]>(`home:events:${fid}`, [])
+  const [sub, setSub] = useCachedState<Subscription | null>(`home:sub:${fid}`, null)
+  const [latestMemory, setLatestMemory] = useCachedState<Memory | null>(`home:memory:${fid}`, null)
+  const [loading, setLoading] = useState(() => cacheGet(`home:loaded:${fid}`) === undefined)
   const [showTour, setShowTour] = useState(() => !hasSeenOnboardingTour())
   const [showChecklist, setShowChecklist] = useState(() => !hasGettingStartedDismissed())
   const [elderHealth, setElderHealth] = useState<HealthRecord | null>(null)
@@ -63,13 +68,13 @@ export default function GrandchildHomePage() {
     return calendarService.getUpcomingEvents(familyId, 14)
       .then(r => setEvents(r.data.data.events))
       .catch(() => setErrors(e => ({...e, events: true})))
-  }, [])
+  }, [setEvents])
   const loadSub = useCallback((familyId: string) => {
     setErrors(e => ({...e, sub: false}))
     return subscriptionService.getCurrentSubscription(familyId)
       .then(r => setSub(r.data.data))
       .catch(() => setErrors(e => ({...e, sub: true})))
-  }, [])
+  }, [setSub])
   const loadMembers = useCallback((familyId: string) => {
     setErrors(e => ({...e, members: false}))
     return familyService.getMembers(familyId)
@@ -81,7 +86,7 @@ export default function GrandchildHomePage() {
     return memoryService.getMemories(familyId, 1, 1)
       .then(r => setLatestMemory(r.data.data.memories[0] ?? null))
       .catch(() => setErrors(e => ({...e, memory: true})))
-  }, [])
+  }, [setLatestMemory])
 
   // Tự vệ thêm ở tầng component (không chỉ dựa vào route guard `RequireNotElder` ở App.tsx) — người thân
   // lớn tuổi không bao giờ được gọi API/thấy dữ liệu thanh toán & dung lượng, kể cả nếu route guard sau này
@@ -95,7 +100,7 @@ export default function GrandchildHomePage() {
       loadSub(currentFamily.id),
       loadMembers(currentFamily.id),
       loadLatestMemory(currentFamily.id),
-    ]).finally(() => setLoading(false))
+    ]).finally(() => { cacheSet(`home:loaded:${currentFamily.id}`, true); setLoading(false) })
   }, [currentFamily, isElder, loadEvents, loadSub, loadMembers, loadLatestMemory])
 
   // Chỉ số sức khỏe hôm nay của 1 thành viên vai "elder" trong gia đình (nếu có) — dữ liệu thật từ
@@ -127,18 +132,18 @@ export default function GrandchildHomePage() {
   }, [isElder, elderUserId])
 
   // Family Dashboard — trạng thái người thân + thuốc hôm nay + sự kiện 7 ngày
-  const [dashboard, setDashboard] = useState<FamilyDashboard | null>(null)
+  const [dashboard, setDashboard] = useCachedState<FamilyDashboard | null>(`home:dash:${fid}`, null)
   useEffect(() => {
     if (isElder || !currentFamily) return
     familyService.getDashboard(currentFamily.id)
       .then(r => setDashboard(r.data.data))
       .catch(() => {})
-  }, [isElder, currentFamily])
+  }, [isElder, currentFamily, setDashboard])
 
   // Widget nhỏ "Gia đình" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ (luôn đúng sau ADR-0011).
   // Tách riêng khỏi Promise.allSettled ở trên — không phải widget bắt buộc, không nên chặn phần còn
   // lại của trang chủ nếu lỗi.
-  const [groupSummary, setGroupSummary] = useState<{ family_count: number; member_count: number } | null>(null)
+  const [groupSummary, setGroupSummary] = useCachedState<{ family_count: number; member_count: number } | null>(`home:group:${fid}`, null)
   const [groupId, setGroupId] = useState(currentFamily?.family_group_id)
   // Bug thật: cache `currentFamily` từ TRƯỚC ADR-0011 thiếu `family_group_id` sẽ làm thẻ này âm thầm
   // biến mất khỏi Trang chủ (không lỗi, không thông báo). Tự làm mới giống `CreateFamilyBranchPage.tsx`.
@@ -157,12 +162,13 @@ export default function GrandchildHomePage() {
     familyGroupService.getDetail(groupId)
       .then(r => setGroupSummary({ family_count: r.data.data.family_count, member_count: r.data.data.member_count }))
       .catch(() => setGroupSummary(null))
-  }, [isElder, groupId])
+  }, [isElder, groupId, setGroupSummary])
 
   // Thẻ "Lời chúc mới" (E2, Giai đoạn E): tái dùng API `/greetings/received` đã có (dùng ở GreetingsPage).
   // Không tính vào `errors`/Promise.allSettled chính vì đây là widget phụ.
-  const [recentGreeting, setRecentGreeting] = useState<Greeting | null>(null)
-  const [unreadGreetingCount, setUnreadGreetingCount] = useState(0)
+  // Khoá có id người dùng: lời chúc nhận được là của riêng từng tài khoản.
+  const [recentGreeting, setRecentGreeting] = useCachedState<Greeting | null>(`home:greet:${user?.id ?? ''}`, null)
+  const [unreadGreetingCount, setUnreadGreetingCount] = useCachedState<number>(`home:unread:${user?.id ?? ''}`, 0)
   const setGlobalGreetingUnread = useGreetingUnreadStore(s => s.setCount)
   useEffect(() => {
     if (isElder || !currentFamily) { setRecentGreeting(null); setUnreadGreetingCount(0); return }
@@ -175,7 +181,7 @@ export default function GrandchildHomePage() {
         setGlobalGreetingUnread(count)
       })
       .catch(() => { setRecentGreeting(null); setUnreadGreetingCount(0) })
-  }, [isElder, currentFamily, setGlobalGreetingUnread])
+  }, [isElder, currentFamily, setGlobalGreetingUnread, setRecentGreeting, setUnreadGreetingCount])
 
   if (isElder) return null
 
