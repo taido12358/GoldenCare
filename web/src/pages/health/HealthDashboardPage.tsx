@@ -10,6 +10,8 @@ import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
 import { palette } from '../../config/theme'
 import { useCurrentPlan } from '../../hooks/usePlanGate'
+import { useCachedState } from '../../hooks/useCachedState'
+import { cacheGet, cacheSet } from '../../utils/pageCache'
 import { UpgradePrompt } from '../../components/UpgradePrompt'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
@@ -22,11 +24,13 @@ export default function HealthDashboardPage() {
   const today = ymd(new Date())
   const plan = useCurrentPlan()
 
-  const [todayRec, setTodayRec] = useState<HealthRecord | null>(null)
-  const [history, setHistory] = useState<HealthRecord[]>([])
-  const [meds, setMeds] = useState<TodayMedLog[]>([])
-  const [bmiHistory, setBmiHistory] = useState<BMIRecord[]>([])
-  const [loading, setLoading] = useState(true)
+  // Đệm theo (tài khoản, ngày): quay lại tab Sức khỏe là hiện ngay, làm mới ngầm ở nền (xem utils/pageCache.ts).
+  const ck = `health:${user?.id ?? ''}:${today}`
+  const [todayRec, setTodayRec] = useCachedState<HealthRecord | null>(`${ck}:today`, null)
+  const [history, setHistory] = useCachedState<HealthRecord[]>(`${ck}:history`, [])
+  const [meds, setMeds] = useCachedState<TodayMedLog[]>(`${ck}:meds`, [])
+  const [bmiHistory, setBmiHistory] = useCachedState<BMIRecord[]>(`${ck}:bmi`, [])
+  const [loading, setLoading] = useState(() => cacheGet(`${ck}:loaded`) === undefined)
   const [chartDays, setChartDays] = useState<7|14|30>(7)
 
   useEffect(() => {
@@ -37,8 +41,8 @@ export default function HealthDashboardPage() {
       healthService.getRecordsRange(from, today, user.id).then(r => setHistory(r.data.data.records)).catch(() => {}),
       healthService.getMedicationsToday(user.id, today).then(r => setMeds(r.data.data.logs)).catch(() => {}),
       healthService.getBMIHistory(10).then(r => setBmiHistory(r.data.data.records)).catch(() => {}),
-    ]).finally(() => setLoading(false))
-  }, [user, today])
+    ]).finally(() => { cacheSet(`health:${user.id}:${today}:loaded`, true); setLoading(false) })
+  }, [user, today, setTodayRec, setHistory, setMeds, setBmiHistory])
 
   const recMap = useMemo(() => {
     const m = new Map<string, HealthRecord>()

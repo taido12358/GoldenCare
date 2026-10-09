@@ -12,6 +12,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { usePolling } from '../../hooks/usePolling'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { cacheGet, cacheSet } from '../../utils/pageCache'
 
 /** "10:05" hôm nay · "Hôm qua" · "08/10". */
 function shortTime(iso: string | null): string {
@@ -34,15 +35,19 @@ export default function GreetingsPage() {
   const me = useAuthStore(s => s.user)
   const { currentFamily } = useFamilyStore()
   const setGlobalUnread = useGreetingUnreadStore(s => s.setCount)
-  const [items, setItems] = useState<ConversationItem[]>([])
-  const [family, setFamily] = useState<FamilyThreadSummary | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Danh sách trò chuyện được đệm theo (gia đình, tài khoản): quay lại tab là hiện ngay, làm mới ngầm ở nền.
+  const cacheKey = `greet:list:${currentFamily?.id ?? ''}:${me?.id ?? ''}`
+  const cached = cacheGet<{ items: ConversationItem[]; family: FamilyThreadSummary }>(cacheKey)
+  const [items, setItems] = useState<ConversationItem[]>(cached?.items ?? [])
+  const [family, setFamily] = useState<FamilyThreadSummary | null>(cached?.family ?? null)
+  const [loading, setLoading] = useState(!cached)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
     if (!currentFamily) { setLoading(false); return }
     try {
       const r = await greetingService.getConversations(currentFamily.id)
+      cacheSet(`greet:list:${currentFamily.id}:${me?.id ?? ''}`, { items: r.data.data.conversations, family: r.data.data.family_thread })
       setItems(r.data.data.conversations)
       setFamily(r.data.data.family_thread)
       setGlobalUnread(r.data.data.conversations.reduce((s, c) => s + c.unread, 0) + r.data.data.family_thread.unread)
@@ -52,7 +57,7 @@ export default function GreetingsPage() {
     } finally {
       setLoading(false)
     }
-  }, [currentFamily, setGlobalUnread])
+  }, [currentFamily, setGlobalUnread, me?.id])
 
   useEffect(() => { void load() }, [load])
   usePolling(load, 30_000, !!currentFamily)

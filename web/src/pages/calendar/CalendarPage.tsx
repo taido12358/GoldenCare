@@ -21,6 +21,9 @@ import { solarToLunar } from '../../utils/lunarCalendar'
 import { parseJumpDate } from '../../utils/jumpDate'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { cacheGet, cacheSet } from '../../utils/pageCache'
+
+const eventsKey = (fid: string, start: string, end: string) => `cal:ev:${fid}:${start}:${end}`
 
 type ViewMode = 'month' | 'year'
 type CalMode = 'lunar' | 'solar'
@@ -60,9 +63,12 @@ export default function CalendarPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const isElder = useAuthStore(s => s.user?.role === 'elder')
+  const me = useAuthStore(s => s.user)
   const { currentFamily } = useFamilyStore()
-  const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [loading, setLoading] = useState(true)
+  // Quay lại tab Lịch: hiện ngay dữ liệu lần trước (nếu có) rồi làm mới ở nền — không bắt chờ vòng xoay.
+  const firstEventsKey = currentFamily ? eventsKey(currentFamily.id, `${getYear(new Date())}-01-01`, `${getYear(new Date())}-12-31`) : ''
+  const [events, setEvents] = useState<CalendarEvent[]>(() => cacheGet<CalendarEvent[]>(firstEventsKey) ?? [])
+  const [loading, setLoading] = useState(() => cacheGet(firstEventsKey) === undefined)
   const [view, setView] = useState<ViewMode>('year')
   const [anchor, setAnchor] = useState(() => new Date())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -98,34 +104,47 @@ export default function CalendarPage() {
   // Ảnh kỷ niệm trong kỳ (kèm ảnh nhỏ) — hiện thẳng trên ô ngày
   useEffect(() => {
     if (!currentFamily) return
+    const key = `cal:mem:${currentFamily.id}:${range.start}:${range.end}`
+    const cached = cacheGet<RangeMemory[]>(key)
+    if (cached) setMemories(cached)
     memoryService.getMemoriesByRange(currentFamily.id, range.start, range.end)
-      .then(r => setMemories(r.data.data.memories))
-      .catch(() => setMemories([]))
+      .then(r => { cacheSet(key, r.data.data.memories); setMemories(r.data.data.memories) })
+      .catch(() => { if (!cached) setMemories([]) })
   }, [currentFamily, range.start, range.end])
 
   useEffect(() => {
     if (!currentFamily) return
+    const key = `cal:med:${currentFamily.id}:${range.start}:${range.end}`
+    const cached = cacheGet<Record<string, number>>(key)
+    if (cached) setMedDots(cached)
     calendarService.getMedicationDots(currentFamily.id, range.start, range.end)
-      .then(r => setMedDots(r.data.data.dots))
+      .then(r => { cacheSet(key, r.data.data.dots); setMedDots(r.data.data.dots) })
       .catch(() => {})
   }, [currentFamily, range.start, range.end])
 
   useEffect(() => {
+    // Khoá có id người dùng: lời chúc "gửi/nhận" là của riêng từng tài khoản.
+    const key = `cal:greet:${me?.id ?? ''}:${range.start}:${range.end}`
+    const cached = cacheGet<Record<string, { sent: number; received: number }>>(key)
+    if (cached) setGreetingDots(cached)
     greetingService.getCalendarDots(range.start, range.end)
-      .then(r => setGreetingDots(r.data.data.dots))
+      .then(r => { cacheSet(key, r.data.data.dots); setGreetingDots(r.data.data.dots) })
       .catch(() => {})
-  }, [range.start, range.end])
+  }, [me?.id, range.start, range.end])
 
   useEffect(() => {
     if (!currentFamily) { setLoading(false); return }
     const seq = ++requestSeqRef.current
-    setLoading(true)
+    const key = eventsKey(currentFamily.id, range.start, range.end)
+    const cached = cacheGet<CalendarEvent[]>(key)
+    // Có bản cũ thì hiện luôn và chỉ làm mới ngầm; chưa có mới hiện vòng xoay.
+    if (cached) { setEvents(cached); setLoading(false) } else setLoading(true)
     calendarService.getAllEvents(currentFamily.id, range.start, range.end)
-      .then(r => { if (seq === requestSeqRef.current) setEvents(r.data.data.events) })
+      .then(r => { if (seq === requestSeqRef.current) { cacheSet(key, r.data.data.events); setEvents(r.data.data.events) } })
       // Báo lỗi rõ ràng thay vì để lịch hiện TRỐNG TRƠN y hệt như tháng thật sự không có sự kiện.
       .catch(err => {
         if (seq !== requestSeqRef.current) return
-        setEvents([])
+        if (!cached) setEvents([])
         toast.error(getFriendlyErrorMessage(err, 'Không tải được sự kiện. Vui lòng thử lại.'))
       })
       .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })

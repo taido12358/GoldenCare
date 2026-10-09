@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '../services/authService'
+import { clearPageCache } from '../utils/pageCache'
 
 interface AuthState {
   user: User | null
@@ -20,10 +21,11 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
-      login: (user, accessToken, refreshToken) => set({ user, accessToken, refreshToken, isAuthenticated: true }),
+      // Đăng nhập/đăng xuất đều xoá bộ nhớ đệm trang — dữ liệu của người trước không được hiện cho người sau.
+      login: (user, accessToken, refreshToken) => { clearPageCache(); set({ user, accessToken, refreshToken, isAuthenticated: true }) },
       setTokens: (accessToken, refreshToken) => set({ accessToken, refreshToken }),
       setUser: userData => set(state => ({ user: state.user ? { ...state.user, ...userData } : null })),
-      logout: () => set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false }),
+      logout: () => { clearPageCache(); set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false }) },
     }),
     {
       name: 'gm-auth',
