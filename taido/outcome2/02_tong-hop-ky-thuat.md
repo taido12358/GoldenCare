@@ -158,7 +158,8 @@ Các biện pháp duy trì sẵn sàng đang có: healthcheck cho api/web/web-ad
 
 | Hạng mục | Giá trị |
 |---|---|
-| Thời gian xử lý `/health` | ~1 ms (log máy chủ) |
+| Thời gian xử lý /health | ~1 ms (log máy chủ) |
+| Độ trễ API trên **bản sao dữ liệu production** (mã mới master, trong VPS, 2026-10-09) | 320 lệnh GET trên 40 gia đình thật (dashboard, members, memories, subscription, events, 	asks/today): **p50 10 ms, p95 19 ms, max 354 ms**, 100% HTTP 200 (1 lệnh 403 đúng thiết kế). Đây là đo cục bộ trong VPS (không gồm mạng/Cloudflare), một người dùng tuần tự — **chưa phải đo tải** |
 | DB | MySQL 8.0.46, `utf8mb4`, 44 bảng, **3,64 MB** tổng (bảng lớn nhất: `notifications` 0,81 MB, `visit_logs` 0,34 MB, `medication_logs` 0,30 MB) |
 | Tải truy vấn | 351.384 truy vấn / 16,8 ngày ≈ **0,24 truy vấn/giây**; 145.071 kết nối (≈ 1 kết nối/10 giây — chủ yếu healthcheck + pool) |
 | Kết nối tối đa đã dùng | 12/151 (pool API = 10) |
@@ -234,7 +235,7 @@ Hệ quả cần biết:
 | Độ "dính" DAU/MAU | ≈ **19,6%** (4,1/21) |
 | Phiên đăng nhập/ngày (14 ngày có hoạt động gần nhất, trung bình) | **10,5** |
 | Phân bổ tài khoản theo vai trò | Con cháu 18 · Ông bà 8 · Bố mẹ 4 |
-| Phân bổ gia đình theo gói | Free 12 · Basic 13 (không có giao dịch Basic nào — bị nâng nhầm, xem 01 §N08) · Family Plus 3 · Premium 1 |
+| Phân bổ gia đình theo gói (bản sao lưu 2026-10-09 02:00) | **Free 23** (đều 1 thành viên) · Basic 13 (không có giao dịch Basic nào — bị nâng nhầm, xem 01 §N08) · Family Plus 3 · Premium 1 |
 
 ### 5.3 Trang được vào và thời điểm
 
@@ -383,5 +384,6 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | 2026-10-08 | Lần đo đầu: tốc độ tải, uptime, log autodeploy, truy vấn `visit_logs`, tài nguyên VPS | Bản `d019387` |
 | 2026-10-08 | Không đo lại số liệu; ghi chú kế hoạch lưu trữ Cloudflare (§7: bổ sung chỉ số dung lượng/đối tượng khi triển khai R2) | Thay đổi chỉ ở tài liệu, production không đổi |
 | 2026-10-08 | Chỉ cập nhật số liệu chất lượng mã (§8, §3): 444 test, OpenAPI 155 operation; production chưa đổi (TASK-058 chưa deploy) | Thêm "Nhiệm vụ hôm nay" thật (code, chưa deploy) |
+| 2026-10-09 | Đo trên bản sao dữ liệu production: độ trễ API (§4: p50 10 ms / p95 19 ms trên 320 GET), phân bố gói (free 23) | Thử bản chờ deploy trước khi phát hành |
 | 2026-10-08 | Đo lại phân bổ gói (free 12 / basic 13 / premium 1 / family_plus 3 — 13 basic không có giao dịch, xem 01 N08); 450 test | Phát hiện và sửa lỗi gói free (chưa deploy) |
 | Lần đo kế tiếp | Đến hạn: **2026-10-15** (hoặc ngay sau lần deploy kế tiếp) | |
