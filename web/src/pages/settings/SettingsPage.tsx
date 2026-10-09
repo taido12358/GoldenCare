@@ -8,7 +8,6 @@ import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon, IconName } from '../../components/Icon'
-import { useThemeStore } from '../../store/useThemeStore'
 import { PLANS } from '../../config/constants'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { PushToggle } from '../../components/PushToggle'
@@ -23,7 +22,6 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const { user, logout } = useAuthStore()
   const { currentFamily, clearFamily } = useFamilyStore()
-  const { preference, toggle: toggleTheme } = useThemeStore()
 
   // Không dùng window.confirm() — dialog gốc trình duyệt, không đồng bộ giao diện tuỳ chỉnh
   // "Ấm Gia Đình" (ADR-0005), và chặn hoàn toàn tương tác trang cho tới khi người dùng bấm
@@ -102,7 +100,6 @@ export default function SettingsPage() {
         {
           title: 'Ứng dụng',
           items: [
-            { label: 'Giao diện tối', icon: 'moon', action: toggleTheme, badge: preference === 'dark' ? 'Bật' : 'Tắt' },
             { label: 'Chính sách bảo mật', icon: 'shield', to: '/privacy' },
             { label: 'Điều khoản sử dụng', icon: 'shield', to: '/terms' },
             { label: 'Hỗ trợ', icon: 'user', to: '/support' },
