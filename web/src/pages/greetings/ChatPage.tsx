@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
@@ -285,11 +286,12 @@ export default function ChatPage() {
         />
       </div>
 
-      {lightbox && (
+      {lightbox && createPortal(
         <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Xem ảnh" onClick={() => setLightbox(null)}>
           <img src={lightbox} alt="" className="max-w-full max-h-full object-contain" />
           <button aria-label="Đóng" className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center"><Icon name="x" size={22} /></button>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

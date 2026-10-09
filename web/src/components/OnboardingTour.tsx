@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 
 // Bản v2: giao diện đã đổi nhiều (ảnh bìa, thẻ người dùng, menu mới) nên mọi người xem lại một lần.
@@ -96,21 +97,26 @@ export function OnboardingTour({ open, onDone }: { open: boolean; onDone: () => 
 
   const PAD = 8
   const CARD_W = Math.min(360, vp.w - 32)
+  // Chiều cao tối đa của hộp (tiêu đề + 3–4 dòng chữ + hàng nút) — dùng để ép hộp luôn nằm trọn trong màn hình
+  const CARD_H = 220
+  const clampTop = (t: number): number => Math.max(16, Math.min(vp.h - CARD_H - 16, t))
   let cardStyle: React.CSSProperties
   if (rect) {
     const spaceBelow = vp.h - (rect.top + rect.height)
-    const placeBelow = spaceBelow > 230 || spaceBelow > rect.top
+    const placeBelow = spaceBelow > CARD_H + 24 || spaceBelow > rect.top
     const left = Math.max(16, Math.min(vp.w - CARD_W - 16, rect.left + rect.width / 2 - CARD_W / 2))
-    cardStyle = placeBelow
-      ? { top: Math.min(vp.h - 220, rect.top + rect.height + PAD + 12), left, width: CARD_W }
-      : { bottom: Math.min(vp.h - 16, vp.h - rect.top + PAD + 12), left, width: CARD_W }
+    cardStyle = {
+      top: clampTop(placeBelow ? rect.top + rect.height + PAD + 12 : rect.top - PAD - 12 - CARD_H),
+      left, width: CARD_W,
+    }
     // Đích quá lớn che hết màn hình (vd banner cao): đặt thẻ ở đáy màn hình cho chắc.
-    if (rect.height > vp.h * 0.7) cardStyle = { bottom: 16, left: (vp.w - CARD_W) / 2, width: CARD_W }
+    if (rect.height > vp.h * 0.7) cardStyle = { top: clampTop(vp.h), left: (vp.w - CARD_W) / 2, width: CARD_W }
   } else {
     cardStyle = { top: '50%', left: (vp.w - CARD_W) / 2, width: CARD_W, transform: 'translateY(-50%)' }
   }
 
-  return (
+  // Đưa ra document.body để không bị thanh bên phải/trái vẽ đè (xem ghi chú ở Modal.tsx)
+  return createPortal(
     <div className="fixed inset-0 z-[300]" role="dialog" aria-modal="true" aria-label="Hướng dẫn làm quen">
       <div className="absolute inset-0" onClick={e => e.stopPropagation()} />
       {rect ? (
@@ -146,6 +152,7 @@ export function OnboardingTour({ open, onDone }: { open: boolean; onDone: () => 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

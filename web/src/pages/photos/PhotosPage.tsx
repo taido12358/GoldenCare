@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, FamilyPhoto } from '../../services/memoryService'
 import { PageHeader } from '../../components/PageHeader'
@@ -8,6 +9,7 @@ import { EmptyState } from '../../components/EmptyState'
 import { PageLoader } from '../../components/Spinner'
 import { Icon } from '../../components/Icon'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
+import { cacheGet, cacheSet } from '../../utils/pageCache'
 
 const PAGE_SIZE = 36
 
@@ -22,10 +24,13 @@ const dayTitle = (iso: string) => { const [y, m, d] = iso.split('-'); return `${
 export default function PhotosPage() {
   const navigate = useNavigate()
   const { currentFamily } = useFamilyStore()
-  const [photos, setPhotos] = useState<FamilyPhoto[]>([])
-  const [page, setPage] = useState(0)
-  const [hasMore, setHasMore] = useState(true)
-  const [loading, setLoading] = useState(true)
+  // Trang đầu được đệm: quay lại tab Ảnh là có ảnh ngay, làm mới ngầm ở nền (xem utils/pageCache.ts).
+  const cacheKey = `photos:first:${currentFamily?.id ?? ''}`
+  const first = cacheGet<{ photos: FamilyPhoto[]; hasMore: boolean }>(cacheKey)
+  const [photos, setPhotos] = useState<FamilyPhoto[]>(first?.photos ?? [])
+  const [page, setPage] = useState(first ? 1 : 0)
+  const [hasMore, setHasMore] = useState(first?.hasMore ?? true)
+  const [loading, setLoading] = useState(!first)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [openIndex, setOpenIndex] = useState<number | null>(null)
@@ -35,23 +40,31 @@ export default function PhotosPage() {
   const loadPage = useCallback(async (p: number) => {
     if (!currentFamily || busyRef.current) return
     busyRef.current = true
-    p === 1 ? setLoading(true) : setLoadingMore(true)
+    const key = `photos:first:${currentFamily.id}`
+    const cached = p === 1 ? cacheGet<{ photos: FamilyPhoto[]; hasMore: boolean }>(key) : undefined
+    if (p === 1) setLoading(!cached); else setLoadingMore(true)
     setError('')
     try {
       const res = await memoryService.getPhotos(currentFamily.id, { page: p, limit: PAGE_SIZE })
       const { photos: rows, pagination } = res.data.data
+      if (p === 1) cacheSet(key, { photos: rows, hasMore: pagination.has_more })
       setPhotos(prev => (p === 1 ? rows : [...prev, ...rows.filter(r => !prev.some(x => x.id === r.id))]))
       setHasMore(pagination.has_more)
       setPage(p)
     } catch (err) {
-      setError(getFriendlyErrorMessage(err, 'Không tải được ảnh. Bạn thử lại nhé.'))
+      // Đang có ảnh đệm hiển thị thì lỗi tải ngầm không được che mất chúng.
+      if (!cached) setError(getFriendlyErrorMessage(err, 'Không tải được ảnh. Bạn thử lại nhé.'))
     } finally {
       busyRef.current = false
       setLoading(false); setLoadingMore(false)
     }
   }, [currentFamily])
 
-  useEffect(() => { setPhotos([]); setPage(0); setHasMore(true); void loadPage(1) }, [loadPage])
+  useEffect(() => {
+    // Có bản đệm thì giữ nguyên ảnh đang hiện, chỉ làm mới trang đầu ngầm.
+    if (!currentFamily || !cacheGet(`photos:first:${currentFamily.id}`)) { setPhotos([]); setPage(0); setHasMore(true) }
+    void loadPage(1)
+  }, [loadPage, currentFamily])
 
   // Tự tải trang kế khi cuộn gần cuối
   useEffect(() => {
@@ -154,7 +167,7 @@ export default function PhotosPage() {
       )}
 
       {/* Xem ảnh to */}
-      {current && (
+      {current && createPortal(
         <div className="fixed inset-0 z-[200] bg-black/90 flex flex-col" role="dialog" aria-modal="true" aria-label="Xem ảnh">
           <div className="flex items-center justify-between px-4 py-3 text-white">
             <div className="min-w-0">
@@ -184,7 +197,8 @@ export default function PhotosPage() {
               </Button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

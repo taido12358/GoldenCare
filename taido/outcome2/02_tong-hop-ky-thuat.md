@@ -387,3 +387,4 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | 2026-10-09 | Đo trên bản sao dữ liệu production: độ trễ API (§4: p50 10 ms / p95 19 ms trên 320 GET), phân bố gói (free 23) | Thử bản chờ deploy trước khi phát hành |
 | 2026-10-08 | Đo lại phân bổ gói (free 12 / basic 13 / premium 1 / family_plus 3 — 13 basic không có giao dịch, xem 01 N08); 450 test | Phát hiện và sửa lỗi gói free (chưa deploy) |
 | Lần đo kế tiếp | Đến hạn: **2026-10-15** (hoặc ngay sau lần deploy kế tiếp) | |
+| 2026-10-10 | Ghi nhận deploy `4e88f3e` (autodeploy 00:50→00:53:41, thành công; sao lưu DB tự động trước deploy). Chưa đo lại các số liệu hiệu năng/traffic trong lượt này (⚠ chưa cập nhật 2026-10-10, đo gần nhất 2026-10-09); phân bố gói đo lại: free 25 · basic 13 · premium 1 · family_plus 3; 56 người dùng, 38 sự kiện có nhắc trước | Quy tắc cập nhật báo cáo sau deploy |

@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useMountTransition } from '../hooks/useMountTransition'
 
 interface ModalProps {
@@ -53,7 +54,9 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
   }, [open, shouldRender])
 
   if (!shouldRender) return null
-  return (
+  // Đưa ra document.body: trang dùng animation `fill-mode: forwards` nên mỗi trang là một lớp xếp chồng riêng; lớp phủ bên trong
+  // sẽ bị thanh bên (z-10/z-20) vẽ đè lên nếu không thoát ra ngoài.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className={`absolute inset-0 bg-ink/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
       <div
@@ -79,6 +82,7 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
         )}
         <div className="p-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
