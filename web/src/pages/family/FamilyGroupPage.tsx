@@ -282,7 +282,7 @@ export default function FamilyGroupPage() {
             <div className="flex flex-col sm:flex-row gap-2.5 flex-shrink-0">
               {appConfig?.family_tree && (
                 <Button onClick={() => navigate('/family-tree')} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
-                  <Icon name="share" size={16} /> Cây dòng họ
+                  <Icon name="share" size={16} /> Cây gia đình
                 </Button>
               )}
               {isGroupAdmin && (<>

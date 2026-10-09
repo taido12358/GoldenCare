@@ -34,20 +34,33 @@ export function defaultFamilyName(mode: AddRelativeMode, anchor: Pick<TreePerson
   return ''
 }
 
-/** Thêm nhanh người thân từ một người trên cây: tên, giới tính, năm sinh/mất; cảnh báo trùng + xác nhận khi quan hệ bất thường. */
+/** Tách "Nguyễn Văn An" thành họ ("Nguyễn") + tên đệm và tên ("Văn An"); một từ duy nhất là tên. */
+function splitName(full: string): { family: string; given: string } {
+  const t = full.trim().replace(/\s+/g, ' ').split(' ').filter(Boolean)
+  if (t.length === 0) return { family: '', given: '' }
+  if (t.length === 1) return { family: '', given: t[0] }
+  return { family: t[0], given: t.slice(1).join(' ') }
+}
+
+/**
+ * Thêm người thân từ một người trên cây — nhẹ nhất có thể: chỉ cần TÊN (họ đã điền sẵn) và giới tính (đã gợi ý theo vai).
+ * Năm sinh / đã mất / loại quan hệ / chọn người đã có nằm trong "Thêm chi tiết". Có "Thêm & nhập tiếp" để thêm liền nhiều người
+ * (vd. cả anh chị em). Vẫn cảnh báo trùng tên và xác nhận khi quan hệ bất thường.
+ */
 export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onOpenProfile }: AddRelativeModalProps) {
-  const [family, setFamily] = useState('')
-  const [given, setGiven] = useState('')
+  const [name, setName] = useState('')
   const [gender, setGender] = useState<'male' | 'female' | 'unknown'>('unknown')
   const [born, setBorn] = useState('')
   const [deceased, setDeceased] = useState(false)
   const [died, setDied] = useState('')
   const [kind, setKind] = useState<ParentKind>('biological')
+  const [showMore, setShowMore] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [dups, setDups] = useState<TreePerson[]>([])
   const [dupOk, setDupOk] = useState(false)
   const [conflict, setConflict] = useState<TreeConflict | null>(null)
+  const [added, setAdded] = useState(0)
   // Nối với người ĐÃ CÓ trong cây (vd. sau khi tạo cây từ danh sách thành viên, các thành viên chưa nối với nhau)
   const [source, setSource] = useState<'new' | 'existing'>('new')
   const [q, setQ] = useState('')
@@ -55,11 +68,18 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
   const [picked, setPicked] = useState<TreePerson | null>(null)
   const canExisting = mode !== 'add-sibling'
 
+  const resetFields = (): void => {
+    const fam = defaultFamilyName(mode, anchor)
+    setName(fam ? `${fam} ` : ''); setGender(defaultGender(mode, anchor.gender)); setBorn(''); setDeceased(false); setDied('')
+    setKind('biological'); setError(''); setDups([]); setDupOk(false); setConflict(null)
+  }
+
   useEffect(() => {
     if (!open) return
-    setFamily(defaultFamilyName(mode, anchor)); setGiven(''); setGender(defaultGender(mode, anchor.gender)); setBorn(''); setDeceased(false); setDied('')
-    setKind('biological'); setBusy(false); setError(''); setDups([]); setDupOk(false); setConflict(null)
+    resetFields()
+    setBusy(false); setShowMore(false); setAdded(0)
     setSource('new'); setQ(''); setFound([]); setPicked(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đặt lại khi mở hộp thoại hoặc đổi người/vai
   }, [open, mode, anchor])
 
   useEffect(() => {
@@ -74,11 +94,12 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
   const year = (v: string): string | null => (/^\d{4}$/.test(v.trim()) ? v.trim() : null)
 
   const buildPerson = (): Record<string, unknown> | null => {
-    const name = composeDisplayName(family, given)
-    if (!name) { setError('Hãy nhập tên'); return null }
-    if (born.trim() && !year(born)) { setError('Năm sinh gồm 4 chữ số, ví dụ 1950'); return null }
-    if (deceased && died.trim() && !year(died)) { setError('Năm mất gồm 4 chữ số'); return null }
-    const p: Record<string, unknown> = { family_name: family.trim(), given_name: given.trim(), display_name: name, gender }
+    const { family, given } = splitName(name)
+    const display = composeDisplayName(family, given)
+    if (!display) { setError('Bạn nhập tên người này nhé'); return null }
+    if (born.trim() && !year(born)) { setError('Năm sinh gồm 4 chữ số, ví dụ 1950'); setShowMore(true); return null }
+    if (deceased && died.trim() && !year(died)) { setError('Năm mất gồm 4 chữ số'); setShowMore(true); return null }
+    const p: Record<string, unknown> = { family_name: family, given_name: given, display_name: display, gender }
     if (year(born)) p.birth_date = year(born)
     if (deceased) { p.is_deceased = true; if (year(died)) p.death_date = year(died) }
     return p
@@ -99,21 +120,23 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
     } finally { setBusy(false) }
   }
 
-  const send = async (force: boolean): Promise<void> => {
+  /** `again` = giữ hộp thoại mở để nhập người kế tiếp. */
+  const send = async (force: boolean, again = false): Promise<void> => {
     if (source === 'existing') { await sendExisting(force); return }
     const person = buildPerson(); if (!person) return
     setBusy(true); setError('')
     try {
       const r = await familyTreeService.addRelative(gid, anchor.id, mode, { person, kind: mode === 'add-parent' || mode === 'add-child' ? kind : undefined, force })
       toast.success(`Đã thêm ${String(person.display_name)}`)
-      onDone(r.data.data.id); onClose()
+      onDone(r.data.data.id)
+      if (again) { setAdded(n => n + 1); resetFields(); setTimeout(() => document.getElementById('add-relative-name')?.focus(), 50) } else onClose()
     } catch (e) {
       const c = parseConflict(e)
       if (c) setConflict(c); else setError(getFriendlyErrorMessage(e, 'Không thêm được người này'))
     } finally { setBusy(false) }
   }
 
-  const submit = async (e: React.FormEvent): Promise<void> => {
+  const submit = async (e: React.FormEvent, again = false): Promise<void> => {
     e.preventDefault()
     setConflict(null)
     if (source === 'existing') { await sendExisting(false); return }
@@ -132,20 +155,17 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
       } catch { /* không kiểm được trùng thì vẫn cho tạo */ }
       setBusy(false)
     }
-    await send(false)
+    await send(false, again)
   }
 
+  const anchorShort = anchor.display_name.split(' ').slice(-1)[0]
+  const parentMode = mode === 'add-parent'
+
   return (
-    <Modal open={open} onClose={onClose} title={`Thêm ${RELATIVE_LABEL[mode].toLowerCase()} của ${anchor.display_name}`} size="md">
-      <form onSubmit={e => void submit(e)} className="space-y-3.5">
-        {canExisting && (
-          <div className="inline-flex rounded-xl border border-border bg-surface p-0.5" role="group" aria-label="Cách thêm">
-            {([['new', 'Tạo người mới'], ['existing', 'Chọn người đã có trong cây']] as const).map(([v, l]) => (
-              <button key={v} type="button" aria-pressed={source === v} onClick={() => { setSource(v); setConflict(null); setError('') }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-[10px] ${source === v ? 'bg-primary text-white' : 'text-ink-soft hover:bg-primary-light'}`}>{l}</button>
-            ))}
-          </div>
-        )}
+    <Modal open={open} onClose={onClose} title={`Thêm ${RELATIVE_LABEL[mode].toLowerCase()} của ${anchorShort}`} size="md">
+      <form onSubmit={e => void submit(e)} className="space-y-4">
+        {added > 0 && <p role="status" className="text-sm font-semibold text-success bg-success-light rounded-xl px-3 py-2">Đã thêm {added} người. Nhập tiếp người kế tiếp nhé.</p>}
+
         {source === 'existing' ? (
           <div className="space-y-2">
             <Input label="Tìm theo tên" value={q} onChange={e => { setQ(e.target.value); setPicked(null) }} placeholder="Gõ ít nhất 2 chữ…" autoFocus />
@@ -153,32 +173,61 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
             <ul className="max-h-48 overflow-auto rounded-xl border border-border divide-y divide-border">
               {q.trim().length >= 2 && found.length === 0 && <li className="px-3 py-2 text-sm text-muted">Không có người nào khớp</li>}
               {found.map(p => (
-                <li key={p.id}><button type="button" onClick={() => setPicked(p)} className={`w-full text-left px-3 py-2 text-sm hover:bg-primary-light ${picked?.id === p.id ? 'bg-primary-light' : ''}`}>
+                <li key={p.id}><button type="button" onClick={() => setPicked(p)} className={`w-full text-left px-3 py-2.5 text-sm hover:bg-primary-light ${picked?.id === p.id ? 'bg-primary-light' : ''}`}>
                   <span className="font-semibold text-ink">{p.display_name}</span> <span className="text-muted">{lifeSpan(p)}</span></button></li>
               ))}
             </ul>
+            <button type="button" onClick={() => { setSource('new'); setConflict(null); setError('') }} className="text-sm font-semibold text-primary py-1">← Quay lại tạo người mới</button>
           </div>
         ) : (<>
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="Họ" value={family} onChange={e => setFamily(e.target.value)} maxLength={60} />
-          <Input label="Tên đệm và tên" value={given} onChange={e => setGiven(e.target.value)} maxLength={100} autoFocus />
-        </div>
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-semibold text-ink-soft ml-0.5">{mode === 'add-parent' ? 'Là cha hay mẹ?' : 'Giới tính'}</legend>
-          <div className="flex gap-2">
-            {([['male', mode === 'add-parent' ? 'Cha' : 'Nam'], ['female', mode === 'add-parent' ? 'Mẹ' : 'Nữ'], ['unknown', 'Chưa rõ']] as const).map(([v, l]) => (
-              <button key={v} type="button" aria-pressed={gender === v} onClick={() => setGender(v)}
-                className={`flex-1 rounded-xl border px-3 py-2 text-sm font-semibold ${gender === v ? 'bg-primary text-white border-primary' : 'bg-surface border-border text-ink-soft hover:bg-primary-light'}`}>{l}</button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid grid-cols-2 gap-3">
-          <Input label="Năm sinh" inputMode="numeric" maxLength={4} value={born} onChange={e => setBorn(e.target.value.replace(/\D/g, ''))} placeholder="1950" />
-          <label className="flex items-end gap-2 pb-3 text-sm font-semibold text-ink-soft"><input type="checkbox" checked={deceased} onChange={e => setDeceased(e.target.checked)} /> Đã mất</label>
-        </div>
-        {deceased && <Input label="Năm mất" inputMode="numeric" maxLength={4} value={died} onChange={e => setDied(e.target.value.replace(/\D/g, ''))} placeholder="2005" />}
+          <Input
+            id="add-relative-name"
+            label="Họ và tên"
+            value={name}
+            onChange={e => { setName(e.target.value); setError('') }}
+            maxLength={160}
+            placeholder="Ví dụ: Nguyễn Văn An"
+            autoFocus
+            enterKeyHint="done"
+          />
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-semibold text-ink-soft ml-0.5">{parentMode ? 'Là cha hay mẹ?' : 'Giới tính'}</legend>
+            <div className="flex gap-2">
+              {([['male', parentMode ? 'Cha' : 'Nam'], ['female', parentMode ? 'Mẹ' : 'Nữ'], ['unknown', 'Chưa rõ']] as const).map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={gender === v} onClick={() => setGender(v)}
+                  className={`flex-1 min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold ${gender === v ? 'bg-primary text-white border-primary' : 'bg-surface border-border text-ink-soft hover:bg-primary-light'}`}>{l}</button>
+              ))}
+            </div>
+          </fieldset>
+
+          <button type="button" onClick={() => setShowMore(v => !v)} aria-expanded={showMore} className="text-sm font-semibold text-primary py-1">
+            {showMore ? '− Ẩn chi tiết' : '+ Thêm chi tiết (năm sinh, đã mất…)'}
+          </button>
+          {showMore && (
+            <div className="space-y-3 rounded-2xl bg-warm-50 p-3.5 animate-fade-in">
+              <div className="grid grid-cols-2 gap-3">
+                <Input label="Năm sinh" inputMode="numeric" maxLength={4} value={born} onChange={e => setBorn(e.target.value.replace(/\D/g, ''))} placeholder="1950" />
+                <label className="flex items-end gap-2 pb-3 text-sm font-semibold text-ink-soft"><input type="checkbox" checked={deceased} onChange={e => setDeceased(e.target.checked)} className="w-5 h-5" /> Đã mất</label>
+              </div>
+              {deceased && <Input label="Năm mất" inputMode="numeric" maxLength={4} value={died} onChange={e => setDied(e.target.value.replace(/\D/g, ''))} placeholder="2005" />}
+              {(mode === 'add-parent' || mode === 'add-child') && (
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-semibold text-ink-soft ml-0.5">Quan hệ</span>
+                  <select value={kind} onChange={e => setKind(e.target.value as ParentKind)} className={field}>
+                    <option value="biological">Ruột</option><option value="adopted">Con nuôi</option><option value="step">Con riêng / kế</option>
+                  </select>
+                </label>
+              )}
+              {canExisting && (
+                <button type="button" onClick={() => { setSource('existing'); setConflict(null); setError('') }} className="text-sm font-semibold text-primary py-1">
+                  Hoặc chọn người đã có trong cây →
+                </button>
+              )}
+            </div>
+          )}
         </>)}
-        {(mode === 'add-parent' || mode === 'add-child') && (
+
+        {source === 'existing' && (mode === 'add-parent' || mode === 'add-child') && (
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold text-ink-soft ml-0.5">Quan hệ</span>
             <select value={kind} onChange={e => setKind(e.target.value as ParentKind)} className={field}>
@@ -210,9 +259,13 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
               : <p className="text-xs text-ink-soft">Quan hệ này không thể lưu. Hãy kiểm tra lại người được chọn.</p>}
           </div>
         )}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        <div className="flex justify-end gap-2.5 pt-1">
-          <Button type="button" variant="ghost" onClick={onClose}>Huỷ</Button>
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+
+        <div className="flex flex-wrap justify-end gap-2.5 pt-1">
+          <Button type="button" variant="ghost" onClick={onClose}>{added > 0 ? 'Xong' : 'Huỷ'}</Button>
+          {source === 'new' && (
+            <Button type="button" variant="outline" disabled={busy} onClick={e => void submit(e as unknown as React.FormEvent, true)}>Thêm &amp; nhập tiếp</Button>
+          )}
           <Button type="submit" loading={busy && dups.length === 0 && !conflict}>Thêm</Button>
         </div>
       </form>

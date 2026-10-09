@@ -7,6 +7,8 @@ interface PersonCardProps {
   person: TreePerson
   x: number; y: number; w: number; h: number
   selected?: boolean
+  /** vừa được thêm: nháy sáng để dễ thấy */
+  pulse?: boolean
   /** thẻ mờ: người đã có thẻ thật ở nơi khác trên cây */
   ghost?: boolean
   /** vợ/chồng đứng cạnh (không phải dòng dõi) */
@@ -28,7 +30,7 @@ const GENDER_LABEL: Record<string, string> = { male: 'Nam', female: 'Nữ' }
  * Không phụ thuộc màu để phân biệt: giới tính có chữ (♂ Nam / ♀ Nữ) + viền màu, người đã mất có "Đã mất" và nền xám nhạt,
  * người của tôi có huy hiệu "Tôi". Là <button> để dùng được bằng bàn phím + đọc được bằng trình đọc màn hình.
  */
-function PersonCardImpl({ person, x, y, w, h, selected, ghost, spouse, dimmed, hasChildren, childCount = 0, hasHidden, collapsed, onSelect, onToggle }: PersonCardProps) {
+function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, dimmed, hasChildren, childCount = 0, hasHidden, collapsed, onSelect, onToggle }: PersonCardProps) {
   const life = lifeText(person)
   const genderMark = person.gender === 'male' ? '♂ Nam' : person.gender === 'female' ? '♀ Nữ' : ''
   const border = person.gender === 'male' ? 'border-l-sky-500' : person.gender === 'female' ? 'border-l-rose-400' : 'border-l-stone-400'
@@ -46,6 +48,7 @@ function PersonCardImpl({ person, x, y, w, h, selected, ghost, spouse, dimmed, h
           'hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
           border,
           selected ? 'ring-4 ring-primary/40 border-primary shadow-md' : 'border-border',
+          pulse ? 'ring-4 ring-secondary animate-pulse' : '',
           person.is_me ? 'bg-primary-light' : '',
           ghost ? 'border-dashed opacity-70' : '',
           dimmed ? 'opacity-30' : '',
@@ -54,8 +57,8 @@ function PersonCardImpl({ person, x, y, w, h, selected, ghost, spouse, dimmed, h
       >
         <Avatar src={person.avatar_url} name={person.display_name} size="md" ring={person.is_me} className={person.is_deceased ? 'grayscale' : ''} />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-bold text-ink leading-snug line-clamp-2">{person.display_name}</span>
-          {life && <span className="mt-0.5 block text-[12.5px] font-medium text-ink-soft truncate">{life}</span>}
+          <span className="block text-base font-bold text-ink leading-snug line-clamp-2">{person.display_name}</span>
+          {life && <span className="mt-0.5 block text-[13.5px] font-medium text-ink-soft truncate">{life}</span>}
           <span className="mt-1 flex flex-wrap items-center gap-1">
             {person.is_me && <span className="text-[11px] font-bold px-2 rounded-full bg-primary text-white">Tôi</span>}
             {spouse && <span className="text-[11px] font-semibold px-2 rounded-full bg-warm-100 text-ink-soft">Vợ/chồng</span>}
@@ -69,9 +72,11 @@ function PersonCardImpl({ person, x, y, w, h, selected, ghost, spouse, dimmed, h
           type="button"
           aria-label={expanded ? 'Thu gọn con cháu' : `Mở thêm con cháu${childCount ? ` (${childCount} người con)` : ''}`}
           onClick={e => { e.stopPropagation(); onToggle(person.id) }}
-          className={`absolute left-1/2 top-full -translate-x-1/2 -translate-y-[35%] h-8 min-w-8 px-2.5 rounded-full border text-sm font-bold shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${expanded ? 'bg-surface border-border text-ink-soft hover:bg-primary-light hover:text-primary' : 'bg-primary border-primary text-white hover:brightness-110'}`}
+          className="group absolute left-1/2 top-full -translate-x-1/2 -translate-y-[40%] h-11 min-w-[44px] px-1 flex items-center justify-center focus:outline-none"
         >
-          {expanded ? '−' : childCount > 0 ? `+${childCount}` : '+'}
+          <span className={`h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-full border text-sm font-bold shadow-sm group-focus-visible:ring-2 group-focus-visible:ring-primary ${expanded ? 'bg-surface border-border text-ink-soft group-hover:bg-primary-light group-hover:text-primary' : 'bg-primary border-primary text-white group-hover:brightness-110'}`}>
+            {expanded ? '−' : childCount > 0 ? `+${childCount}` : '+'}
+          </span>
         </button>
       )}
     </div>

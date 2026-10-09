@@ -51,7 +51,7 @@ export function ElderTreeView({ gid }: { gid: string }) {
 
   if (error) return <EmptyState icon="🌳" title="Chưa xem được cây" message={error} />
   if (meId === undefined || (meId && !data)) return <PageLoader message="Đang mở cây gia đình…" />
-  if (!meId) return <EmptyState icon="🌳" title="Cây gia đình" message="Con cháu chưa gắn bạn vào cây dòng họ. Hãy nhờ con cháu giúp nhé." />
+  if (!meId) return <EmptyState icon="🌳" title="Cây gia đình" message="Con cháu chưa gắn bạn vào cây gia đình. Hãy nhờ con cháu giúp nhé." />
   const me = data?.persons.find(p => p.id === meId)
 
   return (
