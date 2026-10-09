@@ -21,7 +21,7 @@ interface NavItem { to: string; icon: IconName; label: string; roles?: string[];
 
 // Menu gọn: 7 mục chính. "Cài đặt" nằm ở thẻ người dùng (bên phải) và cuối thanh bên trái.
 // Icon theo Figma (bộ Phosphor).
-export const PHOTOS_PATH = '/memories'
+export const PHOTOS_PATH = '/photos'
 const NAV_ITEMS: NavItem[] = [
   { to: '/home', icon: 'layout', label: 'Trang chủ' },
   { to: '/calendar', icon: 'calendar', label: 'Lịch' },

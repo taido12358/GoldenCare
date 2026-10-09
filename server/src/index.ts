@@ -43,6 +43,7 @@ import aiSuggestRouter          from './routes/aiSuggest'
 import aiGreetingRouter         from './routes/aiGreeting'
 import { familyDigestRouter, digestSettingsRouter } from './routes/digest'
 import { runWeeklyDigest } from './services/weeklyDigest'
+import { runEventReminders } from './services/eventReminders'
 import { errorHandler }      from './middleware/errorHandler'
 import { pool, query, queryOne } from './config/db'
 import { ensureLogsForAllUsers, markOverdueAsMissedWithDetails } from './services/medicationLogs'
@@ -322,6 +323,19 @@ cron.schedule('0 19 * * 0', guarded('digest', async () => {
     logger.info('[CRON DIGEST] gia đình:', r.families, '— tạo mới:', r.created, '— thông báo:', r.notified)
   } catch (e) {
     logger.error('[CRON DIGEST ERROR]', e)
+  }
+}), { timezone: 'Asia/Ho_Chi_Minh' })
+
+// ── Cron 08:05 hằng ngày (giờ VN) — nhắc "sắp đến ngày đặc biệt" theo ô "Nhắc trước" của sự kiện ──────────
+// Mỗi (sự kiện, ngày xảy ra, người nhận) chỉ một lần (event_reminder_log). Tắt khẩn cấp: EVENT_REMINDERS_DISABLED=1.
+// Xem services/eventReminders.ts.
+cron.schedule('5 8 * * *', guarded('eventReminders', async () => {
+  if (process.env.EVENT_REMINDERS_DISABLED === '1') return
+  try {
+    const n = await runEventReminders(todayISO())
+    if (n > 0) logger.info('[CRON] Đã nhắc', n, 'thông báo sắp đến ngày đặc biệt')
+  } catch (e) {
+    logger.error('[CRON EVENT REMINDER ERROR]', e)
   }
 }), { timezone: 'Asia/Ho_Chi_Minh' })
 

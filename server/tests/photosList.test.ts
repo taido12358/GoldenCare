@@ -13,6 +13,8 @@ process.env.PUBLIC_BASE_URL = 'https://api.test'
 const FAM = 'f1'
 let isMember = true
 let photoRows: Record<string, unknown>[] = []
+let rangeRows: Record<string, unknown>[] = []
+let thumbRows: Record<string, unknown>[] = []
 let calls: { sql: string; params: unknown[] }[]
 
 function handler(sql: string): unknown[] {
@@ -20,6 +22,8 @@ function handler(sql: string): unknown[] {
   if (/SELECT role FROM family_members WHERE family_id=\? AND user_id=\?/.test(sql)) return isMember ? [{ role: 'member' }] : []
   if (/SELECT family_group_id FROM families/.test(sql)) return [{ family_group_id: 'g1' }]
   if (/FROM photos p\s+JOIN memories m/.test(sql)) return photoRows
+  if (/FROM memories m\s+WHERE \(m\.family_id=\?/.test(sql)) return rangeRows
+  if (/SELECT memory_id, thumbnail_url FROM photos WHERE memory_id IN/.test(sql)) return thumbRows
   return []
 }
 
@@ -75,4 +79,27 @@ test('GET /photos: from/to sai định dạng → 400 (không nội suy vào SQL
   assert.match(q.sql, /LIMIT 11 OFFSET 10/)
   assert.match(q.sql, /ASC/)
   assert.equal(ok.json.data.pagination.has_more, false)
+})
+
+test('GET /memories/by-range: thiếu/sai ngày hoặc quá 400 ngày → 400, không truy vấn', async () => {
+  calls.length = 0
+  assert.equal((await get(`/families/${FAM}/memories/by-range`)).status, 400)
+  assert.equal((await get(`/families/${FAM}/memories/by-range?from=2026-01-01&to=2026-1-5`)).status, 400)
+  assert.equal((await get(`/families/${FAM}/memories/by-range?from=2026-06-01&to=2026-01-01`)).status, 400)
+  assert.equal((await get(`/families/${FAM}/memories/by-range?from=2024-01-01&to=2026-01-01`)).status, 400)
+  assert.ok(!calls.some(c => /FROM memories m/.test(c.sql)))
+})
+
+test('GET /memories/by-range: cùng phạm vi xem; mỗi kỷ niệm tối đa 3 ảnh nhỏ, lấy bằng một truy vấn chung', async () => {
+  calls.length = 0
+  rangeRows = [{ id: 'm1', title: 'Giỗ ông', event_date: '2026-03-08', cover_photo_url: 'c', photo_count: 5 }, { id: 'm2', title: 'Tết', event_date: '2026-03-09', cover_photo_url: null, photo_count: 0 }]
+  thumbRows = ['a', 'b', 'c', 'd'].map(t => ({ memory_id: 'm1', thumbnail_url: t }))
+  const r = await get(`/families/${FAM}/memories/by-range?from=2026-03-01&to=2026-03-31`)
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.json.data.memories[0].thumbnails, ['a', 'b', 'c'])
+  assert.deepEqual(r.json.data.memories[1].thumbnails, [])
+  const q = calls.find(c => /FROM memories m\s+WHERE/.test(c.sql))!
+  assert.match(q.sql, /m\.family_id=\? OR \(m\.visibility_scope='group' AND m\.family_group_id=\?\)/)
+  assert.deepEqual(q.params, [FAM, 'g1', '2026-03-01', '2026-03-31'])
+  assert.equal(calls.filter(c => /FROM photos WHERE memory_id IN/.test(c.sql)).length, 1)
 })

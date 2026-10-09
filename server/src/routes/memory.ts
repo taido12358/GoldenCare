@@ -56,6 +56,42 @@ router.get('/:fid/memories/calendar-dots', requireAuth, requireFamilyMember, asy
   res.json({ success: true, data: { dots } })
 })
 
+// GET /v1/families/:fid/memories/by-range?from=YYYY-MM-DD&to=YYYY-MM-DD
+// Kỷ niệm trong khoảng ngày kèm ảnh bìa + vài ảnh nhỏ — để Lịch hiện ảnh thật trên từng ngày (thay cho chấm đếm).
+// Cùng phạm vi xem với GET /memories. Khoảng tối đa 400 ngày, tối đa 500 kỷ niệm. Đăng ký TRƯỚC /:fid/memories/:mid.
+router.get('/:fid/memories/by-range', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const { from, to } = req.query as { from?: string; to?: string }
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/
+  if (!from || !to || !dateRe.test(from) || !dateRe.test(to)) { res.status(400).json({ success: false, error: 'from và to là bắt buộc, dạng YYYY-MM-DD' }); return }
+  if (from > to || (Date.parse(to) - Date.parse(from)) / 86_400_000 > 400) { res.status(400).json({ success: false, error: 'Khoảng ngày không hợp lệ (tối đa 400 ngày)' }); return }
+
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+  const memories = await query<Record<string, unknown>>(
+    `SELECT m.id, m.title, DATE_FORMAT(m.event_date,'%Y-%m-%d') AS event_date, m.cover_photo_url, m.family_id, m.visibility_scope,
+            (SELECT COUNT(*) FROM photos WHERE memory_id = m.id) AS photo_count
+     FROM memories m
+     WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?))
+       AND m.event_date IS NOT NULL AND m.event_date >= ? AND m.event_date <= ?
+     ORDER BY m.event_date ASC, m.created_at ASC
+     LIMIT 500`,
+    [req.params.fid, familyGroup?.family_group_id ?? null, from, to]
+  )
+  // Tối đa 3 ảnh nhỏ cho mỗi kỷ niệm (một truy vấn chung, không N+1)
+  const ids = memories.map(m => String(m.id))
+  const thumbs = new Map<string, string[]>()
+  if (ids.length > 0) {
+    const rows = await query<{ memory_id: string; thumbnail_url: string }>(
+      `SELECT memory_id, thumbnail_url FROM photos WHERE memory_id IN (${ids.map(() => '?').join(',')}) ORDER BY created_at ASC`,
+      ids
+    )
+    for (const r of rows) {
+      const list = thumbs.get(r.memory_id) ?? []
+      if (list.length < 3) { list.push(r.thumbnail_url); thumbs.set(r.memory_id, list) }
+    }
+  }
+  res.json({ success: true, data: { memories: memories.map(m => ({ ...m, thumbnails: thumbs.get(String(m.id)) ?? [] })) } })
+})
+
 // GET /v1/families/:fid/photos?page=&limit=&from=&to=&sort=
 // Danh sách ảnh phẳng của cả nhà (không qua từng kỷ niệm) cho trang "Ảnh" và bộ chọn ảnh bìa.
 // Phạm vi xem giống GET /memories: ảnh của kỷ niệm trong nhánh này + kỷ niệm phạm vi 'group' cùng dòng họ.
