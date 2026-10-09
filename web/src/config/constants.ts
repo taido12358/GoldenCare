@@ -98,7 +98,7 @@ export const BEA = {
 export const ROLES = {
   grandchild: { id: 'grandchild', label: 'Con cháu', icon: '👨‍💼', description: 'Người thiết lập và quản lý gia đình' },
   parent: { id: 'parent', label: 'Bố mẹ', icon: '👨‍👩‍👧', description: 'Chăm lo cho bố mẹ mình, giữ kết nối với con cháu' },
-  elder: { id: 'elder', label: 'Ông bà', icon: '👴', description: 'Người dùng 55+ — giao diện tối giản' },
+  elder: { id: 'elder', label: 'Người thân lớn tuổi', icon: '👴', description: 'Người dùng 55+ — giao diện tối giản' },
 } as const
 
 export function roleLabel(role: string | null | undefined): string {

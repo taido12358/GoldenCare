@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -8,12 +8,13 @@ import { PageHeader } from '../../components/PageHeader'
 import { PairingShare } from '../../components/PairingShare'
 import { EmptyState } from '../../components/EmptyState'
 import { familyService, type PairingLink } from '../../services/familyService'
+import { subscriptionService } from '../../services/subscriptionService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import type { IconName } from '../../components/Icon'
 
 const NEXT_STEPS: { icon: IconName; label: string; desc: string; to: string }[] = [
-  { icon: 'bandaids', label: 'Thêm lịch nhắc thuốc', desc: 'Để ông bà không bao giờ quên liều quan trọng', to: '/health/medications' },
+  { icon: 'bandaids', label: 'Thêm lịch nhắc thuốc', desc: 'Để người thân không bao giờ quên liều quan trọng', to: '/health/medications' },
   { icon: 'calendar', label: 'Thêm ngày giỗ, sinh nhật', desc: 'Nhắc trước 3 ngày theo cả lịch Âm và Dương', to: '/calendar/add' },
   { icon: 'heart-pulse', label: 'Xem sức khỏe hôm nay', desc: 'Theo dõi uống nước, bước chân và liều thuốc', to: '/elder-care' },
 ]
@@ -27,13 +28,32 @@ export default function AddElderPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<{ name: string; pairing: PairingLink } | null>(null)
+  // Hạn mức thành viên theo gói (lấy từ server): gói Miễn phí chỉ có 1 người (chính bạn) nên chưa thêm được ông bà.
+  const [seats, setSeats] = useState<{ plan: string; planName: string; limit: number; count: number } | null>(null)
+  const [limitHit, setLimitHit] = useState(false)
+
+  const familyId = currentFamily?.id
+  useEffect(() => {
+    if (!familyId) return
+    let alive = true
+    Promise.all([subscriptionService.getCurrentSubscription(familyId), subscriptionService.getPlans(), familyService.getMembers(familyId)])
+      .then(([sub, plans, members]) => {
+        const plan = plans.data.data.plans.find(p => p.id === sub.data.data.plan)
+        if (!alive || !plan || plan.max_members == null) return
+        setSeats({ plan: plan.id, planName: plan.name, limit: plan.max_members, count: members.data.data.members.length })
+      })
+      .catch(() => { /* chỉ để hiển thị trước; server vẫn chặn khi vượt hạn mức */ })
+    return () => { alive = false }
+  }, [familyId])
+
+  const full = seats ? seats.count >= seats.limit : limitHit
 
   if (!currentFamily || currentFamily.my_role !== 'admin') {
     return (
       <div className="page-container animate-fade-in">
         <EmptyState
           icon="🔒"
-          title="Chỉ quản trị viên gia đình mới thêm được ông bà"
+          title="Chỉ quản trị viên gia đình mới thêm được người thân"
           message="Hãy nhờ người quản trị của gia đình thực hiện."
           action={<Button variant="outline" onClick={() => navigate('/family-group')}>Quay lại</Button>}
         />
@@ -53,6 +73,7 @@ export default function AddElderPage() {
       })
       setResult({ name: res.data.data.elder.name, pairing: res.data.data.pairing })
     } catch (err) {
+      if ((err as { response?: { data?: { code?: string } } })?.response?.data?.code === 'MEMBER_LIMIT') setLimitHit(true)
       setError(getFriendlyErrorMessage(err, 'Không thể tạo tài khoản, vui lòng thử lại.'))
     } finally {
       setLoading(false)
@@ -63,8 +84,8 @@ export default function AddElderPage() {
     <div className="page-container animate-fade-in space-y-6 max-w-2xl">
       <PageHeader
         icon={<Icon name="user-plus" size={22} />}
-        title="Thêm ông bà"
-        subtitle="Tạo sẵn tài khoản — ông bà chỉ cần quét mã, không cần email hay mật khẩu"
+        title="Thêm người thân"
+        subtitle="Tạo sẵn tài khoản — người thân chỉ cần quét mã, không cần email hay mật khẩu"
         backTo="/family-group"
       />
 
@@ -74,14 +95,14 @@ export default function AddElderPage() {
             <span className="w-10 h-10 rounded-full bg-success-light text-success flex items-center justify-center"><Icon name="check" size={20} weight="bold" /></span>
             <div>
               <p className="font-bold text-ink">Đã tạo tài khoản cho {result.name}</p>
-              <p className="text-sm text-ink-soft font-medium">Đưa mã bên dưới cho ông bà để đăng nhập trên điện thoại của họ.</p>
+              <p className="text-sm text-ink-soft font-medium">Đưa mã bên dưới cho người thân để đăng nhập trên điện thoại của họ.</p>
             </div>
           </div>
           <PairingShare url={result.pairing.url} expiresAt={result.pairing.expires_at} elderName={result.name} />
 
           {/* Bước tiếp theo — liên kết Luồng Chăm sóc ngay sau khi thêm ông bà */}
           <div className="border-t border-border pt-4 space-y-3">
-            <p className="text-sm font-semibold text-ink">Trong khi chờ ông bà quét mã, bạn có thể chuẩn bị sẵn:</p>
+            <p className="text-sm font-semibold text-ink">Trong khi chờ người thân quét mã, bạn có thể chuẩn bị sẵn:</p>
             {NEXT_STEPS.map(s => (
               <button
                 key={s.to}
@@ -105,9 +126,20 @@ export default function AddElderPage() {
         </Card>
       ) : (
         <Card padding="lg">
+          {(seats || limitHit) && (
+            <div className={`mb-5 rounded-2xl px-4 py-3 text-sm font-medium ${full ? 'bg-danger-light text-danger' : 'bg-primary-light/50 text-ink-soft'}`} role="status">
+              {seats && <p><b>Gói {seats.planName}</b>: đang có {seats.count}/{seats.limit} thành viên (tính cả bạn và người thân).</p>}
+              {full && (
+                <div className="mt-2 space-y-2">
+                  <p>Gói hiện tại đã đủ chỗ nên chưa thêm được người thân. Hãy nâng cấp gói để thêm.</p>
+                  <Button type="button" size="sm" onClick={() => navigate('/subscription')}>Xem các gói</Button>
+                </div>
+              )}
+            </div>
+          )}
           <form onSubmit={submit} className="space-y-5" noValidate>
             <Input
-              label="Tên ông bà"
+              label="Tên người thân"
               placeholder="Ví dụ: Bà Lan"
               value={name}
               onChange={e => setName(e.target.value)}
@@ -116,7 +148,7 @@ export default function AddElderPage() {
               autoFocus
             />
             <Input
-              label="Số điện thoại ông bà (không bắt buộc)"
+              label="Số điện thoại người thân (không bắt buộc)"
               hint="Để con cháu gọi nhanh khi cần. Không dùng để đăng nhập."
               placeholder="0901 234 567"
               inputMode="tel"
@@ -124,7 +156,7 @@ export default function AddElderPage() {
               onChange={e => setPhone(e.target.value)}
             />
             {error && <p role="alert" className="text-sm font-semibold text-danger bg-danger-light rounded-xl px-4 py-3">{error}</p>}
-            <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!name.trim()}>
+            <Button type="submit" size="lg" className="w-full" loading={loading} disabled={!name.trim() || full}>
               Tạo tài khoản và lấy mã QR
             </Button>
           </form>

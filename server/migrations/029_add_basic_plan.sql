@@ -39,19 +39,9 @@ SET @sql := IF(@has_fg_col > 0 AND @has_basic_fg = 0,
   'SELECT 1');
 PREPARE st FROM @sql; EXECUTE st; DEALLOCATE PREPARE st;
 
--- 4. Đổi tất cả subscriptions đang ở plan='free' (tức là Basic cũ 129k) sang 'basic'
---    Chỉ đổi các hàng có storage_limit_bytes >= 2GB (= 2147483648) → đây là user đã trả tiền
-UPDATE subscriptions
-SET plan = 'basic'
-WHERE plan = 'free' AND storage_limit_bytes >= 2147483648;
-
--- 5. Đồng bộ families.subscription_plan
-UPDATE families f
-JOIN subscriptions s ON s.family_id = f.id
-SET f.subscription_plan = 'basic'
-WHERE f.subscription_plan = 'free' AND s.plan = 'basic';
-
--- 6. Hàng còn lại plan='free' (storage < 2GB hoặc mới tạo): cập nhật storage về đúng 500MB
-UPDATE subscriptions
-SET storage_limit_bytes = 524288000
-WHERE plan = 'free';
+-- 4–6 (LỊCH SỬ, ĐÃ BỎ 2026-10-08): các câu UPDATE dữ liệu từng nằm ở đây
+--   * đổi mọi subscription "free và storage_limit >= 2GB" thành 'basic' (vì lúc đó free cũ = Basic 129k trả tiền);
+--   * đặt storage_limit_bytes = 500MB cho mọi gia đình còn 'free'.
+-- Migration chạy lại MỖI LẦN API khởi động nên các câu này tự nâng mọi gia đình free (có mặc định cột là 2GB)
+-- lên Basic miễn phí và ghi đè chỉnh tay của vận hành. Chúng đã áp dụng đúng một lần trên production khi chuyển
+-- gói; không cần chạy lại. Mặc định gói free hiện nằm ở migration 047 và ở câu INSERT subscriptions trong mã.

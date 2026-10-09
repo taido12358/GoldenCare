@@ -96,7 +96,7 @@ export default function SettingsPage() {
           title: 'Gia đình',
           items: [
             { label: 'Dòng họ', icon: 'users', to: '/family-group' },
-            { label: 'Ông bà hôm nay thế nào', icon: 'heart-pulse', to: '/elder-care' },
+            { label: 'Người thân hôm nay thế nào', icon: 'heart-pulse', to: '/elder-care' },
           ],
         },
         {
@@ -144,7 +144,7 @@ export default function SettingsPage() {
           <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
             user?.role === 'elder' ? 'bg-secondary-light text-secondary-dark border border-secondary/20' : 'bg-primary-light text-primary border border-primary-light/50'
           }`}>
-            {user?.role === 'elder' ? '👵 Chế độ Ông bà' : '🧑 Chế độ Con cháu'}
+            {user?.role === 'elder' ? '👵 Chế độ người lớn tuổi' : '🧑 Chế độ Con cháu'}
           </span>
         </div>
         <Icon name="chevron-right" size={18} className="text-ink-faint flex-shrink-0" />

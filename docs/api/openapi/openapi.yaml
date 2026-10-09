@@ -1008,6 +1008,41 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /families/{fid}/tasks/today:
+    get:
+      tags: [Health]
+      summary: "Nhiệm vụ hôm nay" của Trang chủ Con cháu — tính từ dữ liệu thật
+      description: |
+        Gom: liều thuốc hôm nay còn chưa uống / đã trễ của MỌI ông bà đang chia sẻ sức khỏe (medication), ông bà báo "cần gọi"/"mệt" trong 24 giờ qua (checkin), việc cần làm chưa xong của sự kiện 14 ngày tới mà người xem thấy được (	odo; sự kiện riêng tư của người khác không lộ). Mỗi nhiệm vụ có key, state (open/cked), completable (ck | 	odo). Ông bà (vai trò gia đình hoặc tài khoản) nhận 403. Không trả thanh toán/dung lượng.
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: "data: { date, tasks[], summary: { open, acked } }" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /families/{fid}/tasks/{key}/ack:
+    put:
+      tags: [Health]
+      summary: Đánh dấu "đã nhắc / đã gọi" cho một nhiệm vụ hôm nay (dùng chung cả gia đình)
+      description: "key dạng med:<id> hoặc checkin:<user_id>:<epoch> (khoá của việc cần làm 	odo: KHÔNG nhận — tích xong việc dùng PUT /events/{eid}/todos/{tid}). Chỉ nhận khoá của nhiệm vụ đang tồn tại hôm nay; 404 nếu ông bà đã tự làm xong. Ghi vào 	ask_acks (migration 046), tự dọn dấu cũ hơn 14 ngày. Giới hạn 60 lần/phút."
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: key, in: path, required: true, schema: { type: string, example: "med:5b0c…" } }
+      responses:
+        '200': { description: "data: { task, summary }" }
+        '400': { description: "Mã nhiệm vụ không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Health]
+      summary: Bỏ dấu "đã nhắc" (bấm nhầm)
+      parameters:
+        - { name: fid, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "data: { ok: true }" }
+        '400': { description: "Mã nhiệm vụ không hợp lệ" }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /families/{fid}/memories/{mid}/audio:
     post:
       tags: [Memories]

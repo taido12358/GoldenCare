@@ -133,7 +133,7 @@ export default function GettingStartedPage() {
       setShowElderForm(false)
       toast.success(`Đã tạo tài khoản cho ${elderName.trim()}!`)
     } catch {
-      toast.error('Không tạo được tài khoản ông bà. Vui lòng thử lại.')
+      toast.error('Không tạo được tài khoản người thân. Vui lòng thử lại.')
     } finally {
       setAddingElder(false)
     }
@@ -193,8 +193,8 @@ export default function GettingStartedPage() {
     },
     elder: {
       icon: 'user-circle',
-      title: 'Thêm tài khoản ông bà',
-      desc: 'Tạo sẵn tài khoản — ông bà chỉ cần quét mã QR, không cần email hay mật khẩu.',
+      title: 'Thêm tài khoản người thân',
+      desc: 'Tạo sẵn tài khoản — người thân chỉ cần quét mã QR, không cần email hay mật khẩu.',
       cta: 'Tạo tài khoản',
       ctaAction: () => setShowElderForm(true),
       skippable: true,
@@ -226,7 +226,7 @@ export default function GettingStartedPage() {
     push: {
       icon: 'bell',
       title: 'Bật thông báo',
-      desc: 'Nhận thông báo khi ông bà uống thuốc, bỏ lỡ liều, hoặc lâu chưa mở app.',
+      desc: 'Nhận thông báo khi người thân uống thuốc, bỏ lỡ liều, hoặc lâu chưa mở app.',
       cta: 'Bật thông báo',
       ctaAction: handleEnablePush,
       skippable: true,
@@ -284,7 +284,7 @@ export default function GettingStartedPage() {
             {/* Inline elder form */}
             {id === 'elder' && showElderForm && !isDone && (
               <div className="space-y-3 pt-2 border-t border-border">
-                <Input label="Tên ông bà" placeholder="Ví dụ: Bà Lan" value={elderName} onChange={e => setElderName(e.target.value)} maxLength={100} autoFocus />
+                <Input label="Tên người thân" placeholder="Ví dụ: Bà Lan" value={elderName} onChange={e => setElderName(e.target.value)} maxLength={100} autoFocus />
                 <Input label="Số điện thoại (không bắt buộc)" placeholder="0901 234 567" inputMode="tel" value={elderPhone} onChange={e => setElderPhone(e.target.value)} />
                 <div className="flex gap-2">
                   <Button onClick={handleAddElder} loading={addingElder} disabled={!elderName.trim()} className="flex-1">Tạo tài khoản</Button>

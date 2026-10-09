@@ -59,7 +59,9 @@ export default function NotificationsPage() {
     if (typeof memoryId === 'string') {
       navigate(`/memories/${memoryId}`)
     } else if (n.type === 'greeting' || n.type === 'heart') {
-      navigate('/greetings')
+      // Mở thẳng cuộc trò chuyện của người gửi (hoặc luồng "Cả nhà" nếu là lời gửi chung)
+      const senderId = n.data?.sender_id
+      navigate(n.data?.family_thread ? '/greetings/family' : typeof senderId === 'string' ? `/greetings/${senderId}` : '/greetings')
     } else if (n.type === 'weekly_digest') {
       navigate('/digest')
     } else if (n.type === 'memory_deleted') {

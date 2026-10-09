@@ -7,3 +7,4 @@
 | [after-coding.md](after-coding.md) | Việc cần cập nhật sau khi xong task |
 | [change-safety.md](change-safety.md) | Danh sách đầy đủ "KHÔNG ĐƯỢC LÀM" |
 | [documentation.md](documentation.md) | Quy tắc không trùng lặp, source of truth |
+| [outcome-reports.md](outcome-reports.md) | Hai báo cáo `outcome2` (trạng thái/bug list + tổng hợp kỹ thuật) phải được cập nhật thường xuyên khi có thay đổi |

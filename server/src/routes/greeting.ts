@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid'
 import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { createNotification } from '../utils/notify'
+import { MAX_GREETING_CHARS, cursorClause } from './greetingChat'
 
 // Router gắn vào /v1/greetings
 export const greetingRouter = Router()
@@ -134,6 +135,12 @@ familyGreetingRouter.get('/:fid/members/:uid/greetings', requireAuth, requireFam
   if (!target) { res.status(404).json({ success: false, error: 'Không tìm thấy thành viên trong gia đình này' }); return }
 
   const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit ?? '20'), 10) || 20))
+  // Phân trang kiểu con trỏ cho màn trò chuyện: `before_id` = lấy tin CŨ hơn tin đó (kéo lên xem thêm),
+  // `after_id` = lấy tin MỚI hơn (làm mới định kỳ). Luôn trả mới → cũ như trước; so sánh theo (created_at, id).
+  const cursor = cursorClause(req.query as { before_id?: string; after_id?: string })
+  if (!cursor) { res.status(400).json({ success: false, error: 'before_id/after_id không hợp lệ' }); return }
+  const cursorSql = cursor.sql
+  const cursorParams = cursor.params
   const greetings = await query(
     `SELECT g.id, g.occasion, g.content, g.photo_url, g.reaction, g.read_at, g.created_at,
             g.sender_id, g.receiver_id,
@@ -142,9 +149,9 @@ familyGreetingRouter.get('/:fid/members/:uid/greetings', requireAuth, requireFam
      FROM greetings g
      INNER JOIN users s ON g.sender_id = s.id
      INNER JOIN users r ON g.receiver_id = r.id
-     WHERE g.family_id=? AND ((g.sender_id=? AND g.receiver_id=?) OR (g.sender_id=? AND g.receiver_id=?))
-     ORDER BY g.created_at DESC LIMIT ${limit}`,
-    [fid, req.user!.id, uid, uid, req.user!.id]
+     WHERE g.family_id=? AND ((g.sender_id=? AND g.receiver_id=?) OR (g.sender_id=? AND g.receiver_id=?))${cursorSql}
+     ORDER BY g.created_at DESC, g.id DESC LIMIT ${limit}`,
+    [fid, req.user!.id, uid, uid, req.user!.id, ...cursorParams]
   )
   const parsed = greetings.map((g: Record<string, unknown>) => ({
     ...g,
@@ -185,6 +192,9 @@ familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, a
   if (!receiver_id || !content?.trim()) {
     res.status(400).json({ success: false, error: 'receiver_id và content là bắt buộc' }); return
   }
+  if (content.trim().length > MAX_GREETING_CHARS) {
+    res.status(400).json({ success: false, error: `Lời nhắn tối đa ${MAX_GREETING_CHARS} ký tự` }); return
+  }
   // receiver_id phải là thành viên CÙNG gia đình — chặn gửi "lời chúc" giả danh tới người dùng
   // bất kỳ ngoài gia đình (receiver_id chỉ cần là 1 UUID user hợp lệ bất kỳ trong hệ thống).
   const receiverInFamily = await queryOne('SELECT id FROM family_members WHERE family_id=? AND user_id=?', [req.params.fid, receiver_id])
@@ -213,7 +223,9 @@ familyGreetingRouter.post('/:fid/greetings', requireAuth, requireFamilyMember, a
     type: isHeart ? 'heart' : 'greeting',
     title: isHeart ? `${senderName} vừa gửi cho bạn một trái tim ❤️` : `${senderName} vừa gửi lời chúc cho bạn 💌`,
     body: content.trim().slice(0, 200),
-    data: { greeting_id: gid },
+    // sender_id để màn trò chuyện mở đúng cuộc trò chuyện và để gộp thông báo khi nhắn dồn dập
+    data: { greeting_id: gid, sender_id: req.user!.id },
+    collapse: { senderId: req.user!.id, windowMinutes: 15 },
   })
   res.status(201).json({ success: true, data: { greeting: row } })
 })

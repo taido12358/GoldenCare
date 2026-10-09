@@ -40,7 +40,7 @@ export function DigestToggle() {
         <div className="min-w-0">
           <h3 className="text-base font-bold text-ink leading-tight">Bản tin tuần</h3>
           <p className="text-sm font-medium text-ink-soft">
-            {on ? 'Mỗi Chủ Nhật bạn nhận tóm tắt tình hình ông bà (chỉ khi ông bà đồng ý chia sẻ sức khỏe).' : 'Đang tắt — bạn sẽ không nhận bản tin tuần.'}
+            {on ? 'Mỗi Chủ Nhật bạn nhận tóm tắt tình hình người thân (chỉ khi người thân đồng ý chia sẻ sức khỏe).' : 'Đang tắt — bạn sẽ không nhận bản tin tuần.'}
           </p>
         </div>
       </div>

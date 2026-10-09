@@ -80,7 +80,7 @@ export default function GroupEldersTodayPage() {
   if (isElder) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="🔒" title="Màn này dành cho Con cháu" message="Ông/bà có thể xem thông tin sức khỏe của chính mình ở trang chủ." action={<Button onClick={() => navigate('/elder-home')} variant="outline">Về trang chủ</Button>} />
+        <EmptyState icon="🔒" title="Màn này dành cho Con cháu" message="Người thân có thể xem thông tin sức khỏe của chính mình ở trang chủ." action={<Button onClick={() => navigate('/elder-home')} variant="outline">Về trang chủ</Button>} />
       </div>
     )
   }
@@ -97,16 +97,16 @@ export default function GroupEldersTodayPage() {
     <div className="page-container animate-fade-in space-y-6 max-w-3xl">
       <PageHeader
         icon={<Icon name="heart-pulse" size={22} />}
-        title="Ông bà cả họ hôm nay thế nào"
-        subtitle="Gồm mọi ông bà đã đồng ý chia sẻ — nhánh mình và nhánh khác cùng dòng họ"
+        title="Người thân cả họ hôm nay thế nào"
+        subtitle="Gồm mọi người thân đã đồng ý chia sẻ — nhánh mình và nhánh khác cùng dòng họ"
         backTo="/family-group"
       />
 
       {elders.length === 0 && (
         <EmptyState
           icon="👵"
-          title="Chưa có ông bà nào chia sẻ"
-          message="Ông bà nhánh khác cần tự bật &quot;Cả dòng họ&quot; ở Cài đặt để xuất hiện ở đây."
+          title="Chưa có người thân nào chia sẻ"
+          message="Người thân nhánh khác cần tự bật &quot;Cả dòng họ&quot; ở Cài đặt để xuất hiện ở đây."
         />
       )}
 
@@ -115,7 +115,7 @@ export default function GroupEldersTodayPage() {
         return (
           <Card key={`${elder.family_id}-${elder.person.id}`} padding="lg" className="bg-surface border border-border/60 space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-extrabold text-ink truncate">{elder.person.name ?? 'Ông/bà'}</h2>
+              <h2 className="text-xl font-extrabold text-ink truncate">{elder.person.name ?? 'Người thân'}</h2>
               <Badge color="gray">{elder.family_name}</Badge>
             </div>
 

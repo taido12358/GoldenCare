@@ -397,8 +397,8 @@ function GreetingScreen() {
               </div>
             </div>
             <div className="bg-white rounded-xl p-2.5">
-              <p className="text-[9px] font-semibold text-ink leading-tight">🌸 Chúc Ông Bà buổi sáng vui vẻ!</p>
-              <p className="text-[8px] text-ink-soft mt-1">Hôm nay trời đẹp lắm Ông Bà ơi, nhớ uống thuốc nhé! ❤️</p>
+              <p className="text-[9px] font-semibold text-ink leading-tight">🌸 Chúc cả nhà buổi sáng vui vẻ!</p>
+              <p className="text-[8px] text-ink-soft mt-1">Hôm nay trời đẹp lắm cả nhà ơi, nhớ uống thuốc nhé! ❤️</p>
             </div>
             <div className="flex items-center gap-3 mt-2">
               <button className="flex items-center gap-1 text-[7px] text-primary font-semibold">

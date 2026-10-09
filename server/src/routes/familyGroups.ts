@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express'
 import { v4 as uuid } from 'uuid'
 import { randomInt } from 'crypto'
 import { query, queryOne } from '../config/db'
+import { PLAN_META } from './subscription'
 import { requireAuth, requireGroupAccess, requireGroupRole } from '../middleware/auth'
 import { buildTodaySummary } from '../services/todaySummary'
 import { todayISO } from '../utils/dateUtils'
@@ -202,7 +203,7 @@ router.post('/:gid/families', requireAuth, requireGroupAccess, requireGroupRole(
     [fid, name.trim(), inviteCode, req.user!.id, req.params.gid],
   )
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
-  await query('INSERT INTO subscriptions (id, family_id) VALUES (?, ?)', [uuid(), fid])
+  await query("INSERT INTO subscriptions (id, family_id, plan, storage_limit_bytes) VALUES (?, ?, 'free', ?)", [uuid(), fid, PLAN_META.free.storage])
 
   const family = await queryOne<{ subscription_plan?: unknown }>('SELECT * FROM families WHERE id=?', [fid])
   // Cùng rule bất biến #2 — families.subscription_plan không hiện với elder (dù hiếm khi 1 elder là

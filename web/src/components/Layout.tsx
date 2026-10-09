@@ -4,36 +4,46 @@ import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { useNotificationStore } from '../store/useNotificationStore'
 import { useGreetingUnreadStore } from '../store/useGreetingUnreadStore'
+import { useHeaderStore } from '../store/useHeaderStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
+import { AvatarUploader } from './AvatarUploader'
+import { HeaderPicker } from './HeaderPicker'
 import { Logo } from './Logo'
 import { NotificationBell } from './NotificationBell'
 import { Icon, IconName } from './Icon'
 import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
-import { ROLES } from '../config/constants'
 import { useAppConfig } from '../hooks/useAppConfig'
+import { useHeaderImage } from '../hooks/useHeaderImage'
+import { useGreetingUnreadPolling } from '../hooks/useGreetingUnreadPolling'
 
 interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; /** chỉ hiện khi cờ tính năng này bật (GET /auth/config) */ flag?: 'family_tree' }
 
-// Icon theo Figma (bộ Phosphor): Trang chủ = layout, Lịch = calendar, Kỷ niệm = calendar-heart,
-// Lời chúc = chat, Sức khỏe = heartbeat, Cài đặt = gear.
+// Menu gọn: 7 mục chính. "Cài đặt" nằm ở thẻ người dùng (bên phải) và cuối thanh bên trái.
+// Icon theo Figma (bộ Phosphor).
+export const PHOTOS_PATH = '/photos'
 const NAV_ITEMS: NavItem[] = [
   { to: '/home', icon: 'layout', label: 'Trang chủ' },
-  { to: '/family-group', icon: 'users', label: 'Dòng họ' },
-  { to: '/family-tree', icon: 'share', label: 'Cây dòng họ', flag: 'family_tree' },
   { to: '/calendar', icon: 'calendar', label: 'Lịch' },
-  { to: '/memories', icon: 'calendar-heart', label: 'Kỷ niệm' },
+  { to: PHOTOS_PATH, icon: 'image', label: 'Ảnh' },
   { to: '/greetings', icon: 'mail-heart', label: 'Lời chúc' },
+  { to: '/family-group', icon: 'users', label: 'Gia đình' },
+  { to: '/family-tree', icon: 'share', label: 'Cây gia đình', flag: 'family_tree' },
   { to: '/health', icon: 'heart-pulse', label: 'Sức khỏe' },
-  { to: '/settings', icon: 'settings', label: 'Cài đặt' },
 ]
 
 interface LayoutProps { children: ReactNode }
 
+function familyRoleLabel(role: string | undefined): string {
+  if (role === 'admin') return 'Quản trị gia đình'
+  if (role === 'elder') return 'Người thân lớn tuổi'
+  return 'Thành viên'
+}
+
 /**
  * Khung ứng dụng theo Figma (frame 1440 px): sidebar cam 180 px · vùng nội dung giữa (nền #F3F3F3)
- * · panel phải hồng đào 316 px (chỉ từ breakpoint `xl`). Dưới `md` sidebar thành ngăn kéo.
+ * · panel phải 316 px (chỉ từ breakpoint `xl`) luôn là thẻ người dùng. Dưới `md` sidebar thành ngăn kéo.
  */
 export function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuthStore()
@@ -41,9 +51,12 @@ export function Layout({ children }: LayoutProps) {
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const [custom, setCustomState] = useState(false)
   const openSearch = useSearchModalStore(s => s.open)
-  const setCustom = useCallback((v: boolean) => setCustomState(v), [])
+  const openHeaderPicker = useHeaderStore(s => s.openPicker)
+  const coverSrc = useHeaderImage()
+  useGreetingUnreadPolling()
+  // Panel phải luôn có thẻ người dùng; trang nào cần thêm nội dung thì đặt vào ô bên dưới qua <RightPanel>.
+  const setCustom = useCallback(() => {}, [])
   const panelCtx = useMemo(() => ({ slot, setCustom }), [slot, setCustom])
 
   const appConfig = useAppConfig()
@@ -63,10 +76,20 @@ export function Layout({ children }: LayoutProps) {
     navigate('/login')
   }
 
-  const roleLabel = ROLES[user?.role ?? 'grandchild'].label
+  const roleText = familyRoleLabel(currentFamily?.my_role)
+
+  const settingsLink = (onNavigate?: () => void) => (
+    <NavLink
+      to="/settings"
+      onClick={onNavigate}
+      className={({ isActive }) => `flex items-center gap-2.5 text-sm font-semibold transition-colors ${isActive ? 'text-white' : 'text-warm-200 hover:text-white'}`}
+    >
+      <Icon name="settings" size={20} /> Cài đặt
+    </NavLink>
+  )
 
   const renderNav = (onNavigate?: () => void) => (
-    <nav className="flex-1 overflow-y-auto pt-10 pl-[18px] space-y-[30px]" aria-label="Điều hướng chính">
+    <nav data-tour="nav" className="flex-1 overflow-y-auto pt-10 pl-[18px] space-y-[30px]" aria-label="Điều hướng chính">
       {navItems.map(item => (
         <NavLink
           key={item.to}
@@ -106,9 +129,10 @@ export function Layout({ children }: LayoutProps) {
             </p>
           </div>
           {renderNav()}
-          {/* Khi panel phải ẩn (dưới xl) thì đăng xuất đặt ở đây */}
-          <div className="xl:hidden px-[26px] pb-6 space-y-2">
-            <button onClick={handleLogout} className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
+          {/* Cài đặt luôn ở đây (panel phải ẩn dưới xl); đăng xuất chỉ cần ở đây khi panel phải ẩn */}
+          <div className="px-[26px] pb-6 space-y-3">
+            {settingsLink()}
+            <button onClick={handleLogout} className="xl:hidden flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
               <Icon name="logout" size={20} /> Đăng xuất
             </button>
           </div>
@@ -137,9 +161,10 @@ export function Layout({ children }: LayoutProps) {
                   <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold truncate">{user?.name ?? 'Người dùng'}</p>
-                    <p className="text-xs text-warm-200">{roleLabel}</p>
+                    <p className="text-xs text-warm-200">{roleText}</p>
                   </div>
                 </div>
+                {settingsLink(() => setMobileOpen(false))}
                 <button onClick={handleLogout} className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
                   <Icon name="logout" size={20} /> Đăng xuất
                 </button>
@@ -179,44 +204,55 @@ export function Layout({ children }: LayoutProps) {
           <BottomNav navItems={navItems} homeUrl={homeUrl} />
         </div>
 
-        {/* Panel phải — Figma: cam 20% (= hồng đào), rộng 316px */}
+        {/* Panel phải: luôn là thẻ người dùng — ảnh bìa làm nền, ảnh đại diện bấm là đổi */}
         <aside className="hidden xl:flex flex-col w-[316px] bg-primary-light flex-shrink-0 relative z-10 overflow-y-auto">
-          <div className="flex items-center justify-between px-[31px] pt-[41px] pb-2 flex-shrink-0">
-            <button onClick={handleLogout} className="flex items-center gap-[10px] text-primary text-sm font-semibold hover:text-primary-dark transition-colors">
-              <Icon name="logout" size={18} weight="bold" /> Đăng xuất
-            </button>
-            {user?.role !== 'elder' && <NotificationBell />}
+          <div className="relative h-[190px] flex-shrink-0">
+            <img src={coverSrc} alt="" aria-hidden decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+            <div aria-hidden className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(180deg, rgba(58,22,8,0.35) 0%, rgba(58,22,8,0.05) 55%, #F9DED6 100%)' }} />
+            <div className="relative flex items-center justify-between px-5 pt-5">
+              <button
+                type="button"
+                onClick={openHeaderPicker}
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur px-3 py-2 text-xs font-bold text-white transition-colors"
+              >
+                <Icon name="camera" size={14} /> Đổi ảnh bìa
+              </button>
+              {user?.role !== 'elder' && <span className="rounded-full bg-black/35 backdrop-blur text-white [&_*]:!text-white"><NotificationBell /></span>}
+            </div>
           </div>
-          <div className="flex-1 px-[31px] pb-8">
-            {!custom && (
-              <div className="flex flex-col items-center text-center pt-4">
-                <div className="w-[130px] h-[130px] rounded-[15px] bg-primary text-primary-light flex items-center justify-center overflow-hidden mb-4">
-                  {user?.avatar_url
-                    ? <img src={user.avatar_url} alt={user?.name ?? ''} className="w-full h-full object-cover" />
-                    : <Icon name="user" size={56} weight="fill" />}
-                </div>
-                <p className="text-lg font-semibold text-ink">{user?.name ?? 'Người dùng'}</p>
-                <p className="text-sm font-medium text-primary mt-1">{roleLabel}</p>
-                {currentFamily && <p className="text-xs font-medium text-ink-soft mt-1">{currentFamily.name}</p>}
-              </div>
-            )}
+          <div className="px-6 -mt-[62px] relative flex flex-col items-center text-center">
+            <div data-tour="user"><AvatarUploader size={112} /></div>
+            <p className="text-lg font-semibold text-ink mt-3 break-words max-w-full">{user?.name ?? 'Người dùng'}</p>
+            {currentFamily && <p className="text-sm font-medium text-primary mt-0.5">{currentFamily.name}</p>}
+            <p className="text-xs font-medium text-ink-soft mt-0.5">{roleText}</p>
+            <div className="flex gap-2 mt-4 w-full">
+              <NavLink to="/settings" className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-surface hover:bg-white text-primary text-sm font-semibold py-2.5 shadow-sm transition-colors">
+                <Icon name="settings" size={16} /> Cài đặt
+              </NavLink>
+              <button onClick={handleLogout} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-surface hover:bg-white text-ink-soft hover:text-primary text-sm font-semibold py-2.5 shadow-sm transition-colors">
+                <Icon name="logout" size={16} /> Đăng xuất
+              </button>
+            </div>
+          </div>
+          <div className="px-6 pb-8 mt-5">
             <div ref={setSlot} />
           </div>
         </aside>
       </div>
+      <HeaderPicker />
     </RightPanelContext.Provider>
   )
 }
 
 /* ── Bottom navigation bar (mobile only) ──
    Hiển thị 5 mục quan trọng nhất để di chuyển nhanh mà không cần mở drawer.
-   Ẩn hoàn toàn trên md+ (sidebar thay thế). Ông bà vẫn không thấy (sidebar của họ
+   Ẩn hoàn toàn trên md+ (sidebar thay thế). Người thân vẫn không thấy (sidebar của họ
    dùng cùng navItems sau khi lọc role). */
 function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
   const unread = useNotificationStore(s => s.unread)
   const greetingUnread = useGreetingUnreadStore(s => s.count)
-  // Chọn 5 mục ưu tiên cao nhất cho bottom nav: Trang chủ, Lịch, Kỷ niệm, Lời chúc, Cài đặt
-  const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', '/memories', '/greetings', '/health', '/settings']
+  // 5 mục ưu tiên cao nhất: Trang chủ, Lịch, Ảnh, Lời chúc, Gia đình
+  const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', PHOTOS_PATH, '/greetings', '/family-group', '/health']
   const items = [...navItems]
     .sort((a, b) => {
       const ai = PRIORITY.indexOf(a.to)
@@ -230,6 +266,7 @@ function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string
   return (
     <nav
       aria-label="Điều hướng nhanh"
+      data-tour="nav"
       className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-border/60 flex items-stretch safe-area-bottom"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >

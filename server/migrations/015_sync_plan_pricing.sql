@@ -1,15 +1,10 @@
--- Golden Memories — đồng bộ dung lượng gói Free mặc định với giá mới (commit "up goi"
--- 2026-07-10 đã đổi web/src/config/constants.ts sang Free 2GB nhưng server vẫn tạo subscription
--- mới với default cũ 1GB, và các gia đình free hiện có vẫn bị khoá ở 1GB — xem
--- server/src/routes/subscription.ts (PLAN_META) đã đồng bộ giá/dung lượng cùng đợt sửa này.
--- Idempotent: chạy lại nhiều lần không lỗi.
+-- Golden Memories — (LỊCH SỬ) đồng bộ dung lượng gói Free với giá cũ (commit "up goi" 2026-07-10: Free 2GB).
+--
+-- ĐÃ VÔ HIỆU HOÁ (2026-10-08): file này từng đặt DEFAULT storage_limit_bytes = 2GB và nâng mọi gia đình free
+-- đang ở 1GB lên 2GB. Vì migration chạy lại MỖI LẦN API khởi động, mặc định 2GB khiến mọi subscription free mới
+-- có đúng 2GB, rồi migration 029 (bước 4) lại coi "free + >= 2GB" là Basic đã trả tiền và nâng thẳng lên
+-- 'basic' — nghĩa là MỌI GIA ĐÌNH FREE tự thành Basic (3 thành viên, 2GB) sau lần deploy kế tiếp.
+-- Gói Free hiện hành là 500MB / 1 thành viên (migration 029 + 047). Dữ liệu cũ đã được áp dụng một lần
+-- trên production nên không cần chạy lại.
 
 USE golden_memories;
-
-ALTER TABLE subscriptions MODIFY COLUMN storage_limit_bytes BIGINT DEFAULT 2147483648;
-
--- Chỉ nâng các gia đình đang ở đúng mức mặc định cũ (1GB) của gói free — không đụng tới gia đình
--- đã upgrade/downgrade thủ công hoặc có storage_limit_bytes khác do lý do khác.
-UPDATE subscriptions
-SET storage_limit_bytes = 2147483648
-WHERE plan = 'free' AND storage_limit_bytes = 1073741824;

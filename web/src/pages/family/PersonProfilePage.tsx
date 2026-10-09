@@ -107,7 +107,7 @@ export default function PersonProfilePage() {
   const branchName = useMemo(() => branches.find(b => b.id === person?.family_id)?.name, [branches, person?.family_id])
   const canEdit = !!person?.can_edit
 
-  if (cfg && !cfg.family_tree) return <EmptyState icon="🌳" title="Cây dòng họ sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
+  if (cfg && !cfg.family_tree) return <EmptyState icon="🌳" title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
   if (!gid) return <EmptyState icon="🌳" title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước." />
   if (loading && !person) return <PageLoader />
   if (error || !person || !rel) {
@@ -133,7 +133,7 @@ export default function PersonProfilePage() {
 
   return (
     <div className="page-container max-w-3xl space-y-5 animate-fade-in">
-      <PageHeader title={person.display_name} subtitle={lifeSpan(person) || undefined} backTo="/family-tree" backLabel="Cây dòng họ" icon={<Icon name="user" size={26} />} />
+      <PageHeader title={person.display_name} subtitle={lifeSpan(person) || undefined} backTo="/family-tree" backLabel="Cây gia đình" icon={<Icon name="user" size={26} />} />
 
       {deleted && (
         <div role="status" className="rounded-2xl bg-secondary-light px-4 py-3 text-sm flex items-center justify-between gap-3">
@@ -198,14 +198,17 @@ export default function PersonProfilePage() {
               <div key={x.person.id} className="space-y-1">
                 {personLink(x.person, x.kind !== 'biological' ? KIND_LABEL[x.kind ?? ''] : undefined)}
                 {canEdit && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <select aria-label={`Loại quan hệ với ${x.person.display_name}`} value={x.kind ?? 'biological'} disabled={busy}
-                      onChange={e => void act(() => familyTreeService.setParentKind(gid, person.id, x.person.id, e.target.value as ParentKind), 'Đã đổi loại quan hệ')}
-                      className="rounded-lg border border-border bg-surface py-1 pl-2 pr-6 text-xs">
-                      <option value="biological">Ruột</option><option value="adopted">Nuôi</option><option value="step">Kế</option>
-                    </select>
-                    <button type="button" onClick={() => setRemoveParent(x.person)} className="text-danger font-semibold hover:underline">Gỡ quan hệ</button>
-                  </div>
+                  <details className="text-sm">
+                    <summary className="cursor-pointer list-none min-h-[44px] inline-flex items-center px-2 font-semibold text-ink-soft hover:text-primary">⋯ Sửa quan hệ</summary>
+                    <div className="flex flex-wrap items-center gap-3 pb-2 pl-2">
+                      <select aria-label={`Loại quan hệ với ${x.person.display_name}`} value={x.kind ?? 'biological'} disabled={busy}
+                        onChange={e => void act(() => familyTreeService.setParentKind(gid, person.id, x.person.id, e.target.value as ParentKind), 'Đã đổi loại quan hệ')}
+                        className="min-h-[44px] rounded-lg border border-border bg-surface py-1 pl-2.5 pr-7 text-sm">
+                        <option value="biological">Con ruột</option><option value="adopted">Con nuôi</option><option value="step">Con riêng / kế</option>
+                      </select>
+                      <button type="button" onClick={() => setRemoveParent(x.person)} className="min-h-[44px] px-3 text-danger font-semibold hover:underline">Gỡ quan hệ này</button>
+                    </div>
+                  </details>
                 )}
               </div>
             ))}
@@ -223,10 +226,13 @@ export default function PersonProfilePage() {
                 <div key={u.id} className="space-y-1">
                   {personLink(x.person, note)}
                   {canEdit && (
-                    <div className="flex items-center gap-3 text-xs">
-                      {!u.end_reason && <button type="button" onClick={() => setEndUnion({ id: u.id, name: x.person.display_name })} className="text-primary font-semibold hover:underline">Kết thúc quan hệ</button>}
-                      <button type="button" onClick={() => setRemoveUnion(u.id)} className="text-danger font-semibold hover:underline">Gỡ</button>
-                    </div>
+                    <details className="text-sm">
+                      <summary className="cursor-pointer list-none min-h-[44px] inline-flex items-center px-2 font-semibold text-ink-soft hover:text-primary">⋯ Sửa quan hệ</summary>
+                      <div className="flex flex-wrap items-center gap-3 pb-2 pl-2">
+                        {!u.end_reason && <button type="button" onClick={() => setEndUnion({ id: u.id, name: x.person.display_name })} className="min-h-[44px] px-3 text-primary font-semibold hover:underline">Đã ly hôn / đã mất</button>}
+                        <button type="button" onClick={() => setRemoveUnion(u.id)} className="min-h-[44px] px-3 text-danger font-semibold hover:underline">Gỡ quan hệ này</button>
+                      </div>
+                    </details>
                   )}
                 </div>
               )
@@ -348,7 +354,7 @@ export default function PersonProfilePage() {
         onCancel={() => setRemoveParent(null)}
         onConfirm={() => { const p = removeParent; setRemoveParent(null); if (p) void act(() => familyTreeService.removeParentEdge(gid, person.id, p.id), 'Đã gỡ quan hệ') }} />
       <ConfirmModal open={!!removeUnion} loading={busy} title="Gỡ quan hệ vợ/chồng?" confirmLabel="Gỡ"
-        message="Chỉ gỡ mối nối vợ/chồng; không xoá ai khỏi cây. Muốn ghi nhận ly hôn hoặc người đã mất, hãy chọn “Kết thúc quan hệ” thay vì gỡ."
+        message="Chỉ gỡ mối nối vợ/chồng; không xoá ai khỏi cây. Muốn ghi nhận ly hôn hoặc người đã mất, hãy chọn “Đã ly hôn / đã mất” thay vì gỡ."
         onCancel={() => setRemoveUnion(null)}
         onConfirm={() => { const id = removeUnion; setRemoveUnion(null); if (id) void act(() => familyTreeService.removeUnion(gid, id), 'Đã gỡ quan hệ') }} />
       <EndUnionModal open={!!endUnion} name={endUnion?.name ?? ''} onClose={() => setEndUnion(null)}

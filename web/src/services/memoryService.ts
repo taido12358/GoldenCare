@@ -49,7 +49,23 @@ export type MemorySort = 'newest' | 'oldest'
 /** Kỷ niệm cùng ngày-tháng ở 1 năm trước ("Ngày này năm xưa"). */
 export interface OnThisDayMemory extends Memory { years_ago: number }
 
+export interface FamilyPhoto { id: string; memory_id: string; original_url: string; thumbnail_url: string; date: string | null; memory_title: string }
+
+/** Kỷ niệm trong khoảng ngày kèm ảnh nhỏ — để Lịch hiện ảnh thật trên từng ngày. */
+export interface RangeMemory {
+  id: string; title: string; event_date: string; cover_photo_url: string | null; photo_count: number
+  family_id?: string; visibility_scope?: 'family' | 'group'; thumbnails: string[]
+}
+
 export const memoryService = {
+  getMemoriesByRange: (fid: string, from: string, to: string) =>
+    api.get<{ success: boolean; data: { memories: RangeMemory[] } }>(`/families/${fid}/memories/by-range`, { params: { from, to } }),
+
+  /** Ảnh phẳng của cả nhà (mới → cũ), phân trang — trang Ảnh và bộ chọn ảnh bìa. */
+  getPhotos: (fid: string, params: { page?: number; limit?: number; from?: string; to?: string; sort?: MemorySort } = {}) =>
+    api.get<{ success: boolean; data: { photos: FamilyPhoto[]; pagination: { page: number; limit: number; has_more: boolean } } }>(
+      `/families/${fid}/photos`, { params }),
+
   getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest', personId?: string) =>
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
       `/families/${fid}/memories`, { params: { page, limit, month, sort, person_id: personId } }),
@@ -82,7 +98,7 @@ export const memoryService = {
   getDetail: (fid: string, mid: string) =>
     api.get<{ success: boolean; data: { memory: MemoryDetail } }>(`/families/${fid}/memories/${mid}`),
 
-  getPresignedUrl: (data: { family_id: string; file_name: string; file_size_bytes: number; content_type: string }) =>
+  getPresignedUrl: (data: { family_id?: string; file_name: string; file_size_bytes: number; content_type: string }) =>
     api.post<{ success: boolean; data: { upload_url: string; file_key: string; public_url: string; expires_in_seconds: number } }>('/upload/presigned', data),
 
   savePhotoMetadata: (fid: string, mid: string, data: { original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at?: string }) =>

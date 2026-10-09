@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
 import { useThemeStore } from './store/useThemeStore'
@@ -23,6 +23,7 @@ const JoinFamilyPage = lazy(() => import('./pages/auth/JoinFamilyPage'))
 const GrandchildHomePage = lazy(() => import('./pages/home/GrandchildHomePage'))
 const ElderHomePage = lazy(() => import('./pages/home/ElderHomePage'))
 const TimelinePage = lazy(() => import('./pages/timeline/TimelinePage'))
+const PhotosPage = lazy(() => import('./pages/photos/PhotosPage'))
 const YearInReviewPage = lazy(() => import('./pages/timeline/YearInReviewPage'))
 const CreateMemoryPage = lazy(() => import('./pages/timeline/CreateMemoryPage'))
 const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
@@ -33,6 +34,7 @@ const EventDetailPage = lazy(() => import('./pages/calendar/EventDetailPage'))
 const SearchEventsPage = lazy(() => import('./pages/calendar/SearchEventsPage'))
 const GreetingsPage = lazy(() => import('./pages/greetings/GreetingsPage'))
 const SendGreetingPage = lazy(() => import('./pages/greetings/SendGreetingPage'))
+const ChatPage = lazy(() => import('./pages/greetings/ChatPage'))
 const HealthDashboardPage = lazy(() => import('./pages/health/HealthDashboardPage'))
 const StepsPage = lazy(() => import('./pages/health/StepsPage'))
 const WaterTrackerPage = lazy(() => import('./pages/health/WaterTrackerPage'))
@@ -69,6 +71,7 @@ const TransactionHistoryPage = lazy(() => import('./pages/subscription/Transacti
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const GettingStartedPage = lazy(() => import('./pages/onboarding/GettingStartedPage'))
+const WelcomePage = lazy(() => import('./pages/onboarding/WelcomePage'))
 
 function RequireAuth() {
   const { isAuthenticated } = useAuthStore()
@@ -92,6 +95,14 @@ function RequireNotElder() {
   const { user } = useAuthStore()
   if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
   return <Outlet />
+}
+
+// "/memories" không còn là mục menu: danh sách chung nay là trang Ảnh. Riêng "/memories?person=<id>" (lọc kỷ niệm theo
+// người trên cây gia đình) vẫn dùng bản danh sách cũ để không mất tính năng đó.
+function MemoriesIndex() {
+  const [params] = useSearchParams()
+  if (params.get('person')) return <TimelinePage />
+  return <Navigate to="/photos" replace />
 }
 
 function AppLayout() {
@@ -182,6 +193,7 @@ export default function App() {
           {/* Protected */}
           <Route element={<RequireAuth />}>
             <Route element={<RequireFamily />}>
+              <Route path="/welcome" element={<WelcomePage />} />
               <Route element={<AppLayout />}>
                 <Route element={<RequireNotElder />}>
                   <Route path="/home" element={<GrandchildHomePage />} />
@@ -193,7 +205,8 @@ export default function App() {
                 <Route path="/elder-home" element={<ElderHomePage />} />
 
                 {/* Timeline */}
-                <Route path="/memories" element={<TimelinePage />} />
+                <Route path="/photos" element={<PhotosPage />} />
+                <Route path="/memories" element={<MemoriesIndex />} />
                 <Route path="/memories/year-review" element={<YearInReviewPage />} />
                 <Route path="/memories/create" element={<CreateMemoryPage />} />
                 <Route path="/story" element={<StoryPage />} />
@@ -210,6 +223,8 @@ export default function App() {
                 {/* Greetings */}
                 <Route path="/greetings" element={<GreetingsPage />} />
                 <Route path="/greetings/send" element={<SendGreetingPage />} />
+                <Route path="/greetings/family" element={<ChatPage />} />
+                <Route path="/greetings/:userId" element={<ChatPage />} />
 
                 {/* Health */}
                 <Route path="/health" element={<HealthDashboardPage />} />

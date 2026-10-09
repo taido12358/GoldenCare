@@ -40,7 +40,7 @@ export function PushToggle() {
         <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="bell" size={22} /></span>
         <div className="min-w-0">
           <h3 className="text-base font-bold text-ink leading-tight">Thông báo trên thiết bị này</h3>
-          <p className="text-sm font-medium text-ink-soft">Nhận tin khi ông bà uống thuốc, bỏ lỡ liều hoặc lâu chưa mở ứng dụng.</p>
+          <p className="text-sm font-medium text-ink-soft">Nhận tin khi người thân uống thuốc, bỏ lỡ liều hoặc lâu chưa mở ứng dụng.</p>
         </div>
       </div>
       {HINT[state] && <p className="text-sm font-medium text-ink-soft bg-primary-light/60 rounded-xl px-3.5 py-2.5">{HINT[state]}</p>}

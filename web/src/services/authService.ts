@@ -24,6 +24,10 @@ export interface User {
   tdee_kcal?: number | null
   bmi_updated_at?: string | null
   gender?: 'male' | 'female' | null
+  /** Ảnh header (ảnh bìa) của riêng người dùng: ảnh có sẵn / xoay theo ảnh kỷ niệm / một ảnh đã chọn. */
+  header_mode?: 'default' | 'memories' | 'custom'
+  header_preset?: string | null
+  header_photo_url?: string | null
 }
 
 /** Cờ tính năng đăng nhập công khai từ server (GET /auth/config). */
@@ -86,7 +90,7 @@ export const authService = {
       '/auth/me/health-sharing', scope ? { share, scope } : { share },
     ),
 
-  updateProfile: (data: { name: string; role: UserRole; font_size: string; avatar_url?: string; birth_date?: string | null }) =>
+  updateProfile: (data: { name?: string; role?: UserRole; font_size?: string; avatar_url?: string; birth_date?: string | null; header_mode?: 'default' | 'memories' | 'custom'; header_preset?: string | null; header_photo_url?: string | null }) =>
     api.put<{ success: boolean; data: { user: User } }>('/auth/profile', data),
 
   /** Xoá (ẩn danh) tài khoản của chính mình — server yêu cầu xác nhận 'DELETE'. */

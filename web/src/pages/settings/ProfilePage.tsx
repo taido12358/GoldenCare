@@ -1,37 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
-import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
-import type { UserRole } from '../../services/authService'
-import { memoryService } from '../../services/memoryService'
-import { resizePhotoForUpload } from '../../utils/imageResize'
-import { putToPresignedUrl } from '../../services/uploadService'
 import { calcAge } from '../../utils/age'
 import { useNavigate } from 'react-router-dom'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
-import { Avatar } from '../../components/Avatar'
+import { AvatarUploader } from '../../components/AvatarUploader'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
-import { FONT_SIZES, ROLES } from '../../config/constants'
-
-// Con cháu ↔ Bố mẹ đổi được bất cứ lúc nào (quyền như nhau); Ông bà thì không tự đổi được.
-const CAREGIVER_ROLES: UserRole[] = ['grandchild', 'parent']
+import { FONT_SIZES } from '../../config/constants'
 
 function ymdToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore()
-  const { currentFamily } = useFamilyStore()
   const navigate = useNavigate()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [avatarUploading, setAvatarUploading] = useState(false)
   const [name, setName] = useState(user?.name ?? '')
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'x-large'>(user?.font_size ?? 'normal')
-  const [role, setRole] = useState<UserRole | null>(user?.role ?? null)
+  // Vai trò không còn hỏi/đổi ở giao diện: người tự đăng ký là thành viên thường, người lớn tuổi được thêm qua mã QR.
+  const role = user?.role ?? null
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -62,25 +52,6 @@ export default function ProfilePage() {
       savedTimerRef.current = setTimeout(() => setSaved(false), 2000)
     } catch (err) { setError(getFriendlyErrorMessage(err, 'Không thể lưu thông tin')) }
     finally { setLoading(false) }
-  }
-
-  const handleAvatarChange = async (file: File | undefined) => {
-    if (!file || !currentFamily || !user) return
-    setAvatarUploading(true)
-    try {
-      const { thumbnail } = await resizePhotoForUpload(file)
-      const presigned = await memoryService.getPresignedUrl({
-        family_id: currentFamily.id,
-        file_name: 'avatar.jpg',
-        file_size_bytes: thumbnail.blob.size,
-        content_type: 'image/jpeg',
-      })
-      const { upload_url, public_url } = presigned.data.data
-      await putToPresignedUrl(upload_url, thumbnail.blob)
-      const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, avatar_url: public_url })
-      setUser(res.data.data.user)
-    } catch (err) { setError(getFriendlyErrorMessage(err, 'Không thể cập nhật ảnh đại diện')) }
-    finally { setAvatarUploading(false) }
   }
 
   return (
@@ -143,56 +114,15 @@ export default function ProfilePage() {
 
       <Card padding="lg" className="bg-surface space-y-5">
         <div className="flex flex-col items-center gap-3 pb-2">
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={avatarUploading}
-            className="relative group rounded-full disabled:opacity-70"
-            aria-label="Đổi ảnh đại diện"
-          >
-            <Avatar src={user?.avatar_url} name={user?.name} size="xl" ring className="ring-4 ring-primary/10" />
-            <span className="absolute inset-0 rounded-full bg-ink/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center leading-tight px-1">
-              {avatarUploading ? 'Đang tải...' : '📷 Đổi ảnh'}
-            </span>
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={e => handleAvatarChange(e.target.files?.[0] ?? undefined)}
-          />
+          <AvatarUploader size={96} />
           <p className="text-base font-extrabold text-ink">{user?.name}</p>
         </div>
 
         <Input label="Họ và tên" value={name} onChange={e => setName(e.target.value)} />
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Số điện thoại</label>
-            <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone ?? 'Chưa liên kết'}</p>
-          </div>
-          <div>
-            <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Vai trò</label>
-            {role && CAREGIVER_ROLES.includes(role) ? (
-              <div className="grid grid-cols-2 gap-1 bg-warm-50 rounded-2xl p-1 border border-border/60" role="radiogroup" aria-label="Vai trò">
-                {CAREGIVER_ROLES.map(r => (
-                  <button
-                    key={r}
-                    type="button"
-                    role="radio"
-                    aria-checked={role === r}
-                    onClick={() => setRole(r)}
-                    className={`py-2 rounded-xl text-sm font-bold transition-colors ${role === r ? 'bg-surface text-primary shadow-sm' : 'text-ink-soft hover:text-ink'}`}
-                  >
-                    {ROLES[r].label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{ROLES[role ?? 'grandchild'].icon} {ROLES[role ?? 'grandchild'].label}</p>
-            )}
-          </div>
+        <div>
+          <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Số điện thoại</label>
+          <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone ?? 'Chưa liên kết'}</p>
         </div>
 
         <Input

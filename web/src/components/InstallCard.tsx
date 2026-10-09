@@ -43,7 +43,7 @@ export function InstallCard() {
           <h2 className="text-xl font-bold text-ink">Để lần sau mở cho nhanh ạ</h2>
           <p className="text-lg text-ink-soft leading-relaxed">
             {ios
-              ? 'Ông bà chạm vào nút Chia sẻ ở dưới màn hình, rồi chọn “Thêm vào Màn hình chính”.'
+              ? 'Bác chạm vào nút Chia sẻ ở dưới màn hình, rồi chọn “Thêm vào Màn hình chính”.'
               : 'Thêm Golden Memories ra màn hình chính, chạm một cái là mở được liền.'}
           </p>
         </div>

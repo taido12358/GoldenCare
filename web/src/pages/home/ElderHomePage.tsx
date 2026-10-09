@@ -104,7 +104,7 @@ export default function ElderHomePage() {
       toast.success(`Đã ghi nhận: đã uống ${next.medication_name}`)
     } catch {
       setData(before)
-      toast.error('Chưa ghi nhận được. Ông bà bấm lại giúp con nhé.')
+      toast.error('Chưa ghi nhận được. Bác bấm lại giúp con nhé.')
     } finally {
       setSavingMed(false)
     }
@@ -118,13 +118,13 @@ export default function ElderHomePage() {
       setCheckedInStatus(status)
       const recipients = res.data?.data?.recipients ?? 0
       if (recipients > 0) {
-        const msg = status === 'call_me' ? 'Đã báo con cháu: Ông bà muốn được gọi!' : status === 'tired' ? 'Đã báo con cháu: Ông bà hơi mệt.' : 'Đã báo con cháu: Ông bà đang khỏe!'
+        const msg = status === 'call_me' ? 'Đã báo con cháu: Bác muốn được gọi!' : status === 'tired' ? 'Đã báo con cháu: Bác hơi mệt.' : 'Đã báo con cháu: Bác đang khỏe!'
         toast.success(msg)
       } else {
-        toast.success('Đã lưu trạng thái. Chưa có con cháu đăng ký nhận thông báo — ông bà gọi điện trực tiếp nhé.')
+        toast.success('Đã lưu trạng thái. Chưa có con cháu đăng ký nhận thông báo — bác gọi điện trực tiếp nhé.')
       }
     } catch {
-      toast.error('Chưa gửi được. Ông bà thử lại nhé.')
+      toast.error('Chưa gửi được. Bác thử lại nhé.')
     } finally {
       setCheckingIn(false)
     }
@@ -140,7 +140,7 @@ export default function ElderHomePage() {
       await healthService.upsertRecord(data.date, { water_intake_ml: ml })
     } catch {
       setData(before)
-      toast.error('Chưa ghi nhận được. Ông bà bấm lại giúp con nhé.')
+      toast.error('Chưa ghi nhận được. Bác bấm lại giúp con nhé.')
     } finally {
       setSavingWater(false)
     }
@@ -159,7 +159,7 @@ export default function ElderHomePage() {
   const unread = data?.unread_greetings ?? 0
 
   const tiles: { label: string; icon: IconName; to: string; badge?: number }[] = [
-    { label: 'Ảnh kỷ niệm', icon: 'image', to: '/memories' },
+    { label: 'Ảnh kỷ niệm', icon: 'image', to: '/photos' },
     { label: 'Lời chúc', icon: 'mail-heart', to: '/greetings', badge: unread },
     { label: 'Lịch sự kiện', icon: 'calendar', to: '/calendar' },
     { label: 'Sức khỏe', icon: 'heart-pulse', to: '/health' },
@@ -168,7 +168,7 @@ export default function ElderHomePage() {
   return (
     <div className="max-w-2xl mx-auto px-5 py-8 space-y-6">
       <header className="space-y-1">
-        <h1 className="text-3xl md:text-4xl font-bold text-ink leading-tight">Xin chào, {user?.name ?? 'ông bà'}</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-ink leading-tight">Xin chào, {user?.name ?? 'bác'}</h1>
         <p className="text-xl font-semibold text-ink-soft">
           {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
@@ -190,7 +190,7 @@ export default function ElderHomePage() {
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xl font-semibold text-ink-soft px-1">Hôm nay ông bà thế nào?</p>
+          <p className="text-xl font-semibold text-ink-soft px-1">Hôm nay bác thế nào?</p>
           <div className="grid grid-cols-3 gap-3">
             <button onClick={() => doCheckIn('healthy')} disabled={checkingIn} className="rounded-3xl border bg-success-light border-success/30 p-4 flex flex-col items-center gap-2 text-center active:brightness-95 disabled:opacity-60">
               <span className="w-12 h-12 rounded-2xl bg-success/20 text-success flex items-center justify-center">
@@ -219,7 +219,7 @@ export default function ElderHomePage() {
 
       {failed && !data && (
         <section role="alert" className="bg-surface rounded-3xl border border-border p-6 space-y-4 text-center">
-          <p className="text-xl text-ink-soft leading-relaxed">Chưa tải được thông tin hôm nay ạ. Ông bà kiểm tra mạng rồi thử lại nhé.</p>
+          <p className="text-xl text-ink-soft leading-relaxed">Chưa tải được thông tin hôm nay ạ. Bác kiểm tra mạng rồi thử lại nhé.</p>
           <Button onClick={() => { setLoading(true); void load() }} size="lg" className="w-full min-h-[56px] text-xl">Thử lại</Button>
         </section>
       )}
@@ -229,10 +229,10 @@ export default function ElderHomePage() {
       {meds && meds.total > 0 && (
         <TodayCard icon="pill" title="Uống thuốc" tone={allTaken ? 'success' : 'primary'}>
           {allTaken ? (
-            <p className="text-xl text-ink font-semibold leading-relaxed">Hôm nay ông bà đã uống đủ thuốc rồi ạ. Giỏi quá!</p>
+            <p className="text-xl text-ink font-semibold leading-relaxed">Hôm nay bác đã uống đủ thuốc rồi ạ. Giỏi quá!</p>
           ) : hasMissed && !next ? (
             <p className="text-xl font-semibold text-warning leading-relaxed">
-              Có {meds.missed} liều chưa uống hôm nay. Nhờ con cháu giúp ông bà nhé.
+              Có {meds.missed} liều chưa uống hôm nay. Nhờ con cháu giúp bác nhé.
             </p>
           ) : next ? (
             <>
@@ -244,7 +244,7 @@ export default function ElderHomePage() {
                 <p className="text-xl text-ink-soft mt-1">
                   Lúc {next.scheduled_time}{next.dosage ? ` · ${next.dosage}` : ''}
                 </p>
-                {next.is_overdue && <p className="text-xl font-semibold text-warning mt-2">Đã qua giờ một chút rồi, ông bà uống ngay nhé.</p>}
+                {next.is_overdue && <p className="text-xl font-semibold text-warning mt-2">Đã qua giờ một chút rồi, bác uống ngay nhé.</p>}
               </div>
               {/* Xanh (tương phản chữ trắng ≥ 4.5:1) thay vì cam thương hiệu (3.6:1) cho hành động quan trọng nhất */}
               <Button onClick={takeMed} loading={savingMed} size="lg" className="w-full min-h-[64px] text-2xl !bg-success hover:!brightness-110">
@@ -317,7 +317,7 @@ export default function ElderHomePage() {
         <span className="w-16 h-16 rounded-2xl bg-surface text-primary flex items-center justify-center flex-shrink-0"><Icon name="microphone" size={34} weight="fill" /></span>
         <span className="space-y-1">
           <span className="block text-2xl font-bold text-ink leading-tight">Kể chuyện</span>
-          <span className="block text-xl text-ink-soft leading-snug">Ông bà kể, con cháu nghe lại và giữ làm kỷ niệm</span>
+          <span className="block text-xl text-ink-soft leading-snug">Bác kể, con cháu nghe lại và giữ làm kỷ niệm</span>
         </span>
       </button>
 

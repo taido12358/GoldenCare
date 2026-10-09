@@ -93,7 +93,7 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
       )}
 
       {audio.length === 0 && !recording && (
-        <p className="text-sm font-medium text-ink-soft">Chưa có câu chuyện nào. Ghi âm lời kể của ông bà để cả nhà cùng nghe lại nhé.</p>
+        <p className="text-sm font-medium text-ink-soft">Chưa có câu chuyện nào. Ghi âm lời kể của người thân để cả nhà cùng nghe lại nhé.</p>
       )}
 
       {audio.map(a => {

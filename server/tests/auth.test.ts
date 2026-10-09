@@ -364,3 +364,39 @@ test('GET /auth/config trả đúng cờ tính năng', async () => {
     server.close()
   }
 })
+
+// ── PUT /profile — ảnh header (ảnh bìa) ───────────────────────────────────────
+
+test('profile: ảnh header — chế độ lạ / ảnh ngoài hệ thống / custom thiếu ảnh → 400, không ghi DB', async () => {
+  process.env.PUBLIC_BASE_URL = 'https://api.test'
+  const { server, base, dbCalls } = await makeServer(profileDb('u-hdr-1', 'grandchild', true))
+  try {
+    assert.equal((await putProfile(base, 'u-hdr-1', { header_mode: 'neon' })).status, 400)
+    assert.equal((await putProfile(base, 'u-hdr-1', { header_mode: 'custom', header_photo_url: 'https://evil.example/static/x.jpg' })).status, 400)
+    assert.equal((await putProfile(base, 'u-hdr-1', { header_mode: 'custom', header_photo_url: 'https://api.test/uploads/x.jpg' })).status, 400)
+    assert.equal((await putProfile(base, 'u-hdr-1', { header_mode: 'custom' })).status, 400)
+    assert.equal((await putProfile(base, 'u-hdr-1', { header_preset: 'Bad Slug!' })).status, 400)
+    assert.ok(!dbCalls.some(c => c.sql.startsWith('UPDATE users SET')), 'yêu cầu sai không được chạm DB')
+  } finally {
+    server.close()
+  }
+})
+
+test('profile: ảnh header hợp lệ → ghi đủ 3 cột; chỉ gửi header_mode thì không đụng ảnh đã chọn', async () => {
+  process.env.PUBLIC_BASE_URL = 'https://api.test'
+  const { server, base, dbCalls } = await makeServer(profileDb('u-hdr-2', 'grandchild', true))
+  try {
+    const url = 'https://api.test/static/abc.jpg'
+    assert.equal((await putProfile(base, 'u-hdr-2', { header_mode: 'custom', header_photo_url: url, header_preset: 'binh-minh' })).status, 200)
+    const full = dbCalls.find(c => c.sql.startsWith('UPDATE users SET'))!
+    assert.match(full.sql, /header_mode=\?/); assert.match(full.sql, /header_photo_url=\?/); assert.match(full.sql, /header_preset=\?/)
+    assert.ok(full.params.includes('custom') && full.params.includes(url) && full.params.includes('binh-minh'))
+
+    dbCalls.length = 0
+    assert.equal((await putProfile(base, 'u-hdr-2', { header_mode: 'memories' })).status, 200)
+    const only = dbCalls.find(c => c.sql.startsWith('UPDATE users SET'))!
+    assert.match(only.sql, /header_mode=\?/); assert.doesNotMatch(only.sql, /header_photo_url=\?/)
+  } finally {
+    server.close()
+  }
+})
