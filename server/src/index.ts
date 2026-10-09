@@ -28,6 +28,7 @@ import calendarRouter        from './routes/calendar'
 import eventExtrasRouter     from './routes/eventExtras'
 import voiceReminderRouter, { ensureVoiceReminder } from './routes/voiceReminder'
 import { greetingRouter, familyGreetingRouter } from './routes/greeting'
+import { greetingChatRouter } from './routes/greetingChat'
 import healthRouter          from './routes/health'
 import prescriptionRouter    from './routes/prescription'
 import { subscriptionRouter, familySubRouter } from './routes/subscription'
@@ -142,6 +143,7 @@ app.use('/v1/families',      eventExtrasRouter)
 app.use('/v1/families',      voiceReminderRouter)
 app.use('/v1/greetings',     greetingRouter)
 app.use('/v1/families',      familyGreetingRouter)
+app.use('/v1/families',      greetingChatRouter)
 app.use('/v1/health',        healthRouter)
 app.use('/v1/health',        prescriptionRouter)      // quét đơn thuốc: /health/prescriptions/*
 app.use('/v1/subscriptions', subscriptionRouter)

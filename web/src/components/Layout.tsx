@@ -16,6 +16,7 @@ import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
 import { useAppConfig } from '../hooks/useAppConfig'
 import { useHeaderImage } from '../hooks/useHeaderImage'
+import { useGreetingUnreadPolling } from '../hooks/useGreetingUnreadPolling'
 
 interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; /** chỉ hiện khi cờ tính năng này bật (GET /auth/config) */ flag?: 'family_tree' }
 
@@ -53,6 +54,7 @@ export function Layout({ children }: LayoutProps) {
   const openSearch = useSearchModalStore(s => s.open)
   const openHeaderPicker = useHeaderStore(s => s.openPicker)
   const coverSrc = useHeaderImage()
+  useGreetingUnreadPolling()
   // Panel phải luôn có thẻ người dùng; trang nào cần thêm nội dung thì đặt vào ô bên dưới qua <RightPanel>.
   const setCustom = useCallback(() => {}, [])
   const panelCtx = useMemo(() => ({ slot, setCustom }), [slot, setCustom])
