@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { authService } from '../../services/authService'
-import type { UserRole } from '../../services/authService'
 import { calcAge } from '../../utils/age'
 import { useNavigate } from 'react-router-dom'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -11,10 +10,7 @@ import { AvatarUploader } from '../../components/AvatarUploader'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
-import { FONT_SIZES, ROLES } from '../../config/constants'
-
-// Con cháu ↔ Bố mẹ đổi được bất cứ lúc nào (quyền như nhau); Ông bà thì không tự đổi được.
-const CAREGIVER_ROLES: UserRole[] = ['grandchild', 'parent']
+import { FONT_SIZES } from '../../config/constants'
 
 function ymdToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -24,7 +20,8 @@ export default function ProfilePage() {
   const [name, setName] = useState(user?.name ?? '')
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'x-large'>(user?.font_size ?? 'normal')
-  const [role, setRole] = useState<UserRole | null>(user?.role ?? null)
+  // Vai trò không còn hỏi/đổi ở giao diện: người tự đăng ký là thành viên thường, người lớn tuổi được thêm qua mã QR.
+  const role = user?.role ?? null
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -123,32 +120,9 @@ export default function ProfilePage() {
 
         <Input label="Họ và tên" value={name} onChange={e => setName(e.target.value)} />
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Số điện thoại</label>
-            <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone ?? 'Chưa liên kết'}</p>
-          </div>
-          <div>
-            <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Vai trò</label>
-            {role && CAREGIVER_ROLES.includes(role) ? (
-              <div className="grid grid-cols-2 gap-1 bg-warm-50 rounded-2xl p-1 border border-border/60" role="radiogroup" aria-label="Vai trò">
-                {CAREGIVER_ROLES.map(r => (
-                  <button
-                    key={r}
-                    type="button"
-                    role="radio"
-                    aria-checked={role === r}
-                    onClick={() => setRole(r)}
-                    className={`py-2 rounded-xl text-sm font-bold transition-colors ${role === r ? 'bg-surface text-primary shadow-sm' : 'text-ink-soft hover:text-ink'}`}
-                  >
-                    {ROLES[r].label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{ROLES[role ?? 'grandchild'].icon} {ROLES[role ?? 'grandchild'].label}</p>
-            )}
-          </div>
+        <div>
+          <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Số điện thoại</label>
+          <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone ?? 'Chưa liên kết'}</p>
         </div>
 
         <Input

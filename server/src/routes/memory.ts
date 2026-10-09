@@ -56,6 +56,41 @@ router.get('/:fid/memories/calendar-dots', requireAuth, requireFamilyMember, asy
   res.json({ success: true, data: { dots } })
 })
 
+// GET /v1/families/:fid/photos?page=&limit=&from=&to=&sort=
+// Danh sách ảnh phẳng của cả nhà (không qua từng kỷ niệm) cho trang "Ảnh" và bộ chọn ảnh bìa.
+// Phạm vi xem giống GET /memories: ảnh của kỷ niệm trong nhánh này + kỷ niệm phạm vi 'group' cùng dòng họ.
+// Ngày hiển thị = ngày chụp (taken_at) nếu có, không thì ngày kỷ niệm, không thì ngày tải lên.
+router.get('/:fid/photos', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  const pageNum = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page ?? '1'), 10) || 1))
+  const limitNum = Math.min(60, Math.max(1, parseInt(String(req.query.limit ?? '30'), 10) || 30))
+  const offset = (pageNum - 1) * limitNum
+  const { from, to } = req.query as { from?: string; to?: string }
+  const sortDir = req.query.sort === 'oldest' ? 'ASC' : 'DESC'
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/
+  if ((from && !dateRe.test(from)) || (to && !dateRe.test(to))) { res.status(400).json({ success: false, error: 'from/to phải có dạng YYYY-MM-DD' }); return }
+
+  const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
+  const params: unknown[] = [req.params.fid, familyGroup?.family_group_id ?? null]
+  const dateExpr = 'COALESCE(DATE(p.taken_at), m.event_date, DATE(p.created_at))'
+  let where = "WHERE (m.family_id=? OR (m.visibility_scope='group' AND m.family_group_id=?))"
+  if (from) { where += ` AND ${dateExpr} >= ?`; params.push(from) }
+  if (to) { where += ` AND ${dateExpr} <= ?`; params.push(to) }
+
+  // Lấy dư 1 dòng để biết còn trang sau mà không cần COUNT(*) trên bảng lớn.
+  const rows = await query<Record<string, unknown>>(
+    `SELECT p.id, p.memory_id, p.original_url, p.thumbnail_url,
+            DATE_FORMAT(${dateExpr},'%Y-%m-%d') AS date, m.title AS memory_title
+     FROM photos p
+     JOIN memories m ON m.id = p.memory_id
+     ${where}
+     ORDER BY ${dateExpr} ${sortDir}, p.created_at ${sortDir}, p.id ${sortDir}
+     LIMIT ${limitNum + 1} OFFSET ${offset}`,
+    params
+  )
+  const hasMore = rows.length > limitNum
+  res.json({ success: true, data: { photos: rows.slice(0, limitNum), pagination: { page: pageNum, limit: limitNum, has_more: hasMore } } })
+})
+
 // GET /v1/families/:fid/memories
 router.get('/:fid/memories', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
   // page không có chặn trên trước đây — page cực lớn (vd 1e26) khi parseInt ra number rồi nội suy
