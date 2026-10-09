@@ -49,7 +49,14 @@ export type MemorySort = 'newest' | 'oldest'
 /** Kỷ niệm cùng ngày-tháng ở 1 năm trước ("Ngày này năm xưa"). */
 export interface OnThisDayMemory extends Memory { years_ago: number }
 
+export interface FamilyPhoto { id: string; memory_id: string; original_url: string; thumbnail_url: string; date: string | null; memory_title: string }
+
 export const memoryService = {
+  /** Ảnh phẳng của cả nhà (mới → cũ), phân trang — trang Ảnh và bộ chọn ảnh bìa. */
+  getPhotos: (fid: string, params: { page?: number; limit?: number; from?: string; to?: string; sort?: MemorySort } = {}) =>
+    api.get<{ success: boolean; data: { photos: FamilyPhoto[]; pagination: { page: number; limit: number; has_more: boolean } } }>(
+      `/families/${fid}/photos`, { params }),
+
   getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest', personId?: string) =>
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
       `/families/${fid}/memories`, { params: { page, limit, month, sort, person_id: personId } }),

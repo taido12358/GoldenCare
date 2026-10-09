@@ -53,6 +53,9 @@ interface UserRow {
   weight_kg: number | null; height_cm: number | null; bmi: number | null
   bmi_category: string | null; tdee_kcal: number | null; bmi_updated_at: string | null
   gender: string | null
+  header_mode?: 'default' | 'memories' | 'custom'
+  header_preset?: string | null
+  header_photo_url?: string | null
   is_locked?: number
   is_managed?: number
   share_health?: number
@@ -60,7 +63,7 @@ interface UserRow {
   health_share_scope?: 'family' | 'group'
 }
 
-const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, DATE_FORMAT(bmi_updated_at,'%Y-%m-%dT%H:%i:%sZ') AS bmi_updated_at, gender"
+const USER_SELECT = "id, phone, name, role, avatar_url, font_size, DATE_FORMAT(birth_date,'%Y-%m-%d') AS birth_date, google_id, email, is_locked, is_managed, share_health, health_consent_at, health_share_scope, weight_kg, height_cm, bmi, bmi_category, tdee_kcal, DATE_FORMAT(bmi_updated_at,'%Y-%m-%dT%H:%i:%sZ') AS bmi_updated_at, gender, header_mode, header_preset, header_photo_url"
 
 // (Đã gỡ ADMIN_EMAILS tự nâng quyền: admin hệ thống nay là tài khoản cố định RIÊNG, đăng nhập ở
 // /v1/admin/auth/login — xem config/adminAuth.ts. Không còn cách nào biến user thường thành admin.)
@@ -108,6 +111,10 @@ function safeUser(u: UserRow) {
     tdee_kcal: u.tdee_kcal ?? null,
     bmi_updated_at: u.bmi_updated_at ?? null,
     gender: u.gender ?? null,
+    // Ảnh header (ảnh bìa) tuỳ chọn của từng người — mặc định dùng ảnh có sẵn của web.
+    header_mode: u.header_mode ?? 'default',
+    header_preset: u.header_preset ?? null,
+    header_photo_url: u.header_photo_url ?? null,
   }
 }
 
@@ -442,6 +449,17 @@ router.put('/me/health-sharing', requireAuth, async (req: Request, res: Response
 })
 
 const VALID_ROLES = ['grandchild', 'parent', 'elder']
+const HEADER_MODES = ['default', 'memories', 'custom']
+
+// URL ảnh do chính server phục vụ (`${PUBLIC_BASE_URL}/static/<file>`), tránh nhúng ảnh từ máy chủ lạ.
+function isOwnStaticUrl(value: unknown): boolean {
+  if (typeof value !== 'string' || value.length > 500) return false
+  try {
+    const u = new URL(value)
+    const base = new URL(process.env.PUBLIC_BASE_URL || 'http://localhost:3000')
+    return u.host === base.host && u.pathname.startsWith('/static/') && !u.pathname.includes('..')
+  } catch { return false }
+}
 // Con cháu và Bố mẹ có quyền như nhau (mọi kiểm tra quyền chỉ so với 'elder') — đổi qua lại giữa 2
 // vai trò này không mở khoá gì thêm nên được phép cả sau khi đã vào gia đình.
 const CAREGIVER_ROLES = ['grandchild', 'parent']
@@ -456,8 +474,24 @@ const CAREGIVER_ROLES = ['grandchild', 'parent']
 // Trước đây thiếu `role` trong body còn âm thầm RESET role về 'grandchild' (COALESCE sai) — sửa
 // luôn bằng COALESCE đúng cách.
 router.put('/profile', requireAuth, async (req: Request, res: Response): Promise<void> => {
-  const { name, role, font_size, avatar_url, birth_date } = req.body as
-    { name?: string; role?: string; font_size?: string; avatar_url?: string; birth_date?: string | null }
+  const { name, role, font_size, avatar_url, birth_date, header_mode, header_preset, header_photo_url } = req.body as
+    { name?: string; role?: string; font_size?: string; avatar_url?: string; birth_date?: string | null
+      header_mode?: string; header_preset?: string | null; header_photo_url?: string | null }
+
+  // Ảnh header: chỉ nhận chế độ hợp lệ, khoá ảnh mặc định dạng slug, và ảnh nằm trong kho /static của chính hệ thống
+  // (không cho URL ngoài — tránh theo dõi người xem qua ảnh bên thứ ba).
+  if (header_mode !== undefined && !HEADER_MODES.includes(header_mode)) {
+    res.status(400).json({ success: false, error: 'header_mode không hợp lệ' }); return
+  }
+  if (header_preset != null && !/^[a-z0-9-]{1,30}$/.test(header_preset)) {
+    res.status(400).json({ success: false, error: 'header_preset không hợp lệ' }); return
+  }
+  if (header_photo_url != null && !isOwnStaticUrl(header_photo_url)) {
+    res.status(400).json({ success: false, error: 'Ảnh header phải là ảnh đã tải lên Golden Memories' }); return
+  }
+  if (header_mode === 'custom' && !header_photo_url) {
+    res.status(400).json({ success: false, error: 'Chọn ảnh header trước' }); return
+  }
 
   let nextRole: string | null = null
   if (role !== undefined) {
@@ -489,6 +523,9 @@ router.put('/profile', requireAuth, async (req: Request, res: Response): Promise
     fields.push('birth_date=?')
     params.push(birth_date ?? null)
   }
+  if (header_mode !== undefined) { fields.push('header_mode=?'); params.push(header_mode) }
+  if (Object.prototype.hasOwnProperty.call(req.body, 'header_preset')) { fields.push('header_preset=?'); params.push(header_preset ?? null) }
+  if (Object.prototype.hasOwnProperty.call(req.body, 'header_photo_url')) { fields.push('header_photo_url=?'); params.push(header_photo_url ?? null) }
   await query(`UPDATE users SET ${fields.join(', ')} WHERE id=?`, [...params, req.user!.id])
   const user = await queryOne<UserRow>(`SELECT ${USER_SELECT} FROM users WHERE id=?`, [req.user!.id])
   res.json({ success: true, data: { user: safeUser(user!) } })

@@ -1,12 +1,18 @@
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Icon } from './Icon'
+import { Icon, IconName } from './Icon'
+import { toast } from '../store/useToastStore'
+import { useAvatarUpload } from '../hooks/useAvatarUpload'
 
 interface ChecklistState {
+  hasAvatar: boolean    // đã có ảnh đại diện
   hasMembers: boolean   // true khi đã có ≥2 thành viên (không tính chính mình)
   hasMemory: boolean    // true khi đã có ít nhất 1 kỷ niệm
   hasEvent: boolean     // true khi đã có ít nhất 1 sự kiện sắp tới
-  hasElder?: boolean    // true khi gia đình có ít nhất 1 thành viên vai Ông bà
-  hasMedication?: boolean // true khi ông/bà đã có ít nhất 1 lịch nhắc thuốc
+  hasElder?: boolean    // true khi gia đình có ít nhất 1 người thân lớn tuổi
+  hasMedication?: boolean // true khi người thân lớn tuổi đã có ít nhất 1 lịch nhắc thuốc
+  /** Gọi khi người dùng bấm "Ẩn" — cha ẩn thẻ ngay, không cần tải lại trang. */
+  onDismiss: () => void
 }
 
 const DISMISS_KEY = 'getting_started_dismissed_v1'
@@ -15,143 +21,176 @@ export function hasGettingStartedDismissed(): boolean {
   try { return localStorage.getItem(DISMISS_KEY) === '1' } catch { return false }
 }
 
+interface Item {
+  done: boolean
+  icon: IconName
+  title: string
+  desc: string
+  cta: string
+  onCta: () => void
+  steps: string[]
+  /** Gợi ý cụ thể nên làm gì / đăng gì. */
+  ideas?: string[]
+}
+
 /**
- * Checklist "3 việc đầu tiên nên làm" — hiện ở trang chủ Con cháu khi gia đình
- * mới tạo chưa có thành viên/kỷ niệm/sự kiện. Tự ẩn khi cả 3 việc hoàn thành
- * hoặc khi người dùng bấm bỏ qua (cờ localStorage).
- *
- * Mỗi mục tick theo dữ liệu thật từ API (không cần thao tác thêm), có nút CTA
- * dẫn thẳng đến đúng tính năng.
+ * "Bắt đầu cùng nhau" — hướng dẫn từng việc đầu tiên ở Trang chủ. Mỗi việc tự tick theo dữ liệu thật, có nút đi thẳng
+ * tới chức năng, và bấm "Hướng dẫn" để xem từng bước (kèm gợi ý nên đăng ảnh gì). Tự ẩn khi xong hết hoặc khi bấm Ẩn.
  */
-export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent, hasElder, hasMedication }: ChecklistState) {
+export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasEvent, hasElder, hasMedication, onDismiss }: ChecklistState) {
   const navigate = useNavigate()
-  // Bước 4 (chăm sóc) chỉ tính vào allDone khi gia đình có ông bà — nếu không có thì bỏ qua
+  const fileRef = useRef<HTMLInputElement>(null)
+  const { upload } = useAvatarUpload()
+  const [open, setOpen] = useState<number | null>(null)
+  // Việc chăm sóc chỉ tính vào "xong hết" khi gia đình có người thân lớn tuổi
   const careRequired = hasElder === true
-  const allDone = hasMembers && hasMemory && hasEvent && (!careRequired || hasMedication)
+  const allDone = hasAvatar && hasMembers && hasMemory && hasEvent && (!careRequired || hasMedication)
 
   if (allDone) return null
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, '1') } catch { /* private window */ }
-    // force re-render bằng cách reload — component cha sẽ re-check hasGettingStartedDismissed()
-    window.location.reload()
+    onDismiss()
   }
 
-  const baseItems = [
+  const items: Item[] = [
+    {
+      done: hasAvatar,
+      icon: 'camera',
+      title: 'Thêm ảnh đại diện',
+      desc: 'Để người thân nhận ra bạn ngay',
+      cta: 'Chọn ảnh',
+      onCta: () => fileRef.current?.click(),
+      steps: ['Bấm “Chọn ảnh”', 'Chọn một tấm ảnh rõ mặt trong máy', 'Xong — ảnh hiện ngay ở góc phải và với cả nhà'],
+    },
     {
       done: hasMembers,
-      icon: 'user-plus' as const,
-      title: 'Mời người thân vào gia đình',
-      desc: 'Chia sẻ mã mời qua Zalo hoặc SMS để kết nối',
+      icon: 'user-plus',
+      title: 'Mời người thân vào nhà',
+      desc: 'Gửi mã mời qua Zalo hoặc tin nhắn',
       cta: 'Mời ngay',
       onCta: () => navigate('/family-group'),
+      steps: ['Vào mục Gia đình', 'Bấm Mời, rồi chép mã hoặc chia sẻ đường link', 'Người lớn tuổi chỉ cần quét mã QR là vào được, không cần mật khẩu'],
     },
     {
       done: hasMemory,
-      icon: 'images' as const,
-      title: 'Đăng kỷ niệm đầu tiên',
-      desc: 'Một bức ảnh gia đình hoặc khoảnh khắc gần đây',
-      cta: 'Thêm ảnh',
+      icon: 'images',
+      title: 'Đăng tấm ảnh đầu tiên',
+      desc: 'Một khoảnh khắc gia đình gần đây',
+      cta: 'Đăng ảnh',
       onCta: () => navigate('/memories/create'),
+      steps: ['Bấm “Đăng ảnh”', 'Đặt tên ngắn (ví dụ: “Cơm tối chủ nhật”) và chọn ngày', 'Thêm ảnh, rồi lưu — cả nhà sẽ thấy và thả tim'],
+      ideas: ['Bữa cơm gia đình', 'Ảnh cũ ngày xưa (chụp lại ảnh giấy bằng điện thoại)', 'Chuyến đi hoặc dịp lễ Tết', 'Em bé lớn lên từng tháng', 'Góc nhà, vườn cây quen thuộc'],
     },
     {
       done: hasEvent,
-      icon: 'calendar' as const,
-      title: 'Thêm ngày giỗ hoặc sinh nhật',
-      desc: 'Để không bao giờ quên ngày quan trọng của gia đình',
-      cta: 'Thêm ngay',
+      icon: 'calendar',
+      title: 'Thêm một ngày đặc biệt',
+      desc: 'Sinh nhật, ngày giỗ, kỷ niệm ngày cưới…',
+      cta: 'Thêm ngày',
       onCta: () => navigate('/calendar/add'),
+      steps: ['Bấm “Thêm ngày”', 'Gõ tên (ví dụ: “Sinh nhật mẹ”), chọn lặp lại hằng năm', 'Chọn nhắc trước mấy ngày — app sẽ báo bạn đúng lúc'],
     },
+    ...(careRequired ? [{
+      done: hasMedication ?? false,
+      icon: 'bandaids' as IconName,
+      title: 'Đặt lịch nhắc thuốc cho người thân',
+      desc: 'Nhắc đúng giờ, không bỏ lỡ liều quan trọng',
+      cta: 'Đặt lịch',
+      onCta: () => navigate('/health/medications'),
+      steps: ['Bấm “Đặt lịch”', 'Nhập tên thuốc và giờ uống', 'Người thân bấm “Đã uống” trên máy của họ, bạn sẽ thấy kết quả'],
+    }] : []),
   ]
-  // Bước 4 chỉ hiện khi gia đình có thành viên ông bà — liên kết Luồng Chăm sóc vào hành trình người mới
-  const careItem = careRequired ? [{
-    done: hasMedication ?? false,
-    icon: 'bandaids' as const,
-    title: 'Thêm lịch nhắc thuốc cho người thân',
-    desc: 'Nhắc giờ uống thuốc mỗi ngày — không bao giờ bỏ lỡ liều quan trọng',
-    cta: 'Thiết lập ngay',
-    onCta: () => navigate('/health/medications'),
-  }] : []
-  const items = [...baseItems, ...careItem]
 
   const doneCount = items.filter(i => i.done).length
 
   return (
-    <div className="bg-primary-light/40 border border-primary/20 rounded-3xl p-5 md:p-6 space-y-4 animate-fade-in">
+    <div className="bg-primary-light/40 border border-primary/20 rounded-3xl p-5 md:p-6 space-y-4 animate-fade-in" data-tour="guide">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-ink leading-tight">
-            🚀 Bắt đầu với {items.length} bước đầu tiên
-          </h2>
-          <p className="text-xs font-medium text-ink-soft mt-1">
-            {doneCount}/{items.length} hoàn thành
-          </p>
+          <h2 className="text-base font-bold text-ink leading-tight">Bắt đầu cùng nhau</h2>
+          <p className="text-xs font-medium text-ink-soft mt-1">Xong {doneCount}/{items.length} việc — làm từng việc một, không cần vội</p>
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0 mt-0.5">
-          <button
-            type="button"
-            onClick={() => navigate('/getting-started')}
-            className="text-xs font-bold text-primary hover:text-primary-dark transition-colors"
-          >
-            Wizard →
-          </button>
-          <button
-            type="button"
-            onClick={dismiss}
-            className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors"
-          >
-            Ẩn
-          </button>
-        </div>
+        <button type="button" onClick={dismiss} className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors flex-shrink-0 mt-0.5 px-2 py-1">
+          Ẩn
+        </button>
       </div>
 
-      {/* Progress bar */}
       <div className="h-1.5 bg-primary/20 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-primary rounded-full transition-all duration-500"
-          style={{ width: `${(doneCount / items.length) * 100}%` }}
-        />
+        <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
       </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={async e => {
+          const file = e.target.files?.[0]
+          const ok = await upload(file)
+          if (file) { if (ok) toast.success('Đã đổi ảnh đại diện'); else toast.error('Chưa đổi được ảnh, bạn thử ảnh khác nhé') }
+          e.target.value = ''
+        }}
+      />
 
       <div className="space-y-3">
-        {items.map((item, i) => (
-          <div
-            key={i}
-            className={`flex items-center gap-3 p-3 rounded-2xl transition-colors ${
-              item.done ? 'bg-success-light/60 opacity-70' : 'bg-surface shadow-card/50'
-            }`}
-          >
-            {/* Checkbox */}
-            <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
-                item.done ? 'bg-success' : 'border-2 border-border bg-surface'
-              }`}
-            >
-              {item.done && <Icon name="check" size={13} className="text-white" weight="bold" />}
-            </div>
-
-            {/* Text */}
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm font-semibold leading-tight ${item.done ? 'text-ink-faint line-through' : 'text-ink'}`}>
-                {item.title}
-              </p>
-              {!item.done && (
-                <p className="text-xs font-medium text-ink-soft mt-0.5 leading-snug">{item.desc}</p>
+        {items.map((item, i) => {
+          const expanded = open === i && !item.done
+          return (
+            <div key={item.title} className={`rounded-2xl transition-colors ${item.done ? 'bg-success-light/60 opacity-70' : 'bg-surface shadow-card/50'}`}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${item.done ? 'bg-success' : 'border-2 border-border bg-surface'}`}>
+                  {item.done && <Icon name="check" size={13} className="text-white" weight="bold" />}
+                </div>
+                <div className="flex-1 min-w-[9.5rem]">
+                  <p className={`text-sm font-semibold leading-tight ${item.done ? 'text-ink-faint line-through' : 'text-ink'}`}>{item.title}</p>
+                  {!item.done && <p className="text-xs font-medium text-ink-soft mt-0.5 leading-snug">{item.desc}</p>}
+                </div>
+                {!item.done && (
+                  <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => setOpen(expanded ? null : i)}
+                      aria-expanded={expanded}
+                      className="text-xs font-semibold text-ink-soft hover:text-primary px-2 py-2 rounded-lg"
+                    >
+                      Hướng dẫn
+                    </button>
+                    <button
+                      type="button"
+                      onClick={item.onCta}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-white bg-primary hover:bg-primary-dark rounded-xl px-3 py-2 transition-colors"
+                    >
+                      {item.cta} <Icon name="arrow-right" size={13} weight="bold" />
+                    </button>
+                  </div>
+                )}
+              </div>
+              {expanded && (
+                <div className="px-4 pb-4 pt-1 space-y-3 animate-fade-in">
+                  <ol className="space-y-1.5">
+                    {item.steps.map((s, n) => (
+                      <li key={s} className="flex gap-2.5 text-sm text-ink-soft leading-snug">
+                        <span className="w-5 h-5 rounded-full bg-primary-light text-primary text-[11px] font-extrabold flex items-center justify-center flex-shrink-0 mt-px">{n + 1}</span>
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {item.ideas && (
+                    <div className="rounded-xl bg-warm-50 px-3.5 py-3">
+                      <p className="text-xs font-bold text-ink mb-1.5">Gợi ý nên đăng</p>
+                      <ul className="space-y-1">
+                        {item.ideas.map(idea => (
+                          <li key={idea} className="text-xs text-ink-soft flex gap-2"><span className="text-primary">•</span>{idea}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
-
-            {/* CTA */}
-            {!item.done && (
-              <button
-                type="button"
-                onClick={item.onCta}
-                className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-dark transition-colors flex-shrink-0"
-              >
-                {item.cta} <Icon name="arrow-right" size={13} weight="bold" />
-              </button>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
