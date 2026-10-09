@@ -39,11 +39,11 @@ export default function PairPage() {
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined
       if (status === 401 || status === 403) {
-        setError('Mã này đã dùng rồi hoặc đã hết hạn ạ. Ông bà nhờ con cháu tạo mã mới nhé.')
+        setError('Mã này đã dùng rồi hoặc đã hết hạn ạ. Bác nhờ con cháu tạo mã mới nhé.')
         tokenRef.current = ''
         setHasToken(false)
       } else {
-        setError('Chưa có mạng hoặc máy chủ đang bận. Ông bà thử lại sau một lát nhé.')
+        setError('Chưa có mạng hoặc máy chủ đang bận. Bác thử lại sau một lát nhé.')
       }
     } finally {
       setLoading(false)
@@ -54,12 +54,12 @@ export default function PairPage() {
     <main className="min-h-screen flex items-center justify-center bg-bg p-5">
       <div className="w-full max-w-md bg-surface rounded-3xl border border-border shadow-card p-8 text-center space-y-6">
         <div className="flex justify-center"><Logo sizeClass="w-20 h-20" /></div>
-        <h1 className="text-3xl font-bold text-ink leading-snug">Chào mừng ông bà đến với {APP_NAME}</h1>
+        <h1 className="text-3xl font-bold text-ink leading-snug">Chào mừng bác đến với {APP_NAME}</h1>
 
         {hasToken ? (
           <>
             <p className="text-xl text-ink-soft leading-relaxed">
-              Con cháu đã chuẩn bị sẵn cho ông bà rồi ạ. Chạm nút bên dưới để vào.
+              Con cháu đã chuẩn bị sẵn cho bác rồi ạ. Chạm nút bên dưới để vào.
             </p>
             {error && <p role="alert" className="text-lg font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3">{error}</p>}
             <Button onClick={enter} loading={loading} size="lg" className="w-full min-h-[64px] text-xl">
@@ -69,7 +69,7 @@ export default function PairPage() {
         ) : (
           <>
             <p className="text-xl text-ink-soft leading-relaxed">
-              {error || 'Đường dẫn này chưa đầy đủ. Ông bà nhờ con cháu gửi lại mã hoặc quét lại mã QR nhé.'}
+              {error || 'Đường dẫn này chưa đầy đủ. Bác nhờ con cháu gửi lại mã hoặc quét lại mã QR nhé.'}
             </p>
           </>
         )}

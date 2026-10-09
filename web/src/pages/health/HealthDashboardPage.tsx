@@ -115,7 +115,7 @@ export default function HealthDashboardPage() {
         <p className="eyebrow mb-3">Hôm nay</p>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Uống thuốc đặt vị trí đầu — theo góp ý Gemini UI/UX: đây là chỉ số con cháu cần nắm
-              nhanh nhất khi xem sức khoẻ ông bà, không nên chìm cuối lưới 4 thẻ. */}
+              nhanh nhất khi xem sức khoẻ người thân, không nên chìm cuối lưới 4 thẻ. */}
           <button onClick={() => navigate('/health/medications')} className="text-left active:scale-[0.98] transition-transform">
             <Card hoverLift className="bg-surface border border-border/60 p-5 flex flex-col justify-center h-full">
               <p className="text-sm font-extrabold text-muted uppercase tracking-wide flex items-center gap-1.5"><Icon name="pill" size={14} /> Uống thuốc</p>

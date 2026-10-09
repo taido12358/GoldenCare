@@ -82,7 +82,7 @@ export const memoryService = {
   getDetail: (fid: string, mid: string) =>
     api.get<{ success: boolean; data: { memory: MemoryDetail } }>(`/families/${fid}/memories/${mid}`),
 
-  getPresignedUrl: (data: { family_id: string; file_name: string; file_size_bytes: number; content_type: string }) =>
+  getPresignedUrl: (data: { family_id?: string; file_name: string; file_size_bytes: number; content_type: string }) =>
     api.post<{ success: boolean; data: { upload_url: string; file_key: string; public_url: string; expires_in_seconds: number } }>('/upload/presigned', data),
 
   savePhotoMetadata: (fid: string, mid: string, data: { original_url: string; thumbnail_url: string; file_size_bytes: number; taken_at?: string }) =>

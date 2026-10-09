@@ -374,7 +374,7 @@ export default function GrandchildHomePage() {
                     <Avatar src={m.avatar_url} name={m.name} size="lg" ring />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-ink truncate">{m.name || 'Thành viên'}</p>
-                      <p className="text-xs font-medium text-ink-soft">{m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</p>
+                      <p className="text-xs font-medium text-ink-soft">{m.role === 'elder' ? 'Người thân lớn tuổi' : m.role === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</p>
                     </div>
                   </button>
                 ))}
@@ -391,9 +391,9 @@ export default function GrandchildHomePage() {
 
         {/* Nhiệm vụ hôm nay của Ông/Bà — bản sao của section cùng tên ở RightPanel (JSX phía dưới),
             CHỈ hiện dưới breakpoint `xl` (`xl:hidden`) vì RightPanel tự ẩn hoàn toàn dưới `xl`
-            (Layout.tsx: "hidden xl:flex") — trước đây nhắc thuốc Ông/Bà hoàn toàn biến mất, không
+            (Layout.tsx: "hidden xl:flex") — trước đây nhắc thuốc Người thân hoàn toàn biến mất, không
             còn dấu vết gì, trên mọi màn hình hẹp hơn desktop rộng (laptop 13"-14" phổ biến cũng dưới
-            1280px). Bug thật phát hiện khi rà soát theo góp ý ChatGPT ("Ông bà chưa ghi nhận sức khỏe
+            1280px). Bug thật phát hiện khi rà soát theo góp ý ChatGPT ("Người thân chưa ghi nhận sức khỏe
             hôm nay" nên luôn thấy được ở Trang chủ, không phải tuỳ độ rộng cửa sổ trình duyệt). */}
         <Card padding="lg" className="xl:hidden space-y-4" aria-label="Nhiệm vụ hôm nay">
           <h2 className="text-lg font-semibold text-ink leading-tight">Nhiệm vụ hôm nay</h2>
@@ -499,10 +499,10 @@ export default function GrandchildHomePage() {
                 : <Icon name="user" size={56} weight="fill" />}
             </div>
             <p className="mt-[26px] text-xl font-semibold text-ink leading-[26px]">{panelPerson?.name ?? user?.name ?? 'Người dùng'}</p>
-            <p className="mt-[14px] text-sm font-medium text-primary leading-[19px]">{panelPerson ? 'Ông bà' : 'Con cháu'}</p>
+            <p className="mt-[14px] text-sm font-medium text-primary leading-[19px]">{panelPerson ? 'Người thân lớn tuổi' : 'Con cháu'}</p>
             {panelPerson && (
               <button type="button" onClick={() => navigate('/elder-care')} className="mt-4 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark">
-                Xem ông bà hôm nay thế nào →
+                Xem người thân hôm nay thế nào →
               </button>
             )}
           </div>
@@ -535,7 +535,7 @@ export default function GrandchildHomePage() {
           )}
 
           {/* Nhiệm vụ hôm nay — danh sách thật, tích được (xem ghi chú ở `useHomeTasks`): tích "đã nhắc"
-              cho thuốc/báo mệt, tích xong cho việc cần làm của sự kiện; thuốc chỉ ông bà tự bấm "đã uống". */}
+              cho thuốc/báo mệt, tích xong cho việc cần làm của sự kiện; thuốc chỉ người thân tự bấm "đã uống". */}
           <div className="mt-[62px]">
             <h3 className="text-xl font-semibold text-ink leading-6">Nhiệm vụ hôm nay</h3>
             <div className="mt-6">

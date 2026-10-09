@@ -67,7 +67,7 @@ export async function computeFamilyStats(fid: string, start: string, end: string
     const resolved = taken + missed + skipped
     out.push({
       alias: `ELDER_${i + 1}`,
-      name: (e.name ?? 'Ông bà').trim() || 'Ông bà',
+      name: (e.name ?? 'Người thân').trim() || 'Người thân',
       meds: { taken, missed, skipped, pct: resolved > 0 ? Math.round((taken / resolved) * 100) : null },
       checkins: { healthy: c.healthy ?? 0, tired: c.tired ?? 0, call_me: c.call_me ?? 0, total: (c.healthy ?? 0) + (c.tired ?? 0) + (c.call_me ?? 0) },
       active_days: Math.min(7, Number(act?.d ?? 0)),

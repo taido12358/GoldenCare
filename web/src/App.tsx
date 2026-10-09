@@ -69,6 +69,7 @@ const TransactionHistoryPage = lazy(() => import('./pages/subscription/Transacti
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const GettingStartedPage = lazy(() => import('./pages/onboarding/GettingStartedPage'))
+const WelcomePage = lazy(() => import('./pages/onboarding/WelcomePage'))
 
 function RequireAuth() {
   const { isAuthenticated } = useAuthStore()
@@ -182,6 +183,7 @@ export default function App() {
           {/* Protected */}
           <Route element={<RequireAuth />}>
             <Route element={<RequireFamily />}>
+              <Route path="/welcome" element={<WelcomePage />} />
               <Route element={<AppLayout />}>
                 <Route element={<RequireNotElder />}>
                   <Route path="/home" element={<GrandchildHomePage />} />

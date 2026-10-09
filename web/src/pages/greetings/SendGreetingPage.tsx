@@ -286,7 +286,7 @@ export default function SendGreetingPage() {
 
 function RoleBadge({ role }: { role: FamilyMember['role'] }) {
   return role === 'elder' ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-[11px] font-bold flex-shrink-0">👵 Ông bà</span>
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark border border-secondary/20 text-[11px] font-bold flex-shrink-0">👵 Người thân</span>
   ) : (
     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-light text-primary border border-primary/10 text-[11px] font-bold flex-shrink-0">🧑 Con cháu</span>
   )

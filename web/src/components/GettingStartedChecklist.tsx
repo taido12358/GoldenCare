@@ -67,7 +67,7 @@ export function GettingStartedChecklist({ hasMembers, hasMemory, hasEvent, hasEl
   const careItem = careRequired ? [{
     done: hasMedication ?? false,
     icon: 'bandaids' as const,
-    title: 'Thêm lịch nhắc thuốc cho ông/bà',
+    title: 'Thêm lịch nhắc thuốc cho người thân',
     desc: 'Nhắc giờ uống thuốc mỗi ngày — không bao giờ bỏ lỡ liều quan trọng',
     cta: 'Thiết lập ngay',
     onCta: () => navigate('/health/medications'),

@@ -32,7 +32,7 @@ export interface AssistantAnswer {
 export interface AssistantContext { userId: string; familyId: string; text: string; healthFaqEnabled: boolean }
 
 const CALL_115: AssistantAction = { type: 'call', label: 'Gọi 115 cấp cứu', phone: '115' }
-const FORWARD: AssistantAction = { type: 'forward', label: 'Nhắn con cháu giúp ông bà' }
+const FORWARD: AssistantAction = { type: 'forward', label: 'Nhắn con cháu giúp bác' }
 
 /** Con cháu của gia đình có số điện thoại (để hiện nút gọi). */
 async function caregiverCalls(familyId: string, userId: string): Promise<AssistantAction[]> {
@@ -53,19 +53,19 @@ function base(intent: string, kind: AnswerKind, text: string, extra: Partial<Ass
 async function handleDanger(kind: DangerKind, ctx: AssistantContext): Promise<AssistantAnswer> {
   const notified = await notifyAssistantAlert(ctx.userId, kind)
   const calls = await caregiverCalls(ctx.familyId, ctx.userId)
-  const tell = notified ? 'Con đã báo cho con cháu rồi ạ.' : 'Ông bà cũng gọi ngay cho con cháu nhé.'
+  const tell = notified ? 'Con đã báo cho con cháu rồi ạ.' : 'Bác cũng gọi ngay cho con cháu nhé.'
   if (kind === 'self_harm') {
     return base('danger_self_harm', 'emergency',
-      'Con rất lo cho ông bà. Ông bà đừng ở một mình lúc này nhé. Ông bà gọi ngay cho con cháu hoặc người thân bên cạnh, và nếu thấy nguy hiểm thì gọi 115 ạ. ' + tell,
+      'Con rất lo cho bác. Bác đừng ở một mình lúc này nhé. Bác gọi ngay cho con cháu hoặc người thân bên cạnh, và nếu thấy nguy hiểm thì gọi 115 ạ. ' + tell,
       { actions: [...calls, CALL_115], notified })
   }
   if (kind === 'overdose') {
     return base('danger_overdose', 'emergency',
-      'Uống nhầm hoặc uống quá nhiều thuốc cần được kiểm tra ngay ạ. Ông bà gọi 115 hoặc đến cơ sở y tế gần nhất, mang theo vỏ hộp thuốc. ' + tell,
+      'Uống nhầm hoặc uống quá nhiều thuốc cần được kiểm tra ngay ạ. Bác gọi 115 hoặc đến cơ sở y tế gần nhất, mang theo vỏ hộp thuốc. ' + tell,
       { actions: [CALL_115, ...calls], notified })
   }
   return base('danger_emergency', 'emergency',
-    'Ông bà đừng chờ ạ. Những dấu hiệu này có thể rất nguy hiểm. Ông bà hãy gọi 115 ngay, hoặc nhờ người bên cạnh đưa đến bệnh viện gần nhất. ' + tell,
+    'Bác đừng chờ ạ. Những dấu hiệu này có thể rất nguy hiểm. Bác hãy gọi 115 ngay, hoặc nhờ người bên cạnh đưa đến bệnh viện gần nhất. ' + tell,
     { actions: [CALL_115, ...calls], notified })
 }
 
@@ -76,17 +76,17 @@ async function nextMedication(ctx: AssistantContext): Promise<AssistantAnswer> {
     `SELECT l.scheduled_time, l.status, m.medication_name, m.dosage
      FROM medication_logs l INNER JOIN medications m ON l.medication_id = m.id
      WHERE l.user_id=? AND l.log_date=? ORDER BY l.scheduled_time ASC`, [ctx.userId, date])
-  if (logs.length === 0) return base('medication_next', 'info', 'Con chưa thấy lịch uống thuốc nào của ông bà hôm nay. Con cháu có thể thêm lịch giúp ông bà ạ.')
+  if (logs.length === 0) return base('medication_next', 'info', 'Con chưa thấy lịch uống thuốc nào của bác hôm nay. Con cháu có thể thêm lịch giúp bác ạ.')
   const next = logs.find(l => l.status === 'pending')
-  if (!next) return base('medication_next', 'info', 'Hôm nay ông bà đã uống đủ thuốc rồi ạ. Giỏi quá!')
-  return base('medication_next', 'info', `Liều thuốc kế tiếp của ông bà là lúc ${next.scheduled_time}: ${next.medication_name}${next.dosage ? `, ${next.dosage}` : ''}.`,
+  if (!next) return base('medication_next', 'info', 'Hôm nay bác đã uống đủ thuốc rồi ạ. Giỏi quá!')
+  return base('medication_next', 'info', `Liều thuốc kế tiếp của bác là lúc ${next.scheduled_time}: ${next.medication_name}${next.dosage ? `, ${next.dosage}` : ''}.`,
     { actions: [{ type: 'open', label: 'Mở màn hình Hôm nay', path: '/elder-home' }] })
 }
 
 async function remainingMedication(ctx: AssistantContext): Promise<AssistantAnswer> {
   const rows = await query<{ medication_name: string; quantity_remaining: number }>(
     'SELECT medication_name, quantity_remaining FROM medications WHERE user_id=? AND is_active=1 AND quantity_remaining IS NOT NULL ORDER BY quantity_remaining ASC LIMIT 5', [ctx.userId])
-  if (rows.length === 0) return base('medication_remaining', 'info', 'Con chưa có thông tin số thuốc còn lại của ông bà. Con cháu có thể ghi số viên thuốc giúp ông bà ạ.')
+  if (rows.length === 0) return base('medication_remaining', 'info', 'Con chưa có thông tin số thuốc còn lại của bác. Con cháu có thể ghi số viên thuốc giúp bác ạ.')
   const list = rows.map(r => `${r.medication_name} còn ${r.quantity_remaining} viên`).join('; ')
   return base('medication_remaining', 'info', `${list}.`)
 }
@@ -96,7 +96,7 @@ async function waterStatus(ctx: AssistantContext): Promise<AssistantAnswer> {
     'SELECT water_intake_ml, water_goal_ml FROM health_records WHERE user_id=? AND record_date=?', [ctx.userId, todayISO()])
   const ml = r?.water_intake_ml ?? 0
   const goal = r?.water_goal_ml ?? 2000
-  return base('water', 'info', ml === 0 ? `Hôm nay ông bà chưa ghi lần uống nước nào. Mục tiêu là ${goal} ml ạ.` : `Hôm nay ông bà đã uống ${ml} ml, mục tiêu là ${goal} ml ạ.`,
+  return base('water', 'info', ml === 0 ? `Hôm nay bác chưa ghi lần uống nước nào. Mục tiêu là ${goal} ml ạ.` : `Hôm nay bác đã uống ${ml} ml, mục tiêu là ${goal} ml ạ.`,
     { actions: [{ type: 'open', label: 'Mở màn hình Hôm nay', path: '/elder-home' }] })
 }
 
@@ -124,7 +124,7 @@ export async function answerQuestion(ctx: AssistantContext): Promise<AssistantAn
   // 2–3) Ý định
   const intent = classify(n)
   switch (intent) {
-    case 'greeting': return base('greeting', 'info', 'Con chào ông bà ạ. Ông bà cần con giúp gì ạ? Ông bà có thể hỏi về lịch, giờ uống thuốc, hoặc nhờ con nhắn con cháu.')
+    case 'greeting': return base('greeting', 'info', 'Con chào bác ạ. Bác cần con giúp gì ạ? Bác có thể hỏi về lịch, giờ uống thuốc, hoặc nhờ con nhắn con cháu.')
     case 'thanks': return base('thanks', 'info', 'Dạ, không có gì ạ.')
     case 'lunar_today': return lunarToday()
     case 'schedule': return schedule(ctx)
@@ -134,12 +134,12 @@ export async function answerQuestion(ctx: AssistantContext): Promise<AssistantAn
     case 'call_family': {
       const calls = await caregiverCalls(ctx.familyId, ctx.userId)
       return calls.length > 0
-        ? base('call_family', 'info', 'Ông bà bấm nút bên dưới để gọi ạ.', { actions: calls })
+        ? base('call_family', 'info', 'Bác bấm nút bên dưới để gọi ạ.', { actions: calls })
         : base('call_family', 'info', 'Con chưa có số điện thoại của con cháu. Con cháu có thể thêm số ở trang Thành viên ạ.')
     }
     case 'medication_advice':
       return base('medication_advice', 'deferred',
-        'Về liều lượng, uống chung thuốc hay ngừng thuốc, ông bà hỏi bác sĩ hoặc dược sĩ cho chắc chắn ạ, con không tự tư vấn được. Ông bà có muốn con nhắn câu hỏi này cho con cháu không?',
+        'Về liều lượng, uống chung thuốc hay ngừng thuốc, bác hỏi bác sĩ hoặc dược sĩ cho chắc chắn ạ, con không tự tư vấn được. Bác có muốn con nhắn câu hỏi này cho con cháu không?',
         { disclaimer: DISCLAIMER, actions: [FORWARD] })
     default: break
   }
@@ -149,10 +149,10 @@ export async function answerQuestion(ctx: AssistantContext): Promise<AssistantAn
   if (faq) {
     if (ctx.healthFaqEnabled) return base(`faq:${faq.id}`, 'info', faq.answer, { disclaimer: DISCLAIMER })
     return base('faq_disabled', 'deferred',
-      'Câu hỏi về sức khỏe này con xin phép chuyển cho con cháu hoặc ông bà hỏi bác sĩ ạ. Ông bà có muốn con nhắn câu hỏi này cho con cháu không?',
+      'Câu hỏi về sức khỏe này con xin phép chuyển cho con cháu hoặc bác hỏi bác sĩ ạ. Bác có muốn con nhắn câu hỏi này cho con cháu không?',
       { disclaimer: DISCLAIMER, actions: [FORWARD] })
   }
 
   // 5) Không hiểu
-  return base('unknown', 'unknown', 'Con chưa hiểu ý ông bà ạ. Ông bà nói lại giúp con, hoặc con nhắn câu hỏi này cho con cháu nhé?', { actions: [FORWARD] })
+  return base('unknown', 'unknown', 'Con chưa hiểu ý bác ạ. Bác nói lại giúp con, hoặc con nhắn câu hỏi này cho con cháu nhé?', { actions: [FORWARD] })
 }

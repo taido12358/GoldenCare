@@ -12,7 +12,7 @@ interface PairQrProps {
  * Mã QR dạng SVG. Nền trắng + module đen là bắt buộc để điện thoại quét được ổn định (không dùng màu
  * thương hiệu); dùng class `fill-*` của Tailwind thay vì hex cứng.
  */
-export function PairQr({ value, size = 224, label = 'Mã QR đăng nhập cho ông bà' }: PairQrProps) {
+export function PairQr({ value, size = 224, label = 'Mã QR đăng nhập cho người thân' }: PairQrProps) {
   const { count, path } = useMemo(() => {
     const qr = qrcode(0, 'M')
     qr.addData(value)

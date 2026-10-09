@@ -311,7 +311,7 @@ export default function CalendarPage() {
       />
 
       {/* Thanh điều khiển: điều hướng kỳ + chuyển chế độ xem.
-          Với ông bà (elder): xếp thành 2 hàng riêng biệt + nút to hơn, đỡ dày đặc/dễ bấm nhầm
+          Với người thân (elder): xếp thành 2 hàng riêng biệt + nút to hơn, đỡ dày đặc/dễ bấm nhầm
           (QA phản hồi: "6-7 nút nhỏ sát nhau ở đầu trang"). */}
       <div className={`bg-surface rounded-2xl border border-border/70 shadow-sm p-3 sm:p-4 flex gap-3 ${isElder ? 'flex-col' : 'flex-col sm:flex-row sm:items-center justify-between'}`}>
         <div className={`flex items-center gap-2 ${isElder ? 'justify-center' : ''}`}>

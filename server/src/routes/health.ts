@@ -450,7 +450,7 @@ router.get('/medications/logs/:logId/voice', requireAuth, async (req: Request, r
     res.status(403).json({ success: false, error: 'Chỉ nghe được lời nhắc thuốc của chính mình' }); return
   }
 
-  const text = `Ông bà ơi, đến giờ ${log.scheduled_time.replace(':', ' giờ ')} uống thuốc ${log.medication_name}${log.dosage ? `, ${log.dosage}` : ''} rồi ạ. Uống xong nhớ bấm nút Đã uống nhé!`
+  const text = `Bác ơi, đến giờ ${log.scheduled_time.replace(':', ' giờ ')} uống thuốc ${log.medication_name}${log.dosage ? `, ${log.dosage}` : ''} rồi ạ. Uống xong nhớ bấm nút Đã uống nhé!`
 
   let audioUrl: string | null = null
   if (isTTSEnabled()) {
@@ -570,7 +570,7 @@ router.post('/checkin', requireAuth, checkinLimiter, async (req: Request, res: R
   if (!member) { res.status(403).json({ success: false, error: 'Không phải thành viên gia đình này' }); return }
 
   const userRow = await queryOne<{ name: string | null }>('SELECT name FROM users WHERE id=?', [req.user.id])
-  const elderName = userRow?.name || 'Ông bà'
+  const elderName = userRow?.name || 'Người thân'
 
   // Lưu trạng thái sức khỏe vào users (hiển thị Family Dashboard)
   await query('UPDATE users SET health_status=?, health_status_at=NOW() WHERE id=?', [healthStatus, req.user.id])

@@ -54,7 +54,7 @@ export default function AssistantPage() {
       setAnswer(res.data.data)
       say(res.data.data)
     } catch {
-      toast.error('Chưa hỏi được. Ông bà kiểm tra mạng rồi thử lại nhé.')
+      toast.error('Chưa hỏi được. Bác kiểm tra mạng rồi thử lại nhé.')
     } finally {
       setBusy(false)
     }
@@ -69,7 +69,7 @@ export default function AssistantPage() {
     const heard = await l.promise
     setListening(false); stopListenRef.current = null
     if (heard) void ask(heard)
-    else toast.error('Con chưa nghe rõ. Ông bà nói lại hoặc chạm câu hỏi bên dưới nhé.')
+    else toast.error('Con chưa nghe rõ. Bác nói lại hoặc chạm câu hỏi bên dưới nhé.')
   }
 
   const submit = (e: FormEvent) => { e.preventDefault(); void ask(text) }
@@ -80,7 +80,7 @@ export default function AssistantPage() {
       setForwarded(res.data.data.sent)
       toast[res.data.data.sent ? 'success' : 'error'](res.data.data.message)
     } catch {
-      toast.error('Chưa nhắn được. Ông bà gọi điện cho con cháu giúp con nhé.')
+      toast.error('Chưa nhắn được. Bác gọi điện cho con cháu giúp con nhé.')
     }
   }
 
@@ -115,7 +115,7 @@ export default function AssistantPage() {
 
       {!answer && !busy && (
         <div className="space-y-3">
-          <p className={`font-semibold text-ink-soft ${size}`}>Ông bà chạm vào câu hỏi mẫu:</p>
+          <p className={`font-semibold text-ink-soft ${size}`}>Bác chạm vào câu hỏi mẫu:</p>
           <div className="grid gap-3">
             {SUGGESTIONS.map(s => (
               <button key={s} onClick={() => ask(s)} className={`text-left rounded-2xl border border-border bg-surface px-5 py-4 min-h-[56px] font-semibold text-ink hover:bg-primary-light transition-colors ${size}`}>{s}</button>
@@ -133,7 +133,7 @@ export default function AssistantPage() {
           aria-label="Câu trả lời của trợ lý"
           className={`rounded-3xl border p-6 space-y-4 ${emergency ? 'border-danger bg-danger-light' : 'border-border bg-surface'}`}
         >
-          <p className={`font-semibold text-ink-soft ${size}`}>Ông bà hỏi: “{asked}”</p>
+          <p className={`font-semibold text-ink-soft ${size}`}>Bác hỏi: “{asked}”</p>
           <p className={`font-bold leading-relaxed ${emergency ? 'text-danger' : 'text-ink'} ${isElder ? 'text-2xl' : 'text-xl'}`}>{answer.text}</p>
           {answer.disclaimer && <p className="text-base text-ink-soft leading-relaxed">{answer.disclaimer}</p>}
 

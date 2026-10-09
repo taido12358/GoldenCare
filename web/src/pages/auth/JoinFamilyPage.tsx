@@ -6,6 +6,7 @@ import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
+import { pathAfterFamilySetup } from '../../utils/welcome'
 import { Icon } from '../../components/Icon'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
@@ -25,7 +26,7 @@ export default function JoinFamilyPage() {
     try {
       const res = await familyService.join(joinCode.trim().toUpperCase())
       setCurrentFamily({ ...res.data.data.family, my_role: res.data.data.member_role as 'admin' | 'member' | 'elder' })
-      navigate(user?.role === 'elder' ? '/elder-home' : '/home')
+      navigate(pathAfterFamilySetup(user))
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Mã mời không hợp lệ hoặc đã hết hạn'))
     } finally {

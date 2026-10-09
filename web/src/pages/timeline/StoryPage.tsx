@@ -35,7 +35,7 @@ export default function StoryPage() {
       let mid = createdId
       if (!mid) {
         const day = new Date().toLocaleDateString('vi-VN')
-        const res = await memoryService.createMemory(currentFamily.id, { title: `Câu chuyện của ${user?.name?.trim() || 'ông bà'} ngày ${day}`, event_date: localDate() })
+        const res = await memoryService.createMemory(currentFamily.id, { title: `Câu chuyện của ${user?.name?.trim() || 'người thân'} ngày ${day}`, event_date: localDate() })
         mid = res.data.data.memory.id
         setCreatedId(mid)
       }
@@ -54,12 +54,12 @@ export default function StoryPage() {
       <PageHeader
         icon={<Icon name="microphone" size={22} />}
         title="Kể chuyện"
-        subtitle={isElder ? 'Ông bà cứ kể tự nhiên, con cháu sẽ nghe lại và giữ làm kỷ niệm' : 'Ghi âm lời kể của ông bà để cả nhà cùng giữ gìn'}
+        subtitle={isElder ? 'Bác cứ kể tự nhiên, con cháu sẽ nghe lại và giữ làm kỷ niệm' : 'Ghi âm lời kể của người thân để cả nhà cùng giữ gìn'}
         backTo={isElder ? '/elder-home' : '/memories'}
       />
       {isElder && (
         <p className="text-xl text-ink-soft leading-relaxed">
-          Ông bà có thể kể về ngày xưa, về quê nhà, về một món ăn ngon, hay một kỷ niệm ông bà nhớ nhất.
+          Bác có thể kể về ngày xưa, về quê nhà, về một món ăn ngon, hay một kỷ niệm bác nhớ nhất.
         </p>
       )}
       <VoiceRecorder onSave={onSave} saving={saving} large={isElder} />

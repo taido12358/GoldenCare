@@ -43,12 +43,12 @@ export default function DigestPage() {
       <PageHeader
         icon={<Icon name="file-text" size={22} />}
         title="Bản tin tuần"
-        subtitle="Tóm tắt tình hình ông bà và gia đình mỗi Chủ Nhật. Chỉ hiển thị cho con cháu."
+        subtitle="Tóm tắt tình hình người thân và gia đình mỗi Chủ Nhật. Chỉ hiển thị cho con cháu."
         backTo="/home"
         backLabel="Quay lại Trang chủ"
       />
       {digests.length === 0 ? (
-        <EmptyState icon="📋" title="Chưa có bản tin nào" message="Bản tin đầu tiên sẽ được gửi vào tối Chủ Nhật khi gia đình có ông bà đã đồng ý chia sẻ thông tin sức khỏe." />
+        <EmptyState icon="📋" title="Chưa có bản tin nào" message="Bản tin đầu tiên sẽ được gửi vào tối Chủ Nhật khi gia đình có người thân đã đồng ý chia sẻ thông tin sức khỏe." />
       ) : digests.map(d => (
         <Card key={d.id} padding="lg" className="space-y-4 bg-surface border border-border/60">
           <div className="flex items-center justify-between gap-3">

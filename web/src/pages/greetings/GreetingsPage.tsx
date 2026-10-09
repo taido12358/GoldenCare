@@ -244,7 +244,7 @@ export default function GreetingsPage() {
         <EmptyState
           icon="📤"
           title="Bạn chưa gửi lời chúc nào"
-          message="Gửi một lời chúc ấm áp tới ông bà, cha mẹ hay người thân của bạn."
+          message="Gửi một lời chúc ấm áp tới cha mẹ, anh chị em hay người thân của bạn."
           action={<Button onClick={() => navigate('/greetings/send')}>Gửi lời chúc ngay</Button>}
         />
       ) : (
@@ -253,7 +253,7 @@ export default function GreetingsPage() {
           <div className="grid grid-cols-3 gap-3">
             <SummaryTile icon="paper-plane" label="Lời chúc" value={sentGroups.length} valueClass="text-ink" />
             <SummaryTile icon="users" label="Lượt người nhận" value={sent.length} valueClass="text-primary" />
-            <SummaryTile icon="heart" label="Ông Bà thả tim" value={elderHearts} valueClass="text-rose-500" />
+            <SummaryTile icon="heart" label="Người thân thả tim" value={elderHearts} valueClass="text-rose-500" />
           </div>
 
           <div className="grid gap-6 stagger-list">
@@ -443,7 +443,7 @@ function FamilyRoleBadge({ role }: { role: string }) {
     role === 'elder' ? 'bg-secondary-light text-secondary-dark border-secondary/20'
     : 'bg-primary-light text-primary border-primary/10'
   const label =
-    role === 'elder' ? 'Ông bà'
+    role === 'elder' ? 'Người thân lớn tuổi'
     : role === 'admin' ? 'Quản trị'
     : 'Thành viên'
   return (

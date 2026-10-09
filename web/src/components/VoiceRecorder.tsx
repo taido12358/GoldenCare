@@ -55,7 +55,7 @@ export function VoiceRecorder({ onSave, saving = false, large = false, maxSecond
     if (recorderRef.current && recorderRef.current.state !== 'inactive') recorderRef.current.stop()
   }, [])
 
-  const you = large ? 'Ông bà' : 'Bạn' // giọng văn: ông bà (chế độ lớn) hoặc con cháu
+  const you = large ? 'Bác' : 'Bạn' // giọng văn: ông bà (chế độ lớn) hoặc con cháu
   const start = async () => {
     setError('')
     if (!isRecordingSupported()) { setError(`Trình duyệt này chưa hỗ trợ ghi âm. ${you} thử mở bằng Chrome (Android) hoặc Safari (iPhone) nhé.`); return }
@@ -151,7 +151,7 @@ export function VoiceRecorder({ onSave, saving = false, large = false, maxSecond
               onChange={e => setTranscript(e.target.value)}
               rows={5}
               maxLength={20000}
-              placeholder="Máy có thể tự ghi lại lời kể. Nếu chưa đúng, ông bà hoặc con cháu gõ sửa ở đây."
+              placeholder="Máy có thể tự ghi lại lời kể. Nếu chưa đúng, bác hoặc con cháu gõ sửa ở đây."
               className={`w-full rounded-2xl border border-border bg-surface p-4 text-ink focus:border-primary focus:ring-4 focus:ring-primary/10 ${large ? 'text-lg' : 'text-sm'}`}
             />
           </label>

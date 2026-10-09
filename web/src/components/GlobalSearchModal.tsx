@@ -131,7 +131,7 @@ export function GlobalSearchModal() {
           {result.members.length > 0 && (
             <ResultGroup label="Thành viên">
               {result.members.map((m) => (
-                <ResultRow key={m.id} icon="user" title={m.name} subtitle={m.role === 'elder' ? 'Ông bà' : m.role === 'admin' ? 'Quản trị' : 'Thành viên'} onClick={() => goTo('/family-group')} />
+                <ResultRow key={m.id} icon="user" title={m.name} subtitle={m.role === 'elder' ? 'Người thân lớn tuổi' : m.role === 'admin' ? 'Quản trị' : 'Thành viên'} onClick={() => goTo('/family-group')} />
               ))}
             </ResultGroup>
           )}
