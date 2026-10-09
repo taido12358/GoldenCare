@@ -39,7 +39,43 @@ export interface MutualGreeting {
   read_at: string | null; reaction: ReactionType | null; created_at: string
 }
 
+/** Một trò chuyện 1-1 trong danh sách: người kia + tin cuối + số tin chưa đọc. */
+export interface ConversationItem {
+  id: string; name: string | null; avatar_url: string | null; role: string | null; family_role: string
+  last_content: string | null; last_photo: string | null; last_at: string | null; last_sender_id: string | null
+  unread: number
+}
+/** Mục "Cả nhà" (tin gửi chung) ở đầu danh sách. */
+export interface FamilyThreadSummary { last_content: string | null; last_at: string | null; last_sender_id: string | null; unread: number }
+/** Một tin trong luồng "Cả nhà" (mỗi lần gửi chung = một tin). */
+export interface FamilyThreadMessage {
+  id: string; batch_id: string; occasion: string | null; content: string; photo_url: string | null
+  reaction: ReactionType | null; read_at: string | null; created_at: string; sender_id: string
+  sender: { id: string; name: string; avatar_url: string | null }; is_mine: boolean
+}
+export interface ThreadCursor { limit?: number; before_id?: string; after_id?: string }
+
 export const greetingService = {
+  getConversations: (fid: string) =>
+    api.get<{ success: boolean; data: { conversations: ConversationItem[]; family_thread: FamilyThreadSummary } }>(`/families/${fid}/conversations`),
+
+  /** Tin 1-1 với một thành viên, mới → cũ; `before_id` kéo thêm tin cũ, `after_id` lấy tin mới (làm mới định kỳ). */
+  getThread: (fid: string, userId: string, params: ThreadCursor = {}) =>
+    api.get<{ success: boolean; data: { greetings: MutualGreeting[] } }>(`/families/${fid}/members/${userId}/greetings`, { params }),
+
+  markThreadRead: (fid: string, userId: string) =>
+    api.post<{ success: boolean; data: { marked: number } }>(`/families/${fid}/members/${userId}/greetings/read`),
+
+  /** Gửi MỘT lời cho cả nhà (mỗi người nhận một bản, chung batch). */
+  broadcast: (fid: string, data: { content: string; occasion?: string | null; photo_url?: string | null }) =>
+    api.post<{ success: boolean; data: { batch_id: string; sent: number; id: string } }>(`/families/${fid}/greetings/broadcast`, data),
+
+  getFamilyThread: (fid: string, params: ThreadCursor = {}) =>
+    api.get<{ success: boolean; data: { greetings: FamilyThreadMessage[] } }>(`/families/${fid}/greetings/family-thread`, { params }),
+
+  markFamilyThreadRead: (fid: string) =>
+    api.post<{ success: boolean; data: { marked: number } }>(`/families/${fid}/greetings/family-thread/read`),
+
   getCalendarDots: (start: string, end: string) =>
     api.get<{ success: boolean; data: { dots: Record<string, { sent: number; received: number }> } }>('/greetings/calendar-dots', { params: { start, end } }),
 

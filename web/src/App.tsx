@@ -34,6 +34,7 @@ const EventDetailPage = lazy(() => import('./pages/calendar/EventDetailPage'))
 const SearchEventsPage = lazy(() => import('./pages/calendar/SearchEventsPage'))
 const GreetingsPage = lazy(() => import('./pages/greetings/GreetingsPage'))
 const SendGreetingPage = lazy(() => import('./pages/greetings/SendGreetingPage'))
+const ChatPage = lazy(() => import('./pages/greetings/ChatPage'))
 const HealthDashboardPage = lazy(() => import('./pages/health/HealthDashboardPage'))
 const StepsPage = lazy(() => import('./pages/health/StepsPage'))
 const WaterTrackerPage = lazy(() => import('./pages/health/WaterTrackerPage'))
@@ -222,6 +223,8 @@ export default function App() {
                 {/* Greetings */}
                 <Route path="/greetings" element={<GreetingsPage />} />
                 <Route path="/greetings/send" element={<SendGreetingPage />} />
+                <Route path="/greetings/family" element={<ChatPage />} />
+                <Route path="/greetings/:userId" element={<ChatPage />} />
 
                 {/* Health */}
                 <Route path="/health" element={<HealthDashboardPage />} />

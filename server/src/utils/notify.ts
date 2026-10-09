@@ -24,6 +24,12 @@ interface CreateNotificationParams {
   title: string
   body?: string | null
   data?: Record<string, unknown>
+  /**
+   * Gộp thông báo khi người này nhắn dồn dập (trò chuyện): nếu còn một thông báo CHƯA ĐỌC cùng loại từ cùng
+   * người gửi trong `windowMinutes` phút thì cập nhật chính dòng đó (nội dung mới nhất, đẩy lên đầu) thay vì thêm dòng mới.
+   * Vẫn gửi push cho tin mới.
+   */
+  collapse?: { senderId: string; windowMinutes: number }
 }
 
 // Cấp độ ưu tiên push theo loại thông báo — tránh 'call_me' bị thay thế bởi thông báo sau (F-006)
@@ -47,18 +53,38 @@ function pushOptionsForType(type: NotificationType, data?: Record<string, unknow
  */
 export async function createNotification(params: CreateNotificationParams): Promise<void> {
   try {
-    await query(
-      'INSERT INTO notifications (id, user_id, family_id, type, title, body, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [
-        uuid(),
-        params.userId,
-        params.familyId,
-        params.type,
-        params.title,
-        params.body ?? null,
-        params.data ? JSON.stringify(params.data) : null,
-      ],
-    )
+    let merged = false
+    if (params.collapse) {
+      const existing = await query<{ id: string }>(
+        `SELECT id FROM notifications
+         WHERE user_id=? AND type=? AND is_read=0
+           AND created_at >= DATE_SUB(NOW(), INTERVAL ? MINUTE)
+           AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.sender_id')) = ?
+         ORDER BY created_at DESC LIMIT 1`,
+        [params.userId, params.type, params.collapse.windowMinutes, params.collapse.senderId],
+      )
+      if (existing[0]) {
+        await query(
+          'UPDATE notifications SET title=?, body=?, data=?, created_at=NOW() WHERE id=?',
+          [params.title, params.body ?? null, params.data ? JSON.stringify(params.data) : null, existing[0].id],
+        )
+        merged = true
+      }
+    }
+    if (!merged) {
+      await query(
+        'INSERT INTO notifications (id, user_id, family_id, type, title, body, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [
+          uuid(),
+          params.userId,
+          params.familyId,
+          params.type,
+          params.title,
+          params.body ?? null,
+          params.data ? JSON.stringify(params.data) : null,
+        ],
+      )
+    }
     const pushOpts = pushOptionsForType(params.type, params.data)
     void pushToUsers([params.userId], { title: params.title, body: params.body, ...pushOpts })
   } catch {
