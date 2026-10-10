@@ -78,18 +78,20 @@ export default function AdminOverviewPage() {
         </>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-[15px]">
-        <Card padding="md" className="overflow-hidden">
+      {/* Mỗi biểu đồ 14 cột kèm số liệu + nhãn ngày: xếp 3 thẻ ngang thì mỗi cột chỉ ~14px, nhãn chồng
+          lên nhau và bị thẻ cắt mất — nên xếp dọc cho đủ chỗ; màn hẹp thì biểu đồ tự cuộn ngang. */}
+      <div className="space-y-[15px]">
+        <Card padding="md">
           <p className="text-base font-semibold text-ink mb-4">Lượt truy cập (web + app)</p>
-          <BarChart data={bars.visits} color="bg-primary" height={120} />
+          <BarChart data={bars.visits} color="bg-primary" height={140} showValues minBarWidth={40} />
         </Card>
-        <Card padding="md" className="overflow-hidden">
+        <Card padding="md">
           <p className="text-base font-semibold text-ink mb-4">Người dùng hoạt động / ngày</p>
-          <BarChart data={bars.active} color="bg-primary" height={120} />
+          <BarChart data={bars.active} color="bg-primary" height={140} showValues minBarWidth={40} />
         </Card>
-        <Card padding="md" className="overflow-hidden">
+        <Card padding="md">
           <p className="text-base font-semibold text-ink mb-4">Người dùng mới / ngày</p>
-          <BarChart data={bars.fresh} color="bg-primary" height={120} />
+          <BarChart data={bars.fresh} color="bg-primary" height={140} showValues minBarWidth={40} />
         </Card>
       </div>
     </div>
