@@ -6,16 +6,36 @@ import { Icon } from '../../components/Icon'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { toast } from '../../store/useToastStore'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { adminService, type AdminUser } from '../adminService'
+import { adminService, type AdminUser, type AdminUserQuery } from '../adminService'
 import { fmt } from '../adminUtils'
 import { useAdminAuth } from '../adminAuthStore'
+
+type SortKey = NonNullable<AdminUserQuery['sort']>
+interface Filters {
+  kind: NonNullable<AdminUserQuery['kind']>
+  role: NonNullable<AdminUserQuery['role']>
+  locked: NonNullable<AdminUserQuery['locked']>
+  plan: NonNullable<AdminUserQuery['plan']>
+  active: NonNullable<AdminUserQuery['active']>
+}
+const NO_FILTERS: Filters = { kind: '', role: '', locked: '', plan: '', active: '' }
+const PAGE_SIZES = [7, 10, 20, 50, 100]
+const DEFAULT_PAGE_SIZE = 7
+
+const ROLE_LABEL: Record<string, string> = { elder: 'Người thân lớn tuổi', parent: 'Bố mẹ', grandchild: 'Con cháu' }
+
+const selectCls = 'h-9 rounded-lg border border-border bg-surface px-2.5 text-xs font-semibold text-ink focus:border-primary focus:outline-none'
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [total, setTotal] = useState(0)
+  const [demoTotal, setDemoTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [sort, setSort] = useState<SortKey>('created_at')
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -23,17 +43,17 @@ export default function AdminUsersPage() {
   // Tài khoản CHỈ XEM không có quyền khoá/mở khoá (server cũng từ chối) — ẩn nút, hiện nhãn.
   const canManage = useAdminAuth(s => s.role) === 'admin'
 
-  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — gõ nhanh không để kết quả của từ khoá
-  // CŨ hiện đè lên kết quả của từ khoá MỚI.
+  // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — gõ nhanh/đổi bộ lọc liên tục không để kết quả
+  // CŨ hiện đè lên kết quả MỚI.
   const seqRef = useRef(0)
-  const load = useCallback(async (q: string, p: number, size: number) => {
+  const load = useCallback(async (q: AdminUserQuery, p: number, size: number) => {
     const seq = ++seqRef.current
     setLoading(true)
     try {
-      const { data } = await adminService.getUsers(q, size, (p - 1) * size)
+      const { data } = await adminService.getUsers({ ...q, limit: size, offset: (p - 1) * size })
       if (seq !== seqRef.current) return
-      setUsers(data.data.users); setTotal(data.data.total); setError('')
-      // Số người giảm (vd khoá/xoá) làm trang hiện tại vượt quá trang cuối → lùi về trang cuối.
+      setUsers(data.data.users); setTotal(data.data.total); setDemoTotal(data.data.demo_total ?? 0); setError('')
+      // Số người giảm (vd khoá/lọc) làm trang hiện tại vượt quá trang cuối → lùi về trang cuối.
       const last = Math.max(1, Math.ceil(data.data.total / size))
       if (p > last) setPage(last)
     } catch {
@@ -45,7 +65,19 @@ export default function AdminUsersPage() {
   }, [])
 
   const debounced = useDebouncedValue(search, 400)
-  useEffect(() => { void load(debounced, page, pageSize) }, [debounced, page, pageSize, load])
+  const query: AdminUserQuery = { search: debounced, ...filters, sort, order }
+  const queryKey = JSON.stringify(query)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(JSON.parse(queryKey) as AdminUserQuery, page, pageSize) }, [queryKey, page, pageSize, load])
+
+  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => { setFilters(f => ({ ...f, [key]: value })); setPage(1) }
+  const sortBy = (key: SortKey) => {
+    if (sort === key) setOrder(o => (o === 'asc' ? 'desc' : 'asc'))
+    else { setSort(key); setOrder(key === 'name' || key === 'role' ? 'asc' : 'desc') }
+    setPage(1)
+  }
+  const hasFilters = Object.values(filters).some(Boolean) || search.trim() !== ''
+  const reset = () => { setFilters(NO_FILTERS); setSearch(''); setSort('created_at'); setOrder('desc'); setPage(1) }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1
@@ -65,7 +97,7 @@ export default function AdminUsersPage() {
     try {
       await adminService.setLocked(target.id, !target.is_locked)
       toast.success(target.is_locked ? 'Đã mở khoá tài khoản.' : 'Đã khoá tài khoản.')
-      await load(debounced, page, pageSize)
+      await load(JSON.parse(queryKey) as AdminUserQuery, page, pageSize)
     } catch {
       toast.error('Thao tác thất bại. Vui lòng thử lại.')
     } finally {
@@ -76,10 +108,26 @@ export default function AdminUsersPage() {
 
   const who = target ? (target.name ?? target.phone ?? target.email ?? 'người dùng này') : ''
 
+  // Tiêu đề cột bấm được để sắp xếp (mũi tên chỉ cột/hướng đang dùng)
+  const SortTh = ({ k, children, className = '' }: { k: SortKey; children: string; className?: string }) => (
+    <th className={`py-3 pr-3 ${className}`} aria-sort={sort === k ? (order === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button onClick={() => sortBy(k)} className={`inline-flex items-center gap-1 font-semibold hover:underline ${sort === k ? 'text-ink' : 'text-primary'}`}>
+        {children}<span aria-hidden>{sort === k ? (order === 'asc' ? '↑' : '↓') : '↕'}</span>
+      </button>
+    </th>
+  )
+
   return (
     <div className="space-y-[26px] animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Người dùng ({fmt(total)})</h1>
+        <div>
+          <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Người dùng ({fmt(total)})</h1>
+          {demoTotal > 0 && (
+            <p className="text-xs font-medium text-ink-soft mt-1">
+              Có {fmt(demoTotal)} tài khoản <b>demo</b> (gắn nhãn, không tính vào số liệu tổng quan).
+            </p>
+          )}
+        </div>
         <div className="relative w-full sm:w-80">
           <Icon name="search" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-primary" />
           <input
@@ -91,29 +139,79 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
+      {/* Bộ lọc + sắp xếp */}
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Bộ lọc người dùng">
+        <select className={selectCls} value={filters.kind} onChange={e => setFilter('kind', e.target.value as Filters['kind'])} aria-label="Loại tài khoản">
+          <option value="">Tất cả tài khoản</option>
+          <option value="real">Người dùng thật</option>
+          <option value="demo">Tài khoản demo</option>
+        </select>
+        <select className={selectCls} value={filters.role} onChange={e => setFilter('role', e.target.value as Filters['role'])} aria-label="Vai trò">
+          <option value="">Mọi vai trò</option>
+          <option value="grandchild">Con cháu</option>
+          <option value="parent">Bố mẹ</option>
+          <option value="elder">Người thân lớn tuổi</option>
+        </select>
+        <select className={selectCls} value={filters.plan} onChange={e => setFilter('plan', e.target.value as Filters['plan'])} aria-label="Gói">
+          <option value="">Mọi gói</option>
+          <option value="free">Free</option>
+          <option value="basic">Basic</option>
+          <option value="premium">Premium</option>
+          <option value="family_plus">Family+</option>
+        </select>
+        <select className={selectCls} value={filters.locked} onChange={e => setFilter('locked', e.target.value as Filters['locked'])} aria-label="Trạng thái khoá">
+          <option value="">Khoá / không khoá</option>
+          <option value="0">Đang hoạt động</option>
+          <option value="1">Đã khoá</option>
+        </select>
+        <select className={selectCls} value={filters.active} onChange={e => setFilter('active', e.target.value as Filters['active'])} aria-label="Hoạt động">
+          <option value="">Mọi thời điểm</option>
+          <option value="7d">Hoạt động 7 ngày qua</option>
+        </select>
+        <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+        <select
+          className={selectCls}
+          value={`${sort}:${order}`}
+          onChange={e => { const [s, o] = e.target.value.split(':'); setSort(s as SortKey); setOrder(o as 'asc' | 'desc'); setPage(1) }}
+          aria-label="Sắp xếp"
+        >
+          <option value="created_at:desc">Mới tham gia trước</option>
+          <option value="created_at:asc">Tham gia lâu nhất trước</option>
+          <option value="last_active:desc">Hoạt động gần nhất trước</option>
+          <option value="last_active:asc">Lâu chưa hoạt động trước</option>
+          <option value="name:asc">Tên A → Z</option>
+          <option value="name:desc">Tên Z → A</option>
+          <option value="family_count:desc">Nhiều gia đình nhất</option>
+        </select>
+        {hasFilters && (
+          <button onClick={reset} className="h-9 px-3 rounded-lg text-xs font-semibold text-primary hover:bg-warm-50">Xoá bộ lọc</button>
+        )}
+      </div>
+
       <Card padding="md">
         {error && <p className="text-danger font-semibold text-sm mb-4">{error}</p>}
         <div className="overflow-x-auto -mx-2 px-2">
           <table className="w-full text-sm min-w-[720px]">
             <thead>
               <tr className="text-left text-xs font-semibold text-primary border-b border-border">
-                <th className="py-3 pr-3">Người dùng</th>
+                <SortTh k="name">Người dùng</SortTh>
                 <th className="py-3 pr-3">Liên hệ</th>
-                <th className="py-3 pr-3">Vai trò</th>
-                <th className="py-3 pr-3">Gia đình</th>
-                <th className="py-3 pr-3">Hoạt động gần nhất</th>
+                <SortTh k="role">Vai trò</SortTh>
+                <SortTh k="family_count">Gia đình</SortTh>
+                <SortTh k="last_active">Hoạt động gần nhất</SortTh>
                 <th className="py-3">Thao tác</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className={loading ? 'opacity-60 transition-opacity' : ''}>
               {users.map(u => (
                 <tr key={u.id} className={`border-b border-border/60 ${u.is_locked ? 'opacity-60' : ''}`}>
                   <td className="py-3 pr-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Avatar src={u.avatar_url} name={u.name} size="sm" />
                       <div className="min-w-0">
-                        <p className="font-semibold text-ink truncate flex items-center gap-1.5">
+                        <p className="font-semibold text-ink truncate flex items-center gap-1.5 flex-wrap">
                           {u.name ?? '(Chưa đặt tên)'}
+                          {!!u.is_demo && <Badge color="purple">Demo</Badge>}
                           {!!u.is_locked && <Badge color="red">Đã khoá</Badge>}
                         </p>
                         <p className="text-xs text-ink-soft">Tham gia {u.created_at}</p>
@@ -124,7 +222,7 @@ export default function AdminUsersPage() {
                     {u.phone && <p>{u.phone}</p>}
                     {u.email && <p className="truncate max-w-[200px]">{u.email}</p>}
                   </td>
-                  <td className="py-3 pr-3"><Badge color={u.role === 'elder' ? 'yellow' : u.role === 'parent' ? 'purple' : 'blue'}>{u.role === 'elder' ? 'Ông bà' : u.role === 'parent' ? 'Bố mẹ' : 'Con cháu'}</Badge></td>
+                  <td className="py-3 pr-3"><Badge color={u.role === 'elder' ? 'yellow' : u.role === 'parent' ? 'purple' : 'blue'}>{ROLE_LABEL[u.role ?? ''] ?? 'Con cháu'}</Badge></td>
                   <td className="py-3 pr-3 font-semibold text-ink-soft">{u.family_count}</td>
                   <td className="py-3 pr-3 text-xs font-medium text-ink-soft">{u.last_active_at ?? '—'}</td>
                   <td className="py-3">
@@ -163,7 +261,7 @@ export default function AdminUsersPage() {
                 className="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-ink"
                 aria-label="Số người dùng mỗi trang"
               >
-                {[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
+                {PAGE_SIZES.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
           </div>

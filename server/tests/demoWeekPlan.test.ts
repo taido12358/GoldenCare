@@ -5,14 +5,15 @@ import { buildDemoPlan, DEMO_ID_PREFIX, DEMO_EMAIL_DOMAIN, DEMO_USER_COUNT, DEMO
 const anchor = new Date(2026, 9, 10, 20, 0, 0) // 2026-10-10 20:00
 const plan = buildDemoPlan({ anchor })
 
-test('48 tài khoản, id/email/tên duy nhất, email chỉ @example.com', () => {
+test('48 tài khoản, id/email/tên duy nhất, email chỉ mang đuôi demo', () => {
   assert.equal(plan.users.length, DEMO_USER_COUNT)
   assert.equal(new Set(plan.users.map(u => u.id)).size, DEMO_USER_COUNT)
   assert.equal(new Set(plan.users.map(u => u.email)).size, DEMO_USER_COUNT)
   assert.equal(new Set(plan.users.map(u => u.name)).size, DEMO_USER_COUNT)
   for (const u of plan.users) {
     assert.ok(u.email.endsWith(`@${DEMO_EMAIL_DOMAIN}`), u.email)
-    assert.match(u.email, /^[a-z0-9.]+@example\.com$/)
+    assert.match(u.email, /^[a-z0-9.]+@[a-z0-9.-]+$/)
+    assert.equal(u.email.split('@')[1], DEMO_EMAIL_DOMAIN)
   }
 })
 

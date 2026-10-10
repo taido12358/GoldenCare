@@ -11,15 +11,21 @@ dotenv.config()
 //   npm run seed:demo-week -- --yes        → ghi vào DB đang cấu hình trong .env
 //   npm run seed:demo-week -- --remove --yes → xoá sạch dữ liệu demo (theo tiền tố id)
 //
-// Từ chối chạy khi NODE_ENV=production (giống seedFakeUsers.ts). Mọi id bắt đầu bằng `dd000000-`,
-// nên loại khỏi thống kê bằng `id NOT LIKE 'dd000000-%'` / `user_id NOT LIKE 'dd000000-%'`.
+// Khi NODE_ENV=production phải đặt thêm ALLOW_DEMO_SEED_IN_PRODUCTION=yes. Mọi id bắt đầu bằng `dd000000-`,
+// nên trang admin gắn nhãn "Demo", cho lọc, và loại khỏi số liệu tổng quan (`id NOT LIKE 'dd000000-%'`).
+// Trên VPS (đã deploy): docker compose … exec -T -e ALLOW_DEMO_SEED_IN_PRODUCTION=yes api node dist/scripts/seedDemoWeek.js --yes
 
 const FREE_STORAGE_BYTES = 500 * 1024 ** 2 // = PLAN_META.free.storage (routes/subscription.ts)
 const LIKE = `${DEMO_ID_PREFIX}%`
 
 async function main() {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Từ chối chạy khi NODE_ENV=production: đây là dữ liệu demo, không được đưa vào hệ thống thật.')
+  // Production chỉ chạy khi chủ hệ thống chủ động xác nhận bằng biến môi trường. Dữ liệu demo luôn tự phân biệt được:
+  // id `dd000000-…`, email đuôi demo, nhãn "Demo" + bộ lọc ở trang admin, và bị LOẠI khỏi số liệu tổng quan.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED_IN_PRODUCTION !== 'yes') {
+    throw new Error(
+      'Đang ở NODE_ENV=production: dữ liệu demo chỉ được ghi khi đặt ALLOW_DEMO_SEED_IN_PRODUCTION=yes ' +
+      '(nhớ sao lưu DB trước; gỡ bằng --remove --yes).',
+    )
   }
   const args = new Set(process.argv.slice(2))
   const yes = args.has('--yes')
