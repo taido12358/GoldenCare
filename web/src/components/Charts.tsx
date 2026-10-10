@@ -12,46 +12,65 @@ interface BarChartProps {
   /** class màu cột (vd 'bg-primary', 'bg-info') */
   color?: string
   height?: number
+  /** Hiện số liệu ngay trên đầu mỗi cột (mặc định chỉ có tooltip khi rê chuột). */
+  showValues?: boolean
+  /** Bề rộng tối thiểu mỗi cột (px) — hẹp hơn thì biểu đồ cuộn ngang thay vì để nhãn chồng lên nhau. */
+  minBarWidth?: number
 }
 
-export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140 }: BarChartProps) {
+export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140, showValues = false, minBarWidth }: BarChartProps) {
   const max = Math.max(goal ?? 0, ...data.map(d => d.value), 1)
+  // 6px = gap-1.5 giữa các cột.
+  const minWidth = minBarWidth ? data.length * minBarWidth + Math.max(data.length - 1, 0) * 6 : undefined
   return (
-    <div>
-      <div className="relative flex items-end gap-1.5" style={{ height }}>
-        {goal && goal > 0 && (
-          <div className="absolute left-0 right-0 border-t-2 border-dashed border-amber-300 z-10" style={{ bottom: `${Math.min((goal / max) * 100, 100)}%` }}>
-            {/* text-xs (rem) thay vì text-[10px] (px cố định) — nhãn trục cần co giãn theo cỡ chữ
-                người dùng chọn (data-font-scale ở :root, xem index.css), px cố định thì không. */}
-            <span className="absolute -top-4 right-0 text-xs font-bold text-amber-500">🎯 {fmt(goal)}</span>
-          </div>
-        )}
-        {data.map((d, i) => {
-          const h = max > 0 ? (d.value / max) * 100 : 0
-          const scale = Math.max(h, d.value > 0 ? 3 : 0) / 100
-          const reached = goal ? d.value >= goal : false
-          return (
-            <div
-              key={i}
-              className="flex-1 h-full flex flex-col justify-end items-center"
-              title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
-            >
-              {/* Cột luôn cao 100% khung, chỉ scaleY theo tỉ lệ giá trị (transform-origin ở đáy)
-                  thay vì animate `height` — height đổi buộc trình duyệt tính lại layout mỗi
-                  frame (reflow), transform thì compositor lo hết nên mượt hơn hẳn khi vẽ nhiều
-                  cột cùng lúc (biểu đồ sức khỏe có 7 cột/tuần đổi giá trị đồng thời). */}
-              <div
-                className={`w-full h-full rounded-t-md origin-bottom transition-transform ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
-                style={{ transform: `scaleY(${scale})` }}
-              />
+    // p-1 -m-1: overflow-x-auto cũng cắt theo trục dọc — chừa 4px để vòng ring-2 của cột nổi bật (+offset 1px)
+    // không bị cắt ở mép, âm margin để bố cục bên ngoài không đổi.
+    <div className={minWidth ? 'overflow-x-auto p-1 -m-1' : undefined}>
+      <div style={minWidth ? { minWidth } : undefined}>
+        {/* mt-5: chừa chỗ cho số liệu của cột cao nhất, không để bị cắt ở mép trên khung. */}
+        <div className={`relative flex items-end gap-1.5 ${showValues ? 'mt-5' : ''}`} style={{ height }}>
+          {goal && goal > 0 && (
+            <div className="absolute left-0 right-0 border-t-2 border-dashed border-amber-300 z-10" style={{ bottom: `${Math.min((goal / max) * 100, 100)}%` }}>
+              {/* text-xs (rem) thay vì text-[10px] (px cố định) — nhãn trục cần co giãn theo cỡ chữ
+                  người dùng chọn (data-font-scale ở :root, xem index.css), px cố định thì không. */}
+              <span className="absolute -top-4 right-0 text-xs font-bold text-amber-500">🎯 {fmt(goal)}</span>
             </div>
-          )
-        })}
-      </div>
-      <div className="flex gap-1.5 mt-1.5">
-        {data.map((d, i) => (
-          <div key={i} className={`flex-1 text-center text-xs font-bold ${d.highlight ? 'text-primary' : 'text-muted'}`}>{d.label}</div>
-        ))}
+          )}
+          {data.map((d, i) => {
+            const h = max > 0 ? (d.value / max) * 100 : 0
+            const scale = Math.max(h, d.value > 0 ? 3 : 0) / 100
+            const reached = goal ? d.value >= goal : false
+            return (
+              <div
+                key={i}
+                className="relative flex-1 h-full flex flex-col justify-end items-center"
+                title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
+              >
+                {showValues && (
+                  <span
+                    className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-bold ${d.highlight ? 'text-primary' : 'text-ink-soft'}`}
+                    style={{ bottom: `calc(${scale * 100}% + 2px)` }}
+                  >
+                    {fmt(d.value)}
+                  </span>
+                )}
+                {/* Cột luôn cao 100% khung, chỉ scaleY theo tỉ lệ giá trị (transform-origin ở đáy)
+                    thay vì animate `height` — height đổi buộc trình duyệt tính lại layout mỗi
+                    frame (reflow), transform thì compositor lo hết nên mượt hơn hẳn khi vẽ nhiều
+                    cột cùng lúc (biểu đồ sức khỏe có 7 cột/tuần đổi giá trị đồng thời). */}
+                <div
+                  className={`w-full h-full rounded-t-md origin-bottom transition-transform ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
+                  style={{ transform: `scaleY(${scale})` }}
+                />
+              </div>
+            )
+          })}
+        </div>
+        <div className="flex gap-1.5 mt-1.5">
+          {data.map((d, i) => (
+            <div key={i} className={`flex-1 text-center text-xs font-bold ${d.highlight ? 'text-primary' : 'text-muted'}`}>{d.label}</div>
+          ))}
+        </div>
       </div>
     </div>
   )
