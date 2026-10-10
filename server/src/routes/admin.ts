@@ -166,7 +166,7 @@ router.get('/users', async (req: Request, res: Response): Promise<void> => {
             DATE_FORMAT(u.last_active_at,'%Y-%m-%d %H:%i') AS last_active_at,
             (SELECT COUNT(*) FROM family_members fm WHERE fm.user_id=u.id) AS family_count
      FROM users u ${where}
-     ORDER BY u.created_at DESC
+     ORDER BY u.created_at DESC, u.id DESC
      LIMIT ${limit} OFFSET ${offset}`, params)
   const total = await count(`SELECT COUNT(*) n FROM users u ${where}`, params)
 
