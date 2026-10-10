@@ -82,3 +82,6 @@ android/app/src/main/assets/index.android.bundle
 # Editor
 .vscode/
 Thumbs.db
+
+# Dữ liệu mẫu cục bộ có thể chứa bí mật — không đưa vào repo
+server/seed/
