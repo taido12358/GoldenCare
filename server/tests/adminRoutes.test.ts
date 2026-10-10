@@ -131,16 +131,27 @@ test('GET /users: mặc định 7/trang, lọc + sắp xếp theo danh sách tr�
   assert.doesNotMatch(c.sql, /u\.role = \?/)
 })
 
-test('GET /overview: số liệu loại trừ dữ liệu demo và trả riêng số tài khoản demo', async () => {
+test('GET /overview: mặc định tính TOÀN BỘ tài khoản, kèm số demo/thật; ?demo=exclude chỉ tính người dùng thật', async () => {
   const { signAdminToken } = require('../src/config/adminAuth') as typeof import('../src/config/adminAuth')
   const token = signAdminToken()!.token
-  const r = await api('/overview', { token })
-  assert.equal(r.status, 200)
-  const sqls = dbCalls.map(c => c.sql)
-  assert.ok(sqls.some(s => /FROM users WHERE id NOT LIKE 'dd000000-%'/.test(s)))
+
+  dbCalls.length = 0
+  const all = await api('/overview', { token })
+  assert.equal(all.status, 200)
+  let sqls = dbCalls.map(c => c.sql)
+  assert.ok(sqls.some(s => /FROM users WHERE 1=1$/.test(s)), 'tổng người dùng không lọc demo')
+  assert.ok(sqls.some(s => /FROM subscriptions WHERE 1=1 GROUP BY plan/.test(s)))
+  assert.ok(!sqls.some(s => /FROM users WHERE 1=1.*NOT LIKE/.test(s)))
+  assert.deepEqual((all.json.data as { demo: unknown }).demo, { users: 0, real_users: 0, included: true })
+
+  dbCalls.length = 0
+  const real = await api('/overview?demo=exclude', { token })
+  assert.equal(real.status, 200)
+  sqls = dbCalls.map(c => c.sql)
+  assert.ok(sqls.some(s => /FROM users WHERE id NOT LIKE 'dd000000-%'$/.test(s)))
   assert.ok(sqls.some(s => /FROM visit_logs WHERE .*user_id NOT LIKE 'dd000000-%'/.test(s)))
   assert.ok(sqls.some(s => /FROM subscriptions WHERE id NOT LIKE 'dd000000-%' GROUP BY plan/.test(s)))
-  assert.deepEqual((r.json.data as { demo: unknown }).demo, { users: 0 })
+  assert.deepEqual((real.json.data as { demo: unknown }).demo, { users: 0, real_users: 0, included: false })
 })
 
 test('sai quá số lần cho phép từ 1 IP → 429 kèm Retry-After, kể cả khi lần sau nhập ĐÚNG mật khẩu', async () => {

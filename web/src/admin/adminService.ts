@@ -6,6 +6,8 @@ export interface AdminOverview {
   content:  { memories: number; photos: number; greetings: number; events: number; storage_bytes: number }
   visits:   { web_today: number; web_7d: number; web_users_7d: number; app_users_7d: number }
   plans:    { plan: string; n: number }[]
+  /** Số tài khoản demo (id `dd000000-…`) và số người dùng thật; `users.total` đã gồm cả hai. */
+  demo?:    { users: number; real_users: number; included: boolean }
 }
 
 export interface AdminSeriesPoint {
