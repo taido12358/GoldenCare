@@ -58,8 +58,12 @@ export default function AdminOverviewPage() {
       {overview && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+            {/* Tính cả người dùng thật lẫn demo; phần demo luôn được ghi rõ ngay dưới con số */}
             <StatTile icon="users" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
-              sub={overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : undefined} />
+              sub={[
+                overview.demo && overview.demo.users > 0 ? `${fmt(overview.demo.real_users)} thật · ${fmt(overview.demo.users)} demo` : '',
+                overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : '',
+              ].filter(Boolean).join(' · ') || undefined} />
             <StatTile icon="lightning" label="Hoạt động 7 ngày qua" value={<CountUp value={overview.users.active_7d} />} />
             <StatTile icon="globe" label="Lượt vào web (7 ngày)" value={<CountUp value={overview.visits.web_7d} />}
               sub={`Hôm nay: ${fmt(overview.visits.web_today)}`} />

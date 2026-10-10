@@ -66,45 +66,53 @@ router.post('/auth/logout', (req: Request, res: Response): void => {
 
 // Dữ liệu DEMO (scripts/seedDemoWeek.ts) có id bắt đầu `dd000000-` — luôn tách khỏi số liệu người dùng thật.
 const DEMO_ID_LIKE = 'dd000000-%'
-const NOT_DEMO = `id NOT LIKE '${DEMO_ID_LIKE}'`
-const VISIT_REAL = `(user_id IS NULL OR user_id NOT LIKE '${DEMO_ID_LIKE}')`
+const NOT_DEMO_SQL = `id NOT LIKE '${DEMO_ID_LIKE}'`
+const VISIT_REAL_SQL = `(user_id IS NULL OR user_id NOT LIKE '${DEMO_ID_LIKE}')`
+// Tổng quan/biểu đồ mặc định TÍNH TOÀN BỘ tài khoản (người dùng thật + demo) và trả kèm số demo/thật để hiện rõ phần
+// nào là demo; `?demo=exclude` (API) chỉ tính người dùng thật.
+const demoFilter = (req: Request) => {
+  const exclude = String(req.query.demo ?? '') === 'exclude'
+  return { exclude, notDemo: exclude ? NOT_DEMO_SQL : '1=1', visitReal: exclude ? VISIT_REAL_SQL : '1=1' }
+}
 
 interface CountRow { n: number }
 const count = async (sql: string, params: unknown[] = []): Promise<number> =>
   (await queryOne<CountRow>(sql, params))?.n ?? 0
 
 // GET /v1/admin/overview — số liệu tổng quan toàn hệ thống
-router.get('/overview', async (_req: Request, res: Response): Promise<void> => {
+router.get('/overview', async (req: Request, res: Response): Promise<void> => {
+  const { exclude, notDemo, visitReal } = demoFilter(req)
   const [
     totalUsers, newUsers7d, activeUsers7d, lockedUsers,
     totalFamilies, totalMemories, totalPhotos, totalGreetings, totalEvents,
     webVisitsToday, webVisits7d, webUsers7d, appUsers7d,
   ] = await Promise.all([
-    // Mọi số liệu tổng quan LOẠI TRỪ tài khoản/dữ liệu demo (id bắt đầu `dd000000-`, xem scripts/demoWeekPlan.ts)
-    // để không lẫn với người dùng thật. Số tài khoản demo được trả riêng ở `demo`.
-    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO}`),
-    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO} AND created_at >= NOW() - INTERVAL 7 DAY`),
-    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO} AND last_active_at >= NOW() - INTERVAL 7 DAY`),
-    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO} AND is_locked=1`),
-    count(`SELECT COUNT(*) n FROM families WHERE ${NOT_DEMO}`),
-    count(`SELECT COUNT(*) n FROM memories WHERE ${NOT_DEMO}`),
-    count(`SELECT COUNT(*) n FROM photos WHERE ${NOT_DEMO}`),
+    // Mặc định tính cả người dùng thật lẫn demo (id demo bắt đầu `dd000000-`, xem scripts/demoWeekPlan.ts); số thật/demo
+    // được trả riêng ở `demo` để giao diện ghi rõ.
+    count(`SELECT COUNT(*) n FROM users WHERE ${notDemo}`),
+    count(`SELECT COUNT(*) n FROM users WHERE ${notDemo} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(*) n FROM users WHERE ${notDemo} AND last_active_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(*) n FROM users WHERE ${notDemo} AND is_locked=1`),
+    count(`SELECT COUNT(*) n FROM families WHERE ${notDemo}`),
+    count(`SELECT COUNT(*) n FROM memories WHERE ${notDemo}`),
+    count(`SELECT COUNT(*) n FROM photos WHERE ${notDemo}`),
     count('SELECT COUNT(*) n FROM greetings'),
-    count(`SELECT COUNT(*) n FROM calendar_events WHERE ${NOT_DEMO}`),
+    count(`SELECT COUNT(*) n FROM calendar_events WHERE ${notDemo}`),
     // "Lượt vào web" chỉ đếm kind='visit' (mỗi phiên mở web 1 dòng) — kind='activity' là gọi API.
     // Bug thật: trước đây dùng CURDATE() — MySQL (Docker, không set TZ) tính theo giờ UTC của server
     // DB, không phải giờ VN, nên từ 00:00–07:00 giờ VN mỗi ngày "hôm nay" bị lệch về hôm qua. Dùng
     // mốc 00:00 giờ VN quy đổi UTC (vnMidnightUTC) để khớp với cách "hôm nay" được tính ở mọi nơi
     // khác trong app (todayISO()).
-    count(`SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND ${VISIT_REAL} AND created_at >= ?`, [vnMidnightUTC(todayISO())]),
-    count(`SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND ${VISIT_REAL} AND created_at >= NOW() - INTERVAL 7 DAY`),
-    count(`SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='web' AND user_id IS NOT NULL AND ${VISIT_REAL} AND created_at >= NOW() - INTERVAL 7 DAY`),
-    count(`SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='app' AND user_id IS NOT NULL AND ${VISIT_REAL} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND ${visitReal} AND created_at >= ?`, [vnMidnightUTC(todayISO())]),
+    count(`SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND ${visitReal} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='web' AND user_id IS NOT NULL AND ${visitReal} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='app' AND user_id IS NOT NULL AND ${visitReal} AND created_at >= NOW() - INTERVAL 7 DAY`),
   ])
 
-  const storage = await queryOne<{ total: number | null }>(`SELECT SUM(storage_used_bytes) AS total FROM subscriptions WHERE ${NOT_DEMO}`)
-  const plans = await query<{ plan: string; n: number }>(`SELECT plan, COUNT(*) n FROM subscriptions WHERE ${NOT_DEMO} GROUP BY plan`)
+  const storage = await queryOne<{ total: number | null }>(`SELECT SUM(storage_used_bytes) AS total FROM subscriptions WHERE ${notDemo}`)
+  const plans = await query<{ plan: string; n: number }>(`SELECT plan, COUNT(*) n FROM subscriptions WHERE ${notDemo} GROUP BY plan`)
   const demoUsers = await count(`SELECT COUNT(*) n FROM users WHERE id LIKE '${DEMO_ID_LIKE}'`)
+  const realUsers = await count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO_SQL}`)
 
   res.json({
     success: true,
@@ -114,13 +122,15 @@ router.get('/overview', async (_req: Request, res: Response): Promise<void> => {
       content:  { memories: totalMemories, photos: totalPhotos, greetings: totalGreetings, events: totalEvents, storage_bytes: Number(storage?.total ?? 0) },
       visits:   { web_today: webVisitsToday, web_7d: webVisits7d, web_users_7d: webUsers7d, app_users_7d: appUsers7d },
       plans,
-      demo:     { users: demoUsers },
+      // included=false khi gọi ?demo=exclude. real_users/demo_users luôn là số thật của DB, để UI hiện rõ phần demo.
+      demo:     { users: demoUsers, real_users: realUsers, included: !exclude },
     },
   })
 })
 
 // GET /v1/admin/timeseries?days=14 — số liệu theo ngày cho biểu đồ (7–60 ngày)
 router.get('/timeseries', async (req: Request, res: Response): Promise<void> => {
+  const { notDemo, visitReal } = demoFilter(req)
   const days = Math.min(60, Math.max(7, parseInt(String(req.query.days)) || 14))
   // Bug thật: trước đây gom nhóm theo ngày bằng CURDATE()/DATE_FORMAT(created_at,...) — chạy theo
   // giờ UTC của server MySQL (Docker, không set TZ), không phải giờ VN, nên các cột biểu đồ bị lệch
@@ -132,13 +142,13 @@ router.get('/timeseries', async (req: Request, res: Response): Promise<void> => 
   const [newUsers, visits, activeUsers] = await Promise.all([
     query<{ d: string; n: number }>(
       `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, COUNT(*) n FROM users
-       WHERE ${NOT_DEMO} AND created_at >= ? GROUP BY d`, [fromUTC]),
+       WHERE ${notDemo} AND created_at >= ? GROUP BY d`, [fromUTC]),
     query<{ d: string; platform: string; n: number }>(
       `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, platform, COUNT(*) n FROM visit_logs
-       WHERE kind='visit' AND ${VISIT_REAL} AND created_at >= ? GROUP BY d, platform`, [fromUTC]),
+       WHERE kind='visit' AND ${visitReal} AND created_at >= ? GROUP BY d, platform`, [fromUTC]),
     query<{ d: string; n: number }>(
       `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, COUNT(DISTINCT user_id) n FROM visit_logs
-       WHERE user_id IS NOT NULL AND ${VISIT_REAL} AND created_at >= ? GROUP BY d`, [fromUTC]),
+       WHERE user_id IS NOT NULL AND ${visitReal} AND created_at >= ? GROUP BY d`, [fromUTC]),
   ])
 
   // Điền đủ mọi ngày (kể cả ngày 0) để biểu đồ không bị thiếu cột — theo lịch VN, khớp với cách
