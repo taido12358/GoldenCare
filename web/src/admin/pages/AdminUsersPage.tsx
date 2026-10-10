@@ -12,6 +12,9 @@ import { useAdminAuth } from '../adminAuthStore'
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -23,22 +26,38 @@ export default function AdminUsersPage() {
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — gõ nhanh không để kết quả của từ khoá
   // CŨ hiện đè lên kết quả của từ khoá MỚI.
   const seqRef = useRef(0)
-  const load = useCallback(async (q: string) => {
+  const load = useCallback(async (q: string, p: number, size: number) => {
     const seq = ++seqRef.current
+    setLoading(true)
     try {
-      const { data } = await adminService.getUsers(q)
+      const { data } = await adminService.getUsers(q, size, (p - 1) * size)
       if (seq !== seqRef.current) return
-      setUsers(data.data.users); setError('')
+      setUsers(data.data.users); setTotal(data.data.total); setError('')
+      // Số người giảm (vd khoá/xoá) làm trang hiện tại vượt quá trang cuối → lùi về trang cuối.
+      const last = Math.max(1, Math.ceil(data.data.total / size))
+      if (p > last) setPage(last)
     } catch {
       if (seq !== seqRef.current) return
-      setUsers([]); setError('Không tải được danh sách người dùng.')
+      setUsers([]); setTotal(0); setError('Không tải được danh sách người dùng.')
     } finally {
       if (seq === seqRef.current) setLoading(false)
     }
   }, [])
 
   const debounced = useDebouncedValue(search, 400)
-  useEffect(() => { void load(debounced) }, [debounced, load])
+  useEffect(() => { void load(debounced, page, pageSize) }, [debounced, page, pageSize, load])
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1
+  const to = Math.min(total, page * pageSize)
+  // Dãy số trang gọn: đầu, cuối, và 2 trang quanh trang hiện tại; chỗ hở hiện "…"
+  const pageItems = (() => {
+    const set = new Set<number>([1, totalPages, page - 1, page, page + 1])
+    const nums = [...set].filter(n => n >= 1 && n <= totalPages).sort((a, b) => a - b)
+    const out: (number | 'gap')[] = []
+    nums.forEach((n, i) => { if (i > 0 && n - nums[i - 1] > 1) out.push('gap'); out.push(n) })
+    return out
+  })()
 
   const confirmToggle = async () => {
     if (!target) return
@@ -46,7 +65,7 @@ export default function AdminUsersPage() {
     try {
       await adminService.setLocked(target.id, !target.is_locked)
       toast.success(target.is_locked ? 'Đã mở khoá tài khoản.' : 'Đã khoá tài khoản.')
-      await load(search)
+      await load(debounced, page, pageSize)
     } catch {
       toast.error('Thao tác thất bại. Vui lòng thử lại.')
     } finally {
@@ -60,12 +79,12 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-[26px] animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Người dùng ({fmt(users.length)})</h1>
+        <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Người dùng ({fmt(total)})</h1>
         <div className="relative w-full sm:w-80">
           <Icon name="search" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-primary" />
           <input
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1) }}
             placeholder="Tìm theo tên, SĐT, email..."
             className="w-full h-[49px] rounded-[16px] border border-border bg-surface pl-11 pr-4 text-sm font-medium focus:border-primary focus:ring-4 focus:ring-primary/10 transition-colors"
           />
@@ -130,6 +149,55 @@ export default function AdminUsersPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Phân trang */}
+        <div className="mt-4 pt-4 border-t border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 text-xs font-medium text-ink-soft">
+            <span aria-live="polite">{total === 0 ? 'Không có người dùng' : `Hiển thị ${fmt(from)}–${fmt(to)} / ${fmt(total)}`}</span>
+            <label className="flex items-center gap-1.5">
+              Mỗi trang
+              <select
+                value={pageSize}
+                onChange={e => { setPageSize(Number(e.target.value)); setPage(1) }}
+                className="h-8 rounded-lg border border-border bg-surface px-2 text-xs font-semibold text-ink"
+                aria-label="Số người dùng mỗi trang"
+              >
+                {[10, 20, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          {totalPages > 1 && (
+            <nav className="flex items-center gap-1" aria-label="Phân trang người dùng">
+              <button
+                disabled={page <= 1 || loading}
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                className="h-9 px-3 rounded-lg text-xs font-semibold text-ink-soft hover:bg-warm-50 disabled:opacity-40"
+              >
+                ‹ Trước
+              </button>
+              {pageItems.map((it, i) => it === 'gap' ? (
+                <span key={`g${i}`} className="px-1 text-ink-faint" aria-hidden>…</span>
+              ) : (
+                <button
+                  key={it}
+                  onClick={() => setPage(it)}
+                  disabled={loading}
+                  aria-current={it === page ? 'page' : undefined}
+                  className={`h-9 min-w-9 px-2.5 rounded-lg text-xs font-bold transition-colors ${it === page ? 'bg-primary text-white' : 'text-ink-soft hover:bg-warm-50'}`}
+                >
+                  {it}
+                </button>
+              ))}
+              <button
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                className="h-9 px-3 rounded-lg text-xs font-semibold text-ink-soft hover:bg-warm-50 disabled:opacity-40"
+              >
+                Sau ›
+              </button>
+            </nav>
+          )}
         </div>
       </Card>
 
