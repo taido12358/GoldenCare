@@ -2,13 +2,15 @@
 //
 // Quy ước (xem seedDemoWeek.ts để chạy thật):
 //  - Mọi id bắt đầu bằng DEMO_ID_PREFIX → lọc/loại khỏi số liệu bằng `id LIKE 'dd000000-%'`, xoá sạch bằng --remove.
-//  - Email dùng tên miền dành riêng `example.com` (không bao giờ là hộp thư thật), tên LÀ DỮ LIỆU BỊA, không lấy từ khảo sát.
+//  - Email dùng đuôi riêng của demo (mặc định `goldenmemories.com`, xem DEMO_EMAIL_DOMAIN) để phân biệt với người dùng thật;
+//    tên LÀ DỮ LIỆU BỊA, không lấy từ khảo sát.
 //  - Mỗi tài khoản là 1 gia đình Free riêng, 1 thành viên (đúng giới hạn gói Free = 1 thành viên) → không có lời chúc.
 //  - Không có ảnh người thật: ảnh kỷ niệm dùng 4 ảnh minh hoạ của chính web (web/public/headers), ảnh đại diện để trống
 //    (giao diện tự hiện chữ cái đầu).
 
 export const DEMO_ID_PREFIX = 'dd000000-'
-export const DEMO_EMAIL_DOMAIN = 'example.com'
+// Đuôi email của tài khoản demo: để phân biệt với người dùng thật (đổi bằng biến môi trường DEMO_EMAIL_DOMAIN).
+export const DEMO_EMAIL_DOMAIN = process.env.DEMO_EMAIL_DOMAIN || 'goldenmemories.com'
 export const DEMO_USER_COUNT = 48
 export const DEMO_DAYS = 7
 
@@ -130,7 +132,7 @@ export function buildDemoPlan(opts: { anchor?: Date; seed?: number; count?: numb
     const initials = parts.slice(0, -1).map(p => asciiSlug(p)[0]).join('')
     const age = role === 'elder' ? 62 + Math.floor(rand() * 18) : role === 'parent' ? 38 + Math.floor(rand() * 20) : 18 + Math.floor(rand() * 18)
     const born = new Date(anchor.getFullYear() - age, Math.floor(rand() * 12), 1 + Math.floor(rand() * 28))
-    // dạng email gần giống người thật nhưng luôn @example.com (tên miền dành riêng, không có hộp thư)
+    // dạng email gần giống người thật nhưng luôn mang đuôi demo (DEMO_EMAIL_DOMAIN)
     const styles = [`${given}.${initials}${pad(born.getFullYear() % 100)}`, `${initials}${given}${born.getFullYear()}`, `${given}${initials}${pad(1 + Math.floor(rand() * 98))}`]
     let email = ''
     for (let s = 0; s < 20 && (!email || usedEmails.has(email)); s++) {
