@@ -86,6 +86,20 @@ Hai hồ sơ: **Desktop** không giới hạn; **Điện thoại 4G chậm** = v
 - 22–30 request/trang; JS 184–279 KB (đã nén).
 - Ảnh người dùng được nén 2 cỡ phía client trước khi upload (ảnh gốc + thumbnail); nginx cache ảnh 1 ngày; mỗi tệp tối đa 15 MB.
 
+### 1.4 Đổi tab trong ứng dụng (sau đăng nhập) — đo 2026-10-10, bản `2c4e691`
+- **Vấn đề người dùng báo:** đổi tab Trang chủ → Lịch… chậm. Nguyên nhân tìm được trong mã: (a) hiệu ứng chuyển trang bắt trang mới chờ trang cũ mờ xong ~0,22 s; (b) file của từng trang chỉ tải khi bấm; (c) mỗi lần vào đều hiện vòng xoay cho tới khi mọi API trả về — từ máy dev tới API production mỗi lượt gọi mất ~0,5–1,4 s (curl, 3 lần; gồm bắt tay TLS).
+- **Đã sửa (`2c4e691`):** bỏ chờ hiệu ứng thoát; tải trước mã 9 trang chính khi trình duyệt rảnh (bỏ qua nếu bật tiết kiệm dữ liệu); đệm RAM kiểu "hiện ngay dữ liệu lần trước, làm mới ngầm" cho Trang chủ, Lịch, Ảnh, Lời chúc, Sức khỏe — xoá đệm khi có thao tác ghi, đăng nhập, đăng xuất.
+- **Số đo (Edge headless, 1 lượt, API GIẢ — không phải API production):**
+
+| Điều kiện | Lần đầu vào tab | Quay lại tab |
+|---|---|---|
+| Bản dev, API giả trễ 500 ms | 1,10–1,15 s | 19–50 ms |
+| Bản đang chạy `goldenmemories.vn`, API giả không trễ (chunk lấy từ mạng thật) | 74–124 ms | 18–40 ms |
+
+- **Độ tin cậy: 🟡 lab, đo 1 lượt.** Không đo "trước khi sửa" (không giữ bản cũ để so), nên mức cải thiện thực tế là suy từ cơ chế, không phải so sánh cặp. Lần đầu vào mỗi tab vẫn chờ API thật (~0,5–1,4 s ở mạng hiện tại). Cần field data (web analytics) để biết người dùng thật thấy gì.
+- **Rủi ro mới cần theo dõi:** dữ liệu đệm có thể "cũ" tới vài giây nếu người khác vừa sửa (sau đó tự làm mới ở nền). Khoá đệm đều theo id gia đình/người dùng; đệm xoá khi đăng nhập/đăng xuất nên máy dùng chung không lộ dữ liệu người trước.
+- **Kiểm tra giao diện trên bản chạy thật (API giả):** hướng dẫn trang chủ 5 bước (1440 px) và 4 bước (390 px) đều nằm trên cùng + trong màn hình; 7 trang công khai có nội dung; 0 lỗi console; 0 phản hồi ≥400 từ site; Cài đặt không còn "Giao diện tối".
+
 ---
 
 ## 2. Uptime & độ sẵn sàng
@@ -387,4 +401,5 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | 2026-10-09 | Đo trên bản sao dữ liệu production: độ trễ API (§4: p50 10 ms / p95 19 ms trên 320 GET), phân bố gói (free 23) | Thử bản chờ deploy trước khi phát hành |
 | 2026-10-08 | Đo lại phân bổ gói (free 12 / basic 13 / premium 1 / family_plus 3 — 13 basic không có giao dịch, xem 01 N08); 450 test | Phát hiện và sửa lỗi gói free (chưa deploy) |
 | Lần đo kế tiếp | Đến hạn: **2026-10-15** (hoặc ngay sau lần deploy kế tiếp) | |
+| 2026-10-10 | Thêm §1.4 "Đổi tab trong ứng dụng": thời gian đổi tab lần đầu/quay lại (lab, API giả), độ trễ API từ máy dev (0,5–1,4 s); ghi nhận deploy `2c4e691` (chỉ web). Các số liệu hiệu năng/traffic khác chưa đo lại (⚠ vẫn là 2026-10-08/09) | Chủ dự án báo đổi tab chậm; bản vá web |
 | 2026-10-10 | Ghi nhận deploy `4e88f3e` (autodeploy 00:50→00:53:41, thành công; sao lưu DB tự động trước deploy). Chưa đo lại các số liệu hiệu năng/traffic trong lượt này (⚠ chưa cập nhật 2026-10-10, đo gần nhất 2026-10-09); phân bố gói đo lại: free 25 · basic 13 · premium 1 · family_plus 3; 56 người dùng, 38 sự kiện có nhắc trước | Quy tắc cập nhật báo cáo sau deploy |
