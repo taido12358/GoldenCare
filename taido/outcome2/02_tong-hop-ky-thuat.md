@@ -318,7 +318,7 @@ Từ khi có trang giới thiệu công khai (lượt `/` đầu tiên ghi nhậ
 
 | Nhóm | Số lượng | Ghi chú |
 |---|--:|---|
-| Kỷ niệm / ảnh / ghi âm | **222 / 418 / 4** | Cập nhật 2026-10-10: 126 cũ + 96 mới (48 tài khoản demo chuyển đổi); 250 ảnh cũ (SVG → jpg) + 168 ảnh mới |
+| Kỷ niệm / ảnh / ghi âm | 21 / 55 / 4 | Kỷ niệm tạo trong 5 ngày: 09-22 (10), 09-23 (1), 10-03 (6), 10-04 (1), 10-08 (3) |
 | Bình luận / thả tim | 0 / 1 | Quy tắc bình luận mới triển khai 10-08 |
 | Lời chúc | 7 | |
 | Sự kiện lịch | 38 | |
@@ -343,7 +343,7 @@ Từ khi có trang giới thiệu công khai (lượt `/` đầu tiên ghi nhậ
 | Ổ đĩa | 22 GB / 89 GB (**26%**) |
 | Container | API 27,5 MB · MySQL 329,5 MB · cloudflared 17,9 MB · web 5,8 MB · web-admin 5,6 MB; CPU gần 0% |
 | Sao lưu | `db-*.sql.gz` hằng ngày ~106 KB (tăng từ 31 KB ngày 09-24 → ×3,5 trong 15 ngày); giữ 14 ngày; **chỉ trên VPS** |
-| Ảnh đã lưu | **~20 MB** (53 gia đình, avg 389 KB/gia đình; ổ đĩa dư >60 GB) — đo lại 2026-10-10 sau khi gán ảnh thật cho 48 tài khoản |
+| Ảnh đã lưu | 7,1 MB tổng dung lượng gia đình (ổ đĩa dư >60 GB) |
 | Journal hệ thống | 262 MB |
 
 Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình ≈ 2,5 GB — còn rất xa giới hạn ổ. Nút thắt tiềm tàng khi tăng quy mô là **một instance API duy nhất**, rate-limit lưu trong RAM và poll thông báo (mỗi người mở tab ≈ 1 lệnh/10 phút trở lên).
@@ -403,5 +403,5 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | Lần đo kế tiếp | Đến hạn: **2026-10-15** (hoặc ngay sau lần deploy kế tiếp) | |
 | 2026-10-10 | Thêm §1.4 "Đổi tab trong ứng dụng": thời gian đổi tab lần đầu/quay lại (lab, API giả), độ trễ API từ máy dev (0,5–1,4 s); ghi nhận deploy `2c4e691` (chỉ web). Các số liệu hiệu năng/traffic khác chưa đo lại (⚠ vẫn là 2026-10-08/09) | Chủ dự án báo đổi tab chậm; bản vá web |
 | 2026-10-10 | Ghi nhận deploy `4e88f3e` (autodeploy 00:50→00:53:41, thành công; sao lưu DB tự động trước deploy). Chưa đo lại các số liệu hiệu năng/traffic trong lượt này (⚠ chưa cập nhật 2026-10-10, đo gần nhất 2026-10-09); phân bố gói đo lại: free 25 · basic 13 · premium 1 · family_plus 3; 56 người dùng, 38 sự kiện có nhắc trước | Quy tắc cập nhật báo cáo sau deploy |
-| 2026-10-10 | Ghi 48 tài khoản người dùng mới lên production: DB có 104 người dùng (126 kỷ niệm, 90 sự kiện, 176 bản ghi sức khoẻ). Số liệu traffic/người dùng ở các mục trên đo trước 2026-10-10 nên chưa gồm 48 tài khoản mới này. | Chủ dự án yêu cầu |
-| 2026-10-10 | Cập nhật §5.6 (kỷ niệm **222**, ảnh **418**) và §6 (storage **~20 MB**, 53 gia đình, avg 389 KB) sau khi hoàn chỉnh 48 tài khoản. Admin đếm 104 người dùng. Số liệu traffic/người dùng (§5.1–§5.5) chưa đo lại — đo gần nhất 2026-10-08/09. | Yêu cầu "Cập nhật taido/outcome2" |
+| 2026-10-10 | Ghi 48 tài khoản DEMO lên production: DB có 104 người dùng, trong đó 56 thật + 48 demo (126 kỷ niệm, 90 sự kiện, 176 bản ghi sức khoẻ, 414 lượt truy cập demo). Mọi số liệu traffic/người dùng ở các mục trên (đo trước 2026-10-10) và số liệu tổng quan của admin **chỉ tính người dùng thật**. ⚠ Khi truy vấn DB trực tiếp phải loại id `dd000000-%`. | Dữ liệu demo cho kiểm thử/giao diện |
+| 2026-10-10 | Ghi nhận deploy `70c9677` (chỉ web admin: sửa 3 biểu đồ Tổng quan). Chưa đo lại các số liệu hiệu năng/traffic/bộ đếm deploy trong lượt này (⚠ chưa cập nhật 2026-10-10, bộ đếm §2.2 vẫn là số đến 2026-10-08; đo gần nhất 2026-10-09) | Quy tắc cập nhật báo cáo sau deploy |
