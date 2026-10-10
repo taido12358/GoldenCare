@@ -52,8 +52,8 @@ export const adminService = {
   me: () => adminApi.get<Res<{ admin: { email: string; role: 'admin' | 'viewer' } }>>('/admin/auth/me'),
   getOverview: () => adminApi.get<Res<AdminOverview>>('/admin/overview'),
   getTimeseries: (days = 14) => adminApi.get<Res<{ days: number; series: AdminSeriesPoint[] }>>(`/admin/timeseries?days=${days}`),
-  getUsers: (search = '') =>
-    adminApi.get<Res<{ users: AdminUser[]; total: number }>>(`/admin/users?search=${encodeURIComponent(search)}`),
+  getUsers: (search = '', limit = 20, offset = 0) =>
+    adminApi.get<Res<{ users: AdminUser[]; total: number }>>(`/admin/users?search=${encodeURIComponent(search)}&limit=${limit}&offset=${offset}`),
   /** Chỉ hỗ trợ khoá/mở khoá — việc cấp/thu quyền admin đã bị gỡ (admin là tài khoản cố định). */
   setLocked: (id: string, isLocked: boolean) =>
     adminApi.patch<Res<{ user: AdminUser }>>(`/admin/users/${id}`, { is_locked: isLocked }),
