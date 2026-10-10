@@ -64,6 +64,11 @@ router.post('/auth/logout', (req: Request, res: Response): void => {
   res.json({ success: true, data: { message: 'Đã đăng xuất' } })
 })
 
+// Dữ liệu DEMO (scripts/seedDemoWeek.ts) có id bắt đầu `dd000000-` — luôn tách khỏi số liệu người dùng thật.
+const DEMO_ID_LIKE = 'dd000000-%'
+const NOT_DEMO = `id NOT LIKE '${DEMO_ID_LIKE}'`
+const VISIT_REAL = `(user_id IS NULL OR user_id NOT LIKE '${DEMO_ID_LIKE}')`
+
 interface CountRow { n: number }
 const count = async (sql: string, params: unknown[] = []): Promise<number> =>
   (await queryOne<CountRow>(sql, params))?.n ?? 0
@@ -75,28 +80,31 @@ router.get('/overview', async (_req: Request, res: Response): Promise<void> => {
     totalFamilies, totalMemories, totalPhotos, totalGreetings, totalEvents,
     webVisitsToday, webVisits7d, webUsers7d, appUsers7d,
   ] = await Promise.all([
-    count('SELECT COUNT(*) n FROM users'),
-    count('SELECT COUNT(*) n FROM users WHERE created_at >= NOW() - INTERVAL 7 DAY'),
-    count('SELECT COUNT(*) n FROM users WHERE last_active_at >= NOW() - INTERVAL 7 DAY'),
-    count('SELECT COUNT(*) n FROM users WHERE is_locked=1'),
-    count('SELECT COUNT(*) n FROM families'),
-    count('SELECT COUNT(*) n FROM memories'),
-    count('SELECT COUNT(*) n FROM photos'),
+    // Mọi số liệu tổng quan LOẠI TRỪ tài khoản/dữ liệu demo (id bắt đầu `dd000000-`, xem scripts/demoWeekPlan.ts)
+    // để không lẫn với người dùng thật. Số tài khoản demo được trả riêng ở `demo`.
+    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO}`),
+    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO} AND last_active_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO} AND is_locked=1`),
+    count(`SELECT COUNT(*) n FROM families WHERE ${NOT_DEMO}`),
+    count(`SELECT COUNT(*) n FROM memories WHERE ${NOT_DEMO}`),
+    count(`SELECT COUNT(*) n FROM photos WHERE ${NOT_DEMO}`),
     count('SELECT COUNT(*) n FROM greetings'),
-    count('SELECT COUNT(*) n FROM calendar_events'),
+    count(`SELECT COUNT(*) n FROM calendar_events WHERE ${NOT_DEMO}`),
     // "Lượt vào web" chỉ đếm kind='visit' (mỗi phiên mở web 1 dòng) — kind='activity' là gọi API.
     // Bug thật: trước đây dùng CURDATE() — MySQL (Docker, không set TZ) tính theo giờ UTC của server
     // DB, không phải giờ VN, nên từ 00:00–07:00 giờ VN mỗi ngày "hôm nay" bị lệch về hôm qua. Dùng
     // mốc 00:00 giờ VN quy đổi UTC (vnMidnightUTC) để khớp với cách "hôm nay" được tính ở mọi nơi
     // khác trong app (todayISO()).
-    count('SELECT COUNT(*) n FROM visit_logs WHERE platform=\'web\' AND kind=\'visit\' AND created_at >= ?', [vnMidnightUTC(todayISO())]),
-    count("SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND created_at >= NOW() - INTERVAL 7 DAY"),
-    count("SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='web' AND user_id IS NOT NULL AND created_at >= NOW() - INTERVAL 7 DAY"),
-    count("SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='app' AND user_id IS NOT NULL AND created_at >= NOW() - INTERVAL 7 DAY"),
+    count(`SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND ${VISIT_REAL} AND created_at >= ?`, [vnMidnightUTC(todayISO())]),
+    count(`SELECT COUNT(*) n FROM visit_logs WHERE platform='web' AND kind='visit' AND ${VISIT_REAL} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='web' AND user_id IS NOT NULL AND ${VISIT_REAL} AND created_at >= NOW() - INTERVAL 7 DAY`),
+    count(`SELECT COUNT(DISTINCT user_id) n FROM visit_logs WHERE platform='app' AND user_id IS NOT NULL AND ${VISIT_REAL} AND created_at >= NOW() - INTERVAL 7 DAY`),
   ])
 
-  const storage = await queryOne<{ total: number | null }>('SELECT SUM(storage_used_bytes) AS total FROM subscriptions')
-  const plans = await query<{ plan: string; n: number }>('SELECT plan, COUNT(*) n FROM subscriptions GROUP BY plan')
+  const storage = await queryOne<{ total: number | null }>(`SELECT SUM(storage_used_bytes) AS total FROM subscriptions WHERE ${NOT_DEMO}`)
+  const plans = await query<{ plan: string; n: number }>(`SELECT plan, COUNT(*) n FROM subscriptions WHERE ${NOT_DEMO} GROUP BY plan`)
+  const demoUsers = await count(`SELECT COUNT(*) n FROM users WHERE id LIKE '${DEMO_ID_LIKE}'`)
 
   res.json({
     success: true,
@@ -106,6 +114,7 @@ router.get('/overview', async (_req: Request, res: Response): Promise<void> => {
       content:  { memories: totalMemories, photos: totalPhotos, greetings: totalGreetings, events: totalEvents, storage_bytes: Number(storage?.total ?? 0) },
       visits:   { web_today: webVisitsToday, web_7d: webVisits7d, web_users_7d: webUsers7d, app_users_7d: appUsers7d },
       plans,
+      demo:     { users: demoUsers },
     },
   })
 })
@@ -123,13 +132,13 @@ router.get('/timeseries', async (req: Request, res: Response): Promise<void> => 
   const [newUsers, visits, activeUsers] = await Promise.all([
     query<{ d: string; n: number }>(
       `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, COUNT(*) n FROM users
-       WHERE created_at >= ? GROUP BY d`, [fromUTC]),
+       WHERE ${NOT_DEMO} AND created_at >= ? GROUP BY d`, [fromUTC]),
     query<{ d: string; platform: string; n: number }>(
       `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, platform, COUNT(*) n FROM visit_logs
-       WHERE kind='visit' AND created_at >= ? GROUP BY d, platform`, [fromUTC]),
+       WHERE kind='visit' AND ${VISIT_REAL} AND created_at >= ? GROUP BY d, platform`, [fromUTC]),
     query<{ d: string; n: number }>(
       `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d, COUNT(DISTINCT user_id) n FROM visit_logs
-       WHERE user_id IS NOT NULL AND created_at >= ? GROUP BY d`, [fromUTC]),
+       WHERE user_id IS NOT NULL AND ${VISIT_REAL} AND created_at >= ? GROUP BY d`, [fromUTC]),
   ])
 
   // Điền đủ mọi ngày (kể cả ngày 0) để biểu đồ không bị thiếu cột — theo lịch VN, khớp với cách
@@ -149,28 +158,58 @@ router.get('/timeseries', async (req: Request, res: Response): Promise<void> => 
 // GET /v1/admin/users?search=&limit=&offset= — danh sách người dùng
 router.get('/users', async (req: Request, res: Response): Promise<void> => {
   const search = String(req.query.search ?? '').trim()
-  const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit))  || 50))
+  // Mặc định 7 người / trang (UI cho chọn 7–100); API vẫn chặn trần 100.
+  const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit))  || 7))
   // offset cực lớn nội suy vào SQL LIMIT/OFFSET dạng số khoa học gây crash 500 — xem chú thích chi
   // tiết ở memory.ts GET /:fid/memories (cùng lỗi, cùng cách sửa).
   const offset = Math.min(100_000_000, Math.max(0, parseInt(String(req.query.offset)) || 0))
 
+  // Bộ lọc (đều tuỳ chọn, giá trị lạ bị bỏ qua): kind = real|demo, role, locked = 0|1, plan, active = 7d (hoạt động 7 ngày).
+  const kind   = String(req.query.kind ?? '')
+  const role   = String(req.query.role ?? '')
+  const locked = String(req.query.locked ?? '')
+  const plan   = String(req.query.plan ?? '')
+  const active = String(req.query.active ?? '')
+  // Sắp xếp: chỉ nhận cột trong danh sách trắng (không nội suy giá trị người dùng vào SQL).
+  const SORTS: Record<string, string> = {
+    created_at: 'u.created_at', last_active: 'u.last_active_at', name: 'u.name', family_count: 'family_count', role: 'u.role',
+  }
+  const sortCol = SORTS[String(req.query.sort ?? '')] ?? SORTS.created_at
+  const dir     = String(req.query.order ?? '').toLowerCase() === 'asc' ? 'ASC' : 'DESC'
+
   // '%'/'_' là ký tự đại diện SQL LIKE — escape để tìm kiếm literal (không phải lỗ hổng injection,
   // đã dùng bind param, chỉ tránh "%"/"_" bị hiểu nhầm thành wildcard). Xem search.ts escapeLike().
   const escapedSearch = search.replace(/[\\%_]/g, c => `\\${c}`)
-  const where  = search ? 'WHERE u.name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?' : ''
-  const params = search ? Array(3).fill(`%${escapedSearch}%`) : []
+  const conds: string[] = []
+  const params: unknown[] = []
+  if (search) {
+    conds.push('(u.name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?)')
+    params.push(...Array(3).fill(`%${escapedSearch}%`))
+  }
+  if (kind === 'demo') conds.push(`u.id LIKE '${DEMO_ID_LIKE}'`)
+  else if (kind === 'real') conds.push(`u.id NOT LIKE '${DEMO_ID_LIKE}'`)
+  if (['grandchild', 'parent', 'elder'].includes(role)) { conds.push('u.role = ?'); params.push(role) }
+  if (locked === '1' || locked === '0') { conds.push('u.is_locked = ?'); params.push(Number(locked)) }
+  if (['free', 'basic', 'premium', 'family_plus'].includes(plan)) {
+    conds.push('EXISTS (SELECT 1 FROM family_members fmp JOIN subscriptions sp ON sp.family_id = fmp.family_id WHERE fmp.user_id = u.id AND sp.plan = ?)')
+    params.push(plan)
+  }
+  if (active === '7d') conds.push('u.last_active_at >= NOW() - INTERVAL 7 DAY')
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : ''
 
   const users = await query(
     `SELECT u.id, u.name, u.phone, u.email, u.role, u.avatar_url, u.is_locked,
+            (u.id LIKE '${DEMO_ID_LIKE}') AS is_demo,
             DATE_FORMAT(u.created_at,'%Y-%m-%d') AS created_at,
             DATE_FORMAT(u.last_active_at,'%Y-%m-%d %H:%i') AS last_active_at,
             (SELECT COUNT(*) FROM family_members fm WHERE fm.user_id=u.id) AS family_count
      FROM users u ${where}
-     ORDER BY u.created_at DESC, u.id DESC
+     ORDER BY ${sortCol} ${dir}, u.id DESC
      LIMIT ${limit} OFFSET ${offset}`, params)
   const total = await count(`SELECT COUNT(*) n FROM users u ${where}`, params)
+  const demoTotal = await count(`SELECT COUNT(*) n FROM users WHERE id LIKE '${DEMO_ID_LIKE}'`)
 
-  res.json({ success: true, data: { users, total } })
+  res.json({ success: true, data: { users, total, demo_total: demoTotal } })
 })
 
 // PATCH /v1/admin/users/:id — khoá/mở khoá tài khoản người dùng. Việc CẤP/THU QUYỀN ADMIN đã bị gỡ

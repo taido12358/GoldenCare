@@ -27,6 +27,19 @@ export interface AdminUser {
   created_at: string
   last_active_at: string | null
   family_count: number
+  /** 1 = tài khoản DEMO (id bắt đầu `dd000000-`) — không phải người dùng thật. */
+  is_demo: number
+}
+
+export interface AdminUserQuery {
+  search?: string; limit?: number; offset?: number
+  kind?: '' | 'real' | 'demo'
+  role?: '' | 'grandchild' | 'parent' | 'elder'
+  locked?: '' | '0' | '1'
+  plan?: '' | 'free' | 'basic' | 'premium' | 'family_plus'
+  active?: '' | '7d'
+  sort?: 'created_at' | 'last_active' | 'name' | 'family_count' | 'role'
+  order?: 'asc' | 'desc'
 }
 
 export interface AdminFamily {
@@ -52,8 +65,11 @@ export const adminService = {
   me: () => adminApi.get<Res<{ admin: { email: string; role: 'admin' | 'viewer' } }>>('/admin/auth/me'),
   getOverview: () => adminApi.get<Res<AdminOverview>>('/admin/overview'),
   getTimeseries: (days = 14) => adminApi.get<Res<{ days: number; series: AdminSeriesPoint[] }>>(`/admin/timeseries?days=${days}`),
-  getUsers: (search = '', limit = 20, offset = 0) =>
-    adminApi.get<Res<{ users: AdminUser[]; total: number }>>(`/admin/users?search=${encodeURIComponent(search)}&limit=${limit}&offset=${offset}`),
+  getUsers: (q: AdminUserQuery = {}) =>
+    adminApi.get<Res<{ users: AdminUser[]; total: number; demo_total: number }>>('/admin/users', {
+      // Bỏ tham số rỗng — server coi giá trị lạ là "không lọc", nhưng gọn URL hơn.
+      params: Object.fromEntries(Object.entries({ ...q, offset: q.offset ?? 0 }).filter(([, v]) => v !== '' && v !== undefined)),
+    }),
   /** Chỉ hỗ trợ khoá/mở khoá — việc cấp/thu quyền admin đã bị gỡ (admin là tài khoản cố định). */
   setLocked: (id: string, isLocked: boolean) =>
     adminApi.patch<Res<{ user: AdminUser }>>(`/admin/users/${id}`, { is_locked: isLocked }),

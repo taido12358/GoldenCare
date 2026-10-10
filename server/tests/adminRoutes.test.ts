@@ -98,6 +98,51 @@ test('token admin: xem được danh sách; PATCH chỉ nhận is_locked (boolea
   assert.ok(dbCalls.some(c => c.sql.includes('INSERT INTO admin_audit_log') && c.params[0] === 'user_lock'), 'phải ghi audit log')
 })
 
+test('GET /users: mặc định 7/trang, lọc + sắp xếp theo danh sách trắng, tách tài khoản demo', async () => {
+  const { signAdminToken } = require('../src/config/adminAuth') as typeof import('../src/config/adminAuth')
+  const token = signAdminToken()!.token
+  const lastUsersSql = () => [...dbCalls].reverse().find(c => /FROM users u\b/.test(c.sql) && /LIMIT/.test(c.sql))!
+
+  // Mặc định: 7 người, sắp xếp mới nhất trước, có cờ is_demo
+  assert.equal((await api('/users', { token })).status, 200)
+  let c = lastUsersSql()
+  assert.match(c.sql, /LIMIT 7 OFFSET 0/)
+  assert.match(c.sql, /ORDER BY u\.created_at DESC, u\.id DESC/)
+  assert.match(c.sql, /AS is_demo/)
+
+  // Lọc: demo + vai trò + khoá + gói + hoạt động 7 ngày, tìm kiếm có ngoặc để không lệch ưu tiên AND/OR
+  assert.equal((await api('/users?kind=demo&role=elder&locked=1&plan=free&active=7d&search=an&limit=20&offset=40&sort=name&order=asc', { token })).status, 200)
+  c = lastUsersSql()
+  assert.match(c.sql, /LIMIT 20 OFFSET 40/)
+  assert.match(c.sql, /\(u\.name LIKE \? OR u\.phone LIKE \? OR u\.email LIKE \?\)/)
+  assert.match(c.sql, /u\.id LIKE 'dd000000-%'/)
+  assert.match(c.sql, /u\.role = \?/)
+  assert.match(c.sql, /u\.is_locked = \?/)
+  assert.match(c.sql, /sp\.plan = \?/)
+  assert.match(c.sql, /ORDER BY u\.name ASC, u\.id DESC/)
+  assert.deepEqual(c.params.slice(-3), ['elder', 1, 'free'])
+
+  // Giá trị lạ không được lọt vào SQL (sort/order/role/plan/kind)
+  assert.equal((await api("/users?sort=name;DROP TABLE users&order=sideways&role=admin&plan=x'--&kind=real", { token })).status, 200)
+  c = lastUsersSql()
+  assert.doesNotMatch(c.sql, /DROP|sideways|--/)
+  assert.match(c.sql, /ORDER BY u\.created_at DESC/)
+  assert.match(c.sql, /u\.id NOT LIKE 'dd000000-%'/)
+  assert.doesNotMatch(c.sql, /u\.role = \?/)
+})
+
+test('GET /overview: số liệu loại trừ dữ liệu demo và trả riêng số tài khoản demo', async () => {
+  const { signAdminToken } = require('../src/config/adminAuth') as typeof import('../src/config/adminAuth')
+  const token = signAdminToken()!.token
+  const r = await api('/overview', { token })
+  assert.equal(r.status, 200)
+  const sqls = dbCalls.map(c => c.sql)
+  assert.ok(sqls.some(s => /FROM users WHERE id NOT LIKE 'dd000000-%'/.test(s)))
+  assert.ok(sqls.some(s => /FROM visit_logs WHERE .*user_id NOT LIKE 'dd000000-%'/.test(s)))
+  assert.ok(sqls.some(s => /FROM subscriptions WHERE id NOT LIKE 'dd000000-%' GROUP BY plan/.test(s)))
+  assert.deepEqual((r.json.data as { demo: unknown }).demo, { users: 0 })
+})
+
 test('sai quá số lần cho phép từ 1 IP → 429 kèm Retry-After, kể cả khi lần sau nhập ĐÚNG mật khẩu', async () => {
   const send = (password: string) => fetch(base + '/auth/login', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '7.7.7.7' },

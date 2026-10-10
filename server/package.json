@@ -11,6 +11,7 @@
     "seed": "ts-node src/scripts/seed.ts",
     "seed:fake-users": "ts-node src/scripts/seedFakeUsers.ts",
     "seed:demo-week": "ts-node src/scripts/seedDemoWeek.ts",
+    "seed:demo-week:prod": "node dist/scripts/seedDemoWeek.js",
     "admin:hash": "ts-node src/scripts/hashAdminPassword.ts",
     "admin:hash:prod": "node dist/scripts/hashAdminPassword.js",
     "migrate:prod": "node dist/scripts/migrate.js",
