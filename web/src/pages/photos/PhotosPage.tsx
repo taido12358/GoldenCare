@@ -50,7 +50,7 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
       </div>
       {/* Khung cửa sổ hiển thị đè lên — objectFit:fill co giãn đều nên khớp chính xác với mask */}
       <img
-        src="/window-frame.png"
+        src="/window-frame.png?v=20261012"
         alt=""
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', zIndex: 10, pointerEvents: 'none', userSelect: 'none' }}
       />
