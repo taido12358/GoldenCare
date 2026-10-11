@@ -15,8 +15,11 @@ import { toast } from '../../store/useToastStore'
 const PAGE_SIZE = 36
 
 const WINDOW_H = 300
-const CARD_W   = 160
-const CARD_GAP = 10
+const CARD_W = 200
+// Mỗi nửa track phải đủ rộng để che hết phần nhìn thấy trong cửa sổ ở mọi màn hình.
+// Container tối đa ~1024px, right-clip 26% → visible right ≈ 757px.
+// Để translateX(-50%) không để lộ khoảng trắng: half_width >> 757px.
+const MIN_HALF_PX = 2400
 
 // Đo pixel thực từ PNG 1475×1066:
 //   arch bottom worst-case: 17.4% from top  → top  clip = 19%
@@ -26,8 +29,12 @@ const CARD_GAP = 10
 const CLIP = 'inset(19% 26% 27% 25%)'
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
-  const items = photos.slice(0, 20)
-  const duration = Math.max(28, Math.round(items.length * (CARD_W + CARD_GAP) / 55))
+  // Lặp ảnh cho đến khi 1 nửa track đủ rộng — tránh lộ khoảng trắng khi ít ảnh
+  let half = [...photos]
+  while (half.length * CARD_W < MIN_HALF_PX) half = [...half, ...photos]
+  const allItems = [...half, ...half] // 2 bộ giống nhau để translateX(-50%) loop liền mạch
+
+  const duration = Math.max(28, Math.round(half.length * CARD_W / 55))
 
   return (
     <div
@@ -44,8 +51,8 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
           className="photos-marquee-track"
           style={{ '--marquee-duration': `${duration}s`, height: '100%', alignItems: 'stretch' } as React.CSSProperties}
         >
-          {[...items, ...items].map((photo, i) => (
-            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, flexShrink: 0, marginRight: CARD_GAP, overflow: 'hidden' }}>
+          {allItems.map((photo, i) => (
+            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, flexShrink: 0 }}>
               <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             </div>
           ))}
