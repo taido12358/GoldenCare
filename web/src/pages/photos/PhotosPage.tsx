@@ -18,9 +18,12 @@ const WINDOW_H = 300
 const CARD_W   = 160
 const CARD_GAP = 10
 
-// clip-path: inset(top right bottom left round ...)
-// Cắt layer ảnh vừa đúng ô cửa trung tâm — không phụ thuộc vào vị trí pixel của PNG
-const CLIP = 'inset(22% 23% 20% 23% round 8px 8px 4px 4px)'
+// Đo pixel thực từ PNG 1475×1066:
+//   arch bottom worst-case: 17.4% from top  → top  clip = 19%
+//   sill top   worst-case: 25.6% from bot   → bot  clip = 27%
+//   left  wing worst-case: 23.8% from left  → left clip = 25%
+//   right wing worst-case: 24.5% from right → right clip = 26%
+const CLIP = 'inset(19% 26% 27% 25%)'
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   const items = photos.slice(0, 20)
