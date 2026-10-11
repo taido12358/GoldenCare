@@ -13,6 +13,52 @@ import { cacheGet, cacheSet } from '../../utils/pageCache'
 
 const PAGE_SIZE = 36
 
+const CARD_SIZE = 140 // px — chiều rộng + chiều cao mỗi thẻ ảnh trong marquee
+const CARD_GAP  = 14  // px — khoảng cách giữa các thẻ
+
+/** Dải ảnh cuộn vô hạn từ phải → trái (GPU-accelerated, CSS only).
+ *  Dùng kỹ thuật "2 bản sao" + translateX(-50%) để seamless loop hoàn hảo. */
+function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
+  const items = photos.slice(0, 20)
+  const totalOneSet = items.length * (CARD_SIZE + CARD_GAP) // mỗi ảnh kèm gap bên phải
+  const duration = Math.max(28, Math.round(totalOneSet / 60)) // ~60px/s, tối thiểu 28s
+
+  return (
+    <div
+      className="photos-marquee-wrap overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
+      style={{ height: CARD_SIZE + 16, background: 'var(--color-warm-50, #fdf8f5)' }}
+      aria-hidden="true"
+    >
+      <div
+        className="photos-marquee-track"
+        style={{ '--marquee-duration': `${duration}s`, paddingBlock: 8 } as React.CSSProperties}
+      >
+        {[...items, ...items].map((photo, i) => (
+          <div
+            key={`${photo.id}-${i}`}
+            style={{
+              width: CARD_SIZE,
+              height: CARD_SIZE,
+              marginRight: CARD_GAP,
+              borderRadius: 14,
+              overflow: 'hidden',
+              flexShrink: 0,
+            }}
+          >
+            <img
+              src={photo.thumbnail_url}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const monthKey = (p: FamilyPhoto) => (p.date ?? '').slice(0, 7) || 'khong-ro'
 const monthTitle = (mk: string) => (mk === 'khong-ro' ? 'Chưa rõ ngày' : `Tháng ${Number(mk.slice(5, 7))} · ${mk.slice(0, 4)}`)
 const dayTitle = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}` }
@@ -118,6 +164,9 @@ export default function PhotosPage() {
           </Button>
         }
       />
+
+      {/* Marquee showcase — hiện khi đã có ≥4 ảnh */}
+      {photos.length >= 4 && <PhotoMarquee photos={photos} />}
 
       {loading ? (
         <PageLoader />
