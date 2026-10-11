@@ -196,3 +196,31 @@
 @keyframes loading-shimmer {
   100% { transform: translateX(100%); }
 }
+
+/* ── In PDF / in trang ───────────────────────────────────────────────────────
+   Chỉ áp dụng khi in hoặc lưu PDF qua window.print(). Sidebar và header mobile
+   ẩn qua class Tailwind `print:hidden` trực tiếp trên element. CSS này xử lý:
+   - Khổ giấy + lề A4
+   - Bỏ tràn (overflow-hidden/auto) để toàn bộ nội dung in được
+   - Giữ màu nền icon và cột bar chart (`print-color-adjust`)
+   - Bỏ box-shadow cho sạch bản in
+   - Tránh cắt đôi thẻ số liệu giữa trang
+   ──────────────────────────────────────────────────────────────────────────── */
+@media print {
+  @page { size: A4 portrait; margin: 12mm 15mm; }
+
+  /* Bỏ clipping từ h-screen / overflow-hidden để toàn bộ trang chảy ra */
+  html, body { height: auto !important; overflow: visible !important; }
+  .admin-print-root   { height: auto !important; overflow: visible !important; }
+  .admin-print-scroll { overflow: visible !important; height: auto !important; }
+
+  /* Giữ màu nền (icon tile, thanh bar chart) khi in */
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+  /* Bỏ bóng đổ — vết lem khi in giấy thường */
+  * { box-shadow: none !important; }
+
+  /* Tránh cắt đôi thẻ số liệu và section qua trang */
+  .admin-print-card    { break-inside: avoid; }
+  .admin-print-section { break-inside: avoid; }
+}
