@@ -13,7 +13,6 @@ import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { ConfirmModal } from '../../components/ConfirmModal'
-import { Modal } from '../../components/Modal'
 import { PairQr } from '../../components/PairQr'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -45,7 +44,6 @@ export default function FamilyGroupPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
-  const [showQR, setShowQR] = useState(false)
   const [pendingLeave, setPendingLeave] = useState(false)
   const [leaving, setLeaving] = useState(false)
 
@@ -139,7 +137,7 @@ export default function FamilyGroupPage() {
         backTo="/home"
       />
 
-      {/* Thông tin dòng họ + QR tham gia */}
+      {/* Thông tin dòng họ */}
       <Card padding="lg" className="bg-gradient-to-br from-primary-mid to-primary-dark text-white relative overflow-hidden">
         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -153,9 +151,6 @@ export default function FamilyGroupPage() {
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5 flex-shrink-0 flex-wrap">
-            <Button onClick={() => setShowQR(true)} variant="outline" className="!bg-white !text-primary !border-white hover:!bg-white/90">
-              <Icon name="qr-code" size={16} /> Mã QR tham gia
-            </Button>
             {appConfig?.family_tree && (
               <Button onClick={() => navigate('/family-tree')} variant="outline" className="!bg-white/15 !text-white !border-white/30 hover:!bg-white/25">
                 <Icon name="share" size={16} /> Cây gia đình
@@ -172,6 +167,38 @@ export default function FamilyGroupPage() {
           </div>
         </div>
       </Card>
+
+      {/* QR tham gia dòng họ — luôn hiển thị */}
+      {group.invite_code && (
+        <Card padding="lg">
+          <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={16} className="text-primary" /> Mã QR tham gia dòng họ</p>
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
+              <PairQr
+                value={`https://goldenmemories.vn/join-family?code=${group.invite_code}`}
+                size={180}
+                label={`Mã QR tham gia dòng họ ${group.name}`}
+              />
+            </div>
+            <div className="flex flex-col gap-3 min-w-0">
+              <p className="text-sm text-ink-soft leading-relaxed">
+                Cho thành viên quét mã QR hoặc nhập mã bên dưới để tham gia <span className="font-semibold text-ink">{group.name}</span> ngay lập tức.
+              </p>
+              <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
+                <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{group.invite_code}</span>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(group.invite_code ?? ''); toast.success('Đã sao chép mã mời') }}
+                  className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
+                  title="Sao chép mã"
+                >
+                  <Icon name="copy" size={16} className="text-ink-soft" />
+                </button>
+              </div>
+              <p className="text-xs text-ink-faint">Mã này không hết hạn cho đến khi bạn tạo mã mới.</p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Sức khỏe cả họ — chỉ cho con cháu */}
       {!isElder && (
@@ -250,37 +277,6 @@ export default function FamilyGroupPage() {
         onCancel={() => setPendingLeave(false)}
       />
 
-      {/* QR tham gia dòng họ */}
-      {showQR && group.invite_code && (
-        <Modal open={showQR} onClose={() => setShowQR(false)} title="Mã QR tham gia dòng họ">
-          <div className="flex flex-col items-center gap-5 py-2">
-            <p className="text-sm text-ink-soft text-center">
-              Cho thành viên quét mã QR này để tham gia dòng họ <span className="font-semibold text-ink">{group.name}</span> ngay lập tức.
-            </p>
-            <div className="p-4 bg-white rounded-3xl shadow-card">
-              <PairQr
-                value={`https://goldenmemories.vn/join-family?code=${group.invite_code}`}
-                size={220}
-                label={`Mã QR tham gia dòng họ ${group.name}`}
-              />
-            </div>
-            <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-5 py-3">
-              <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{group.invite_code}</span>
-              <button
-                onClick={() => { navigator.clipboard.writeText(group.invite_code ?? ''); toast.success('Đã sao chép mã mời') }}
-                className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
-                title="Sao chép mã"
-              >
-                <Icon name="copy" size={16} className="text-ink-soft" />
-              </button>
-            </div>
-            <p className="text-xs text-ink-faint text-center max-w-xs">
-              Người quét sẽ được chuyển thẳng vào trang tham gia. Mã này không hết hạn cho đến khi bạn tạo mã mới.
-            </p>
-            <Button variant="outline" onClick={() => setShowQR(false)} className="w-full">Đóng</Button>
-          </div>
-        </Modal>
-      )}
     </div>
   )
 }
