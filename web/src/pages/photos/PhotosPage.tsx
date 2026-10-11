@@ -32,7 +32,7 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   return (
     <div
       className="relative overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
-      style={{ height: WINDOW_H, background: '#c9a97a' }}
+      style={{ height: WINDOW_H, background: 'white' }}
       aria-hidden="true"
     >
       {/* Layer ảnh — bị cắt chính xác theo clip-path, không tràn ra ngoài ô cửa */}
