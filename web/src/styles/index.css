@@ -197,6 +197,22 @@
   100% { transform: translateX(100%); }
 }
 
+/* ── Photos marquee ─────────────────────────────────────────────────────────
+   GPU-accelerated seamless horizontal scroll — dùng translateX(-50%) trên
+   track 2× để loop hoàn hảo không giật. Thêm pause khi hover.
+   ──────────────────────────────────────────────────────────────────────────── */
+@keyframes photos-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.photos-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: photos-marquee var(--marquee-duration, 40s) linear infinite;
+}
+.photos-marquee-wrap:hover .photos-marquee-track { animation-play-state: paused; }
+
 /* ── In PDF / in trang ───────────────────────────────────────────────────────
    Chỉ áp dụng khi in hoặc lưu PDF qua window.print(). Sidebar và header mobile
    ẩn qua class Tailwind `print:hidden` trực tiếp trên element. CSS này xử lý:
