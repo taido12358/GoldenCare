@@ -193,7 +193,7 @@ export default function GrandchildHomePage() {
 
   // 4 thao tác nhanh — nhãn ngắn gọn một từ.
   const QUICK_ACTIONS: { label: string; icon: IconName; to: string }[] = [
-    { label: 'Ảnh', icon: 'camera', to: '/memories/create' },
+    { label: 'Ảnh', icon: 'camera', to: '/photos' },
     { label: 'Lời chúc', icon: 'mail-heart', to: '/greetings/send' },
     { label: 'Sự kiện', icon: 'calendar', to: '/calendar/add' },
     { label: 'Thuốc', icon: 'bandaids', to: '/health/medications' },

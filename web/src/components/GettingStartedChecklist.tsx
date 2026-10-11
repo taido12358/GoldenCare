@@ -78,7 +78,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
       title: 'Đăng tấm ảnh đầu tiên',
       desc: 'Một khoảnh khắc gia đình gần đây',
       cta: 'Đăng ảnh',
-      onCta: () => navigate('/memories/create'),
+      onCta: () => navigate('/calendar/add?tab=memory'),
       steps: ['Bấm “Đăng ảnh”', 'Đặt tên ngắn (ví dụ: “Cơm tối chủ nhật”) và chọn ngày', 'Thêm ảnh, rồi lưu — cả nhà sẽ thấy và thả tim'],
       ideas: ['Bữa cơm gia đình', 'Ảnh cũ ngày xưa (chụp lại ảnh giấy bằng điện thoại)', 'Chuyến đi hoặc dịp lễ Tết', 'Em bé lớn lên từng tháng', 'Góc nhà, vườn cây quen thuộc'],
     },

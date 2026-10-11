@@ -134,7 +134,7 @@ export default function TimelinePage() {
             <Button variant="outline" onClick={() => navigate('/memories/year-review')} size="md" className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
               <Icon name="confetti" size={16} /> Năm nhìn lại
             </Button>
-            <Button onClick={() => navigate('/memories/create')} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
+            <Button onClick={() => navigate('/calendar/add?tab=memory')} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
               <span>+</span> Tạo kỷ niệm mới
             </Button>
           </>
@@ -148,7 +148,7 @@ export default function TimelinePage() {
           icon={<Icon name="image" size={36} />}
           title="Chưa có kỷ niệm nào"
           message="Hãy cùng nhau ghi lại những khoảnh khắc đáng nhớ của gia đình để lưu giữ mãi về sau."
-          action={<Button onClick={() => navigate('/memories/create')}>Tạo kỷ niệm đầu tiên</Button>}
+          action={<Button onClick={() => navigate('/calendar/add?tab=memory')}>Tạo kỷ niệm đầu tiên</Button>}
         />
       ) : (
         <>

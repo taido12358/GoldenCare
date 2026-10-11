@@ -24,7 +24,7 @@ const ElderHomePage = lazy(() => import('./pages/home/ElderHomePage'))
 const TimelinePage = lazy(() => import('./pages/timeline/TimelinePage'))
 const PhotosPage = lazy(() => import('./pages/photos/PhotosPage'))
 const YearInReviewPage = lazy(() => import('./pages/timeline/YearInReviewPage'))
-const CreateMemoryPage = lazy(() => import('./pages/timeline/CreateMemoryPage'))
+// CreateMemoryPage removed — chức năng gộp vào AddEventPage (tab=memory)
 const MemoryDetailPage = lazy(() => import('./pages/timeline/MemoryDetailPage'))
 const CalendarPage = lazy(() => import('./pages/calendar/CalendarPage'))
 const AddEventPage = lazy(() => import('./pages/calendar/AddEventPage'))
@@ -102,6 +102,14 @@ function MemoriesIndex() {
   const [params] = useSearchParams()
   if (params.get('person')) return <TimelinePage />
   return <Navigate to="/photos" replace />
+}
+
+// "/memories/create" đã gộp vào /calendar/add (tab=memory) — chuyển hướng kèm toàn bộ query params.
+function MemoriesCreateRedirect() {
+  const [params] = useSearchParams()
+  const q = new URLSearchParams({ tab: 'memory' })
+  for (const [k, v] of params) if (k !== 'tab') q.set(k, v)
+  return <Navigate to={`/calendar/add?${q}`} replace />
 }
 
 // Tải trước mã của các tab chính ngay khi app vào được (lúc trình duyệt rảnh) — đổi tab sau đó không còn
@@ -244,7 +252,7 @@ export default function App() {
                 <Route path="/photos" element={<PhotosPage />} />
                 <Route path="/memories" element={<MemoriesIndex />} />
                 <Route path="/memories/year-review" element={<YearInReviewPage />} />
-                <Route path="/memories/create" element={<CreateMemoryPage />} />
+                <Route path="/memories/create" element={<MemoriesCreateRedirect />} />
                 <Route path="/story" element={<StoryPage />} />
                 <Route path="/assistant" element={<AssistantPage />} />
                 <Route path="/memories/:id" element={<MemoryDetailPage />} />

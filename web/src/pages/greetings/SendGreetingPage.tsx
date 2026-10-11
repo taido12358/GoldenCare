@@ -119,7 +119,7 @@ export default function SendGreetingPage() {
             <p className="text-sm text-muted">Người thân sẽ nhận được lời chúc của bạn.</p>
           </div>
           <div className="flex flex-col gap-3 max-w-xs mx-auto">
-            <Button onClick={() => navigate(`/memories/create?title=${encodeURIComponent(memTitle)}&date=${today}${prefillEventId ? `&event_id=${prefillEventId}` : ''}`)}>
+            <Button onClick={() => navigate(`/calendar/add?tab=memory&title=${encodeURIComponent(memTitle)}&date=${today}${prefillEventId ? `&event_id=${prefillEventId}` : ''}`)}>
               📸 Lưu thành kỷ niệm
             </Button>
             <Button variant="outline" onClick={() => navigate('/greetings')}>
