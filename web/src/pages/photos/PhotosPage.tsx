@@ -34,9 +34,23 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
       style={{ height: WINDOW_H, background: 'white' }}
       aria-hidden="true"
     >
-      {/* Ảnh lấp đầy toàn bộ container — khung PNG che phần ngoài ô cửa bằng pixel opacity,
-          không dùng clip-path vì clip tọa độ cứng bị lệch khi container thay đổi tỉ lệ. */}
-      <div className="absolute inset-0 overflow-hidden">
+      {/* Ảnh được mask ngược theo PNG: chỉ hiện qua vùng trong suốt (ô mở giữa),
+          che hoàn toàn ở vùng đục (khung gỗ) và vùng nền trong suốt bên ngoài.
+          mask-composite:exclude = full-white XOR PNG-alpha → đảo ngược alpha PNG.
+          -webkit-mask-composite:source-out cho Safari (cùng hiệu ứng, tên khác). */}
+      <div
+        className="absolute inset-0 overflow-hidden"
+        style={{
+          maskImage: 'linear-gradient(white, white), url(/window-frame.png)',
+          maskSize: '100% 100%',
+          maskRepeat: 'no-repeat',
+          maskComposite: 'exclude',
+          WebkitMaskImage: 'linear-gradient(white, white), url(/window-frame.png)',
+          WebkitMaskSize: '100% 100%',
+          WebkitMaskRepeat: 'no-repeat',
+          WebkitMaskComposite: 'source-out',
+        } as React.CSSProperties}
+      >
         <div
           className="photos-marquee-track"
           style={{ '--marquee-duration': `${duration}s`, height: '100%', alignItems: 'stretch' } as React.CSSProperties}
@@ -48,9 +62,7 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
           ))}
         </div>
       </div>
-      {/* Khung cửa sổ — che ảnh bằng phần đục, lộ ảnh qua phần trong suốt.
-          objectFit:fill co giãn PNG đều cả 2 chiều nên vùng trong suốt luôn khớp
-          đúng với container ở mọi kích thước màn hình, không cần đo tay. */}
+      {/* Khung cửa sổ hiển thị đè lên — objectFit:fill co giãn đều nên khớp chính xác với mask */}
       <img
         src="/window-frame.png"
         alt=""
