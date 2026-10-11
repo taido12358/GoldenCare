@@ -91,6 +91,8 @@
        của `.shimmer` sang `.skeleton::after` khi build, nên phải liệt kê riêng cả 2 selector ở
        đây (không thể chỉ viết `.shimmer::after` rồi trông chờ `.skeleton` "kế thừa"). */
     .shimmer::after, .skeleton::after { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
+    /* Marquee ảnh là nội dung trực quan người dùng yêu cầu — giữ lại dù reduced-motion bật. */
+    .photos-marquee-track { animation-duration: var(--marquee-duration, 40s) !important; animation-iteration-count: infinite !important; }
   }
 }
 
