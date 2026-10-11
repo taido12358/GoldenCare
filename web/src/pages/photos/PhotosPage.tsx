@@ -34,13 +34,9 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
       style={{ height: WINDOW_H, background: 'white' }}
       aria-hidden="true"
     >
-      {/* clip-path inset cắt ảnh lùi vào ~5% hai bên rìa — phần ngoài tự hiện nền trắng
-          của container thay vì ảnh, che vùng trong suốt ngoài-khung của PNG.
-          Không dùng mask-composite vì PNG có alpha=0 cả bên trong lẫn bên ngoài khung. */}
-      <div
-        className="absolute inset-0 overflow-hidden"
-        style={{ clipPath: 'inset(0% 5%)' }}
-      >
+      {/* Ảnh lấp đầy container — PNG overlay che phần ngoài bằng nền trắng đục,
+          chỉ vùng trung tâm của PNG là trong suốt nên ảnh chỉ hiện đúng qua ô mở. */}
+      <div className="absolute inset-0 overflow-hidden">
         <div
           className="photos-marquee-track"
           style={{ '--marquee-duration': `${duration}s`, height: '100%', alignItems: 'stretch' } as React.CSSProperties}
