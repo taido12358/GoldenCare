@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '../Icon'
 import { Logo } from '../Logo'
 import { Button } from '../Button'
-import { APP_NAME, APP_TAGLINE, FACEBOOK_PAGE_URL } from '../../config/constants'
+import { APP_NAME, APP_TAGLINE, FACEBOOK_PAGE_URL, INSTAGRAM_PAGE_URL } from '../../config/constants'
 
 const NAV_LINKS = [
   { label: 'Trang chủ', href: '/' },
@@ -95,6 +95,20 @@ export function PublicFooter() {
             >
               <Icon name="facebook" size={16} />
               Fanpage Facebook
+            </a>
+            <a
+              href={INSTAGRAM_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Instagram ${APP_NAME} (mở tab mới)`}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-faint hover:text-primary transition-colors"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                <circle cx="12" cy="12" r="4"/>
+                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+              </svg>
+              Instagram
             </a>
           </div>
         </div>

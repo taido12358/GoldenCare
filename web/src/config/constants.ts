@@ -11,6 +11,7 @@ export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | und
 export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
 // Fanpage Facebook chính thức, hiển thị ở footer các trang công khai.
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/profile.php?id=61594396847139'
+export const INSTAGRAM_PAGE_URL = 'https://www.instagram.com/golden.memories.vn68?xtok=ZzE2OG82Zmhid3k2&utm_source=qr'
 
 // Gói đăng ký
 // Đồng bộ với server/src/routes/subscription.ts (PLAN_META) — giá/dung lượng ở đây chỉ để HIỂN

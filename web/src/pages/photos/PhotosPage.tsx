@@ -13,6 +13,33 @@ import { cacheGet, cacheSet } from '../../utils/pageCache'
 
 const PAGE_SIZE = 36
 
+const CARD_SIZE = 140
+const CARD_GAP  = 14
+
+function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
+  const items = photos.slice(0, 20)
+  const duration = Math.max(28, Math.round(items.length * (CARD_SIZE + CARD_GAP) / 60))
+
+  return (
+    <div
+      className="photos-marquee-wrap overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
+      style={{ height: CARD_SIZE + 16, background: 'var(--color-warm-50, #fdf8f5)' }}
+      aria-hidden="true"
+    >
+      <div
+        className="photos-marquee-track"
+        style={{ '--marquee-duration': `${duration}s`, paddingBlock: 8 } as React.CSSProperties}
+      >
+        {[...items, ...items].map((photo, i) => (
+          <div key={`${photo.id}-${i}`} style={{ width: CARD_SIZE, height: CARD_SIZE, marginRight: CARD_GAP, borderRadius: 14, overflow: 'hidden', flexShrink: 0 }}>
+            <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 const monthKey = (p: FamilyPhoto) => (p.date ?? '').slice(0, 7) || 'khong-ro'
 const monthTitle = (mk: string) => (mk === 'khong-ro' ? 'Chưa rõ ngày' : `Tháng ${Number(mk.slice(5, 7))} · ${mk.slice(0, 4)}`)
 const dayTitle = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}` }
@@ -118,6 +145,8 @@ export default function PhotosPage() {
           </Button>
         }
       />
+
+      {photos.length >= 4 && <PhotoMarquee photos={photos} />}
 
       {loading ? (
         <PageLoader />
