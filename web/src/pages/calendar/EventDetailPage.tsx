@@ -63,6 +63,7 @@ export default function EventDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [linkedMemories, setLinkedMemories] = useState<Memory[]>([])
   const [linkedGreetings, setLinkedGreetings] = useState<LinkedGreeting[]>([])
+  const [creatingMemory, setCreatingMemory] = useState(false)
 
   useEffect(() => {
     if (!currentFamily || isHoliday) { setLoading(false); return }
@@ -105,6 +106,25 @@ export default function EventDetailPage() {
 
   const fid = currentFamily?.id ?? ''
   const doneCount = todos.filter(isDone).length
+
+  // Thêm ảnh nhanh: tự tạo kỷ niệm gắn với sự kiện này → trang upload ngay, không hiện form.
+  const quickAddMemory = async () => {
+    if (!currentFamily || creatingMemory) return
+    setCreatingMemory(true)
+    try {
+      const date = event?.solar_date?.slice(0, 10) ?? ''
+      const res = await memoryService.createMemory(currentFamily.id, {
+        title: event?.title ?? `Ảnh ${date}`,
+        event_date: date,
+        event_id: id,
+        visibility_scope: 'family',
+      })
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
+      setCreatingMemory(false)
+    }
+  }
 
   const addTodo = async () => {
     if (!newTodo.trim()) return
@@ -325,11 +345,8 @@ export default function EventDetailPage() {
                 Kỷ niệm gắn với sự kiện này
                 {linkedMemories.length > 0 && <span className="text-muted font-bold">({linkedMemories.length})</span>}
               </h3>
-              <Button
-                size="sm"
-                onClick={() => navigate(`/calendar/add?tab=memory&event_id=${id}&date=${event?.solar_date?.slice(0,10) ?? ''}&title=${encodeURIComponent(event?.title ?? '')}`)}
-              >
-                <Icon name="camera" size={14} /> Thêm kỷ niệm
+              <Button size="sm" loading={creatingMemory} onClick={quickAddMemory}>
+                <Icon name="camera" size={14} /> Thêm ảnh
               </Button>
             </div>
             {linkedMemories.length === 0 ? (

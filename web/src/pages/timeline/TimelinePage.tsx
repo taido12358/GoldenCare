@@ -13,6 +13,8 @@ import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
 import { Icon } from '../../components/Icon'
+import { toast } from '../../store/useToastStore'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 /** Minh hoạ tối giản khi kỷ niệm chưa có ảnh bìa hoặc ảnh lỗi/không tải được. */
 function CoverPlaceholder() {
@@ -36,6 +38,7 @@ export default function TimelinePage() {
   const { user } = useAuthStore()
   const [memories, setMemories] = useState<Memory[]>([])
   const [loading, setLoading] = useState(true)
+  const [creatingMemory, setCreatingMemory] = useState(false)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [sort, setSort] = useState<MemorySort>('newest')
@@ -93,6 +96,25 @@ export default function TimelinePage() {
     setMonth(next)
   }
 
+  const quickAddMemory = async () => {
+    if (!currentFamily || creatingMemory) return
+    setCreatingMemory(true)
+    try {
+      const d = new Date()
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+      const res = await memoryService.createMemory(currentFamily.id, {
+        title: `Ảnh ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
+        event_date: date,
+        visibility_scope: 'family',
+      })
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
+      setCreatingMemory(false)
+    }
+  }
+
   // Thả tim trực tiếp từ thẻ timeline — không cần mở trang chi tiết kỷ niệm
   const handleToggleHeart = async (e: React.MouseEvent, memory: Memory) => {
     e.stopPropagation() // không navigate vào memory detail
@@ -134,7 +156,7 @@ export default function TimelinePage() {
             <Button variant="outline" onClick={() => navigate('/memories/year-review')} size="md" className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
               <Icon name="confetti" size={16} /> Năm nhìn lại
             </Button>
-            <Button onClick={() => navigate('/calendar/add?tab=memory')} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
+            <Button loading={creatingMemory} onClick={quickAddMemory} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
               <span>+</span> Tạo kỷ niệm mới
             </Button>
           </>
@@ -148,7 +170,7 @@ export default function TimelinePage() {
           icon={<Icon name="image" size={36} />}
           title="Chưa có kỷ niệm nào"
           message="Hãy cùng nhau ghi lại những khoảnh khắc đáng nhớ của gia đình để lưu giữ mãi về sau."
-          action={<Button onClick={() => navigate('/calendar/add?tab=memory')}>Tạo kỷ niệm đầu tiên</Button>}
+          action={<Button loading={creatingMemory} onClick={quickAddMemory}>Tạo kỷ niệm đầu tiên</Button>}
         />
       ) : (
         <>
