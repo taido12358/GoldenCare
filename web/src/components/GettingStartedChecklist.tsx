@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from './Icon'
 import { toast } from '../store/useToastStore'
 import { useAvatarUpload } from '../hooks/useAvatarUpload'
+import { useFamilyStore } from '../store/useFamilyStore'
+import { memoryService } from '../services/memoryService'
+import { getFriendlyErrorMessage } from '../utils/errorMessage'
 
 interface ChecklistState {
   hasAvatar: boolean    // đã có ảnh đại diện
@@ -41,12 +44,33 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const { upload } = useAvatarUpload()
+  const { currentFamily } = useFamilyStore()
   const [open, setOpen] = useState<number | null>(null)
+  const [creatingMemory, setCreatingMemory] = useState(false)
   // Việc chăm sóc chỉ tính vào "xong hết" khi gia đình có người thân lớn tuổi
   const careRequired = hasElder === true
   const allDone = hasAvatar && hasMembers && hasMemory && hasEvent && (!careRequired || hasMedication)
 
   if (allDone) return null
+
+  const quickAddMemory = async () => {
+    if (!currentFamily || creatingMemory) return
+    setCreatingMemory(true)
+    try {
+      const d = new Date()
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+      const res = await memoryService.createMemory(currentFamily.id, {
+        title: `Ảnh ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
+        event_date: date,
+        visibility_scope: 'family',
+      })
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
+      setCreatingMemory(false)
+    }
+  }
 
   const dismiss = () => {
     try { localStorage.setItem(DISMISS_KEY, '1') } catch { /* private window */ }
@@ -78,7 +102,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
       title: 'Đăng tấm ảnh đầu tiên',
       desc: 'Một khoảnh khắc gia đình gần đây',
       cta: 'Đăng ảnh',
-      onCta: () => navigate('/calendar/add?tab=memory'),
+      onCta: quickAddMemory,
       steps: ['Bấm “Đăng ảnh”', 'Đặt tên ngắn (ví dụ: “Cơm tối chủ nhật”) và chọn ngày', 'Thêm ảnh, rồi lưu — cả nhà sẽ thấy và thả tim'],
       ideas: ['Bữa cơm gia đình', 'Ảnh cũ ngày xưa (chụp lại ảnh giấy bằng điện thoại)', 'Chuyến đi hoặc dịp lễ Tết', 'Em bé lớn lên từng tháng', 'Góc nhà, vườn cây quen thuộc'],
     },

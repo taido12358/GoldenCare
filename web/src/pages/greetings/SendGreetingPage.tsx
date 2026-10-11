@@ -10,6 +10,9 @@ import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { familyService, FamilyMember } from '../../services/familyService'
 import { greetingService, GreetingTemplate } from '../../services/greetingService'
+import { memoryService } from '../../services/memoryService'
+import { toast } from '../../store/useToastStore'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { GREETING_OCCASIONS, GREETING_STYLES } from '../../config/constants'
 
 export default function SendGreetingPage() {
@@ -31,6 +34,7 @@ export default function SendGreetingPage() {
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sentSuccess, setSentSuccess] = useState(false)
+  const [creatingMemory, setCreatingMemory] = useState(false)
 
   // Tải danh sách thành viên (vào thẳng trang thì store thường rỗng vì members không được persist)
   useEffect(() => {
@@ -107,8 +111,27 @@ export default function SendGreetingPage() {
   // P13: sau khi gửi thành công — hỏi có muốn lưu thành kỷ niệm không
   if (sentSuccess) {
     const d = new Date()
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
     const memTitle = occasion ? `Lời chúc ${occasion}` : 'Lời chúc gia đình'
+
+    const quickSaveAsMemory = async () => {
+      if (!currentFamily || creatingMemory) return
+      setCreatingMemory(true)
+      try {
+        const res = await memoryService.createMemory(currentFamily.id, {
+          title: memTitle,
+          event_date: today,
+          event_id: prefillEventId || undefined,
+          visibility_scope: 'family',
+        })
+        navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+      } catch (err) {
+        toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
+        setCreatingMemory(false)
+      }
+    }
+
     return (
       <div className="page-container max-w-xl animate-fade-in space-y-6">
         <PageHeader icon="💌" title="Gửi lời chúc" subtitle="" backTo="/greetings" backLabel="Quay lại Lời chúc" />
@@ -119,7 +142,7 @@ export default function SendGreetingPage() {
             <p className="text-sm text-muted">Người thân sẽ nhận được lời chúc của bạn.</p>
           </div>
           <div className="flex flex-col gap-3 max-w-xs mx-auto">
-            <Button onClick={() => navigate(`/calendar/add?tab=memory&title=${encodeURIComponent(memTitle)}&date=${today}${prefillEventId ? `&event_id=${prefillEventId}` : ''}`)}>
+            <Button loading={creatingMemory} onClick={quickSaveAsMemory}>
               📸 Lưu thành kỷ niệm
             </Button>
             <Button variant="outline" onClick={() => navigate('/greetings')}>

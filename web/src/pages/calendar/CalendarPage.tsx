@@ -152,6 +152,26 @@ export default function CalendarPage() {
 
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [creatingPhoto, setCreatingPhoto] = useState(false)
+
+  // Thêm ảnh nhanh vào một ngày: tự tạo kỷ niệm (không hiện form) → trang upload ảnh ngay.
+  const quickAddPhoto = async (date: string) => {
+    if (!currentFamily || creatingPhoto) return
+    setCreatingPhoto(true)
+    try {
+      const [y, m, d] = date.split('-')
+      const res = await memoryService.createMemory(currentFamily.id, {
+        title: `Ảnh ngày ${d}/${m}/${y}`,
+        event_date: date,
+        visibility_scope: 'family',
+      })
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
+      setCreatingPhoto(false)
+    }
+  }
+
   const doDelete = async () => {
     if (!currentFamily || !pendingDeleteId) return
     setDeleting(true)
@@ -489,7 +509,7 @@ export default function CalendarPage() {
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => navigate(addUrl(selectedKey))}><Icon name="plus" size={14} weight="bold" /> Thêm ngày đặc biệt</Button>
-                  <Button size="sm" variant="outline" onClick={() => navigate(`/calendar/add?tab=memory&date=${selectedKey}`)}><Icon name="camera" size={14} /> Thêm ảnh</Button>
+                  <Button size="sm" variant="outline" loading={creatingPhoto} onClick={() => quickAddPhoto(selectedKey)}><Icon name="camera" size={14} /> Thêm ảnh</Button>
                 </div>
               </div>
 

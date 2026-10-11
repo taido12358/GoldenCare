@@ -60,6 +60,7 @@ export default function GettingStartedPage() {
   const [eventDate, setEventDate] = useState('')
   const [addingEvent, setAddingEvent] = useState(false)
   const [showEventForm, setShowEventForm] = useState(false)
+  const [creatingMemory, setCreatingMemory] = useState(false)
   const skipSet = useRef(getSkipped())
 
   const setStepDone = (id: StepId) =>
@@ -159,6 +160,25 @@ export default function GettingStartedPage() {
     }
   }
 
+  const quickAddMemory = async () => {
+    if (!currentFamily || creatingMemory) return
+    setCreatingMemory(true)
+    try {
+      const d = new Date()
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+      const res = await memoryService.createMemory(currentFamily.id, {
+        title: `Ảnh ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
+        event_date: date,
+        visibility_scope: 'family',
+      })
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể tạo, vui lòng thử lại.')
+      setCreatingMemory(false)
+    }
+  }
+
   const handleEnablePush = async () => {
     try {
       const result = await enablePush()
@@ -220,7 +240,7 @@ export default function GettingStartedPage() {
       title: 'Đăng kỷ niệm đầu tiên',
       desc: 'Một bức ảnh gia đình, một câu chuyện, một khoảnh khắc đáng giữ lại mãi.',
       cta: 'Thêm ảnh',
-      ctaNav: '/calendar/add?tab=memory',
+      ctaAction: quickAddMemory,
       skippable: true,
     },
     push: {

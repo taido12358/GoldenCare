@@ -10,6 +10,7 @@ import { PageLoader } from '../../components/Spinner'
 import { Icon } from '../../components/Icon'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { cacheGet, cacheSet } from '../../utils/pageCache'
+import { toast } from '../../store/useToastStore'
 
 const PAGE_SIZE = 36
 
@@ -61,6 +62,7 @@ export default function PhotosPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [openIndex, setOpenIndex] = useState<number | null>(null)
+  const [creatingMemory, setCreatingMemory] = useState(false)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const busyRef = useRef(false)
 
@@ -86,6 +88,25 @@ export default function PhotosPage() {
       setLoading(false); setLoadingMore(false)
     }
   }, [currentFamily])
+
+  const quickAddMemory = async () => {
+    if (!currentFamily || creatingMemory) return
+    setCreatingMemory(true)
+    try {
+      const d = new Date()
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+      const res = await memoryService.createMemory(currentFamily.id, {
+        title: `Ảnh ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
+        event_date: date,
+        visibility_scope: 'family',
+      })
+      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
+      setCreatingMemory(false)
+    }
+  }
 
   useEffect(() => {
     // Có bản đệm thì giữ nguyên ảnh đang hiện, chỉ làm mới trang đầu ngầm.
@@ -140,7 +161,7 @@ export default function PhotosPage() {
         title="Ảnh của cả nhà"
         subtitle="Mọi khoảnh khắc đã đăng, xếp theo ngày"
         actions={
-          <Button size="sm" onClick={() => navigate('/calendar/add?tab=memory')} className="!bg-white !text-primary hover:!bg-white hover:!brightness-100">
+          <Button size="sm" loading={creatingMemory} onClick={quickAddMemory} className="!bg-white !text-primary hover:!bg-white hover:!brightness-100">
             <Icon name="plus" size={14} weight="bold" /> Đăng ảnh
           </Button>
         }
@@ -157,7 +178,7 @@ export default function PhotosPage() {
           icon={<Icon name="camera" size={36} />}
           title="Chưa có ảnh nào"
           message="Đăng tấm đầu tiên nhé: bữa cơm gia đình, ảnh cũ ngày xưa, chuyến đi hay một góc nhà quen thuộc."
-          action={<Button onClick={() => navigate('/calendar/add?tab=memory')}><Icon name="plus" size={14} weight="bold" /> Đăng ảnh đầu tiên</Button>}
+          action={<Button loading={creatingMemory} onClick={quickAddMemory}><Icon name="plus" size={14} weight="bold" /> Đăng ảnh đầu tiên</Button>}
         />
       ) : (
         <div className="space-y-8">
