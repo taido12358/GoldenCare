@@ -63,15 +63,15 @@ export function AdminLayout() {
   )
 
   return (
-    <div className="flex h-screen bg-bg overflow-hidden">
-      <aside className="hidden md:flex flex-col w-[180px] bg-primary flex-shrink-0">
+    <div className="admin-print-root flex h-screen bg-bg overflow-hidden">
+      <aside className="print:hidden hidden md:flex flex-col w-[180px] bg-primary flex-shrink-0">
         {brand}
         {nav()}
         {footer}
       </aside>
 
       {open && (
-        <div className="fixed inset-0 z-50 md:hidden" onClick={() => setOpen(false)}>
+        <div className="print:hidden fixed inset-0 z-50 md:hidden" onClick={() => setOpen(false)}>
           <div className="absolute inset-0 bg-ink/50" />
           <aside className="absolute left-0 top-0 bottom-0 w-[220px] bg-primary flex flex-col" onClick={e => e.stopPropagation()}>
             {brand}
@@ -82,12 +82,12 @@ export function AdminLayout() {
       )}
 
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-border flex-shrink-0">
+        <header className="print:hidden md:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-border flex-shrink-0">
           <button onClick={() => setOpen(true)} className="p-1.5 text-ink-soft" aria-label="Mở menu"><Icon name="menu" size={24} /></button>
           <p className="font-semibold text-primary text-base">Quản trị</p>
           <span className="w-8" />
         </header>
-        <main className="flex-1 overflow-y-auto focus:outline-none">
+        <main className="admin-print-scroll flex-1 overflow-y-auto focus:outline-none">
           <div className="max-w-[1100px] mx-auto px-5 md:px-[44px] py-6 md:py-[35px]">
             <Outlet />
           </div>

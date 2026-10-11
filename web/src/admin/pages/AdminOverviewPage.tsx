@@ -48,37 +48,54 @@ export default function AdminOverviewPage() {
     }
   }, [series])
 
+  const printDate = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
   if (loading) return <PageLoader />
 
   return (
     <div className="space-y-[26px] animate-fade-in">
-      <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Tổng quan hệ thống</h1>
+      {/* Hàng tiêu đề + nút xuất PDF */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Tổng quan hệ thống</h1>
+          <p className="hidden print:block text-xs text-ink-soft mt-1">Xuất ngày {printDate} · goldenmemories.vn</p>
+        </div>
+        <button
+          onClick={() => window.print()}
+          className="print:hidden flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 active:scale-95 transition-all flex-shrink-0"
+        >
+          <Icon name="download" size={17} />
+          Xuất PDF
+        </button>
+      </div>
       {error && <Card padding="md" className="text-danger font-semibold">{error}</Card>}
 
       {overview && (
         <>
           {/* ── Người dùng ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-            {/* Tính cả người dùng thật lẫn demo; phần demo luôn được ghi rõ ngay dưới con số */}
-            <StatTile icon="users" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
-              sub={[
-                overview.demo && overview.demo.users > 0 ? `${fmt(overview.demo.real_users)} thật · ${fmt(overview.demo.users)} demo` : '',
-                overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : '',
-              ].filter(Boolean).join(' · ') || undefined} />
-            <StatTile icon="lightning" label="Hoạt động 7 ngày qua" value={<CountUp value={overview.users.active_7d} />} />
-            <StatTile icon="globe" label="Lượt vào web (7 ngày)" value={<CountUp value={overview.visits.web_7d} />}
-              sub={`Hôm nay: ${fmt(overview.visits.web_today)}`} />
-            <StatTile icon="device-mobile-camera" label="Người dùng app (7 ngày)" value={<CountUp value={overview.visits.app_users_7d} />} />
-          </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-            <StatTile icon="house-line" label="Gia đình" value={<CountUp value={overview.families.total} />} />
-            <StatTile icon="images" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} />
-            <StatTile icon="mail-heart" label="Lời chúc đã gửi" value={<CountUp value={overview.content.greetings} />} />
-            <StatTile icon="download" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} />
+          <div className="admin-print-section space-y-[15px]">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+              {/* Tính cả người dùng thật lẫn demo; phần demo luôn được ghi rõ ngay dưới con số */}
+              <StatTile icon="users" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
+                sub={[
+                  overview.demo && overview.demo.users > 0 ? `${fmt(overview.demo.real_users)} thật · ${fmt(overview.demo.users)} demo` : '',
+                  overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : '',
+                ].filter(Boolean).join(' · ') || undefined} />
+              <StatTile icon="lightning" label="Hoạt động 7 ngày qua" value={<CountUp value={overview.users.active_7d} />} />
+              <StatTile icon="globe" label="Lượt vào web (7 ngày)" value={<CountUp value={overview.visits.web_7d} />}
+                sub={`Hôm nay: ${fmt(overview.visits.web_today)}`} />
+              <StatTile icon="device-mobile-camera" label="Người dùng app (7 ngày)" value={<CountUp value={overview.visits.app_users_7d} />} />
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+              <StatTile icon="house-line" label="Gia đình" value={<CountUp value={overview.families.total} />} />
+              <StatTile icon="images" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} />
+              <StatTile icon="mail-heart" label="Lời chúc đã gửi" value={<CountUp value={overview.content.greetings} />} />
+              <StatTile icon="download" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} />
+            </div>
           </div>
 
-          {/* ── Hiệu suất nội dung ── */}
-          <div>
+          {/* ── Nội dung người dùng ── */}
+          <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Nội dung người dùng</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
               <StatTile icon="note" label="Bài đăng kỷ niệm" value={<CountUp value={overview.content.memories} />} />
@@ -89,7 +106,7 @@ export default function AdminOverviewPage() {
           </div>
 
           {/* ── Sức khỏe & Chăm sóc ── */}
-          <div>
+          <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Sức khỏe &amp; Chăm sóc</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
               <StatTile icon="heart" label="Hồ sơ sức khỏe" value={<CountUp value={overview.health.records} />} />
@@ -103,7 +120,7 @@ export default function AdminOverviewPage() {
           </div>
 
           {/* ── Lưu lượng truy cập (18 ngày) ── */}
-          <div>
+          <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Lưu lượng truy cập — 18 ngày</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
               <StatTile icon="globe" label="Tổng lượt ghé thăm" value={<CountUp value={overview.visits.total_18d} />}
@@ -118,15 +135,15 @@ export default function AdminOverviewPage() {
       {/* Mỗi biểu đồ 14 cột kèm số liệu + nhãn ngày: xếp 3 thẻ ngang thì mỗi cột chỉ ~14px, nhãn chồng
           lên nhau và bị thẻ cắt mất — nên xếp dọc cho đủ chỗ; màn hẹp thì biểu đồ tự cuộn ngang. */}
       <div className="space-y-[15px]">
-        <Card padding="md">
+        <Card padding="md" className="admin-print-card">
           <p className="text-base font-semibold text-ink mb-4">Lượt truy cập (web + app)</p>
           <BarChart data={bars.visits} color="bg-primary" height={140} showValues minBarWidth={40} />
         </Card>
-        <Card padding="md">
+        <Card padding="md" className="admin-print-card">
           <p className="text-base font-semibold text-ink mb-4">Người dùng hoạt động / ngày</p>
           <BarChart data={bars.active} color="bg-primary" height={140} showValues minBarWidth={40} />
         </Card>
-        <Card padding="md">
+        <Card padding="md" className="admin-print-card">
           <p className="text-base font-semibold text-ink mb-4">Người dùng mới / ngày</p>
           <BarChart data={bars.fresh} color="bg-primary" height={140} showValues minBarWidth={40} />
         </Card>
