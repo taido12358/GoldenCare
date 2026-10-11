@@ -14,16 +14,13 @@ import { toast } from '../../store/useToastStore'
 
 const PAGE_SIZE = 36
 
-const WINDOW_H  = 300
-const CARD_W    = 160
-const CARD_GAP  = 10
+const WINDOW_H = 300
+const CARD_W   = 160
+const CARD_GAP = 10
 
-// Vùng ô cửa sổ trung tâm (ước tính theo tỉ lệ PNG):
-// cánh trái+phải mỗi bên ~22%, vòm trên ~10%, bậu dưới ~8%
-const OPEN_TOP    = '18%'
-const OPEN_BOTTOM = '12%'
-const OPEN_LEFT   = '23%'
-const OPEN_RIGHT  = '23%'
+// clip-path: inset(top right bottom left round ...)
+// Cắt layer ảnh vừa đúng ô cửa trung tâm — không phụ thuộc vào vị trí pixel của PNG
+const CLIP = 'inset(18% 23% 12% 23% round 8px 8px 4px 4px)'
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   const items = photos.slice(0, 20)
@@ -35,14 +32,10 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
       style={{ height: WINDOW_H, background: '#c9a97a' }}
       aria-hidden="true"
     >
-      {/* Ảnh chỉ hiện trong vùng ô cửa sổ trung tâm */}
+      {/* Layer ảnh — bị cắt chính xác theo clip-path, không tràn ra ngoài ô cửa */}
       <div
-        style={{
-          position: 'absolute',
-          top: OPEN_TOP, bottom: OPEN_BOTTOM,
-          left: OPEN_LEFT, right: OPEN_RIGHT,
-          overflow: 'hidden',
-        }}
+        className="absolute inset-0 overflow-hidden"
+        style={{ clipPath: CLIP }}
       >
         <div
           className="photos-marquee-track"
@@ -55,7 +48,7 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
           ))}
         </div>
       </div>
-      {/* Khung cửa sổ phủ lên trên */}
+      {/* Khung cửa sổ — layer trên cùng, PNG trong suốt ở giữa để lộ ảnh */}
       <img
         src="/window-frame.png"
         alt=""
