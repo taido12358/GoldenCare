@@ -176,7 +176,9 @@ export default function MemoryDetailPage() {
         })
         setMemory(prev => prev ? { ...prev, photos: [...prev.photos, res.data.data.photo] } : prev)
         successCount++
-      } catch {
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Lỗi không xác định'
+        toast.error(`${file.name}: ${msg}`)
         failedNames.push(file.name)
       }
       doneCount++
@@ -186,7 +188,7 @@ export default function MemoryDetailPage() {
     setUploadProgress(null)
     const total = files.length
     if (failedNames.length === 0) toast.success(`Đã tải lên ${successCount}/${total} ảnh.`)
-    else toast.error(`Đã tải lên ${successCount}/${total} ảnh. ${failedNames.length} ảnh lỗi: ${failedNames.join(', ')}`)
+    else if (successCount > 0) toast.success(`Đã tải lên ${successCount}/${total} ảnh. ${failedNames.length} ảnh không tải được.`)
   }
 
   // Bug thật: trước đây dùng `confirm()` gốc trình duyệt — không đồng bộ giao diện với mọi xác nhận
