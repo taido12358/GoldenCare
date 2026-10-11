@@ -34,22 +34,12 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
       style={{ height: WINDOW_H, background: 'white' }}
       aria-hidden="true"
     >
-      {/* Ảnh được mask ngược theo PNG: chỉ hiện qua vùng trong suốt (ô mở giữa),
-          che hoàn toàn ở vùng đục (khung gỗ) và vùng nền trong suốt bên ngoài.
-          mask-composite:exclude = full-white XOR PNG-alpha → đảo ngược alpha PNG.
-          -webkit-mask-composite:source-out cho Safari (cùng hiệu ứng, tên khác). */}
+      {/* clip-path inset cắt ảnh lùi vào ~5% hai bên rìa — phần ngoài tự hiện nền trắng
+          của container thay vì ảnh, che vùng trong suốt ngoài-khung của PNG.
+          Không dùng mask-composite vì PNG có alpha=0 cả bên trong lẫn bên ngoài khung. */}
       <div
         className="absolute inset-0 overflow-hidden"
-        style={{
-          maskImage: 'linear-gradient(white, white), url(/window-frame.png)',
-          maskSize: '100% 100%',
-          maskRepeat: 'no-repeat',
-          maskComposite: 'exclude',
-          WebkitMaskImage: 'linear-gradient(white, white), url(/window-frame.png)',
-          WebkitMaskSize: '100% 100%',
-          WebkitMaskRepeat: 'no-repeat',
-          WebkitMaskComposite: 'source-out',
-        } as React.CSSProperties}
+        style={{ clipPath: 'inset(0% 5%)' }}
       >
         <div
           className="photos-marquee-track"
