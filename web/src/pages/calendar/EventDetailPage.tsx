@@ -327,7 +327,7 @@ export default function EventDetailPage() {
               </h3>
               <Button
                 size="sm"
-                onClick={() => navigate(`/memories/create?event_id=${id}&date=${event?.solar_date?.slice(0,10) ?? ''}&title=${encodeURIComponent(event?.title ?? '')}`)}
+                onClick={() => navigate(`/calendar/add?tab=memory&event_id=${id}&date=${event?.solar_date?.slice(0,10) ?? ''}&title=${encodeURIComponent(event?.title ?? '')}`)}
               >
                 <Icon name="camera" size={14} /> Thêm kỷ niệm
               </Button>

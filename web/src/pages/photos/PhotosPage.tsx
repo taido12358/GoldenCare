@@ -113,7 +113,7 @@ export default function PhotosPage() {
         title="Ảnh của cả nhà"
         subtitle="Mọi khoảnh khắc đã đăng, xếp theo ngày"
         actions={
-          <Button size="sm" onClick={() => navigate('/memories/create')} className="!bg-white !text-primary hover:!bg-white hover:!brightness-100">
+          <Button size="sm" onClick={() => navigate('/calendar/add?tab=memory')} className="!bg-white !text-primary hover:!bg-white hover:!brightness-100">
             <Icon name="plus" size={14} weight="bold" /> Đăng ảnh
           </Button>
         }
@@ -128,7 +128,7 @@ export default function PhotosPage() {
           icon={<Icon name="camera" size={36} />}
           title="Chưa có ảnh nào"
           message="Đăng tấm đầu tiên nhé: bữa cơm gia đình, ảnh cũ ngày xưa, chuyến đi hay một góc nhà quen thuộc."
-          action={<Button onClick={() => navigate('/memories/create')}><Icon name="plus" size={14} weight="bold" /> Đăng ảnh đầu tiên</Button>}
+          action={<Button onClick={() => navigate('/calendar/add?tab=memory')}><Icon name="plus" size={14} weight="bold" /> Đăng ảnh đầu tiên</Button>}
         />
       ) : (
         <div className="space-y-8">

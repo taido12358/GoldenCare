@@ -220,7 +220,7 @@ export default function GettingStartedPage() {
       title: 'Đăng kỷ niệm đầu tiên',
       desc: 'Một bức ảnh gia đình, một câu chuyện, một khoảnh khắc đáng giữ lại mãi.',
       cta: 'Thêm ảnh',
-      ctaNav: '/memories/create',
+      ctaNav: '/calendar/add?tab=memory',
       skippable: true,
     },
     push: {

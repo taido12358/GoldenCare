@@ -489,7 +489,7 @@ export default function CalendarPage() {
                 </h2>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => navigate(addUrl(selectedKey))}><Icon name="plus" size={14} weight="bold" /> Thêm ngày đặc biệt</Button>
-                  <Button size="sm" variant="outline" onClick={() => navigate(`/memories/create?date=${selectedKey}`)}><Icon name="camera" size={14} /> Thêm ảnh</Button>
+                  <Button size="sm" variant="outline" onClick={() => navigate(`/calendar/add?tab=memory&date=${selectedKey}`)}><Icon name="camera" size={14} /> Thêm ảnh</Button>
                 </div>
               </div>
 
