@@ -14,36 +14,48 @@ import { toast } from '../../store/useToastStore'
 
 const PAGE_SIZE = 36
 
-const WINDOW_H = 280
-const CARD_H   = 220
-const CARD_W   = 180
-const CARD_GAP = 12
+const WINDOW_H  = 300
+const CARD_W    = 160
+const CARD_GAP  = 10
+
+// Vùng ô cửa sổ trung tâm (ước tính theo tỉ lệ PNG):
+// cánh trái+phải mỗi bên ~22%, vòm trên ~10%, bậu dưới ~8%
+const OPEN_TOP    = '10%'
+const OPEN_BOTTOM = '8%'
+const OPEN_LEFT   = '22%'
+const OPEN_RIGHT  = '22%'
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   const items = photos.slice(0, 20)
-  const duration = Math.max(30, Math.round(items.length * (CARD_W + CARD_GAP) / 55))
-  const padV = (WINDOW_H - CARD_H) / 2
+  const duration = Math.max(28, Math.round(items.length * (CARD_W + CARD_GAP) / 55))
 
   return (
     <div
       className="relative overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
-      style={{ height: WINDOW_H, background: 'linear-gradient(180deg, #e8d5c4 0%, #f5e8db 100%)' }}
+      style={{ height: WINDOW_H, background: '#c9a97a' }}
       aria-hidden="true"
     >
-      {/* Ảnh cuộn phía sau khung */}
-      <div className="absolute inset-0 overflow-hidden">
+      {/* Ảnh chỉ hiện trong vùng ô cửa sổ trung tâm */}
+      <div
+        style={{
+          position: 'absolute',
+          top: OPEN_TOP, bottom: OPEN_BOTTOM,
+          left: OPEN_LEFT, right: OPEN_RIGHT,
+          overflow: 'hidden',
+        }}
+      >
         <div
           className="photos-marquee-track"
-          style={{ '--marquee-duration': `${duration}s`, paddingBlock: padV } as React.CSSProperties}
+          style={{ '--marquee-duration': `${duration}s`, height: '100%', alignItems: 'stretch' } as React.CSSProperties}
         >
           {[...items, ...items].map((photo, i) => (
-            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, height: CARD_H, marginRight: CARD_GAP, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}>
+            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, flexShrink: 0, marginRight: CARD_GAP, overflow: 'hidden' }}>
               <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             </div>
           ))}
         </div>
       </div>
-      {/* Khung cửa sổ phủ lên trên — PNG có vùng trong suốt ở giữa để lộ ảnh bên dưới */}
+      {/* Khung cửa sổ phủ lên trên */}
       <img
         src="/window-frame.png"
         alt=""
