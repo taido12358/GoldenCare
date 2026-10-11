@@ -14,29 +14,41 @@ import { toast } from '../../store/useToastStore'
 
 const PAGE_SIZE = 36
 
-const CARD_SIZE = 140
-const CARD_GAP  = 14
+const WINDOW_H = 280
+const CARD_H   = 220
+const CARD_W   = 180
+const CARD_GAP = 12
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   const items = photos.slice(0, 20)
-  const duration = Math.max(28, Math.round(items.length * (CARD_SIZE + CARD_GAP) / 60))
+  const duration = Math.max(30, Math.round(items.length * (CARD_W + CARD_GAP) / 55))
+  const padV = (WINDOW_H - CARD_H) / 2
 
   return (
     <div
-      className="photos-marquee-wrap overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
-      style={{ height: CARD_SIZE + 16, background: 'var(--color-warm-50, #fdf8f5)' }}
+      className="relative overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
+      style={{ height: WINDOW_H, background: 'linear-gradient(180deg, #e8d5c4 0%, #f5e8db 100%)' }}
       aria-hidden="true"
     >
-      <div
-        className="photos-marquee-track"
-        style={{ '--marquee-duration': `${duration}s`, paddingBlock: 8 } as React.CSSProperties}
-      >
-        {[...items, ...items].map((photo, i) => (
-          <div key={`${photo.id}-${i}`} style={{ width: CARD_SIZE, height: CARD_SIZE, marginRight: CARD_GAP, borderRadius: 14, overflow: 'hidden', flexShrink: 0 }}>
-            <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          </div>
-        ))}
+      {/* Ảnh cuộn phía sau khung */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div
+          className="photos-marquee-track"
+          style={{ '--marquee-duration': `${duration}s`, paddingBlock: padV } as React.CSSProperties}
+        >
+          {[...items, ...items].map((photo, i) => (
+            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, height: CARD_H, marginRight: CARD_GAP, borderRadius: 10, overflow: 'hidden', flexShrink: 0 }}>
+              <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            </div>
+          ))}
+        </div>
       </div>
+      {/* Khung cửa sổ phủ lên trên — PNG có vùng trong suốt ở giữa để lộ ảnh bên dưới */}
+      <img
+        src="/window-frame.png"
+        alt=""
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', zIndex: 10, pointerEvents: 'none', userSelect: 'none' }}
+      />
     </div>
   )
 }
