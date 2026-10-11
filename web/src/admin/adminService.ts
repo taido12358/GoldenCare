@@ -3,8 +3,10 @@ import { adminApi } from './adminApi'
 export interface AdminOverview {
   users:    { total: number; new_7d: number; active_7d: number; locked: number }
   families: { total: number }
-  content:  { memories: number; photos: number; greetings: number; events: number; storage_bytes: number }
-  visits:   { web_today: number; web_7d: number; web_users_7d: number; app_users_7d: number }
+  content:  { memories: number; photos: number; audio: number; greetings: number; events: number; storage_bytes: number }
+  health:   { records: number; bmi: number; medications: number; medication_logs: number }
+  visits:   { web_today: number; web_7d: number; web_users_7d: number; app_users_7d: number;
+              total_18d: number; anon_pct: number; bounce_rate: number }
   plans:    { plan: string; n: number }[]
   /** Số tài khoản demo (id `dd000000-…`) và số người dùng thật; `users.total` đã gồm cả hai. */
   demo?:    { users: number; real_users: number; included: boolean }
