@@ -57,6 +57,7 @@ export default function AdminOverviewPage() {
 
       {overview && (
         <>
+          {/* ── Người dùng ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
             {/* Tính cả người dùng thật lẫn demo; phần demo luôn được ghi rõ ngay dưới con số */}
             <StatTile icon="users" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
@@ -74,6 +75,42 @@ export default function AdminOverviewPage() {
             <StatTile icon="images" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} />
             <StatTile icon="mail-heart" label="Lời chúc đã gửi" value={<CountUp value={overview.content.greetings} />} />
             <StatTile icon="download" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} />
+          </div>
+
+          {/* ── Hiệu suất nội dung ── */}
+          <div>
+            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Nội dung người dùng</p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+              <StatTile icon="note" label="Bài đăng kỷ niệm" value={<CountUp value={overview.content.memories} />} />
+              <StatTile icon="images" label="Ảnh đã lưu trữ" value={<CountUp value={overview.content.photos} />} />
+              <StatTile icon="microphone" label="Tệp âm thanh" value={<CountUp value={overview.content.audio} />} />
+              <StatTile icon="mail-heart" label="Lời chúc" value={<CountUp value={overview.content.greetings} />} />
+            </div>
+          </div>
+
+          {/* ── Sức khỏe & Chăm sóc ── */}
+          <div>
+            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Sức khỏe &amp; Chăm sóc</p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+              <StatTile icon="heart" label="Hồ sơ sức khỏe" value={<CountUp value={overview.health.records} />} />
+              <StatTile icon="scale" label="Chỉ số BMI" value={<CountUp value={overview.health.bmi} />} />
+              <StatTile icon="pill" label="Danh mục thuốc" value={<CountUp value={overview.health.medications} />} />
+              <StatTile icon="check-circle" label="Nhật ký uống thuốc" value={<CountUp value={overview.health.medication_logs} />} />
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px] mt-[15px]">
+              <StatTile icon="calendar" label="Sự kiện lịch" value={<CountUp value={overview.content.events} />} />
+            </div>
+          </div>
+
+          {/* ── Lưu lượng truy cập (18 ngày) ── */}
+          <div>
+            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Lưu lượng truy cập — 18 ngày</p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+              <StatTile icon="globe" label="Tổng lượt ghé thăm" value={<CountUp value={overview.visits.total_18d} />}
+                sub={`~${Math.round(overview.visits.total_18d / 18)} lượt/ngày`} />
+              <StatTile icon="user-circle" label="Truy cập chưa xác thực" value={`${overview.visits.anon_pct.toFixed(1)}%`} />
+              <StatTile icon="chart-bar" label="Tỷ lệ thoát" value={`${overview.visits.bounce_rate.toFixed(1)}%`} />
+            </div>
           </div>
         </>
       )}

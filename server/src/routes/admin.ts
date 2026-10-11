@@ -84,7 +84,8 @@ router.get('/overview', async (req: Request, res: Response): Promise<void> => {
   const { exclude, notDemo, visitReal } = demoFilter(req)
   const [
     totalUsers, newUsers7d, activeUsers7d, lockedUsers,
-    totalFamilies, totalMemories, totalPhotos, totalGreetings, totalEvents,
+    totalFamilies, totalMemories, totalPhotos, totalAudio, totalGreetings, totalEvents,
+    totalHealthRecords, totalBmiRecords, totalMedications, totalMedicationLogs,
     webVisitsToday, webVisits7d, webUsers7d, appUsers7d,
   ] = await Promise.all([
     // Mặc định tính cả người dùng thật lẫn demo (id demo bắt đầu `dd000000-`, xem scripts/demoWeekPlan.ts); số thật/demo
@@ -96,8 +97,13 @@ router.get('/overview', async (req: Request, res: Response): Promise<void> => {
     count(`SELECT COUNT(*) n FROM families WHERE ${notDemo}`),
     count(`SELECT COUNT(*) n FROM memories WHERE ${notDemo}`),
     count(`SELECT COUNT(*) n FROM photos WHERE ${notDemo}`),
+    count('SELECT COUNT(*) n FROM memory_audio'),
     count('SELECT COUNT(*) n FROM greetings'),
     count(`SELECT COUNT(*) n FROM calendar_events WHERE ${notDemo}`),
+    count('SELECT COUNT(*) n FROM health_records'),
+    count('SELECT COUNT(*) n FROM bmi_records'),
+    count('SELECT COUNT(*) n FROM medications'),
+    count('SELECT COUNT(*) n FROM medication_logs'),
     // "Lượt vào web" chỉ đếm kind='visit' (mỗi phiên mở web 1 dòng) — kind='activity' là gọi API.
     // Bug thật: trước đây dùng CURDATE() — MySQL (Docker, không set TZ) tính theo giờ UTC của server
     // DB, không phải giờ VN, nên từ 00:00–07:00 giờ VN mỗi ngày "hôm nay" bị lệch về hôm qua. Dùng
@@ -114,13 +120,43 @@ router.get('/overview', async (req: Request, res: Response): Promise<void> => {
   const demoUsers = await count(`SELECT COUNT(*) n FROM users WHERE id LIKE '${DEMO_ID_LIKE}'`)
   const realUsers = await count(`SELECT COUNT(*) n FROM users WHERE ${NOT_DEMO_SQL}`)
 
+  // Thống kê lưu lượng 18 ngày: tổng lượt visit, tỷ lệ chưa xác thực, tỷ lệ thoát.
+  // "Thoát" = phiên (user × ngày) chỉ có visit, không có activity — dấu hiệu người dùng xác thực vào
+  // rồi thoát ngay không tương tác. Anon không tính vào bounce (không có user_id để liên kết phiên).
+  const visitRaw = await queryOne<{ total: number; anon: number }>(`
+    SELECT COUNT(*) total, SUM(user_id IS NULL) anon
+    FROM visit_logs
+    WHERE platform='web' AND kind='visit' AND ${visitReal}
+      AND created_at >= NOW() - INTERVAL 18 DAY
+  `)
+  const bounceRaw = await queryOne<{ total: number; bounced: number }>(`
+    WITH sa AS (
+      SELECT user_id,
+        DATE(CONVERT_TZ(created_at, '+00:00', '+07:00')) vd,
+        SUM(kind = 'activity') acts
+      FROM visit_logs
+      WHERE user_id IS NOT NULL AND platform = 'web' AND ${visitReal}
+        AND created_at >= NOW() - INTERVAL 18 DAY
+      GROUP BY user_id, DATE(CONVERT_TZ(created_at, '+00:00', '+07:00'))
+    )
+    SELECT COUNT(*) total, SUM(acts = 0) bounced FROM sa
+  `)
+  const visits18dTotal = visitRaw?.total ?? 0
+  const visits18dAnon  = visitRaw?.anon  ?? 0
+  const anon_pct       = visits18dTotal > 0 ? Math.round((visits18dAnon / visits18dTotal) * 1000) / 10 : 0
+  const bounceTotal    = bounceRaw?.total   ?? 0
+  const bounceBounced  = bounceRaw?.bounced ?? 0
+  const bounce_rate    = bounceTotal > 0 ? Math.round((bounceBounced / bounceTotal) * 1000) / 10 : 0
+
   res.json({
     success: true,
     data: {
       users:    { total: totalUsers, new_7d: newUsers7d, active_7d: activeUsers7d, locked: lockedUsers },
       families: { total: totalFamilies },
-      content:  { memories: totalMemories, photos: totalPhotos, greetings: totalGreetings, events: totalEvents, storage_bytes: Number(storage?.total ?? 0) },
-      visits:   { web_today: webVisitsToday, web_7d: webVisits7d, web_users_7d: webUsers7d, app_users_7d: appUsers7d },
+      content:  { memories: totalMemories, photos: totalPhotos, audio: totalAudio, greetings: totalGreetings, events: totalEvents, storage_bytes: Number(storage?.total ?? 0) },
+      health:   { records: totalHealthRecords, bmi: totalBmiRecords, medications: totalMedications, medication_logs: totalMedicationLogs },
+      visits:   { web_today: webVisitsToday, web_7d: webVisits7d, web_users_7d: webUsers7d, app_users_7d: appUsers7d,
+                  total_18d: visits18dTotal, anon_pct, bounce_rate },
       plans,
       // included=false khi gọi ?demo=exclude. real_users/demo_users luôn là số thật của DB, để UI hiện rõ phần demo.
       demo:     { users: demoUsers, real_users: realUsers, included: !exclude },
