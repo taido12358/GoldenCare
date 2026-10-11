@@ -20,7 +20,7 @@ const CARD_GAP = 10
 
 // clip-path: inset(top right bottom left round ...)
 // Cắt layer ảnh vừa đúng ô cửa trung tâm — không phụ thuộc vào vị trí pixel của PNG
-const CLIP = 'inset(18% 23% 12% 23% round 8px 8px 4px 4px)'
+const CLIP = 'inset(22% 23% 12% 23% round 8px 8px 4px 4px)'
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   const items = photos.slice(0, 20)
