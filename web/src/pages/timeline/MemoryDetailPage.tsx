@@ -343,7 +343,7 @@ export default function MemoryDetailPage() {
             ref={fileRef}
             type="file"
             multiple
-            accept="image/*"
+            accept="image/*,image/heic,image/heif,.heic,.heif"
             className="hidden"
             onChange={e => handleUpload(e.target.files)}
           />
