@@ -16,23 +16,15 @@ const PAGE_SIZE = 36
 
 const WINDOW_H = 300
 const CARD_W = 200
-// Mỗi nửa track phải đủ rộng để che hết phần nhìn thấy trong cửa sổ ở mọi màn hình.
-// Container tối đa ~1024px, right-clip 26% → visible right ≈ 757px.
-// Để translateX(-50%) không để lộ khoảng trắng: half_width >> 757px.
+// Mỗi nửa track phải rộng hơn container lớn nhất (~1024px) để translateX(-50%)
+// không bao giờ để lộ khoảng trắng.
 const MIN_HALF_PX = 2400
 
-// Đo pixel thực từ PNG 1475×1066:
-//   arch bottom worst-case: 17.4% from top  → top  clip = 19%
-//   sill top   worst-case: 25.6% from bot   → bot  clip = 27%
-//   left  wing worst-case: 23.8% from left  → left clip = 25%
-//   right wing worst-case: 24.5% from right → right clip = 26%
-const CLIP = 'inset(19% 26% 27% 25%)'
-
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
-  // Lặp ảnh cho đến khi 1 nửa track đủ rộng — tránh lộ khoảng trắng khi ít ảnh
+  // Lặp ảnh cho đến khi 1 nửa track đủ rộng
   let half = [...photos]
   while (half.length * CARD_W < MIN_HALF_PX) half = [...half, ...photos]
-  const allItems = [...half, ...half] // 2 bộ giống nhau để translateX(-50%) loop liền mạch
+  const allItems = [...half, ...half]
 
   const duration = Math.max(28, Math.round(half.length * CARD_W / 55))
 
@@ -42,11 +34,9 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
       style={{ height: WINDOW_H, background: 'white' }}
       aria-hidden="true"
     >
-      {/* Layer ảnh — bị cắt chính xác theo clip-path, không tràn ra ngoài ô cửa */}
-      <div
-        className="absolute inset-0 overflow-hidden"
-        style={{ clipPath: CLIP }}
-      >
+      {/* Ảnh lấp đầy toàn bộ container — khung PNG che phần ngoài ô cửa bằng pixel opacity,
+          không dùng clip-path vì clip tọa độ cứng bị lệch khi container thay đổi tỉ lệ. */}
+      <div className="absolute inset-0 overflow-hidden">
         <div
           className="photos-marquee-track"
           style={{ '--marquee-duration': `${duration}s`, height: '100%', alignItems: 'stretch' } as React.CSSProperties}
@@ -58,7 +48,9 @@ function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
           ))}
         </div>
       </div>
-      {/* Khung cửa sổ — layer trên cùng, PNG trong suốt ở giữa để lộ ảnh */}
+      {/* Khung cửa sổ — che ảnh bằng phần đục, lộ ảnh qua phần trong suốt.
+          objectFit:fill co giãn PNG đều cả 2 chiều nên vùng trong suốt luôn khớp
+          đúng với container ở mọi kích thước màn hình, không cần đo tay. */}
       <img
         src="/window-frame.png"
         alt=""
