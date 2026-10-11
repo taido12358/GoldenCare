@@ -20,10 +20,10 @@ const CARD_GAP  = 10
 
 // Vùng ô cửa sổ trung tâm (ước tính theo tỉ lệ PNG):
 // cánh trái+phải mỗi bên ~22%, vòm trên ~10%, bậu dưới ~8%
-const OPEN_TOP    = '10%'
-const OPEN_BOTTOM = '8%'
-const OPEN_LEFT   = '22%'
-const OPEN_RIGHT  = '22%'
+const OPEN_TOP    = '18%'
+const OPEN_BOTTOM = '12%'
+const OPEN_LEFT   = '23%'
+const OPEN_RIGHT  = '23%'
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
   const items = photos.slice(0, 20)
