@@ -4,6 +4,7 @@ import { randomInt } from 'crypto'
 import { query, queryOne } from '../config/db'
 import { PLAN_META } from './subscription'
 import { requireAuth, requireGroupAccess, requireGroupRole } from '../middleware/auth'
+import { rateLimit } from '../middleware/rateLimit'
 import { buildTodaySummary } from '../services/todaySummary'
 import { todayISO } from '../utils/dateUtils'
 
@@ -68,6 +69,64 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
   const group = await queryOne('SELECT * FROM family_groups WHERE id=?', [gid])
   const isElder = await _isElder(req.user!.id)
   res.status(201).json({ success: true, data: { group_role: 'group_admin', family_group: group ? hideGroupBillingIfElder(group, isElder) : group } })
+})
+
+// Ẩn storage/plan cho elder — quy tắc bất biến #2, nhất quán với family.ts hideStorageIfElder.
+function hideFamilyStorageIfElder<T extends { storage_used_bytes?: unknown; storage_limit_bytes?: unknown; subscription_plan?: unknown }>(
+  family: T, isElder: boolean,
+): T {
+  if (!isElder) return family
+  const { storage_used_bytes: _u, storage_limit_bytes: _l, subscription_plan: _p, ...rest } = family
+  return rest as T
+}
+
+const joinGroupLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  bodyKeyField: 'invite_code',
+  message: 'Bạn đã thử mã mời quá nhiều lần. Vui lòng thử lại sau ít phút.',
+})
+
+// POST /v1/family-groups/join — tham gia dòng họ bằng mã mời dòng họ.
+// Tạo gia đình mới cho người dùng trong dòng họ đó; người dùng trở thành admin của gia đình mới
+// và group_member của dòng họ. Phân biệt với POST /v1/families/join (tham gia nhánh cụ thể).
+router.post('/join', requireAuth, joinGroupLimiter, async (req: Request, res: Response): Promise<void> => {
+  const { invite_code } = req.body as { invite_code?: string }
+  if (!invite_code) { res.status(400).json({ success: false, error: 'invite_code là bắt buộc' }); return }
+
+  const group = await queryOne<{ id: string; name: string }>('SELECT id, name FROM family_groups WHERE invite_code=?', [invite_code.toUpperCase()])
+  if (!group) { res.status(404).json({ success: false, error: 'Mã mời không hợp lệ hoặc đã hết hạn' }); return }
+
+  const existing = await queryOne('SELECT id FROM group_members WHERE group_id=? AND user_id=?', [group.id, req.user!.id])
+  if (existing) { res.status(400).json({ success: false, error: 'Bạn đã là thành viên của dòng họ này rồi' }); return }
+
+  const person = await queryOne<{ role: string; name: string | null }>('SELECT role, name FROM users WHERE id=?', [req.user!.id])
+  const familyName = person?.name?.trim() || 'Gia đình của tôi'
+  const isElder = person?.role === 'elder'
+
+  const fid = uuid()
+  let familyInserted = false
+  for (let i = 0; i < 10 && !familyInserted; i++) {
+    try {
+      await query(
+        'INSERT INTO families (id, name, invite_code, created_by, family_group_id) VALUES (?, ?, ?, ?, ?)',
+        [fid, familyName, randomGroupInviteCode(), req.user!.id, group.id],
+      )
+      familyInserted = true
+    } catch (e: any) { if (e.code !== 'ER_DUP_ENTRY') throw e }
+  }
+  if (!familyInserted) { res.status(500).json({ success: false, error: 'Không thể tạo mã mời duy nhất' }); return }
+
+  await query("INSERT INTO subscriptions (id, family_id, plan, storage_limit_bytes) VALUES (?, ?, 'free', ?)", [uuid(), fid, PLAN_META.free.storage])
+  await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
+  await query('INSERT INTO group_members (id, group_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), group.id, req.user!.id, 'group_member'])
+
+  const family = await queryOne<Record<string, unknown>>(
+    `SELECT f.*, COALESCE(s.storage_used_bytes,0) AS storage_used_bytes, COALESCE(s.storage_limit_bytes,?) AS storage_limit_bytes
+     FROM families f LEFT JOIN subscriptions s ON f.id = s.family_id WHERE f.id=?`,
+    [PLAN_META.free.storage, fid],
+  )
+  res.status(201).json({ success: true, data: { family: family ? hideFamilyStorageIfElder(family, isElder) : family, member_role: 'admin' } })
 })
 
 // GET /v1/family-groups/:gid — thông tin dòng họ + tóm tắt (số nhánh, số thành viên). Danh sách đầy

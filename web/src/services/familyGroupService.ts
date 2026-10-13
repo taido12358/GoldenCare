@@ -1,4 +1,5 @@
 import api from './api'
+import type { Family } from './familyService'
 
 /**
  * Dòng họ (ADR-0011) — chứa nhiều gia đình nhỏ (Family). Billing đặt ở cấp này.
@@ -67,4 +68,7 @@ export const familyGroupService = {
 
   getStats: (gid: string) =>
     api.get<{ success: boolean; data: { totals: GroupStatsTotals; branches: GroupStatsBranch[] } }>(`/family-groups/${gid}/stats`),
+
+  joinByGroupCode: (invite_code: string) =>
+    api.post<{ success: boolean; data: { family: Family; member_role: string } }>('/family-groups/join', { invite_code }),
 }
