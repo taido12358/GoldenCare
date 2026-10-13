@@ -49,18 +49,24 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 
   const fid = uuid()
   const gid = uuid()
-  let inviteCode = randomInviteCode()
-  // Ensure unique code
-  while (await queryOne('SELECT id FROM families WHERE invite_code=?', [inviteCode])) {
-    inviteCode = randomInviteCode()
+  // Sinh mã trực tiếp → retry khi INSERT báo ER_DUP_ENTRY (loại bỏ race window của pattern SELECT→INSERT).
+  let groupInserted = false
+  for (let i = 0; i < 10 && !groupInserted; i++) {
+    try {
+      await query('INSERT INTO family_groups (id, name, invite_code, subscription_owner_id) VALUES (?, ?, ?, ?)', [gid, name.trim(), randomInviteCode(), req.user!.id])
+      groupInserted = true
+    } catch (e: any) { if (e.code !== 'ER_DUP_ENTRY') throw e }
   }
-  let groupInviteCode = randomInviteCode()
-  while (await queryOne('SELECT id FROM family_groups WHERE invite_code=?', [groupInviteCode])) {
-    groupInviteCode = randomInviteCode()
-  }
+  if (!groupInserted) throw new Error('Không thể tạo mã mời dòng họ duy nhất')
 
-  await query('INSERT INTO family_groups (id, name, invite_code, subscription_owner_id) VALUES (?, ?, ?, ?)', [gid, name.trim(), groupInviteCode, req.user!.id])
-  await query('INSERT INTO families (id, name, invite_code, created_by, family_group_id) VALUES (?, ?, ?, ?, ?)', [fid, name.trim(), inviteCode, req.user!.id, gid])
+  let familyInserted = false
+  for (let i = 0; i < 10 && !familyInserted; i++) {
+    try {
+      await query('INSERT INTO families (id, name, invite_code, created_by, family_group_id) VALUES (?, ?, ?, ?, ?)', [fid, name.trim(), randomInviteCode(), req.user!.id, gid])
+      familyInserted = true
+    } catch (e: any) { if (e.code !== 'ER_DUP_ENTRY') throw e }
+  }
+  if (!familyInserted) throw new Error('Không thể tạo mã mời gia đình duy nhất')
   await query('INSERT INTO family_members (id, family_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), fid, req.user!.id, 'admin'])
   await query('INSERT INTO group_members (id, group_id, user_id, role) VALUES (?, ?, ?, ?)', [uuid(), gid, req.user!.id, 'group_admin'])
   await query("INSERT INTO subscriptions (id, family_id, plan, storage_limit_bytes) VALUES (?, ?, 'free', ?)", [uuid(), fid, PLAN_META.free.storage])
@@ -213,11 +219,16 @@ router.get('/:id/members', requireAuth, async (req: Request, res: Response): Pro
 // thể thu hồi (rủi ro bảo mật tích luỹ theo thời gian nếu mã bị lộ) — cho phép admin tạo mã mới,
 // mã cũ ngay lập tức mất hiệu lực (không còn khớp bản ghi nào trong `families`).
 router.post('/:fid/invite-code/regenerate', requireAuth, requireFamilyMember, requireFamilyRole('admin'), async (req: Request, res: Response): Promise<void> => {
-  let inviteCode = randomInviteCode()
-  while (await queryOne('SELECT id FROM families WHERE invite_code=?', [inviteCode])) {
-    inviteCode = randomInviteCode()
+  let inviteCode: string | undefined
+  for (let i = 0; i < 10; i++) {
+    const candidate = randomInviteCode()
+    try {
+      await query('UPDATE families SET invite_code=? WHERE id=?', [candidate, req.params.fid])
+      inviteCode = candidate
+      break
+    } catch (e: any) { if (e.code !== 'ER_DUP_ENTRY') throw e }
   }
-  await query('UPDATE families SET invite_code=? WHERE id=?', [inviteCode, req.params.fid])
+  if (!inviteCode) throw new Error('Không thể tạo mã mời duy nhất')
   res.json({ success: true, data: { invite_code: inviteCode } })
 })
 

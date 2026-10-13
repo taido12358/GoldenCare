@@ -27,7 +27,7 @@ router.put('/:filename', requireAuth, async (req: Request, res: Response): Promi
     res.status(403).json({ success: false, error: 'Liên kết tải lên không hợp lệ hoặc đã hết hạn' })
     return
   }
-  if (token.created_by && token.created_by !== req.user!.id) {
+  if (!token.created_by || token.created_by !== req.user!.id) {
     res.status(403).json({ success: false, error: 'Liên kết tải lên này không thuộc về bạn' })
     return
   }

@@ -160,6 +160,7 @@ export default function LoginPage() {
             autoFocus
             uiSize="lg"
           />
+          <p className="text-xs text-ink-soft -mt-2">Chưa có tài khoản? Nhập email — tài khoản sẽ được tạo tự động, không cần mật khẩu.</p>
           <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full mt-2">
             {cooldown > 0 ? `Thử lại sau ${cooldown} giây` : 'Gửi mã qua email'}
           </Button>

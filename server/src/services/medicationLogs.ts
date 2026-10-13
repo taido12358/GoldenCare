@@ -21,15 +21,17 @@ export async function ensureLogsForUser(userId: string, date: string): Promise<v
      WHERE user_id=? AND is_active=1 AND start_date<=? AND (end_date IS NULL OR end_date>=?)`,
     [userId, date, date]
   )
+  const rows: unknown[][] = []
   for (const m of meds) {
     // parseReminderTimes loại phần tử không hợp lệ thay vì ném ngoại lệ — thuốc hỏng chỉ bị bỏ qua
-    const times = parseReminderTimes(m.reminder_times)
-    for (const t of times) {
-      await query(
-        'INSERT IGNORE INTO medication_logs (id, medication_id, user_id, scheduled_time, log_date, status) VALUES (?, ?, ?, ?, ?, ?)',
-        [uuid(), m.id, userId, t, date, 'pending']
-      )
-    }
+    for (const t of parseReminderTimes(m.reminder_times)) rows.push([uuid(), m.id, userId, t, date, 'pending'])
+  }
+  for (let i = 0; i < rows.length; i += LOG_INSERT_BATCH) {
+    const batch = rows.slice(i, i + LOG_INSERT_BATCH)
+    await query(
+      `INSERT IGNORE INTO medication_logs (id, medication_id, user_id, scheduled_time, log_date, status) VALUES ${batch.map(() => '(?,?,?,?,?,?)').join(',')}`,
+      batch.flat()
+    )
   }
 }
 

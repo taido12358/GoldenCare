@@ -94,13 +94,19 @@ export default function GrandchildHomePage() {
   const isElder = user?.role === 'elder'
 
   useEffect(() => {
+    let alive = true
     if (!currentFamily || isElder) { setLoading(false); return }
     Promise.allSettled([
       loadEvents(currentFamily.id),
       loadSub(currentFamily.id),
       loadMembers(currentFamily.id),
       loadLatestMemory(currentFamily.id),
-    ]).finally(() => { cacheSet(`home:loaded:${currentFamily.id}`, true); setLoading(false) })
+    ]).then(results => {
+      if (!alive) return
+      if (results.some(r => r.status === 'fulfilled')) cacheSet(`home:loaded:${currentFamily.id}`, true)
+      setLoading(false)
+    })
+    return () => { alive = false }
   }, [currentFamily, isElder, loadEvents, loadSub, loadMembers, loadLatestMemory])
 
   // Chỉ số sức khỏe hôm nay của 1 thành viên vai "elder" trong gia đình (nếu có) — dữ liệu thật từ
@@ -108,13 +114,15 @@ export default function GrandchildHomePage() {
   const elderMember = members.find(m => m.role === 'elder') ?? null
   const elderUserId = elderMember?.user_id
   useEffect(() => {
+    let alive = true
     if (isElder || !elderUserId) { setElderHealth(null); return }
     // Không dùng toISOString() — quy đổi UTC nên từ 0h-7h giờ VN sẽ lùi về ngày hôm trước.
     const d = new Date()
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     healthService.getRecord(today, elderUserId)
-      .then(r => setElderHealth(r.data.data))
-      .catch(() => setElderHealth(null))
+      .then(r => { if (alive) setElderHealth(r.data.data) })
+      .catch(() => { if (alive) setElderHealth(null) })
+    return () => { alive = false }
   }, [isElder, elderUserId])
 
   // "Nhiệm vụ hôm nay" (TASK-058) — danh sách THẬT từ server: thuốc của TẤT CẢ người thân lớn tuổi còn chưa uống / đã trễ,
@@ -125,19 +133,23 @@ export default function GrandchildHomePage() {
   // Chỉ dùng cho checklist "Bắt đầu cùng nhau" (người thân lớn tuổi đã có lịch nhắc thuốc chưa).
   const [hasMedication, setHasMedication] = useState(false)
   useEffect(() => {
+    let alive = true
     if (isElder || !elderUserId) { setHasMedication(false); return }
     healthService.getMedications(elderUserId)
-      .then(r => setHasMedication(r.data.data.medications.length > 0))
-      .catch(() => setHasMedication(false))
+      .then(r => { if (alive) setHasMedication(r.data.data.medications.length > 0) })
+      .catch(() => { if (alive) setHasMedication(false) })
+    return () => { alive = false }
   }, [isElder, elderUserId])
 
   // Family Dashboard — trạng thái người thân + thuốc hôm nay + sự kiện 7 ngày
   const [dashboard, setDashboard] = useCachedState<FamilyDashboard | null>(`home:dash:${fid}`, null)
   useEffect(() => {
+    let alive = true
     if (isElder || !currentFamily) return
     familyService.getDashboard(currentFamily.id)
-      .then(r => setDashboard(r.data.data))
+      .then(r => { if (alive) setDashboard(r.data.data) })
       .catch(() => {})
+    return () => { alive = false }
   }, [isElder, currentFamily, setDashboard])
 
   // Widget nhỏ "Gia đình" (ADR-0013) — chỉ hiện khi gia đình thuộc 1 dòng họ (luôn đúng sau ADR-0011).
@@ -148,20 +160,25 @@ export default function GrandchildHomePage() {
   // Bug thật: cache `currentFamily` từ TRƯỚC ADR-0011 thiếu `family_group_id` sẽ làm thẻ này âm thầm
   // biến mất khỏi Trang chủ (không lỗi, không thông báo). Tự làm mới giống `CreateFamilyBranchPage.tsx`.
   useEffect(() => {
+    let alive = true
     if (groupId || !currentFamily) return
     familyService.getDetail(currentFamily.id)
       .then(r => {
+        if (!alive) return
         setCurrentFamily({ ...currentFamily, ...r.data.data.family })
         setGroupId(r.data.data.family.family_group_id)
       })
       .catch(() => {})
+    return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
+    let alive = true
     if (isElder || !groupId) { setGroupSummary(null); return }
     familyGroupService.getDetail(groupId)
-      .then(r => setGroupSummary({ family_count: r.data.data.family_count, member_count: r.data.data.member_count }))
-      .catch(() => setGroupSummary(null))
+      .then(r => { if (alive) setGroupSummary({ family_count: r.data.data.family_count, member_count: r.data.data.member_count }) })
+      .catch(() => { if (alive) setGroupSummary(null) })
+    return () => { alive = false }
   }, [isElder, groupId, setGroupSummary])
 
   // Thẻ "Lời chúc mới" (E2, Giai đoạn E): tái dùng API `/greetings/received` đã có (dùng ở GreetingsPage).
@@ -171,16 +188,19 @@ export default function GrandchildHomePage() {
   const [unreadGreetingCount, setUnreadGreetingCount] = useCachedState<number>(`home:unread:${user?.id ?? ''}`, 0)
   const setGlobalGreetingUnread = useGreetingUnreadStore(s => s.setCount)
   useEffect(() => {
+    let alive = true
     if (isElder || !currentFamily) { setRecentGreeting(null); setUnreadGreetingCount(0); return }
     greetingService.getReceivedGreetings(1, 10)
       .then(r => {
+        if (!alive) return
         const list = r.data.data.greetings
         const count = list.filter((g: { read_at: string | null }) => !g.read_at).length
         setRecentGreeting(list[0] ?? null)
         setUnreadGreetingCount(count)
         setGlobalGreetingUnread(count)
       })
-      .catch(() => { setRecentGreeting(null); setUnreadGreetingCount(0) })
+      .catch(() => { if (alive) { setRecentGreeting(null); setUnreadGreetingCount(0) } })
+    return () => { alive = false }
   }, [isElder, currentFamily, setGlobalGreetingUnread, setRecentGreeting, setUnreadGreetingCount])
 
   if (isElder) return null
