@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."   # server/
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/goldencare}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-COMPOSE="docker compose -f docker-compose.cloudflared.yml --env-file .env"
+COMPOSE="docker compose -f ${COMPOSE_FILE:-docker-compose.cloudflared.yml} --env-file .env"
 UPLOADS_VOLUME="goldencare_uploads_data"   # tên project `goldencare` + volume `uploads_data`
 
 mkdir -p "$BACKUP_DIR"

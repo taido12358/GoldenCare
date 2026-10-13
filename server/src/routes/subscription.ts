@@ -124,7 +124,7 @@ subscriptionRouter.post('/checkout', requireAuth, checkoutLimiter, async (req: R
   // qua Claude in Chrome. payment_method vẫn lưu vào transactions để biết người dùng chọn cổng nào.
   const provider = process.env.PAYMENT_PROVIDER || 'mock'
   const method = payment_method || provider
-  if (provider === 'mock' && process.env.NODE_ENV === 'production') {
+  if (provider === 'mock' && process.env.NODE_ENV === 'production' && !process.env.MINIPC_ALLOW_MOCK) {
     res.status(503).json({ success: false, error: 'Thanh toán tạm thời không khả dụng. Vui lòng thử lại sau.' })
     return
   }
