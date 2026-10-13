@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc --noEmit)",
+      "Bash(npx tsc --noEmit -p .)",
+      "Bash(npm test)",
+      "Bash(npx eslint src)",
+      "Bash(npx eslint src/admin)",
+      "Bash(docker compose -f docker-compose.cloudflared.yml --env-file .env ps *)",
+      "Bash(docker compose -f docker-compose.cloudflared.yml --env-file .env logs *)",
+      "PowerShell(git -C * log *)",
+      "PowerShell(git -C * status *)",
+      "PowerShell(git -C * diff *)",
+      "PowerShell(git -C * branch --show-current)",
+      "PowerShell(Select-String *)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Get-Content *)"
+    ]
+  }
+}
