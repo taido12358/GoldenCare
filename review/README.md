@@ -8,7 +8,7 @@ Thư mục này chứa tất cả các tài liệu review của dự án.
 
 ```
 review/
-├── code-review/              Code review + security audit
+├── code-review/              Code review + security audit (2026-10-05)
 │   ├── 01_EXECUTIVE_SUMMARY.md
 │   ├── 02_FULL_CODE_REVIEW.md
 │   ├── 03_LOGIN_SECURITY_AUDIT.md
@@ -17,9 +17,10 @@ review/
 │   ├── 06_FINDINGS.md
 │   ├── 07_BETA_READINESS.md
 │   ├── 08_REMEDIATION_PLAN.md
-│   ├── REVIEW_FULL_2026-09-30.md
-│   └── archive/
-│       └── REVIEW.md         Review cũ (2026-08-22)
+│   └── logs/                 Lịch sử kiểm tra theo ngày  ← RULE
+│       ├── README.md         Quy tắc + bảng lịch sử
+│       ├── 2026-09-30_review-full.md
+│       └── 2026-08-22_review.md
 │
 ├── operational/              Nhật ký vận hành
 │   ├── DOCKER-STATUS.md
