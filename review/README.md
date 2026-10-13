@@ -8,7 +8,7 @@ Thư mục này chứa tất cả các tài liệu review của dự án.
 
 ```
 review/
-├── code-review/              Code review + security audit (2026-10-05)
+├── code-review/               Code review + security audit
 │   ├── 01_EXECUTIVE_SUMMARY.md
 │   ├── 02_FULL_CODE_REVIEW.md
 │   ├── 03_LOGIN_SECURITY_AUDIT.md
@@ -17,25 +17,32 @@ review/
 │   ├── 06_FINDINGS.md
 │   ├── 07_BETA_READINESS.md
 │   ├── 08_REMEDIATION_PLAN.md
-│   └── logs/                 Lịch sử kiểm tra theo ngày  ← RULE
-│       ├── README.md         Quy tắc + bảng lịch sử
+│   └── logs/                  Lịch sử các lần review  ← RULE
+│       ├── README.md          Quy tắc + bảng lịch sử
+│       ├── 2026-10-13_code-review.md
 │       ├── 2026-09-30_review-full.md
 │       └── 2026-08-22_review.md
 │
-├── operational/              Nhật ký vận hành
+├── operational/               Nhật ký vận hành
 │   ├── DOCKER-STATUS.md
-│   └── FIXES-APPLIED.md
+│   ├── FIXES-APPLIED.md
+│   └── logs/                  Lịch sử các lần review vận hành  ← RULE
+│       └── README.md          Quy tắc + bảng lịch sử
 │
-└── ux-audit/                 UX audit (2026-10-13)
-    ├── README.md             Executive summary + điểm số
-    ├── personas.md           8 persona người dùng
-    ├── feature-inventory.md  Kiểm kê 52 route + tính năng
-    ├── usability-findings.md 14 findings (P1/P2/P3)
-    ├── task-test-matrix.md   Ma trận 8 tác vụ × 8 persona
+└── ux-audit/                  UX audit
+    ├── README.md              Executive summary + điểm số
+    ├── personas.md            8 persona người dùng
+    ├── feature-inventory.md   Kiểm kê 52 route + tính năng
+    ├── usability-findings.md  14 findings (P1/P2/P3)
+    ├── task-test-matrix.md    Ma trận 8 tác vụ × 8 persona
     ├── improvement-roadmap.md Lộ trình quick wins + dài hạn
     ├── usability-test-plan.md Kịch bản test với người dùng thật
-    └── screenshots/          Ảnh chụp màn hình Figma + browser
+    ├── screenshots/           Ảnh chụp màn hình Figma + browser
+    └── logs/                  Lịch sử các lần UX audit  ← RULE
+        └── README.md          Quy tắc + bảng lịch sử
 ```
+
+> **Quy tắc chung cho `logs/`:** Mỗi lần review → thêm file `YYYY-MM-DD_<mô-tả>.md`. Không sửa file cũ.
 
 ---
 
