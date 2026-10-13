@@ -1,0 +1,51 @@
+# Review — Golden Memories / GoldenCare
+
+Thư mục này chứa tất cả các tài liệu review của dự án.
+
+---
+
+## Cấu trúc
+
+```
+review/
+├── code-review/              Code review + security audit
+│   ├── 01_EXECUTIVE_SUMMARY.md
+│   ├── 02_FULL_CODE_REVIEW.md
+│   ├── 03_LOGIN_SECURITY_AUDIT.md
+│   ├── 04_API_SECURITY_AUDIT.md
+│   ├── 05_TEST_RESULTS.md
+│   ├── 06_FINDINGS.md
+│   ├── 07_BETA_READINESS.md
+│   ├── 08_REMEDIATION_PLAN.md
+│   ├── REVIEW_FULL_2026-09-30.md
+│   └── archive/
+│       └── REVIEW.md         Review cũ (2026-08-22)
+│
+├── operational/              Nhật ký vận hành
+│   ├── DOCKER-STATUS.md
+│   └── FIXES-APPLIED.md
+│
+└── ux-audit/                 UX audit (2026-10-13)
+    ├── README.md             Executive summary + điểm số
+    ├── personas.md           8 persona người dùng
+    ├── feature-inventory.md  Kiểm kê 52 route + tính năng
+    ├── usability-findings.md 14 findings (P1/P2/P3)
+    ├── task-test-matrix.md   Ma trận 8 tác vụ × 8 persona
+    ├── improvement-roadmap.md Lộ trình quick wins + dài hạn
+    ├── usability-test-plan.md Kịch bản test với người dùng thật
+    └── screenshots/          Ảnh chụp màn hình Figma + browser
+```
+
+---
+
+## Điểm đọc nhanh
+
+| Muốn biết | Đọc file |
+|---|---|
+| Tổng quan sức khỏe code + security | `code-review/01_EXECUTIVE_SUMMARY.md` |
+| Lỗi bảo mật cụ thể | `code-review/06_FINDINGS.md` |
+| Sẵn sàng beta chưa? | `code-review/07_BETA_READINESS.md` |
+| Kế hoạch fix bảo mật | `code-review/08_REMEDIATION_PLAN.md` |
+| Người dùng gặp khó khăn gì | `ux-audit/usability-findings.md` |
+| Cần fix UX gì trước | `ux-audit/improvement-roadmap.md` |
+| Cách test với người dùng thật | `ux-audit/usability-test-plan.md` |
