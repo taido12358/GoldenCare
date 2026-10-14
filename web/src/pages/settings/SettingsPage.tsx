@@ -101,8 +101,8 @@ export default function SettingsPage() {
           title: 'Ứng dụng',
           items: [
             { label: 'Chính sách bảo mật', icon: 'shield', to: '/privacy' },
-            { label: 'Điều khoản sử dụng', icon: 'shield', to: '/terms' },
-            { label: 'Hỗ trợ', icon: 'user', to: '/support' },
+            { label: 'Điều khoản sử dụng', icon: 'file-text', to: '/terms' },
+            { label: 'Hỗ trợ', icon: 'headset', to: '/support' },
             logoutItem,
           ],
         },
@@ -174,7 +174,14 @@ export default function SettingsPage() {
                     {item.label}
                   </span>
                   {item.badge && (
-                    <Badge color={item.badge === 'Bật' ? 'green' : item.badge === 'Tắt' ? 'gray' : item.badge.toLowerCase() === 'free' ? 'blue' : 'yellow'}>
+                    <Badge color={
+                      item.badge === 'Bật' ? 'green'
+                      : item.badge === 'Tắt' ? 'gray'
+                      : item.badge === 'Miễn phí' ? 'gray'
+                      : item.badge === 'BASIC' ? 'blue'
+                      : item.badge === 'PREMIUM' ? 'purple'
+                      : 'yellow'
+                    }>
                       {item.badge}
                     </Badge>
                   )}

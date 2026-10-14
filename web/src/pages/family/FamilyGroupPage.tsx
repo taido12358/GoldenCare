@@ -43,6 +43,10 @@ export default function FamilyGroupPage() {
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [noGroup, setNoGroup] = useState(false)
+  const [creatingGroup, setCreatingGroup] = useState(false)
+  const [newGroupName, setNewGroupName] = useState('')
+  const [createGroupError, setCreateGroupError] = useState('')
 
   const [pendingLeave, setPendingLeave] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -67,9 +71,27 @@ export default function FamilyGroupPage() {
       .then(r => {
         setCurrentFamily({ ...currentFamily, ...r.data.data.family })
         if (r.data.data.family.family_group_id) fetchGroup(r.data.data.family.family_group_id)
-        else { setError(true); setLoading(false) }
+        else { setNoGroup(true); setLoading(false) }
       })
       .catch(() => { setError(true); setLoading(false) })
+  }
+
+  const handleCreateGroup = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!currentFamily || !newGroupName.trim()) return
+    setCreatingGroup(true)
+    setCreateGroupError('')
+    try {
+      const res = await familyGroupService.create(newGroupName.trim())
+      const newFam = { ...currentFamily, family_group_id: res.data.data.family_group.id }
+      setCurrentFamily(newFam)
+      setNoGroup(false)
+      fetchGroup(res.data.data.family_group.id)
+    } catch (err) {
+      setCreateGroupError(getFriendlyErrorMessage(err, 'Không thể tạo dòng họ, vui lòng thử lại.'))
+    } finally {
+      setCreatingGroup(false)
+    }
   }
 
   useEffect(init, [gid])
@@ -107,7 +129,59 @@ export default function FamilyGroupPage() {
 
   if (loading) return <PageLoader />
 
-  if (!gid || error || !group) {
+  if (noGroup) {
+    return (
+      <div className="page-container max-w-lg animate-fade-in space-y-6">
+        <PageHeader
+          icon={<Icon name="users" size={22} />}
+          title="Dòng họ"
+          subtitle="Kết nối nhiều gia đình nhỏ vào một dòng họ chung"
+          backTo="/home"
+        />
+        {/* Tạo dòng họ mới */}
+        <Card padding="lg" className="space-y-4">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="w-10 h-10 rounded-2xl bg-primary-light text-primary flex items-center justify-center"><Icon name="users" size={20} /></span>
+            <div>
+              <p className="font-bold text-ink">Tạo dòng họ mới</p>
+              <p className="text-xs text-ink-soft">Bạn sẽ là Trưởng họ, mời các gia đình khác tham gia bằng mã</p>
+            </div>
+          </div>
+          <form onSubmit={handleCreateGroup} className="flex flex-col gap-3">
+            <Input
+              label="Tên dòng họ"
+              placeholder="Dòng họ Nguyễn"
+              value={newGroupName}
+              onChange={e => setNewGroupName(e.target.value)}
+              maxLength={100}
+              autoFocus
+              error={createGroupError}
+            />
+            <Button type="submit" loading={creatingGroup} disabled={!newGroupName.trim()} size="lg" className="w-full">
+              Tạo dòng họ
+            </Button>
+          </form>
+        </Card>
+        {/* Tham gia dòng họ sẵn có */}
+        <button
+          type="button"
+          onClick={() => navigate('/join-family')}
+          className="w-full flex items-center gap-3 bg-surface rounded-2xl border border-border/70 px-5 py-4 hover:border-primary/50 hover:bg-primary-light/20 transition-colors group text-left"
+        >
+          <div className="w-10 h-10 rounded-2xl bg-warm-100 flex items-center justify-center flex-shrink-0 group-hover:bg-primary-light transition-colors">
+            <Icon name="link" size={18} className="text-ink-soft group-hover:text-primary transition-colors" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-bold text-ink">Tôi có mã dòng họ</p>
+            <p className="text-xs text-ink-soft">Nhập mã do Trưởng họ gửi để tham gia</p>
+          </div>
+          <Icon name="arrow-right" size={16} className="text-ink-faint group-hover:text-primary transition-colors" />
+        </button>
+      </div>
+    )
+  }
+
+  if (error || !group) {
     return (
       <div className="page-container animate-fade-in">
         <EmptyState
@@ -167,6 +241,48 @@ export default function FamilyGroupPage() {
           </div>
         </div>
       </Card>
+
+      {/* Mã mời gia đình nhỏ — mời con cháu vào gia đình hạt nhân của bạn */}
+      {!isElder && currentFamily?.invite_code && (
+        <Card padding="lg">
+          <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2">
+            <Icon name="user-plus" size={16} className="text-primary" /> Mời con cháu vào gia đình
+          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
+              <PairQr
+                value={`https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}`}
+                size={160}
+                label={`Mã QR tham gia gia đình ${currentFamily.name}`}
+              />
+            </div>
+            <div className="flex flex-col gap-3 min-w-0">
+              <p className="text-sm text-ink-soft leading-relaxed">
+                Chia sẻ mã này cho con, cháu, anh/chị/em để họ cùng xem ảnh, lịch và gửi lời chúc trong{' '}
+                <span className="font-semibold text-ink">{currentFamily.name}</span>.
+              </p>
+              <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
+                <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{currentFamily.invite_code}</span>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code); toast.success('Đã sao chép mã mời') }}
+                  className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
+                  title="Sao chép mã"
+                >
+                  <Icon name="copy" size={16} className="text-ink-soft" />
+                </button>
+              </div>
+              {currentFamily.my_role === 'admin' && (
+                <button
+                  onClick={() => navigate('/family-group/add-elder')}
+                  className="text-xs font-semibold text-primary hover:text-primary-dark flex items-center gap-1 transition-colors"
+                >
+                  <Icon name="user-plus" size={13} /> Thêm ông bà bằng mã QR riêng →
+                </button>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* QR tham gia dòng họ — luôn hiển thị */}
       {group.invite_code && (
