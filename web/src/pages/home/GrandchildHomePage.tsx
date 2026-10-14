@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
 import { Card } from '../../components/Card'
@@ -203,6 +203,9 @@ export default function GrandchildHomePage() {
     return () => { alive = false }
   }, [isElder, currentFamily, setGlobalGreetingUnread, setRecentGreeting, setUnreadGreetingCount])
 
+  const [activeTab, setActiveTab] = useState<'family' | 'memories'>('family')
+  const tabPanelRef = useRef<HTMLDivElement>(null)
+
   if (isElder) return null
 
   if (loading) return <PageLoader />
@@ -329,210 +332,232 @@ export default function GrandchildHomePage() {
           </div>
         )}
 
-        {/* Người thân lớn tuổi hôm nay (chỉ khi có) */}
-        {dashboard?.elder && (
-          <FamilyDashboardWidget dashboard={dashboard} onNavigate={navigate} />
-        )}
-
-        {/* Việc hôm nay — danh sách thật, tích được */}
-        <Card padding="lg" className="space-y-4" aria-label="Việc hôm nay">
-          <h2 className="text-lg font-semibold text-ink leading-tight">Việc hôm nay</h2>
-          <TodayTasks state={homeTasks} variant="card" />
-        </Card>
-
-        {/* Sắp tới + Thành viên */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_248px] gap-[26px] items-start">
-          <section className="space-y-[18px]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-ink leading-tight">Sắp tới</h2>
-              <button onClick={() => navigate('/calendar')} className="text-sm font-semibold text-primary hover:text-primary-dark transition-colors px-1 py-1">
-                Xem lịch →
-              </button>
-            </div>
-
-            {errors.events ? (
-              <WidgetError message="Không tải được sự kiện." onRetry={() => currentFamily && loadEvents(currentFamily.id)} />
-            ) : events.length === 0 ? (
-              <Card padding="lg" className="text-center space-y-3">
-                <p className="text-sm font-medium text-muted pt-3">Chưa có ngày đặc biệt nào sắp tới</p>
-                <Button variant="outline" size="sm" onClick={() => navigate('/calendar/add')}>Thêm ngày đặc biệt</Button>
-              </Card>
-            ) : (
-              <div className="grid gap-[15px]">
-                {events.slice(0, 4).map(ev => {
-                  const et = EVENT_TYPES[ev.event_type]
-                  return (
-                    <Card
-                      key={ev.id}
-                      padding="none"
-                      hoverLift
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => navigate(`/calendar/event/${ev.id}`)}
-                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate(`/calendar/event/${ev.id}`) }}
-                      className="flex items-center gap-4 px-5 md:px-[29px] py-4 md:py-[22px] cursor-pointer active:scale-[0.99] transition-transform"
-                    >
-                      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-                        <Icon name={et.iconName} size={26} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-base font-semibold text-ink truncate leading-snug">{ev.title}</p>
-                        <p className="text-xs font-medium text-ink-soft mt-0.5">{et.label}</p>
-                      </div>
-                      <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
-                        {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
-                      </Badge>
-                    </Card>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* Thành viên (Figma: thẻ 248px, avatar viền cam, nút "Thêm thành viên" viền cam nét đứt) */}
-          <section className="space-y-[18px]">
-            <h2 className="text-lg font-semibold text-ink leading-tight">
-              Cả nhà {errors.members ? '(—)' : `(${members.length})`}
-            </h2>
-            {errors.members ? (
-              <WidgetError message="Không tải được danh sách." onRetry={() => currentFamily && loadMembers(currentFamily.id)} />
-            ) : (
-              <Card padding="none" className="p-5 space-y-4">
-                {members.slice(0, 3).map(m => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => navigate(`/family-group/members/${m.user_id}`)}
-                    className="flex items-center gap-3 w-full text-left hover:bg-warm-50 active:bg-warm-100 rounded-2xl -mx-2 px-2 py-1.5 transition-colors"
-                  >
-                    <Avatar src={m.avatar_url} name={m.name} size="lg" ring />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink truncate">{m.name || 'Thành viên'}</p>
-                      <p className="text-xs font-medium text-ink-soft">{m.role === 'elder' ? 'Người thân lớn tuổi' : m.role === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</p>
-                    </div>
-                  </button>
-                ))}
-                <button
-                  onClick={() => navigate('/family-group')}
-                  className="w-full rounded-full border border-dashed border-primary text-primary text-xs font-semibold py-2.5 hover:bg-primary-light transition-colors"
-                >
-                  {members.length > 3 ? `Xem cả ${members.length} người` : 'Mời người thân'}
-                </button>
-              </Card>
-            )}
-          </section>
+        {/* ── Tab điều hướng ── */}
+        <div className="flex gap-1 rounded-2xl bg-warm-100/60 p-1" role="tablist" aria-label="Trang chủ">
+          {([
+            { id: 'family', label: 'Gia đình', icon: 'users' },
+            { id: 'memories', label: 'Kỷ niệm', icon: 'images' },
+          ] as const).map(t => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={activeTab === t.id}
+              onClick={() => { setActiveTab(t.id); tabPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-[background-color,color,box-shadow] ${activeTab === t.id ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            >
+              <Icon name={t.icon} size={15} />{t.label}
+            </button>
+          ))}
         </div>
 
-        {/* Nhắc bằng giọng nói hôm nay */}
-        {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
+        {/* ── Panel: Gia đình ── */}
+        <div ref={tabPanelRef} role="tabpanel" aria-label="Gia đình" hidden={activeTab !== 'family'} className={activeTab === 'family' ? 'space-y-[26px]' : 'hidden'}>
+          {/* Người thân lớn tuổi hôm nay (chỉ khi có) */}
+          {dashboard?.elder && (
+            <FamilyDashboardWidget dashboard={dashboard} onNavigate={navigate} />
+          )}
 
-        {/* Ảnh mới nhất */}
-        {latestMemory && (
-          <button
-            onClick={() => navigate(`/memories/${latestMemory.id}`)}
-            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
-          >
-            <LazyImage
-              src={latestMemory.cover_photo_url}
-              wrapperClassName="w-[63px] h-[60px] rounded-[8.5px] flex-shrink-0 border border-primary"
-              imgClassName="object-cover"
-              fallback={<div className="w-[63px] h-[60px] rounded-[8.5px] bg-primary-light text-primary flex items-center justify-center"><Icon name="images" size={26} /></div>}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Ảnh mới</p>
-              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">{latestMemory.title}</p>
-              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">
-                {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
-                <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
-              </p>
-            </div>
-            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
-          </button>
-        )}
+          {/* Việc hôm nay — danh sách thật, tích được */}
+          <Card padding="lg" className="space-y-4" aria-label="Việc hôm nay">
+            <h2 className="text-lg font-semibold text-ink leading-tight">Việc hôm nay</h2>
+            <TodayTasks state={homeTasks} variant="card" />
+          </Card>
 
-        {/* Ngày này năm xưa — cùng lớp "cảm xúc/kỷ niệm", đứng cạnh ảnh mới nhất */}
-        {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
+          {/* Sắp tới + Thành viên */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_248px] gap-[26px] items-start">
+            <section className="space-y-[18px]">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-ink leading-tight">Sắp tới</h2>
+                <button onClick={() => navigate('/calendar')} className="text-sm font-semibold text-primary hover:text-primary-dark transition-colors px-1 py-1">
+                  Xem lịch →
+                </button>
+              </div>
 
-        {/* Lời chúc mới nhận (E2, Giai đoạn E) */}
-        {recentGreeting && (
-          <button
-            onClick={() => navigate('/greetings')}
-            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
-          >
-            <Avatar src={recentGreeting.sender.avatar_url} name={recentGreeting.sender.name} size="lg" />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">
-                Lời chúc mới{unreadGreetingCount > 0 ? ` · ${unreadGreetingCount} chưa đọc` : ''}
-              </p>
-              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
-                {recentGreeting.sender.name}
-              </p>
-              <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">{recentGreeting.content}</p>
-            </div>
-            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
-          </button>
-        )}
-
-        {/* Gia đình lớn (ADR-0013) */}
-        {groupSummary && (
-          <button
-            onClick={() => navigate('/family-group')}
-            className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
-          >
-            <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-              <Icon name="users" size={26} />
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Gia đình</p>
-              <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
-                {groupSummary.family_count} nhánh · {groupSummary.member_count} người
-              </p>
-            </div>
-            <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
-          </button>
-        )}
-
-        {/* Sức khỏe người thân lớn tuổi hôm nay + dung lượng — hai thẻ phụ cuối trang */}
-        {(elderMember && elderHealth || storagePercent >= 20 || errors.sub) && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px]">
-            {elderMember && elderHealth && (
-              <Card padding="lg" className="space-y-4 cursor-pointer hover-lift" role="button" tabIndex={0}
-                onClick={() => navigate('/elder-care')} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate('/elder-care') }}>
-                <h2 className="text-base font-semibold text-ink leading-tight">{elderMember.name ?? 'Người thân'} hôm nay</h2>
-                <div className="space-y-5">
-                  <PanelBar label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
-                  <PanelBar label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
+              {errors.events ? (
+                <WidgetError message="Không tải được sự kiện." onRetry={() => currentFamily && loadEvents(currentFamily.id)} />
+              ) : events.length === 0 ? (
+                <Card padding="lg" className="text-center space-y-3">
+                  <p className="text-sm font-medium text-muted pt-3">Chưa có ngày đặc biệt nào sắp tới</p>
+                  <Button variant="outline" size="sm" onClick={() => navigate('/calendar/add')}>Thêm ngày đặc biệt</Button>
+                </Card>
+              ) : (
+                <div className="grid gap-[15px]">
+                  {events.slice(0, 4).map(ev => {
+                    const et = EVENT_TYPES[ev.event_type]
+                    return (
+                      <Card
+                        key={ev.id}
+                        padding="none"
+                        hoverLift
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/calendar/event/${ev.id}`)}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate(`/calendar/event/${ev.id}`) }}
+                        className="flex items-center gap-4 px-5 md:px-[29px] py-4 md:py-[22px] cursor-pointer active:scale-[0.99] transition-transform"
+                      >
+                        <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+                          <Icon name={et.iconName} size={26} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-base font-semibold text-ink truncate leading-snug">{ev.title}</p>
+                          <p className="text-xs font-medium text-ink-soft mt-0.5">{et.label}</p>
+                        </div>
+                        <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
+                          {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until} ngày`}
+                        </Badge>
+                      </Card>
+                    )
+                  })}
                 </div>
-              </Card>
-            )}
-            {(storagePercent >= 20 || errors.sub) && (
-              <Card padding="lg" className="space-y-3">
-                <h2 className="text-base font-semibold text-ink leading-tight">Dung lượng</h2>
-                {errors.sub ? (
-                  <WidgetError message="Không tải được dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
-                ) : (
-                  <div className="space-y-2.5">
-                    <div className="flex items-baseline justify-between text-sm">
-                      <span className="font-medium text-ink">{plan.label}</span>
-                      <span className="text-xs font-medium text-primary">
-                        {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
-                      </span>
-                    </div>
-                    <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
-                      <div
-                        className={`h-2 w-full origin-left rounded-full transition-transform duration-500 ${storagePercent > 80 ? 'bg-danger' : 'bg-primary'}`}
-                        style={{ transform: `scaleX(${Math.min(storagePercent, 100) / 100})` }}
-                      />
-                    </div>
-                    <button onClick={() => navigate('/subscription')} className="text-xs font-semibold text-primary hover:text-primary-dark transition-colors py-1">
-                      Nâng cấp gói →
+              )}
+            </section>
+
+            {/* Thành viên (Figma: thẻ 248px, avatar viền cam, nút "Thêm thành viên" viền cam nét đứt) */}
+            <section className="space-y-[18px]">
+              <h2 className="text-lg font-semibold text-ink leading-tight">
+                Cả nhà {errors.members ? '(—)' : `(${members.length})`}
+              </h2>
+              {errors.members ? (
+                <WidgetError message="Không tải được danh sách." onRetry={() => currentFamily && loadMembers(currentFamily.id)} />
+              ) : (
+                <Card padding="none" className="p-5 space-y-4">
+                  {members.slice(0, 3).map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => navigate(`/family-group/members/${m.user_id}`)}
+                      className="flex items-center gap-3 w-full text-left hover:bg-warm-50 active:bg-warm-100 rounded-2xl -mx-2 px-2 py-1.5 transition-colors"
+                    >
+                      <Avatar src={m.avatar_url} name={m.name} size="lg" ring />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink truncate">{m.name || 'Thành viên'}</p>
+                        <p className="text-xs font-medium text-ink-soft">{m.role === 'elder' ? 'Người thân lớn tuổi' : m.role === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</p>
+                      </div>
                     </button>
-                  </div>
-                )}
-              </Card>
-            )}
+                  ))}
+                  <button
+                    onClick={() => navigate('/family-group')}
+                    className="w-full rounded-full border border-dashed border-primary text-primary text-xs font-semibold py-2.5 hover:bg-primary-light transition-colors"
+                  >
+                    {members.length > 3 ? `Xem cả ${members.length} người` : 'Mời người thân'}
+                  </button>
+                </Card>
+              )}
+            </section>
           </div>
-        )}
+
+          {/* Nhắc bằng giọng nói hôm nay */}
+          {currentFamily && <VoiceReminderCard familyId={currentFamily.id} />}
+
+          {/* Sức khỏe người thân lớn tuổi hôm nay */}
+          {elderMember && elderHealth && (
+            <Card padding="lg" className="space-y-4 cursor-pointer hover-lift" role="button" tabIndex={0}
+              onClick={() => navigate('/elder-care')} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate('/elder-care') }}>
+              <h2 className="text-base font-semibold text-ink leading-tight">{elderMember.name ?? 'Người thân'} hôm nay</h2>
+              <div className="space-y-5">
+                <PanelBar label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
+                <PanelBar label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* ── Panel: Kỷ niệm ── */}
+        <div role="tabpanel" aria-label="Kỷ niệm" hidden={activeTab !== 'memories'} className={activeTab === 'memories' ? 'space-y-[26px]' : 'hidden'}>
+          {/* Ngày này năm xưa */}
+          {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
+
+          {/* Ảnh mới nhất */}
+          {latestMemory && (
+            <button
+              onClick={() => navigate(`/memories/${latestMemory.id}`)}
+              className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+            >
+              <LazyImage
+                src={latestMemory.cover_photo_url}
+                wrapperClassName="w-[63px] h-[60px] rounded-[8.5px] flex-shrink-0 border border-primary"
+                imgClassName="object-cover"
+                fallback={<div className="w-[63px] h-[60px] rounded-[8.5px] bg-primary-light text-primary flex items-center justify-center"><Icon name="images" size={26} /></div>}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Ảnh mới</p>
+                <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">{latestMemory.title}</p>
+                <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">
+                  {new Date(latestMemory.event_date).toLocaleDateString('vi-VN')}
+                  <span className="mx-2 opacity-60">|</span>{latestMemory.photo_count} ảnh
+                </p>
+              </div>
+              <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+            </button>
+          )}
+
+          {/* Lời chúc mới nhận */}
+          {recentGreeting && (
+            <button
+              onClick={() => navigate('/greetings')}
+              className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+            >
+              <Avatar src={recentGreeting.sender.avatar_url} name={recentGreeting.sender.name} size="lg" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">
+                  Lời chúc mới{unreadGreetingCount > 0 ? ` · ${unreadGreetingCount} chưa đọc` : ''}
+                </p>
+                <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
+                  {recentGreeting.sender.name}
+                </p>
+                <p className="text-sm text-ink-soft mt-1.5 truncate leading-[19px]">{recentGreeting.content}</p>
+              </div>
+              <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+            </button>
+          )}
+
+          {/* Gia đình lớn (ADR-0013) */}
+          {groupSummary && (
+            <button
+              onClick={() => navigate('/family-group')}
+              className="group w-full flex items-center gap-5 md:gap-6 bg-surface rounded-3xl shadow-card px-5 md:px-[29px] py-4 md:py-[20px] hover-lift text-left"
+            >
+              <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+                <Icon name="users" size={26} />
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink leading-4">Gia đình</p>
+                <p className="text-lg md:text-[22px] font-semibold text-ink truncate leading-[26px] mt-[13px] group-hover:text-primary transition-colors">
+                  {groupSummary.family_count} nhánh · {groupSummary.member_count} người
+                </p>
+              </div>
+              <span className="text-primary font-semibold text-sm flex-shrink-0 flex items-center gap-1.5">Xem <Icon name="arrow-right" size={16} weight="bold" /></span>
+            </button>
+          )}
+
+          {/* Dung lượng (chỉ hiện khi dùng > 20%) */}
+          {(storagePercent >= 20 || errors.sub) && (
+            <Card padding="lg" className="space-y-3">
+              <h2 className="text-base font-semibold text-ink leading-tight">Dung lượng</h2>
+              {errors.sub ? (
+                <WidgetError message="Không tải được dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
+              ) : (
+                <div className="space-y-2.5">
+                  <div className="flex items-baseline justify-between text-sm">
+                    <span className="font-medium text-ink">{plan.label}</span>
+                    <span className="text-xs font-medium text-primary">
+                      {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
+                    </span>
+                  </div>
+                  <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
+                    <div
+                      className={`h-2 w-full origin-left rounded-full transition-transform duration-500 ${storagePercent > 80 ? 'bg-danger' : 'bg-primary'}`}
+                      style={{ transform: `scaleX(${Math.min(storagePercent, 100) / 100})` }}
+                    />
+                  </div>
+                  <button onClick={() => navigate('/subscription')} className="text-xs font-semibold text-primary hover:text-primary-dark transition-colors py-1">
+                    Nâng cấp gói →
+                  </button>
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
       </div>
     </>
   )
