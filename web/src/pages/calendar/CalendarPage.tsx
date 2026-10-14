@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   addMonths, addYears, eachDayOfInterval, endOfMonth, endOfWeek,
@@ -149,6 +149,12 @@ export default function CalendarPage() {
       })
       .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
   }, [currentFamily, range.start, range.end])
+
+  const currentMonthRef = useRef<HTMLButtonElement | null>(null)
+  useLayoutEffect(() => {
+    if (view !== 'year') return
+    currentMonthRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [view])
 
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -460,6 +466,7 @@ export default function CalendarPage() {
                 return (
                   <button
                     key={mk}
+                    ref={isThisMonth ? currentMonthRef : undefined}
                     onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
                     aria-label={`Tháng ${format(mDate, 'M')}: ${evs.length} sự kiện${photos ? `, ${photos} ảnh` : ''}`}
                     className={`text-left bg-surface rounded-3xl border p-4 shadow-card hover-lift min-h-[8.5rem] flex flex-col ${isThisMonth ? 'border-primary/50 ring-2 ring-primary/15' : 'border-border/70'}`}
@@ -551,6 +558,17 @@ export default function CalendarPage() {
             </section>
           )}
         </>
+      )}
+
+      {/* FAB mobile — nút Thêm cố định góc dưới phải khi màn nhỏ (header bị cuộn khỏi tầm nhìn) */}
+      {!isElder && (
+        <button
+          onClick={() => navigate(addUrl(selectedKey))}
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 sm:hidden z-40 w-14 h-14 rounded-full bg-primary text-white shadow-lg flex items-center justify-center hover:brightness-110 active:scale-95 transition-[filter,transform]"
+          aria-label="Thêm ngày đặc biệt"
+        >
+          <Icon name="plus" size={26} weight="bold" />
+        </button>
       )}
 
       <ConfirmModal
