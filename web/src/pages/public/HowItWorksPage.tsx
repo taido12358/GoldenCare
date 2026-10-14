@@ -35,7 +35,7 @@ const STEPS: {
     bullets: [
       'Mời qua QR code, link hoặc số điện thoại',
       'Giao diện thân thiện cho người thân cao tuổi',
-      'Không giới hạn số lượng thành viên gia đình',
+      'Người cao tuổi tham gia bằng QR — không cần mật khẩu',
     ],
     cta: 'Xem thêm về tính năng mời',
   },
@@ -54,12 +54,12 @@ const STEPS: {
   {
     num: '04',
     screen: 'connect',
-    title: 'Luôn kết nối, mỗi ngày mỗi ngày',
-    desc: 'Nhắc nhở tự động về các ngày quan trọng, lịch uống thuốc cho người cao tuổi, theo dõi sức khỏe và video call gia đình — tất cả trong một ứng dụng.',
+    title: 'Luôn kết nối mỗi ngày',
+    desc: 'Nhắc nhở tự động về các ngày quan trọng, lịch uống thuốc cho người cao tuổi, theo dõi sức khỏe và gửi lời chúc giọng nói — tất cả trong một ứng dụng.',
     bullets: [
       'Lịch sự kiện và nhắc nhở thông minh',
       'Theo dõi sức khỏe và lịch uống thuốc cho người thân',
-      'Gọi video nhóm không giới hạn thời gian',
+      'Gửi lời chúc giọng nói, ảnh và tin nhắn hằng ngày',
     ],
     cta: 'Xem tất cả tính năng kết nối',
   },

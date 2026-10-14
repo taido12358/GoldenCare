@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from '../../components/Icon'
 import { Button } from '../../components/Button'
 import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
-import { PLANS } from '../../config/constants'
+import { PLANS, SUPPORT_EMAIL } from '../../config/constants'
 import { Reveal } from '../../components/Reveal'
 
 const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
@@ -168,13 +168,24 @@ export default function PricingPage() {
                 <div className="w-16 h-16 bg-primary-light rounded-full flex items-center justify-center mx-auto mb-4">
                   <Icon name="check" size={28} className="text-primary" />
                 </div>
-                <p className="text-lg font-semibold text-ink mb-2">Đã gửi thành công!</p>
-                <p className="text-sm text-ink-soft">Chúng tôi sẽ phản hồi trong vòng 2 giờ.</p>
+                <p className="text-lg font-semibold text-ink mb-2">{SUPPORT_EMAIL ? 'Đã mở ứng dụng email!' : 'Đã ghi nhận!'}</p>
+                <p className="text-sm text-ink-soft">
+                  {SUPPORT_EMAIL
+                    ? <>Hoàn tất gửi qua ứng dụng email của bạn, hoặc liên hệ trực tiếp: <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-primary underline">{SUPPORT_EMAIL}</a></>
+                    : 'Vui lòng liên hệ chúng tôi qua kênh hỗ trợ trong ứng dụng.'}
+                </p>
               </div>
             ) : (
               <form
                 className="flex flex-col gap-5"
-                onSubmit={e => { e.preventDefault(); setSubmitted(true) }}
+                onSubmit={e => {
+                  e.preventDefault()
+                  if (SUPPORT_EMAIL) {
+                    const body = `Họ tên: ${formData.name}\n\n${formData.message}`
+                    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(body)}`
+                  }
+                  setSubmitted(true)
+                }}
               >
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-medium text-ink">Họ và tên</label>
