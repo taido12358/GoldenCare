@@ -3,14 +3,12 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { PairQr } from '../../components/PairQr'
-import { PLANS } from '../../config/constants'
+import { PLANS, SUPPORT_EMAIL } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { subscriptionService } from '../../services/subscriptionService'
 import type { PayosQr } from '../../services/subscriptionService'
 import { toast } from '../../store/useToastStore'
-
-const SUPPORT_EMAIL = 'learncode12358@gmail.com'
 
 const POLL_INTERVAL_MS  = 3000
 const POLL_MAX_ATTEMPTS = 300 // 15 phút = hạn link PayOS (expires_in_seconds 900)
@@ -245,7 +243,7 @@ export default function PaymentResultPage() {
             <Button variant="ghost" onClick={() => navigate('/subscription/history')} className="w-full">
               Lịch sử giao dịch
             </Button>
-            {isTimeout && (
+            {isTimeout && SUPPORT_EMAIL && (
               <a
                 href={`mailto:${SUPPORT_EMAIL}?subject=Giao dịch ${transactionId ?? ''} chưa cập nhật`}
                 className="text-xs font-semibold text-muted text-center underline hover:text-ink-soft"
