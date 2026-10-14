@@ -242,6 +242,48 @@ export default function FamilyGroupPage() {
         </div>
       </Card>
 
+      {/* Mã mời gia đình nhỏ — mời con cháu vào gia đình hạt nhân của bạn */}
+      {!isElder && currentFamily?.invite_code && (
+        <Card padding="lg">
+          <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2">
+            <Icon name="user-plus" size={16} className="text-primary" /> Mời con cháu vào gia đình
+          </p>
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
+              <PairQr
+                value={`https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}`}
+                size={160}
+                label={`Mã QR tham gia gia đình ${currentFamily.name}`}
+              />
+            </div>
+            <div className="flex flex-col gap-3 min-w-0">
+              <p className="text-sm text-ink-soft leading-relaxed">
+                Chia sẻ mã này cho con, cháu, anh/chị/em để họ cùng xem ảnh, lịch và gửi lời chúc trong{' '}
+                <span className="font-semibold text-ink">{currentFamily.name}</span>.
+              </p>
+              <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
+                <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{currentFamily.invite_code}</span>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code); toast.success('Đã sao chép mã mời') }}
+                  className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
+                  title="Sao chép mã"
+                >
+                  <Icon name="copy" size={16} className="text-ink-soft" />
+                </button>
+              </div>
+              {currentFamily.my_role === 'admin' && (
+                <button
+                  onClick={() => navigate('/family-group/add-elder')}
+                  className="text-xs font-semibold text-primary hover:text-primary-dark flex items-center gap-1 transition-colors"
+                >
+                  <Icon name="user-plus" size={13} /> Thêm ông bà bằng mã QR riêng →
+                </button>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+
       {/* QR tham gia dòng họ — luôn hiển thị */}
       {group.invite_code && (
         <Card padding="lg">
