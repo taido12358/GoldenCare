@@ -232,12 +232,14 @@ export default function PricingPage() {
                 <Button type="submit" size="lg" className="w-full">
                   Gửi yêu cầu hỗ trợ
                 </Button>
-                <p className="text-center text-xs text-ink-faint">
-                  Hoặc email:{' '}
-                  <a href="mailto:golden.memories.vn68@gmail.com" className="text-primary font-semibold hover:underline">
-                    golden.memories.vn68@gmail.com
-                  </a>
-                </p>
+                {SUPPORT_EMAIL && (
+                  <p className="text-center text-xs text-ink-faint">
+                    Hoặc email:{' '}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline">
+                      {SUPPORT_EMAIL}
+                    </a>
+                  </p>
+                )}
               </form>
             )}
           </div>
