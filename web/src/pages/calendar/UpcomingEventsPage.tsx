@@ -85,6 +85,7 @@ export default function UpcomingEventsPage() {
           icon="🎉"
           title="Thảnh thơi rồi!"
           message={`Không có sự kiện gia đình nào trong ${days} ngày tới.`}
+          action={<Button onClick={() => navigate('/calendar/add')}>Thêm ngày đặc biệt</Button>}
         />
       ) : (
         <div className="grid gap-4 stagger-list">
