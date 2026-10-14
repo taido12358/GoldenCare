@@ -493,42 +493,46 @@ export default function GrandchildHomePage() {
         )}
 
         {/* Sức khỏe người thân lớn tuổi hôm nay + dung lượng — hai thẻ phụ cuối trang */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px]">
-          {elderMember && elderHealth && (
-            <Card padding="lg" className="space-y-4 cursor-pointer hover-lift" role="button" tabIndex={0}
-              onClick={() => navigate('/elder-care')} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate('/elder-care') }}>
-              <h2 className="text-base font-semibold text-ink leading-tight">{elderMember.name ?? 'Người thân'} hôm nay</h2>
-              <div className="space-y-5">
-                <PanelBar label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
-                <PanelBar label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
-              </div>
-            </Card>
-          )}
-          <Card padding="lg" className="space-y-3">
-            <h2 className="text-base font-semibold text-ink leading-tight">Dung lượng</h2>
-            {errors.sub ? (
-              <WidgetError message="Không tải được dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
-            ) : (
-              <div className="space-y-2.5">
-                <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-medium text-ink">{plan.label}</span>
-                  <span className="text-xs font-medium text-primary">
-                    {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
-                  </span>
+        {(elderMember && elderHealth || storagePercent >= 20 || errors.sub) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-[15px]">
+            {elderMember && elderHealth && (
+              <Card padding="lg" className="space-y-4 cursor-pointer hover-lift" role="button" tabIndex={0}
+                onClick={() => navigate('/elder-care')} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate('/elder-care') }}>
+                <h2 className="text-base font-semibold text-ink leading-tight">{elderMember.name ?? 'Người thân'} hôm nay</h2>
+                <div className="space-y-5">
+                  <PanelBar label="Bước chân" value={elderHealth.steps} goal={elderHealth.step_goal} unit="" />
+                  <PanelBar label="Uống nước" value={elderHealth.water_intake_ml} goal={elderHealth.water_goal_ml} unit="ml" />
                 </div>
-                <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
-                  <div
-                    className={`h-2 w-full origin-left rounded-full transition-transform duration-500 ${storagePercent > 80 ? 'bg-danger' : 'bg-primary'}`}
-                    style={{ transform: `scaleX(${Math.min(storagePercent, 100) / 100})` }}
-                  />
-                </div>
-                <button onClick={() => navigate('/subscription')} className="text-xs font-semibold text-primary hover:text-primary-dark transition-colors py-1">
-                  Nâng cấp gói →
-                </button>
-              </div>
+              </Card>
             )}
-          </Card>
-        </div>
+            {(storagePercent >= 20 || errors.sub) && (
+              <Card padding="lg" className="space-y-3">
+                <h2 className="text-base font-semibold text-ink leading-tight">Dung lượng</h2>
+                {errors.sub ? (
+                  <WidgetError message="Không tải được dung lượng." onRetry={() => currentFamily && loadSub(currentFamily.id)} />
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex items-baseline justify-between text-sm">
+                      <span className="font-medium text-ink">{plan.label}</span>
+                      <span className="text-xs font-medium text-primary">
+                        {sub ? `${formatBytes(sub.storage_used_bytes)} / ${plan.storageGb} GB` : `0 / ${plan.storageGb} GB`}
+                      </span>
+                    </div>
+                    <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
+                      <div
+                        className={`h-2 w-full origin-left rounded-full transition-transform duration-500 ${storagePercent > 80 ? 'bg-danger' : 'bg-primary'}`}
+                        style={{ transform: `scaleX(${Math.min(storagePercent, 100) / 100})` }}
+                      />
+                    </div>
+                    <button onClick={() => navigate('/subscription')} className="text-xs font-semibold text-primary hover:text-primary-dark transition-colors py-1">
+                      Nâng cấp gói →
+                    </button>
+                  </div>
+                )}
+              </Card>
+            )}
+          </div>
+        )}
       </div>
     </>
   )
