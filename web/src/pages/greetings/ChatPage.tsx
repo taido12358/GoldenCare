@@ -63,6 +63,8 @@ export default function ChatPage() {
   const busyPoll = useRef(false)
 
   const other = useMemo(() => members.find(m => m.user_id === userId) ?? null, [members, userId])
+  // Chỉ tính sau khi members đã load (length > 0); nếu chưa load thì chưa biết → không block sớm.
+  const isAloneFamilyMode = familyMode && members.length > 0 && !members.some(m => m.user_id !== me?.id)
 
   useEffect(() => {
     if (!fid || members.length > 0) return
@@ -249,8 +251,22 @@ export default function ChatPage() {
             {messages.length === 0 && (
               <div className="text-center py-14 space-y-2">
                 <div className="mx-auto w-16 h-16 rounded-full bg-primary-light text-primary flex items-center justify-center"><Icon name="mail-heart" size={30} /></div>
-                <p className="font-bold text-ink">{familyMode ? 'Chưa có lời nào gửi cả nhà' : `Chưa nhắn gì với ${other?.name ?? 'người này'}`}</p>
-                <p className="text-sm text-ink-soft">Gõ vài chữ bên dưới, hoặc bấm ✨ để chọn lời chúc có sẵn.</p>
+                {isAloneFamilyMode ? (
+                  <>
+                    <p className="font-bold text-ink">Gia đình chưa có ai khác</p>
+                    <p className="text-sm text-ink-soft">Mời người thân vào gia đình để cùng nhắn tin và chia sẻ lời chúc.</p>
+                    <div className="mt-4">
+                      <button onClick={() => navigate('/family-group')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-white text-sm font-bold hover:bg-primary-dark active:scale-95 transition-[background-color,transform]">
+                        <Icon name="user-plus" size={16} /> Mời người thân
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-bold text-ink">{familyMode ? 'Chưa có lời nào gửi cả nhà' : `Chưa nhắn gì với ${other?.name ?? 'người này'}`}</p>
+                    <p className="text-sm text-ink-soft">Gõ vài chữ bên dưới, hoặc bấm ✨ để chọn lời chúc có sẵn.</p>
+                  </>
+                )}
               </div>
             )}
             {messages.map((m, i) => {
@@ -279,8 +295,8 @@ export default function ChatPage() {
         <ChatComposer
           familyId={currentFamily.id}
           receiverId={familyMode ? undefined : userId}
-          disabled={loading || !!error}
-          placeholder={familyMode ? 'Gửi một lời cho cả nhà…' : `Nhắn cho ${other?.name ?? 'người thân'}…`}
+          disabled={loading || !!error || isAloneFamilyMode}
+          placeholder={isAloneFamilyMode ? 'Mời người thân để có thể nhắn tin…' : (familyMode ? 'Gửi một lời cho cả nhà…' : `Nhắn cho ${other?.name ?? 'người thân'}…`)}
           onSend={send}
           onHeart={() => send({ content: '❤️', photo_url: null, occasion: familyMode ? null : 'goal_achieved' })}
         />
