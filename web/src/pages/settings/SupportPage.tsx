@@ -7,7 +7,7 @@ export default function SupportPage() {
   return (
     <div className="page-container max-w-2xl animate-fade-in space-y-6">
       <PageHeader
-        icon={<Icon name="user" size={22} />}
+        icon={<Icon name="headset" size={22} />}
         title="Hỗ trợ"
         subtitle={`Cần giúp đỡ khi dùng ${APP_NAME}?`}
         backTo="/settings"

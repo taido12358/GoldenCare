@@ -9,6 +9,7 @@ import { familyService } from '../../services/familyService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { pathAfterFamilySetup } from '../../utils/welcome'
+import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
 export default function CreateFamilyPage() {
   const navigate = useNavigate()
@@ -27,8 +28,8 @@ export default function CreateFamilyPage() {
       const fam = res.data.data.family
       setCurrentFamily({ ...fam, my_role: 'admin' })
       navigate(pathAfterFamilySetup(user))
-    } catch {
-      setError('Không thể tạo nhóm gia đình')
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err, 'Không thể tạo nhóm gia đình, vui lòng thử lại.'))
     } finally {
       setLoading(false)
     }
