@@ -94,7 +94,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
       desc: 'Gửi mã mời qua Zalo hoặc tin nhắn',
       cta: 'Mời ngay',
       onCta: () => navigate('/family-group'),
-      steps: ['Vào mục Gia đình', 'Bấm Mời, rồi chép mã hoặc chia sẻ đường link', 'Người lớn tuổi chỉ cần quét mã QR là vào được, không cần mật khẩu'],
+      steps: ['Bấm "Mời ngay" bên dưới', 'Sao chép mã hoặc quét QR rồi gửi qua Zalo / tin nhắn', 'Người lớn tuổi chỉ cần quét mã QR là vào được, không cần mật khẩu'],
     },
     {
       done: hasMemory,
