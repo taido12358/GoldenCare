@@ -18,7 +18,7 @@ import { useAppConfig } from '../hooks/useAppConfig'
 import { useHeaderImage } from '../hooks/useHeaderImage'
 import { useGreetingUnreadPolling } from '../hooks/useGreetingUnreadPolling'
 
-interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; /** chỉ hiện khi cờ tính năng này bật (GET /auth/config) */ flag?: 'family_tree' }
+interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; flag?: 'family_tree'; disabled?: boolean }
 
 // Menu gọn: 7 mục chính. "Cài đặt" nằm ở thẻ người dùng (bên phải) và cuối thanh bên trái.
 // Icon theo Figma (bộ Phosphor).
@@ -62,9 +62,9 @@ export function Layout({ children }: LayoutProps) {
   const appConfig = useAppConfig()
   const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
   const navItems = NAV_ITEMS
-    // NavItem.roles trước đây được khai báo nhưng không bao giờ dùng để lọc — áp dụng lại đúng vai trò.
     .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
-    .filter(item => !item.flag || !!appConfig?.[item.flag])
+    // Nếu có flag: giữ item nhưng đánh dấu disabled khi flag tắt (thay vì ẩn hẳn → nav nhất quán)
+    .map(item => ({ ...item, disabled: !!(item.flag && !appConfig?.[item.flag]) }))
     .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item))
 
   const greetingUnread = useGreetingUnreadStore(s => s.count)
@@ -90,30 +90,43 @@ export function Layout({ children }: LayoutProps) {
 
   const renderNav = (onNavigate?: () => void) => (
     <nav data-tour="nav" className="flex-1 overflow-y-auto pt-10 pl-[18px] space-y-[30px]" aria-label="Điều hướng chính">
-      {navItems.map(item => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            `flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold transition-colors duration-200 ${
-              isActive ? 'bg-surface text-primary' : 'text-warm-200 hover:text-white'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
-              <span className="flex-1">{item.label}</span>
-              {item.to === '/greetings' && greetingUnread > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-primary text-[10px] font-extrabold flex items-center justify-center flex-shrink-0">
-                  {greetingUnread > 9 ? '9+' : greetingUnread}
-                </span>
-              )}
-            </>
-          )}
-        </NavLink>
-      ))}
+      {navItems.map(item =>
+        item.disabled ? (
+          <div
+            key={item.to}
+            title="Sắp ra mắt"
+            aria-disabled="true"
+            className="flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold text-warm-200/40 cursor-not-allowed select-none"
+          >
+            <Icon name={item.icon} size={24} />
+            <span className="flex-1">{item.label}</span>
+            <span className="text-[9px] font-bold uppercase tracking-wide bg-white/15 text-white/60 rounded-full px-2 py-0.5 mr-2">Soon</span>
+          </div>
+        ) : (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold transition-colors duration-200 ${
+                isActive ? 'bg-surface text-primary' : 'text-warm-200 hover:text-white'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
+                <span className="flex-1">{item.label}</span>
+                {item.to === '/greetings' && greetingUnread > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-primary text-[10px] font-extrabold flex items-center justify-center flex-shrink-0">
+                    {greetingUnread > 9 ? '9+' : greetingUnread}
+                  </span>
+                )}
+              </>
+            )}
+          </NavLink>
+        )
+      )}
     </nav>
   )
 
@@ -251,9 +264,10 @@ export function Layout({ children }: LayoutProps) {
 function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
   const unread = useNotificationStore(s => s.unread)
   const greetingUnread = useGreetingUnreadStore(s => s.count)
-  // 5 mục ưu tiên cao nhất: Trang chủ, Lịch, Ảnh, Lời chúc, Gia đình
-  const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', PHOTOS_PATH, '/greetings', '/family-group', '/health']
+  // 5 mục ưu tiên cao nhất: Trang chủ, Lịch, Ảnh, Lời chúc, Sức khỏe (daily med check > nav gia đình)
+  const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', PHOTOS_PATH, '/greetings', '/health', '/family-group']
   const items = [...navItems]
+    .filter(item => !item.disabled)
     .sort((a, b) => {
       const ai = PRIORITY.indexOf(a.to)
       const bi = PRIORITY.indexOf(b.to)
