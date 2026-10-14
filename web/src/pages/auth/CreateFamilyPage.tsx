@@ -60,7 +60,7 @@ export default function CreateFamilyPage() {
           </div>
           <div>
             <p className="text-sm font-bold text-ink">Tôi tạo gia đình mới</p>
-            <p className="text-xs font-medium text-muted">Tôi là người đầu tiên, sẽ mời người thân vào sau</p>
+            <p className="text-xs font-medium text-muted">Bạn sẽ là Quản trị viên — có thể mời con cháu và thêm ông bà bằng mã riêng</p>
           </div>
         </div>
         <form onSubmit={handleCreate} className="flex flex-col gap-4">

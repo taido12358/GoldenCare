@@ -13,7 +13,12 @@ import { greetingService, GreetingTemplate } from '../../services/greetingServic
 import { memoryService } from '../../services/memoryService'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
-import { GREETING_OCCASIONS, GREETING_STYLES } from '../../config/constants'
+import { GREETING_OCCASIONS, GREETING_STYLES, EVENT_TYPES } from '../../config/constants'
+
+// event_type slug (từ CalendarPage URL) → occasion tiếng Việt (hiển thị trong chat + select)
+const EVENT_TYPE_TO_OCCASION: Record<string, string> = Object.fromEntries(
+  Object.entries(EVENT_TYPES).map(([k, v]) => [k, v.label])
+)
 
 export default function SendGreetingPage() {
   const navigate = useNavigate()
@@ -24,7 +29,9 @@ export default function SendGreetingPage() {
   // Pre-fill từ URL params khi navigate từ EventDetail hoặc MemoryDetail
   const prefillEventId = searchParams.get('event_id') ?? ''
   const prefillEventTitle = searchParams.get('event_title') ?? ''
-  const prefillOccasion = searchParams.get('occasion') ?? ''
+  // occasion có thể là slug tiếng Anh (event_type từ CalendarPage) hoặc chuỗi tiếng Việt thật;
+  // chuẩn hoá về tiếng Việt để phù hợp với GREETING_OCCASIONS trong select và hiển thị trong chat.
+  const prefillOccasion = EVENT_TYPE_TO_OCCASION[searchParams.get('occasion') ?? ''] ?? (searchParams.get('occasion') ?? '')
 
   const [membersLoading, setMembersLoading] = useState(members.length === 0)
   const [selected, setSelected] = useState<string[]>([])
