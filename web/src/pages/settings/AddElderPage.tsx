@@ -126,6 +126,23 @@ export default function AddElderPage() {
         </Card>
       ) : (
         <Card padding="lg">
+          {/* 3 bước giải thích flow trước khi điền form */}
+          <div className="mb-6 flex flex-col sm:flex-row gap-3">
+            {([
+              { step: '1', icon: 'user-plus' as const, label: 'Nhập tên người thân', desc: 'Nhập tên để tạo tài khoản cho họ' },
+              { step: '2', icon: 'qr-code' as const, label: 'Nhận mã QR', desc: 'Bạn sẽ nhận mã để gửi qua Zalo / SMS' },
+              { step: '3', icon: 'scan' as const, label: 'Người thân quét mã', desc: 'Quét bằng camera — không cần mật khẩu' },
+            ] as const).map(s => (
+              <div key={s.step} className="flex items-start gap-3 flex-1 bg-warm-50 rounded-2xl px-4 py-3">
+                <span className="w-7 h-7 rounded-full bg-primary text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 mt-0.5">{s.step}</span>
+                <div>
+                  <p className="text-sm font-bold text-ink">{s.label}</p>
+                  <p className="text-xs font-medium text-ink-soft mt-0.5">{s.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {(seats || limitHit) && (
             <div className={`mb-5 rounded-2xl px-4 py-3 text-sm font-medium ${full ? 'bg-danger-light text-danger' : 'bg-primary-light/50 text-ink-soft'}`} role="status">
               {seats && <p><b>Gói {seats.planName}</b>: đang có {seats.count}/{seats.limit} thành viên (tính cả bạn và người thân).</p>}
