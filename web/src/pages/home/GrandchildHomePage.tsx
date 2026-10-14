@@ -530,6 +530,22 @@ export default function GrandchildHomePage() {
             </button>
           )}
 
+          {/* Empty state khi tab Kỷ niệm chưa có nội dung */}
+          {!latestMemory && !recentGreeting && !groupSummary && (
+            <div className="text-center py-10 space-y-4">
+              <div className="mx-auto w-16 h-16 rounded-full bg-primary-light text-primary flex items-center justify-center">
+                <Icon name="images" size={30} />
+              </div>
+              <div>
+                <p className="font-bold text-ink">Chưa có kỷ niệm nào</p>
+                <p className="text-sm text-ink-soft mt-1">Đăng tấm ảnh đầu tiên để lưu lại khoảnh khắc gia đình</p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => navigate('/photos')}>
+                Đăng ảnh đầu tiên
+              </Button>
+            </div>
+          )}
+
           {/* Dung lượng (chỉ hiện khi dùng > 20%) */}
           {(storagePercent >= 20 || errors.sub) && (
             <Card padding="lg" className="space-y-3">
