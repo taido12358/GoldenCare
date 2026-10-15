@@ -21,39 +21,28 @@ const CARD_W = 200
 const MIN_HALF_PX = 2400
 
 function PhotoMarquee({ photos }: { photos: FamilyPhoto[] }) {
-  // Lặp ảnh cho đến khi 1 nửa track đủ rộng
   let half = [...photos]
   while (half.length * CARD_W < MIN_HALF_PX) half = [...half, ...photos]
   const allItems = [...half, ...half]
-
   const duration = Math.max(28, Math.round(half.length * CARD_W / 55))
 
   return (
-    <div
-      className="relative overflow-hidden -mx-4 sm:mx-0 sm:rounded-2xl"
-      style={{ height: WINDOW_H, background: 'white' }}
-      aria-hidden="true"
-    >
-      {/* Ảnh lấp đầy container — PNG overlay che phần ngoài bằng nền trắng đục,
-          chỉ vùng trung tâm của PNG là trong suốt nên ảnh chỉ hiện đúng qua ô mở. */}
+    <div className="relative overflow-hidden rounded-2xl" style={{ height: WINDOW_H }} aria-hidden="true">
       <div className="absolute inset-0 overflow-hidden">
         <div
           className="photos-marquee-track"
           style={{ '--marquee-duration': `${duration}s`, height: '100%', alignItems: 'stretch' } as React.CSSProperties}
         >
           {allItems.map((photo, i) => (
-            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, flexShrink: 0 }}>
-              <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            <div key={`${photo.id}-${i}`} style={{ width: CARD_W, flexShrink: 0, padding: '2px' }}>
+              <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: 8 }} />
             </div>
           ))}
         </div>
       </div>
-      {/* Khung cửa sổ hiển thị đè lên — objectFit:fill co giãn đều nên khớp chính xác với mask */}
-      <img
-        src="/window-frame.png?v=20261012"
-        alt=""
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill', zIndex: 10, pointerEvents: 'none', userSelect: 'none' }}
-      />
+      {/* Gradient fade trái/phải */}
+      <div className="absolute inset-y-0 left-0 w-16 pointer-events-none" style={{ background: 'linear-gradient(to right, rgb(var(--color-bg)), transparent)' }} />
+      <div className="absolute inset-y-0 right-0 w-16 pointer-events-none" style={{ background: 'linear-gradient(to left, rgb(var(--color-bg)), transparent)' }} />
     </div>
   )
 }
@@ -178,8 +167,8 @@ export default function PhotosPage() {
         title="Ảnh của cả nhà"
         subtitle="Mọi khoảnh khắc đã đăng, xếp theo ngày"
         actions={
-          <Button size="sm" loading={creatingMemory} onClick={quickAddMemory} className="!bg-white !text-primary hover:!bg-white hover:!brightness-100">
-            <Icon name="plus" size={14} weight="bold" /> Đăng ảnh
+          <Button size="sm" loading={creatingMemory} onClick={quickAddMemory} className="!bg-primary !text-white hover:!bg-primary-dark">
+            <Icon name="camera" size={14} weight="bold" /> Đăng ảnh
           </Button>
         }
       />
@@ -212,7 +201,7 @@ export default function PhotosPage() {
                       </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-1.5 sm:gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
                     {d.items.map(({ photo, index }) => (
                       <button key={photo.id} onClick={() => setOpenIndex(index)}
                         aria-label={`Xem ảnh ${photo.memory_title || ''}`.trim()}

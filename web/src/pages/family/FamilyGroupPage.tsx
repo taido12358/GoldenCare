@@ -265,20 +265,29 @@ export default function FamilyGroupPage() {
                 <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{currentFamily.invite_code}</span>
                 <button
                   onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code); toast.success('Đã sao chép mã mời') }}
-                  className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
-                  title="Sao chép mã"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark transition-colors min-h-[44px]"
                 >
-                  <Icon name="copy" size={16} className="text-ink-soft" />
+                  <Icon name="copy" size={14} /> Sao chép
                 </button>
               </div>
-              {currentFamily.my_role === 'admin' && (
-                <button
-                  onClick={() => navigate('/family-group/add-elder')}
-                  className="text-xs font-semibold text-primary hover:text-primary-dark flex items-center gap-1 transition-colors"
-                >
-                  <Icon name="user-plus" size={13} /> Thêm ông bà bằng mã QR riêng →
-                </button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {typeof navigator.share === 'function' && (
+                  <button
+                    onClick={() => navigator.share({ title: 'Tham gia gia đình', text: `Mã tham gia: ${currentFamily.invite_code}`, url: `https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}` }).catch(() => {})}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]"
+                  >
+                    <Icon name="share" size={14} /> Chia sẻ
+                  </button>
+                )}
+                {currentFamily.my_role === 'admin' && (
+                  <button
+                    onClick={() => navigate('/family-group/add-elder')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]"
+                  >
+                    <Icon name="user-plus" size={14} /> Thêm ông bà →
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </Card>
@@ -304,13 +313,22 @@ export default function FamilyGroupPage() {
                 <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{group.invite_code}</span>
                 <button
                   onClick={() => { navigator.clipboard.writeText(group.invite_code ?? ''); toast.success('Đã sao chép mã mời') }}
-                  className="p-1.5 rounded-lg hover:bg-white/70 transition-colors"
-                  title="Sao chép mã"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark transition-colors min-h-[44px]"
                 >
-                  <Icon name="copy" size={16} className="text-ink-soft" />
+                  <Icon name="copy" size={14} /> Sao chép
                 </button>
               </div>
-              <p className="text-xs text-ink-faint">Mã này không hết hạn cho đến khi bạn tạo mã mới.</p>
+              <div className="flex flex-wrap gap-2">
+                {typeof navigator.share === 'function' && (
+                  <button
+                    onClick={() => navigator.share({ title: 'Tham gia dòng họ', text: `Mã tham gia: ${group.invite_code}`, url: `https://goldenmemories.vn/join-family?code=${group.invite_code}` }).catch(() => {})}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]"
+                  >
+                    <Icon name="share" size={14} /> Chia sẻ
+                  </button>
+                )}
+                <p className="text-xs text-ink-faint self-center">Mã không hết hạn cho đến khi bạn tạo mã mới.</p>
+              </div>
             </div>
           </div>
         </Card>

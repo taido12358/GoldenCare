@@ -142,10 +142,20 @@ export function Layout({ children }: LayoutProps) {
             </p>
           </div>
           {renderNav()}
-          {/* Cài đặt luôn ở đây (panel phải ẩn dưới xl); đăng xuất chỉ cần ở đây khi panel phải ẩn */}
-          <div className="px-[26px] pb-6 space-y-3">
+          {/* Profile nhỏ + cài đặt + đăng xuất ở cuối sidebar */}
+          <div className="px-[18px] pb-6 space-y-3">
+            <NavLink to="/settings/profile" className="flex items-center gap-2.5 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors px-3 py-2.5">
+              <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-white truncate leading-tight">{user?.name ?? 'Người dùng'}</p>
+                <p className="text-[11px] text-warm-200 truncate">{roleText}</p>
+              </div>
+              {user?.role !== 'elder' && (
+                <span className="2xl:hidden text-white [&_*]:!text-white"><NotificationBell /></span>
+              )}
+            </NavLink>
             {settingsLink()}
-            <button onClick={handleLogout} className="xl:hidden flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
+            <button onClick={handleLogout} className="2xl:hidden flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
               <Icon name="logout" size={20} /> Đăng xuất
             </button>
           </div>
@@ -217,8 +227,8 @@ export function Layout({ children }: LayoutProps) {
           <BottomNav navItems={navItems} homeUrl={homeUrl} />
         </div>
 
-        {/* Panel phải: luôn là thẻ người dùng — ảnh bìa làm nền, ảnh đại diện bấm là đổi */}
-        <aside className="hidden xl:flex flex-col w-[316px] bg-primary-light flex-shrink-0 relative z-10 overflow-y-auto">
+        {/* Panel phải: thẻ người dùng đầy đủ — chỉ hiện trên màn hình rất rộng (≥1536px) */}
+        <aside className="hidden 2xl:flex flex-col w-[316px] bg-primary-light flex-shrink-0 relative z-10 overflow-y-auto">
           <div className="relative h-[190px] flex-shrink-0">
             <img src={coverSrc} alt="" aria-hidden decoding="async" className="absolute inset-0 w-full h-full object-cover" />
             <div aria-hidden className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(180deg, rgba(58,22,8,0.35) 0%, rgba(58,22,8,0.05) 55%, #F9DED6 100%)' }} />
