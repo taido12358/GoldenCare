@@ -342,10 +342,12 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
           ))}
         </div>
       )}
-      {([['l', '‹', 'trái', 'left-3 top-1/2 -translate-y-1/2'], ['r', '›', 'phải', 'right-3 top-1/2 -translate-y-1/2'], ['t', '︿', 'phía trên', 'left-1/2 top-3 -translate-x-1/2'], ['b', '﹀', 'phía dưới', 'left-1/2 bottom-3 -translate-x-1/2']] as const).map(([side, glyph, label, pos]) => off[side] > 0 && (
+      {([['l', '←', 'trái', 'left-2 top-1/2 -translate-y-1/2'], ['r', '→', 'phải', 'right-16 top-1/2 -translate-y-1/2'], ['t', '↑', 'phía trên', 'left-1/2 top-2 -translate-x-1/2'], ['b', '↓', 'phía dưới', 'left-1/2 bottom-16 -translate-x-1/2']] as const).map(([side, glyph, label, pos]) => off[side] > 0 && (
         <button key={side} type="button" onClick={() => panToward(side)} aria-label={`Còn ${off[side]} người ở ${label}, bấm để xem`}
-          className={`absolute ${pos} z-10 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-surface/95 px-3 py-1.5 text-sm font-semibold text-primary shadow-md hover:bg-primary-light focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
-          <span aria-hidden="true" className="text-base leading-none">{glyph}</span> Còn {off[side]} người
+          className={`absolute ${pos} z-10 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-surface/95 pl-3 pr-2.5 py-2 text-sm font-bold text-primary shadow-lg hover:bg-primary-light hover:border-primary/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors backdrop-blur-sm`}>
+          <span aria-hidden="true" className="text-xs leading-none opacity-70">{glyph}</span>
+          <span>Còn {off[side]} người</span>
+          <span className="w-5 h-5 rounded-full bg-primary text-white text-[11px] font-extrabold flex items-center justify-center">{off[side] > 9 ? '9+' : off[side]}</span>
         </button>
       ))}
       <div className="absolute right-3 bottom-3 flex items-center gap-1.5 text-xs">

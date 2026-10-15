@@ -70,13 +70,17 @@ function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, di
       {!ghost && (hasChildren || hasHidden) && (
         <button
           type="button"
-          aria-label={expanded ? 'Thu gọn con cháu' : `Mở thêm con cháu${childCount ? ` (${childCount} người con)` : ''}`}
+          aria-label={expanded ? 'Thu gọn con cháu' : `Mở rộng — còn ${childCount} người ẩn`}
           onClick={e => { e.stopPropagation(); onToggle(person.id) }}
-          className="group absolute left-1/2 top-full -translate-x-1/2 -translate-y-[40%] h-11 min-w-[44px] px-1 flex items-center justify-center focus:outline-none"
+          className="group absolute left-1/2 top-full -translate-x-1/2 -translate-y-[40%] h-11 px-1 flex items-center justify-center focus:outline-none"
         >
-          <span className={`h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-full border text-sm font-bold shadow-sm group-focus-visible:ring-2 group-focus-visible:ring-primary ${expanded ? 'bg-surface border-border text-ink-soft group-hover:bg-primary-light group-hover:text-primary' : 'bg-primary border-primary text-white group-hover:brightness-110'}`}>
-            {expanded ? '−' : childCount > 0 ? `+${childCount}` : '+'}
-          </span>
+          {expanded ? (
+            <span className="h-7 w-7 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-soft text-sm font-bold shadow-sm group-hover:bg-primary-light group-hover:text-primary group-focus-visible:ring-2 group-focus-visible:ring-primary transition-colors">−</span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-primary border border-primary text-white text-[12px] font-bold shadow-sm group-hover:brightness-110 group-focus-visible:ring-2 group-focus-visible:ring-primary transition-colors whitespace-nowrap">
+              +{childCount > 0 ? childCount : ''} <span className="font-medium opacity-80">người</span>
+            </span>
+          )}
         </button>
       )}
     </div>
