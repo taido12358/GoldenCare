@@ -60,7 +60,7 @@ export default function GroupStatsPage() {
   if (forbidden) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="🔒" title="Chỉ Trưởng họ mới xem được trang này" message="Liên hệ Trưởng họ của dòng họ nếu bạn cần xem thống kê." />
+        <EmptyState icon={<Icon name="lock" size={36} className="text-muted" />} title="Chỉ Trưởng họ mới xem được trang này" message="Liên hệ Trưởng họ của dòng họ nếu bạn cần xem thống kê." />
       </div>
     )
   }

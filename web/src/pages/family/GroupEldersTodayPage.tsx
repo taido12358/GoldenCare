@@ -80,7 +80,7 @@ export default function GroupEldersTodayPage() {
   if (isElder) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="🔒" title="Màn này dành cho Con cháu" message="Người thân có thể xem thông tin sức khỏe của chính mình ở trang chủ." action={<Button onClick={() => navigate('/elder-home')} variant="outline">Về trang chủ</Button>} />
+        <EmptyState icon={<Icon name="lock" size={36} className="text-muted" />} title="Màn này dành cho Con cháu" message="Người thân có thể xem thông tin sức khỏe của chính mình ở trang chủ." action={<Button onClick={() => navigate('/elder-home')} variant="outline">Về trang chủ</Button>} />
       </div>
     )
   }
