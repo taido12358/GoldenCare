@@ -146,6 +146,14 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
           className="w-11 h-11 rounded-full bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary flex items-center justify-center flex-shrink-0 transition-colors">
           <Icon name="camera" size={20} />
         </button>
+        <button
+          type="button"
+          aria-label="Gửi tin nhắn thoại (sắp có)"
+          onClick={() => toast.info('Nhắn thoại sắp ra mắt — đang phát triển 🎙️')}
+          className="w-11 h-11 rounded-full bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary flex items-center justify-center flex-shrink-0 transition-colors"
+        >
+          <Icon name="microphone" size={20} />
+        </button>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { setPhoto(e.target.files?.[0] ?? null); e.target.value = '' }} />
 
         <textarea
