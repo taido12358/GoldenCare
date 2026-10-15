@@ -48,7 +48,7 @@ export default function DigestPage() {
         backLabel="Quay lại Trang chủ"
       />
       {digests.length === 0 ? (
-        <EmptyState icon="📋" title="Chưa có bản tin nào" message="Bản tin đầu tiên sẽ được gửi vào tối Chủ Nhật khi gia đình có người thân đã đồng ý chia sẻ thông tin sức khỏe." />
+        <EmptyState icon={<Icon name="file-text" size={36} className="text-primary" />} title="Chưa có bản tin nào" message="Bản tin đầu tiên sẽ được gửi vào tối Chủ Nhật khi gia đình có người thân đã đồng ý chia sẻ thông tin sức khỏe." />
       ) : digests.map(d => (
         <Card key={d.id} padding="lg" className="space-y-4 bg-surface border border-border/60">
           <div className="flex items-center justify-between gap-3">

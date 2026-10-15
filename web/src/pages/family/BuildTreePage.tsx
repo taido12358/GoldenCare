@@ -58,9 +58,9 @@ export default function BuildTreePage() {
     try { const p = await familyTreeService.getPerson(gid, id); setLink({ person: p.data.data, mode }) } catch { toast.error('Không mở được người này') }
   }
 
-  if (cfg && !cfg.family_tree) return <EmptyState icon="🌳" title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
-  if (!gid) return <EmptyState icon="🌳" title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước." />
-  if (error) return <EmptyState icon="🌳" title="Chưa dùng được trình dựng cây" message={error} action={<Button onClick={() => navigate('/family-tree')}>Về cây dòng họ</Button>} />
+  if (cfg && !cfg.family_tree) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
+  if (!gid) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước." />
+  if (error) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Chưa dùng được trình dựng cây" message={error} action={<Button onClick={() => navigate('/family-tree')}>Về cây dòng họ</Button>} />
   if (!health) return <PageLoader message="Đang kiểm tra cây…" />
 
   const connected = health.persons - health.isolated_total

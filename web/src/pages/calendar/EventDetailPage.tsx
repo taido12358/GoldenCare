@@ -250,7 +250,7 @@ export default function EventDetailPage() {
             <div className="flex flex-wrap gap-2 flex-shrink-0">
               {!isHoliday && (
                 <Button size="sm" onClick={() => navigate(`/greetings/send?event_id=${id}&event_title=${encodeURIComponent(event?.title ?? '')}&occasion=${encodeURIComponent(event?.event_type ?? '')}`)} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
-                  💌 Gửi lời chúc
+                  <Icon name="mail-heart" size={15} /> Gửi lời chúc
                 </Button>
               )}
               <Button size="sm" onClick={handleExportIcs} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
@@ -351,7 +351,7 @@ export default function EventDetailPage() {
             </div>
             {linkedMemories.length === 0 ? (
               <div className="bg-warm-50 rounded-2xl border border-border/60 p-5 text-center space-y-2">
-                <p className="text-3xl">📸</p>
+                <span className="w-12 h-12 mx-auto rounded-2xl bg-primary-light flex items-center justify-center"><Icon name="camera" size={22} className="text-primary" /></span>
                 <p className="text-sm font-bold text-ink">Chưa có kỷ niệm nào được gắn</p>
                 <p className="text-xs text-muted">Sau sự kiện, hãy lưu lại những khoảnh khắc gia đình.</p>
               </div>
@@ -389,7 +389,7 @@ export default function EventDetailPage() {
           {linkedGreetings.length > 0 && (
             <div className="space-y-3">
               <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                💌 Lời chúc cho sự kiện này <span className="text-muted font-bold">({linkedGreetings.length})</span>
+                <Icon name="mail-heart" size={16} className="text-primary" /> Lời chúc cho sự kiện này <span className="text-muted font-bold">({linkedGreetings.length})</span>
               </h3>
               <div className="space-y-2">
                 {linkedGreetings.map(g => (

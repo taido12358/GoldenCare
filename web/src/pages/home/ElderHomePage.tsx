@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { healthService, type TodayData, type TodayEvent } from '../../services/healthService'
+import { familyService, type FamilyMember } from '../../services/familyService'
 import { PageLoader } from '../../components/Spinner'
 import { Button } from '../../components/Button'
+import { Avatar } from '../../components/Avatar'
 import { Icon, type IconName } from '../../components/Icon'
 import { InstallCard } from '../../components/InstallCard'
 import { HealthConsentCard } from '../../components/HealthConsentCard'
@@ -58,6 +60,7 @@ export default function ElderHomePage() {
   const [savingWater, setSavingWater] = useState(false)
   const [checkingIn, setCheckingIn] = useState(false)
   const [checkedInStatus, setCheckedInStatus] = useState<'healthy'|'tired'|'call_me'|null>(null)
+  const [callableMembers, setCallableMembers] = useState<FamilyMember[]>([])
   const setGlobalGreetingUnread = useGreetingUnreadStore(s => s.setCount)
 
   const load = useCallback(async () => {
@@ -75,6 +78,16 @@ export default function ElderHomePage() {
   }, [currentFamily, user, setGlobalGreetingUnread])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    if (!currentFamily) return
+    familyService.getMembers(currentFamily.id)
+      .then(r => {
+        const phones = r.data.data.members.filter(m => m.role !== 'elder' && !!(m.contact_phone || m.phone))
+        setCallableMembers(phones)
+      })
+      .catch(() => {})
+  }, [currentFamily])
 
   // Quay lại ứng dụng (mở lại từ màn hình chính) → làm mới để không hiện dữ liệu cũ.
   useEffect(() => {
@@ -307,6 +320,36 @@ export default function ElderHomePage() {
             Xem toàn bộ lịch →
           </button>
         </TodayCard>
+      )}
+
+      {/* Gọi điện nhanh: con cháu có số điện thoại — 1 chạm gọi ngay (Rule/05) */}
+      {callableMembers.length > 0 && (
+        <section aria-label="Gọi điện nhanh" className="bg-surface rounded-3xl border border-border p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <span className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center flex-shrink-0">
+              <Icon name="phone" size={26} />
+            </span>
+            <h2 className="text-2xl font-bold text-ink leading-tight">Gọi điện nhanh</h2>
+          </div>
+          <div className="space-y-3">
+            {callableMembers.slice(0, 4).map(m => (
+              <a
+                key={m.id}
+                href={`tel:${(m.contact_phone || m.phone)!.replace(/\s/g, '')}`}
+                className="flex items-center gap-4 min-h-[72px] rounded-2xl border border-border bg-warm-50 hover:bg-success-light active:brightness-95 transition-colors px-4"
+              >
+                <Avatar src={m.avatar_url} name={m.name} size="lg" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xl font-bold text-ink leading-tight truncate">{m.name}</p>
+                  <p className="text-base text-ink-soft truncate">{m.contact_phone || m.phone}</p>
+                </div>
+                <span className="w-12 h-12 rounded-full bg-success text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Icon name="phone" size={22} weight="fill" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Kể chuyện: hành động nổi bật — ông bà kể, cả nhà nghe lại (ADR-0010) */}

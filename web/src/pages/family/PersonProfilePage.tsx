@@ -107,11 +107,11 @@ export default function PersonProfilePage() {
   const branchName = useMemo(() => branches.find(b => b.id === person?.family_id)?.name, [branches, person?.family_id])
   const canEdit = !!person?.can_edit
 
-  if (cfg && !cfg.family_tree) return <EmptyState icon="🌳" title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
-  if (!gid) return <EmptyState icon="🌳" title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước." />
+  if (cfg && !cfg.family_tree) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho dòng họ của bạn." />
+  if (!gid) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Chưa có dòng họ" message="Hãy tạo hoặc tham gia một gia đình trước." />
   if (loading && !person) return <PageLoader />
   if (error || !person || !rel) {
-    return <EmptyState icon="🌳" title="Không mở được hồ sơ" message={error || 'Có lỗi xảy ra.'} action={<Button onClick={() => navigate('/family-tree')}>Về cây dòng họ</Button>} />
+    return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Không mở được hồ sơ" message={error || 'Có lỗi xảy ra.'} action={<Button onClick={() => navigate('/family-tree')}>Về cây dòng họ</Button>} />
   }
 
   const birthLunar = lunar(person.birth_lunar_day, person.birth_lunar_month, person.birth_lunar_is_leap)

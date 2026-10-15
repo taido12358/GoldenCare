@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Icon } from '../../components/Icon'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { Textarea, Select } from '../../components/Input'
@@ -141,7 +142,7 @@ export default function SendGreetingPage() {
 
     return (
       <div className="page-container max-w-xl animate-fade-in space-y-6">
-        <PageHeader icon="💌" title="Gửi lời chúc" subtitle="" backTo="/greetings" backLabel="Quay lại Lời chúc" />
+        <PageHeader icon={<Icon name="mail-heart" size={22} />} title="Gửi lời chúc" subtitle="" backTo="/greetings" backLabel="Quay lại Lời chúc" />
         <div className="text-center space-y-6 py-8">
           <p className="text-5xl animate-bounce-subtle">💌</p>
           <div className="space-y-1">
@@ -150,7 +151,7 @@ export default function SendGreetingPage() {
           </div>
           <div className="flex flex-col gap-3 max-w-xs mx-auto">
             <Button loading={creatingMemory} onClick={quickSaveAsMemory}>
-              📸 Lưu thành kỷ niệm
+              <Icon name="camera" size={16} /> Lưu thành kỷ niệm
             </Button>
             <Button variant="outline" onClick={() => navigate('/greetings')}>
               Về trang Lời chúc
@@ -164,7 +165,7 @@ export default function SendGreetingPage() {
   return (
     <div className="page-container max-w-xl animate-fade-in space-y-6">
       <PageHeader
-        icon="💌"
+        icon={<Icon name="mail-heart" size={22} />}
         title="Gửi lời chúc"
         subtitle="Gửi những thông điệp yêu thương, ấm áp tới người thân yêu"
         backTo="/greetings"
@@ -173,7 +174,7 @@ export default function SendGreetingPage() {
 
       {prefillEventId && (
         <div className="rounded-2xl bg-secondary-light border border-secondary/30 px-4 py-3 flex items-center gap-3">
-          <span className="text-xl flex-shrink-0">📅</span>
+          <Icon name="calendar" size={18} className="text-secondary flex-shrink-0" />
           <p className="text-sm font-semibold text-secondary-dark flex-1">
             Lời chúc cho sự kiện: <span className="font-bold">{prefillEventTitle || 'Sự kiện lịch'}</span>
           </p>
@@ -306,7 +307,7 @@ export default function SendGreetingPage() {
             Hủy bỏ
           </Button>
           <Button type="button" loading={loading} className="flex-1" onClick={handleSubmit}>
-            💌 Gửi lời chúc{selected.length > 1 ? ` (${selected.length})` : ''}
+            <Icon name="mail-heart" size={16} /> Gửi lời chúc{selected.length > 1 ? ` (${selected.length})` : ''}
           </Button>
         </div>
       </Card>
