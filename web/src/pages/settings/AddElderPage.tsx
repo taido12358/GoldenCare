@@ -52,7 +52,7 @@ export default function AddElderPage() {
     return (
       <div className="page-container animate-fade-in">
         <EmptyState
-          icon="🔒"
+          icon={<Icon name="lock" size={36} className="text-muted" />}
           title="Chỉ quản trị viên gia đình mới thêm được người thân"
           message="Hãy nhờ người quản trị của gia đình thực hiện."
           action={<Button variant="outline" onClick={() => navigate('/family-group')}>Quay lại</Button>}

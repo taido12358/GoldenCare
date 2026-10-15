@@ -70,7 +70,7 @@ export default function CreateFamilyBranchPage() {
     return (
       <div className="page-container max-w-xl animate-fade-in">
         <EmptyState
-          icon="🔒"
+          icon={<Icon name="lock" size={36} className="text-muted" />}
           title="Bạn không có quyền tạo nhánh mới"
           message="Chỉ trưởng họ (group_admin) mới thêm được gia đình nhỏ vào dòng họ."
           action={<Button onClick={() => navigate('/family-group')} variant="outline">Quay lại</Button>}
