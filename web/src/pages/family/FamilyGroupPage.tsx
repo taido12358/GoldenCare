@@ -186,7 +186,7 @@ export default function FamilyGroupPage() {
     return (
       <div className="page-container animate-fade-in">
         <EmptyState
-          icon="🌳"
+          icon={<Icon name="users" size={36} className="text-primary" />}
           title="Không tải được thông tin dòng họ"
           message="Có lỗi xảy ra, vui lòng thử lại."
           action={<Button onClick={init} variant="outline">Thử lại</Button>}

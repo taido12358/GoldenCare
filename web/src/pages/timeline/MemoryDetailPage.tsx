@@ -307,7 +307,7 @@ export default function MemoryDetailPage() {
           onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
           className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors"
         >
-          💌 Gửi lời chúc
+          <Icon name="mail-heart" size={16} /> Gửi lời chúc
         </button>
       </div>
 
