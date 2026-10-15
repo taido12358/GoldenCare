@@ -230,14 +230,14 @@ export default function TimelinePage() {
                 key={m.id}
                 padding="none"
                 hoverLift
-                className="!rounded-none overflow-hidden bg-surface border border-border/60 group cursor-pointer flex flex-col"
+                className="!rounded-3xl overflow-hidden bg-surface border border-border/60 group cursor-pointer flex flex-col"
                 onClick={() => navigate(`/memories/${m.id}`)}
               >
                 <LazyImage
                   src={m.cover_photo_url}
                   alt={m.title}
                   eager={i < 3} // 3 thẻ đầu nằm trong màn hình đầu tiên — tải ngay, không chờ lazy
-                  wrapperClassName="rounded-2xl overflow-hidden aspect-[16/10] flex-shrink-0"
+                  wrapperClassName="overflow-hidden aspect-[16/10] flex-shrink-0"
                   imgClassName="object-cover group-hover:scale-105 transition-transform duration-500"
                   fallback={<CoverPlaceholder />}
                 >
