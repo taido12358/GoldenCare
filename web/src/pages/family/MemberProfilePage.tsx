@@ -93,7 +93,7 @@ export default function MemberProfilePage() {
   if (notFound || !member) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="⚠️" title="Không tìm thấy thành viên" message="Người này có thể đã rời khỏi gia đình." action={<Button onClick={() => navigate('/family-group')} variant="outline">Về trang Dòng họ</Button>} />
+        <EmptyState icon={<Icon name="warning" size={36} className="text-warning" />} title="Không tìm thấy thành viên" message="Người này có thể đã rời khỏi gia đình." action={<Button onClick={() => navigate('/family-group')} variant="outline">Về trang Dòng họ</Button>} />
       </div>
     )
   }

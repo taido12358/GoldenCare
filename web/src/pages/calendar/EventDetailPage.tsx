@@ -95,7 +95,7 @@ export default function EventDetailPage() {
           <span className="transition-transform group-hover:-translate-x-0.5">←</span> Quay lại Lịch
         </button>
         <EmptyState
-          icon="🔍"
+          icon={<Icon name="search" size={36} className="text-primary" />}
           title="Không tìm thấy sự kiện"
           message="Sự kiện này có thể đã bị xoá hoặc bạn không có quyền xem."
           action={<Button onClick={() => navigate('/calendar')}>Về trang Lịch</Button>}

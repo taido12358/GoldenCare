@@ -353,7 +353,7 @@ export default function FamilyGroupPage() {
           </div>
 
           {branches.length === 0 ? (
-            <EmptyState icon="🌱" title="Chưa có gia đình nhỏ nào khớp tìm kiếm" />
+            <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Chưa có gia đình nhỏ nào khớp tìm kiếm" />
           ) : (
             <div className="grid gap-3.5 stagger-list">
               {branches.map(f => (

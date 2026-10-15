@@ -88,7 +88,7 @@ export default function GroupEldersTodayPage() {
   if (!groupId || error) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="⚠️" title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void init() }} variant="outline">Thử lại</Button>} />
+        <EmptyState icon={<Icon name="warning" size={36} className="text-warning" />} title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void init() }} variant="outline">Thử lại</Button>} />
       </div>
     )
   }
@@ -104,7 +104,7 @@ export default function GroupEldersTodayPage() {
 
       {elders.length === 0 && (
         <EmptyState
-          icon="👵"
+          icon={<Icon name="user-circle" size={36} className="text-primary" />}
           title="Chưa có người thân nào chia sẻ"
           message="Người thân nhánh khác cần tự bật &quot;Cả dòng họ&quot; ở Cài đặt để xuất hiện ở đây."
         />
