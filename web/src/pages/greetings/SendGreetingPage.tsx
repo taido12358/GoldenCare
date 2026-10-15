@@ -35,7 +35,7 @@ export default function SendGreetingPage() {
 
   const [membersLoading, setMembersLoading] = useState(members.length === 0)
   const [selected, setSelected] = useState<string[]>([])
-  const [content, setContent] = useState('')
+  const [content, setContent] = useState(searchParams.get('text') ?? '')
   const [occasion, setOccasion] = useState(prefillOccasion)
   const [templates, setTemplates] = useState<GreetingTemplate[]>([])
   const [loading, setLoading] = useState(false)
