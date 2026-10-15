@@ -362,7 +362,8 @@ export default function CalendarPage() {
                 <Button size="sm" onClick={() => navigate(addUrl(selectedKey))}><Icon name="plus" size={14} weight="bold" /> Thêm ngày đặc biệt</Button>
               </Card>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="relative flex flex-col">
+                <div className="absolute left-[31px] top-5 bottom-5 w-0.5 bg-border/40 rounded-full pointer-events-none" />
                 {stripEvents.slice(0, stripLimit).map(ev => (
                   <StripItem key={ev.id + dayKey(ev)} ev={ev} onOpen={() => navigate(`/calendar/event/${ev.id}`)} onPick={() => { setAnchor(parseKey(dayKey(ev))); setView('month'); setSelectedKey(dayKey(ev)) }} />
                 ))}
@@ -579,14 +580,25 @@ function StripItem({ ev, onOpen, onPick }: { ev: CalendarEvent; onOpen: () => vo
   const holiday = isHolidayEvent(ev)
   const k = dayKey(ev)
   const left = ev.days_until
+  const isToday = left === 0
   return (
-    <div className={`flex items-stretch rounded-2xl border overflow-hidden ${holiday ? 'bg-secondary-light/60 border-secondary/20' : 'bg-surface border-border/70'}`}>
-      <button onClick={onPick} aria-label={`Xem ngày ${k.slice(8, 10)}/${k.slice(5, 7)} trên lịch`}
-        className={`w-16 flex-shrink-0 flex flex-col items-center justify-center py-2 text-center ${holiday ? 'bg-secondary-light text-secondary-dark' : 'bg-primary-light text-primary'}`}>
+    <div className="relative flex items-center gap-3 py-1.5 z-10">
+      {/* Date node — timeline anchor */}
+      <button
+        onClick={onPick}
+        aria-label={`Xem ngày ${k.slice(8, 10)}/${k.slice(5, 7)} trên lịch`}
+        className={`w-[62px] h-[62px] flex-shrink-0 flex flex-col items-center justify-center rounded-2xl shadow-sm z-10
+          ${holiday ? 'bg-secondary-light text-secondary-dark' : isToday ? 'bg-primary text-white' : 'bg-primary-light text-primary'}`}
+      >
         <span className="text-lg font-black leading-none">{k.slice(8, 10)}</span>
         <span className="text-[11px] font-bold mt-0.5">Th{Number(k.slice(5, 7))}</span>
       </button>
-      <button onClick={onOpen} className="flex-1 min-w-0 text-left px-3.5 py-2.5 hover:bg-warm-50 transition-colors">
+      {/* Content card */}
+      <button
+        onClick={onOpen}
+        className={`flex-1 min-w-0 text-left px-3.5 py-2.5 rounded-2xl border transition-colors hover:bg-warm-50 active:scale-[0.98]
+          ${holiday ? 'bg-secondary-light/40 border-secondary/20' : 'bg-surface border-border/70'}`}
+      >
         <p className="text-sm font-bold text-ink truncate flex items-center gap-1.5">
           {holiday && <Icon name="confetti" size={13} className="text-secondary flex-shrink-0" />}
           <span className="truncate">{ev.title}</span>
