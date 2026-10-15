@@ -87,7 +87,7 @@ export default function YearInReviewPage() {
         <PageLoader />
       ) : !review || isEmpty ? (
         <EmptyState
-          icon="🗓️"
+          icon={<Icon name="calendar" size={36} className="text-primary" />}
           title={`Chưa có kỷ niệm nào trong năm ${year}`}
           message="Hãy tạo kỷ niệm đầu tiên của năm để năm sau có gì đó để nhìn lại nhé!"
         />

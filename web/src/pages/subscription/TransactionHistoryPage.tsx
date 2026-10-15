@@ -56,7 +56,7 @@ export default function TransactionHistoryPage() {
       />
 
       {loading ? <PageLoader /> : txns.length === 0 ? (
-        <EmptyState icon="🧾" title="Chưa có giao dịch nào" message="Các giao dịch nâng cấp gói sẽ hiển thị tại đây." />
+        <EmptyState icon={<Icon name="receipt" size={36} className="text-primary" />} title="Chưa có giao dịch nào" message="Các giao dịch nâng cấp gói sẽ hiển thị tại đây." />
       ) : (
         <div className="grid gap-3.5 stagger-list">
           {txns.map(t => {

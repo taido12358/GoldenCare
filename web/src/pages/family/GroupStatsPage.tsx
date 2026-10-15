@@ -68,7 +68,7 @@ export default function GroupStatsPage() {
   if (error || !totals) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="⚠️" title="Không tải được thống kê" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void init() }} variant="outline">Thử lại</Button>} />
+        <EmptyState icon={<Icon name="warning" size={36} className="text-warning" />} title="Không tải được thống kê" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void init() }} variant="outline">Thử lại</Button>} />
       </div>
     )
   }
@@ -94,7 +94,7 @@ export default function GroupStatsPage() {
       </Card>
 
       {branches.length === 0 ? (
-        <EmptyState icon="🌱" title="Dòng họ chưa có nhánh nào" />
+        <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Dòng họ chưa có nhánh nào" />
       ) : (
         <div className="grid gap-3.5 stagger-list">
           {branches.map(b => (

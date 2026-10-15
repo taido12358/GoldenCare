@@ -86,7 +86,7 @@ export default function ElderCarePage() {
   if (error) {
     return (
       <div className="page-container animate-fade-in">
-        <EmptyState icon="⚠️" title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void load() }} variant="outline">Thử lại</Button>} />
+        <EmptyState icon={<Icon name="warning" size={36} className="text-warning" />} title="Không tải được thông tin" message="Có lỗi xảy ra, vui lòng thử lại." action={<Button onClick={() => { setLoading(true); void load() }} variant="outline">Thử lại</Button>} />
       </div>
     )
   }
@@ -103,7 +103,7 @@ export default function ElderCarePage() {
 
       {elders.length === 0 && (
         <EmptyState
-          icon="👵"
+          icon={<Icon name="user-circle" size={36} className="text-primary" />}
           title="Gia đình chưa có người thân"
           message="Thêm người thân để cùng theo dõi việc uống thuốc và nhận nhắc khi cần."
           action={<Button onClick={() => navigate('/family-group/add-elder')}>Thêm người thân</Button>}
