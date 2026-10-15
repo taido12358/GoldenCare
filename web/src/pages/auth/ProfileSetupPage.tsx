@@ -40,7 +40,13 @@ export default function ProfileSetupPage() {
         ...(user?.role ? {} : { role: 'grandchild' as const }),
       })
       setUser(res.data.data.user)
-      navigate('/create-family')
+      const pendingCode = sessionStorage.getItem('pending_invite_code')
+      if (pendingCode) {
+        sessionStorage.removeItem('pending_invite_code')
+        navigate(`/join-family?code=${pendingCode}`)
+      } else {
+        navigate('/create-family')
+      }
     } catch {
       setError('Chưa lưu được, bạn thử lại nhé')
     } finally {

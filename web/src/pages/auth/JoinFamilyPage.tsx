@@ -22,7 +22,7 @@ export default function JoinFamilyPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { setCurrentFamily } = useFamilyStore()
-  const { user } = useAuthStore()
+  const { user, isAuthenticated } = useAuthStore()
   const [code, setCode] = useState(() => (searchParams.get('code') ?? '').toUpperCase())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -56,12 +56,18 @@ export default function JoinFamilyPage() {
     }
   }
 
-  // Auto-submit khi code đến từ URL param (QR redirect từ camera app bên ngoài)
+  // Auto-submit khi code đến từ URL param (QR redirect từ camera app bên ngoài).
+  // Nếu chưa đăng nhập: lưu code vào sessionStorage rồi chuyển sang đăng nhập —
+  // usePostLogin / ProfileSetupPage sẽ đọc lại và tự redirect về đây sau khi xong.
   useEffect(() => {
     const qrCode = searchParams.get('code')
-    if (qrCode && qrCode.length === 6) {
-      void joinWithCode(qrCode.toUpperCase())
+    if (!qrCode || qrCode.length !== 6) return
+    if (!isAuthenticated) {
+      sessionStorage.setItem('pending_invite_code', qrCode.toUpperCase())
+      navigate('/login', { replace: true })
+      return
     }
+    void joinWithCode(qrCode.toUpperCase())
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
