@@ -19,6 +19,8 @@ interface PersonCardProps {
   childCount?: number
   hasHidden?: boolean
   collapsed?: boolean
+  /** đời tương đối so với người xem (âm = trên, dương = dưới, 0 = cùng đời) */
+  relativeGen?: number
   onSelect: (id: string, ghost: boolean) => void
   onToggle: (id: string) => void
 }
@@ -30,7 +32,18 @@ const GENDER_LABEL: Record<string, string> = { male: 'Nam', female: 'Nữ' }
  * Không phụ thuộc màu để phân biệt: giới tính có chữ (♂ Nam / ♀ Nữ) + viền màu, người đã mất có "Đã mất" và nền xám nhạt,
  * người của tôi có huy hiệu "Tôi". Là <button> để dùng được bằng bàn phím + đọc được bằng trình đọc màn hình.
  */
-function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, dimmed, hasChildren, childCount = 0, hasHidden, collapsed, onSelect, onToggle }: PersonCardProps) {
+/** Xấp xỉ danh xưng theo đời tương đối — chỉ hiện khi delta rõ ràng và không phải chính mình */
+function genLabel(delta: number, gender: string): string {
+  if (delta <= -3) return 'Cụ'
+  if (delta === -2) return gender === 'female' ? 'Bà' : 'Ông'
+  if (delta === -1) return gender === 'female' ? 'Mẹ/Cô/Dì' : 'Bố/Chú/Bác'
+  if (delta === 1) return 'Con'
+  if (delta === 2) return 'Cháu'
+  if (delta >= 3) return 'Chắt'
+  return ''
+}
+
+function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, dimmed, hasChildren, childCount = 0, hasHidden, collapsed, relativeGen, onSelect, onToggle }: PersonCardProps) {
   const life = lifeText(person)
   const genderMark = person.gender === 'male' ? '♂ Nam' : person.gender === 'female' ? '♀ Nữ' : ''
   const border = person.gender === 'male' ? 'border-l-sky-500' : person.gender === 'female' ? 'border-l-rose-400' : 'border-l-stone-400'
@@ -61,6 +74,9 @@ function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, di
           {life && <span className="mt-0.5 block text-[13.5px] font-medium text-ink-soft truncate">{life}</span>}
           <span className="mt-1 flex flex-wrap items-center gap-1">
             {person.is_me && <span className="text-[11px] font-bold px-2 rounded-full bg-primary text-white">Tôi</span>}
+            {!person.is_me && relativeGen !== undefined && relativeGen !== 0 && genLabel(relativeGen, person.gender) && (
+              <span className="text-[11px] font-semibold px-2 rounded-full bg-secondary-light/70 text-secondary-dark">{genLabel(relativeGen, person.gender)}</span>
+            )}
             {spouse && <span className="text-[11px] font-semibold px-2 rounded-full bg-warm-100 text-ink-soft">Vợ/chồng</span>}
             {person.is_deceased && <span className="text-[11px] font-semibold px-2 rounded-full bg-stone-200 text-stone-700">Đã mất</span>}
             {!person.is_me && !spouse && !person.is_deceased && genderMark && <span aria-hidden="true" className="text-[11px] text-muted">{genderMark}</span>}
