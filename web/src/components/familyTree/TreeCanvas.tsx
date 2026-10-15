@@ -49,6 +49,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
   const [visible, setVisible] = useState<Set<string> | null>(null)
   const rafRef = useRef<number | null>(null)
   const culling = layout.nodes.length > CULL_ABOVE
+  const homeGen = homeId ? (people.get(homeId)?.generation ?? null) : null
   // Dùng ref (không đưa vào deps): bảng thông tin mở/đóng KHÔNG được làm cây tự căn lại giữa người cũ.
   const reserveRef = useRef(reserveRight)
   reserveRef.current = reserveRight
@@ -328,6 +329,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
               childCount={childCount.get(n.personId) ?? 0}
               hasHidden={n.hasHidden}
               collapsed={n.collapsed}
+              relativeGen={homeGen !== null && p.generation !== undefined ? p.generation - homeGen : undefined}
               onSelect={onSelect}
               onToggle={onToggle}
             />
