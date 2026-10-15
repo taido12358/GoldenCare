@@ -24,7 +24,13 @@ export function usePostLogin() {
   return async (data: LoginResult): Promise<void> => {
     const { user, access_token, refresh_token, is_new_user } = data
     login(user, access_token, refresh_token)
+    const pendingCode = sessionStorage.getItem('pending_invite_code')
     if (is_new_user) { navigate('/profile-setup'); return }
+    if (pendingCode) {
+      sessionStorage.removeItem('pending_invite_code')
+      navigate(`/join-family?code=${pendingCode}`)
+      return
+    }
     try {
       const famRes = await familyService.getMyFamilies()
       const fams = famRes.data.data.families
