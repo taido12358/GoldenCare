@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '../Avatar'
 import { EmptyState } from '../EmptyState'
+import { Icon } from '../Icon'
 import { PageLoader } from '../Spinner'
 import { TreeData, TreePerson, familyTreeService, lifeSpan } from '../../services/familyTreeService'
 
@@ -49,15 +50,15 @@ export function ElderTreeView({ gid }: { gid: string }) {
     ].filter(g => g.people.length)
   }, [data, meId])
 
-  if (error) return <EmptyState icon="🌳" title="Chưa xem được cây" message={error} />
+  if (error) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Chưa xem được cây" message={error} />
   if (meId === undefined || (meId && !data)) return <PageLoader message="Đang mở cây gia đình…" />
-  if (!meId) return <EmptyState icon="🌳" title="Cây gia đình" message="Con cháu chưa gắn bạn vào cây gia đình. Hãy nhờ con cháu giúp nhé." />
+  if (!meId) return <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Cây gia đình" message="Con cháu chưa gắn bạn vào cây gia đình. Hãy nhờ con cháu giúp nhé." />
   const me = data?.persons.find(p => p.id === meId)
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <h2 className="text-2xl font-extrabold text-ink">Người thân của {me?.display_name ?? 'bạn'}</h2>
-      {groups.length === 0 && <EmptyState icon="🌳" title="Chưa có người thân trên cây" message="Con cháu sẽ thêm người thân vào cây giúp bạn." />}
+      {groups.length === 0 && <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Chưa có người thân trên cây" message="Con cháu sẽ thêm người thân vào cây giúp bạn." />}
       {groups.map(g => (
         <section key={g.title} aria-labelledby={`g-${g.title}`}>
           <h2 id={`g-${g.title}`} className="text-xl font-bold text-ink-soft mb-3">{g.title}</h2>
