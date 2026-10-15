@@ -457,7 +457,7 @@ export default function BMIPage() {
                 className="flex-1 text-sm font-bold text-ink bg-warm-50 border border-border rounded-xl px-3 py-2 outline-none focus:border-primary"
                 autoFocus
               />
-              <button onClick={() => { try { if (weightGoal) localStorage.setItem('bmi_weight_goal', weightGoal); else localStorage.removeItem('bmi_weight_goal') } catch {} setEditingGoal(false) }}
+              <button onClick={() => { try { if (weightGoal) localStorage.setItem('bmi_weight_goal', weightGoal); else localStorage.removeItem('bmi_weight_goal') } catch { /* private mode */ } setEditingGoal(false) }}
                 className="px-3 py-2 rounded-xl bg-primary text-white text-xs font-bold">Lưu</button>
               <button onClick={() => setEditingGoal(false)} className="px-3 py-2 rounded-xl bg-warm-100 text-ink-soft text-xs font-bold">Hủy</button>
             </div>
