@@ -18,7 +18,6 @@ import { ConfirmModal } from '../../components/ConfirmModal'
 import { Icon, IconName } from '../../components/Icon'
 import { EVENT_TYPES } from '../../config/constants'
 import { solarToLunar } from '../../utils/lunarCalendar'
-import { parseJumpDate } from '../../utils/jumpDate'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { cacheGet, cacheSet } from '../../utils/pageCache'
@@ -78,8 +77,6 @@ export default function CalendarPage() {
   const [medDots, setMedDots] = useState<Record<string, number>>({})
   // Greeting dots: {date: {sent, received}}
   const [greetingDots, setGreetingDots] = useState<Record<string, { sent: number; received: number }>>({})
-  const [jump, setJump] = useState('')
-  const [jumpError, setJumpError] = useState('')
   const [showAllStrip, setShowAllStrip] = useState(false)
 
   // Mở từ nơi khác với ?date=YYYY-MM-DD (vd từ trang Ảnh) → thẳng tới tháng đó, chọn đúng ngày.
@@ -251,17 +248,6 @@ export default function CalendarPage() {
 
   const goToday = () => { setSelectedKey(null); setAnchor(new Date()) }
 
-  const submitJump = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!jump.trim()) return
-    const target = parseJumpDate(jump, getYear(anchor))
-    if (!target) { setJumpError('Nhập như 15/3, 15/03/2026, 3/2026 hoặc 2027'); return }
-    setJumpError('')
-    if (target.kind === 'year') { setView('year'); setAnchor(new Date(target.year, 0, 1)); setSelectedKey(null) }
-    else if (target.kind === 'month') { setView('month'); setAnchor(new Date(target.year, target.month - 1, 1)); setSelectedKey(null) }
-    else { setView('month'); setAnchor(new Date(target.year, target.month - 1, target.day)); setSelectedKey(target.iso) }
-    setJump('')
-  }
 
   const addUrl = (dateKey?: string | null) => `/calendar/add${dateKey ? `?date=${dateKey}` : ''}`
   const periodLabel = view === 'year' ? `Năm ${getYear(anchor)}` : `Tháng ${format(anchor, 'M · yyyy')}`
@@ -281,7 +267,7 @@ export default function CalendarPage() {
   const selectedGreetings = selectedKey ? (greetingDots[selectedKey]?.sent ?? 0) + (greetingDots[selectedKey]?.received ?? 0) : 0
   const selectedMeds = selectedKey ? (medDots[selectedKey] ?? 0) : 0
 
-  const iconBtn = `rounded-xl bg-warm-50 hover:bg-warm-100 flex items-center justify-center font-bold text-muted hover:text-ink active:scale-90 transition-[background-color,color,transform] ${isElder ? 'w-12 h-12 text-2xl' : 'w-10 h-10 text-xl'}`
+  const iconBtn = `rounded-xl bg-warm-100 hover:bg-primary-light hover:text-primary flex items-center justify-center font-extrabold text-ink-soft active:scale-90 transition-[background-color,color,transform] ${isElder ? 'w-14 h-14 text-2xl' : 'w-11 h-11 text-xl'}`
 
   return (
     <div className="page-container space-y-6 animate-fade-in">
@@ -337,20 +323,23 @@ export default function CalendarPage() {
           )}
         </div>
 
-        <form onSubmit={submitJump} className="flex items-center gap-2" role="search" aria-label="Nhảy tới ngày">
+        <div className="flex items-center gap-2">
           <div className="relative flex-1 max-w-sm">
+            <Icon name="calendar" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none" />
             <input
-              value={jump}
-              onChange={e => { setJump(e.target.value); setJumpError('') }}
-              inputMode="numeric"
-              placeholder="Nhảy tới ngày: 15/3 hoặc 15/03/2026"
+              type="date"
               aria-label="Nhảy tới ngày"
-              className={`w-full rounded-xl border bg-surface px-3.5 text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-primary/30 ${jumpError ? 'border-danger' : 'border-border'} ${isElder ? 'h-12 text-base' : 'h-10 text-sm'}`}
+              className={`w-full rounded-xl border border-border bg-surface pl-10 pr-3.5 text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 ${isElder ? 'h-12 text-base' : 'h-10 text-sm'}`}
+              onChange={e => {
+                const v = e.target.value
+                if (!v) return
+                const [y, m, d] = v.split('-').map(Number)
+                setView('month'); setAnchor(new Date(y, m - 1, d)); setSelectedKey(v)
+              }}
             />
           </div>
-          <Button type="submit" size={isElder ? 'md' : 'sm'} variant="outline">Đi</Button>
-        </form>
-        {jumpError && <p className="text-xs font-semibold text-danger -mt-1" role="alert">{jumpError}</p>}
+          <span className={`text-sm font-semibold text-muted ${isElder ? 'text-base' : ''}`}>Nhảy tới ngày</span>
+        </div>
       </div>
 
       {loading ? (
@@ -603,7 +592,12 @@ function StripItem({ ev, onOpen, onPick }: { ev: CalendarEvent; onOpen: () => vo
           <span className="truncate">{ev.title}</span>
         </p>
         <p className="text-xs font-medium text-ink-soft mt-0.5">
-          {left === 0 ? 'Hôm nay' : left > 0 ? `Còn ${left} ngày` : `Đã qua ${Math.abs(left)} ngày`}
+          {left === 0
+            ? <span className="font-bold text-danger">Hôm nay</span>
+            : left > 0
+              ? <span className="font-bold text-primary">Còn {left} ngày</span>
+              : <span>Đã qua {Math.abs(left)} ngày</span>
+          }
           {holiday ? ' · Ngày đặc biệt chung' : ''}
         </p>
       </button>

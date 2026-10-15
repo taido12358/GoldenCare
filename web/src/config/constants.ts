@@ -122,6 +122,7 @@ export const FONT_SIZES = {
   normal: { label: 'Bình thường', base: '14px', body: 'text-sm' },
   large: { label: 'Lớn', base: '16px', body: 'text-base' },
   'x-large': { label: 'Rất lớn', base: '18px', body: 'text-lg' },
+  'xx-large': { label: 'Siêu to', base: '20px', body: 'text-xl' },
 } as const
 
 // Reaction lời chúc

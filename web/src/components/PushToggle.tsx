@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Card } from './Card'
-import { Button } from './Button'
 import { Icon } from './Icon'
 import { disablePush, enablePush, getPushState, type PushState } from '../utils/webPushClient'
 import { toast } from '../store/useToastStore'
@@ -38,17 +37,24 @@ export function PushToggle() {
     <Card padding="lg" className="bg-surface border border-border/60 space-y-3">
       <div className="flex items-center gap-3">
         <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="bell" size={22} /></span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold text-ink leading-tight">Thông báo trên thiết bị này</h3>
-          <p className="text-sm font-medium text-ink-soft">Nhận tin khi người thân uống thuốc, bỏ lỡ liều hoặc lâu chưa mở ứng dụng.</p>
+          <p className="text-sm font-medium text-ink-soft mt-0.5">Nhận tin khi người thân uống thuốc, bỏ lỡ liều hoặc lâu chưa mở ứng dụng.</p>
         </div>
+        {canToggle && (
+          <button
+            onClick={toggle}
+            disabled={busy}
+            role="switch"
+            aria-checked={state === 'on'}
+            aria-label={state === 'on' ? 'Tắt thông báo' : 'Bật thông báo'}
+            className={`relative flex-shrink-0 w-12 h-[26px] rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${state === 'on' ? 'bg-primary' : 'bg-border'} ${busy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+          >
+            <span className={`absolute top-[3px] w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${state === 'on' ? 'translate-x-[26px]' : 'translate-x-[3px]'}`} />
+          </button>
+        )}
       </div>
       {HINT[state] && <p className="text-sm font-medium text-ink-soft bg-primary-light/60 rounded-xl px-3.5 py-2.5">{HINT[state]}</p>}
-      {canToggle && (
-        <Button onClick={toggle} loading={busy} variant={state === 'on' ? 'outline' : 'primary'} className="w-full sm:w-auto">
-          {state === 'on' ? 'Tắt thông báo' : 'Bật thông báo'}
-        </Button>
-      )}
     </Card>
   )
 }

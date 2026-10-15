@@ -214,12 +214,12 @@ export default function GrandchildHomePage() {
   const plan = PLANS[planId] ?? PLANS.free
   const storagePercent = sub ? Math.round((sub.storage_used_bytes / sub.storage_limit_bytes) * 100) : 0
 
-  // 4 thao tác nhanh — nhãn ngắn gọn một từ.
-  const QUICK_ACTIONS: { label: string; icon: IconName; to: string }[] = [
-    { label: 'Ảnh', icon: 'camera', to: '/photos' },
-    { label: 'Lời chúc', icon: 'mail-heart', to: '/greetings/send' },
-    { label: 'Sự kiện', icon: 'calendar', to: '/calendar/add' },
-    { label: 'Thuốc', icon: 'bandaids', to: '/health/medications' },
+  // 4 thao tác nhanh — mỗi loại có màu riêng để phân biệt nhanh bằng màu sắc.
+  const QUICK_ACTIONS: { label: string; icon: IconName; to: string; bg: string; text: string; hoverBg: string }[] = [
+    { label: 'Ảnh', icon: 'camera', to: '/photos', bg: 'bg-info-light', text: 'text-info', hoverBg: 'group-hover:bg-info' },
+    { label: 'Lời chúc', icon: 'mail-heart', to: '/greetings/send', bg: 'bg-danger-light', text: 'text-danger', hoverBg: 'group-hover:bg-danger' },
+    { label: 'Sự kiện', icon: 'calendar', to: '/calendar/add', bg: 'bg-sage-light', text: 'text-sage', hoverBg: 'group-hover:bg-sage' },
+    { label: 'Thuốc', icon: 'bandaids', to: '/health/medications', bg: 'bg-primary-light', text: 'text-primary', hoverBg: 'group-hover:bg-primary' },
   ]
 
   const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -252,7 +252,26 @@ export default function GrandchildHomePage() {
           </div>
         </HeaderBanner>
 
-        {/* Hướng dẫn người mới — hiện tới khi làm xong các việc đầu tiên hoặc bấm Ẩn */}
+        {/* Thao tác nhanh — đặt ngay dưới banner để làm việc chính chỉ một chạm */}
+        <section className="space-y-[18px]" data-tour="quick">
+          <h2 className="text-lg font-semibold text-ink leading-tight">Làm nhanh</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-[15px]">
+            {QUICK_ACTIONS.map(a => (
+              <button
+                key={a.to}
+                onClick={() => navigate(a.to)}
+                className="group bg-surface rounded-3xl shadow-card min-h-[120px] flex flex-col items-center justify-center gap-3.5 hover-lift cursor-pointer text-center px-2"
+              >
+                <span className={`w-14 h-14 rounded-[10px] ${a.bg} ${a.text} flex items-center justify-center transition-colors ${a.hoverBg} group-hover:text-white`}>
+                  <Icon name={a.icon} size={30} />
+                </span>
+                <span className="text-base font-semibold text-ink leading-tight">{a.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Hướng dẫn người mới — đặt sau Quick Actions, ẩn được */}
         {showChecklist && (
           <GettingStartedChecklist
             hasAvatar={!!user?.avatar_url}
@@ -264,25 +283,6 @@ export default function GrandchildHomePage() {
             onDismiss={() => setShowChecklist(false)}
           />
         )}
-
-        {/* Thao tác nhanh — đặt ngay dưới banner để làm việc chính chỉ một chạm */}
-        <section className="space-y-[18px]" data-tour="quick">
-          <h2 className="text-lg font-semibold text-ink leading-tight">Làm nhanh</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-[15px]">
-            {QUICK_ACTIONS.map(a => (
-              <button
-                key={a.to}
-                onClick={() => navigate(a.to)}
-                className="group bg-surface rounded-3xl shadow-card min-h-[120px] flex flex-col items-center justify-center gap-3.5 hover-lift cursor-pointer text-center px-2"
-              >
-                <span className="w-14 h-14 rounded-[10px] bg-primary-light text-primary flex items-center justify-center transition-colors group-hover:bg-primary group-hover:text-white">
-                  <Icon name={a.icon} size={30} />
-                </span>
-                <span className="text-base font-semibold text-ink leading-tight">{a.label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
 
         {/* Báo động người thân lớn tuổi chưa mở app > 2 ngày — nổi bật nhưng tắt được */}
         {(() => {
@@ -357,9 +357,16 @@ export default function GrandchildHomePage() {
             <FamilyDashboardWidget dashboard={dashboard} onNavigate={navigate} />
           )}
 
-          {/* Việc hôm nay — danh sách thật, tích được */}
-          <Card padding="lg" className="space-y-4" aria-label="Việc hôm nay">
-            <h2 className="text-lg font-semibold text-ink leading-tight">Việc hôm nay</h2>
+          {/* Việc hôm nay — viền trái màu accent để nổi bật */}
+          <Card padding="lg" className="space-y-4 border-l-[3px] border-l-primary" aria-label="Việc hôm nay">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-ink leading-tight">Việc hôm nay</h2>
+              {homeTasks.tasks.length > 0 && (
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-primary text-white text-xs font-extrabold">
+                  {homeTasks.tasks.length} việc
+                </span>
+              )}
+            </div>
             <TodayTasks state={homeTasks} variant="card" />
           </Card>
 

@@ -12,7 +12,6 @@ import { palette } from '../../config/theme'
 import { useCurrentPlan } from '../../hooks/usePlanGate'
 import { useCachedState } from '../../hooks/useCachedState'
 import { cacheGet, cacheSet } from '../../utils/pageCache'
-import { UpgradePrompt } from '../../components/UpgradePrompt'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -115,21 +114,41 @@ export default function HealthDashboardPage() {
       />
 
       {/* ── Hôm nay ── */}
-      <div>
-        <p className="eyebrow mb-3">Hôm nay</p>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Uống thuốc đặt vị trí đầu — theo góp ý Gemini UI/UX: đây là chỉ số con cháu cần nắm
-              nhanh nhất khi xem sức khoẻ người thân, không nên chìm cuối lưới 4 thẻ. */}
-          <button onClick={() => navigate('/health/medications')} className="text-left active:scale-[0.98] transition-transform">
-            <Card hoverLift className="bg-surface border border-border/60 p-5 flex flex-col justify-center h-full">
-              <p className="text-sm font-extrabold text-muted uppercase tracking-wide flex items-center gap-1.5"><Icon name="pill" size={14} /> Uống thuốc</p>
-              <p className="text-2xl font-black text-ink leading-none mt-2">{medsTaken}<span className="text-sm font-bold text-muted"> / {medsTotal} liều</span></p>
-              <p className="text-sm font-bold mt-1">{medsTotal === 0 ? <span className="text-muted">Không có lịch hôm nay</span> : medsTaken >= medsTotal ? <span className="text-success inline-flex items-center gap-1"><Icon name="check" size={14} /> Hoàn thành</span> : <span className="text-warning">Còn {medsTotal - medsTaken} liều</span>}</p>
-            </Card>
-          </button>
+      <div className="space-y-4">
+        <p className="eyebrow">Hôm nay</p>
 
+        {/* Uống thuốc — mục ưu tiên, full-width */}
+        <button onClick={() => navigate('/health/medications')} className="w-full text-left active:scale-[0.99] transition-transform">
+          <Card hoverLift className={`border p-5 ${medsTaken >= medsTotal && medsTotal > 0 ? 'bg-success/5 border-success/20' : 'bg-surface border-border/60'}`}>
+            <div className="flex items-center gap-4">
+              <span className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${medsTaken >= medsTotal && medsTotal > 0 ? 'bg-success/10' : 'bg-primary-light'}`}>
+                <Icon name="pill" size={22} className={medsTaken >= medsTotal && medsTotal > 0 ? 'text-success' : 'text-primary'} />
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-extrabold text-muted uppercase tracking-wide">Uống thuốc hôm nay</p>
+                <p className="text-2xl font-black text-ink leading-none mt-0.5">{medsTaken}<span className="text-base font-bold text-muted"> / {medsTotal} liều</span></p>
+              </div>
+              <div className="flex-shrink-0">
+                {medsTotal === 0
+                  ? <span className="text-sm font-semibold text-muted">Không có lịch</span>
+                  : medsTaken >= medsTotal
+                    ? <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/10 text-success text-sm font-bold"><Icon name="check" size={14} /> Hoàn thành</span>
+                    : <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-warning/10 text-warning text-sm font-bold"><Icon name="warning" size={14} /> Còn {medsTotal - medsTaken} liều</span>
+                }
+              </div>
+            </div>
+          </Card>
+        </button>
+
+        {/* Bước chân · Nước uống · Cân nặng */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {plan === 'free' ? (
-            <UpgradePrompt feature="Theo dõi bước chân" minPlan="basic" compact />
+            <button onClick={() => navigate('/settings')} className="text-left">
+              <Card className="bg-surface border border-dashed border-border/70 p-5 flex items-center gap-3 opacity-70 hover:opacity-90 transition-opacity h-full">
+                <span className="w-10 h-10 rounded-xl bg-warm-100 flex items-center justify-center flex-shrink-0"><Icon name="lock" size={16} className="text-muted" /></span>
+                <div className="min-w-0"><p className="text-sm font-bold text-ink">Bước chân</p><p className="text-xs text-muted mt-0.5">Nâng cấp để theo dõi</p></div>
+              </Card>
+            </button>
           ) : (
             <button onClick={() => navigate('/health/steps')} className="text-left active:scale-[0.98] transition-transform">
               <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
@@ -143,7 +162,12 @@ export default function HealthDashboardPage() {
           )}
 
           {plan === 'free' ? (
-            <UpgradePrompt feature="Theo dõi nước uống" minPlan="basic" compact />
+            <button onClick={() => navigate('/settings')} className="text-left">
+              <Card className="bg-surface border border-dashed border-border/70 p-5 flex items-center gap-3 opacity-70 hover:opacity-90 transition-opacity h-full">
+                <span className="w-10 h-10 rounded-xl bg-warm-100 flex items-center justify-center flex-shrink-0"><Icon name="lock" size={16} className="text-muted" /></span>
+                <div className="min-w-0"><p className="text-sm font-bold text-ink">Nước uống</p><p className="text-xs text-muted mt-0.5">Nâng cấp để theo dõi</p></div>
+              </Card>
+            </button>
           ) : (
             <button onClick={() => navigate('/health/water')} className="text-left active:scale-[0.98] transition-transform">
               <Card hoverLift className="bg-surface border border-border/60 p-5 flex items-center gap-4 h-full">
@@ -161,7 +185,10 @@ export default function HealthDashboardPage() {
               <p className="text-sm font-extrabold text-muted uppercase tracking-wide flex items-center gap-1.5"><Icon name="scale" size={14} /> Cân nặng</p>
               <p className="text-2xl font-black text-ink leading-none mt-2">{latestWeight ?? '—'}<span className="text-sm font-bold text-muted"> kg</span></p>
               <p className="text-sm font-bold mt-1">
-                {bmi ? <span className="text-primary">BMI {bmi}</span> : <span className="text-muted">Chưa có BMI</span>}
+                {bmi
+                  ? <span className="text-primary">BMI {bmi} · {bmi < 18.5 ? 'Thiếu cân' : bmi < 25 ? 'Bình thường' : bmi < 30 ? 'Thừa cân' : 'Béo phì'}</span>
+                  : <span className="text-muted">Chưa có BMI</span>
+                }
                 {weightDelta !== 0 && <span className={weightDelta < 0 ? 'text-success ml-2' : 'text-warning ml-2'}>{weightDelta > 0 ? '▲' : '▼'} {Math.abs(weightDelta)}kg</span>}
               </p>
             </Card>

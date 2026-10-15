@@ -84,6 +84,29 @@ export default function GreetingsPage() {
         }
       />
 
+      {/* Gửi nhanh — 1-chạm mở trang soạn lời chúc với mẫu sẵn */}
+      {!loading && !error && (
+        <div className="space-y-2">
+          <p className="text-xs font-extrabold text-muted uppercase tracking-[0.1em] ml-1">Gửi nhanh</p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { label: '☀️ Chúc buổi sáng', text: 'Chúc buổi sáng tốt lành nhé!' },
+              { label: '❤️ Hỏi thăm sức khỏe', text: 'Dạo này có khỏe không? Mình nhớ gia đình lắm!' },
+              { label: '🌙 Ngủ ngon', text: 'Chúc ngủ ngon, sức khỏe dồi dào nhé!' },
+              { label: '🎂 Chúc mừng sinh nhật', text: 'Chúc mừng sinh nhật! Mong bạn luôn khỏe mạnh và hạnh phúc 🎉' },
+            ].map(t => (
+              <button
+                key={t.label}
+                onClick={() => navigate(`/greetings/send?text=${encodeURIComponent(t.text)}`)}
+                className="inline-flex items-center px-3 py-2 rounded-2xl bg-surface border border-border/70 text-sm font-semibold text-ink-soft hover:bg-primary-light hover:text-primary hover:border-primary/30 transition-colors"
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <PageLoader />
       ) : error && items.length === 0 ? (
@@ -130,9 +153,15 @@ export default function GreetingsPage() {
             )
           })}
           {items.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-ink-soft">
-              Gia đình chưa có ai khác. Mời người thân vào để cùng trò chuyện nhé.
-              <div className="mt-3"><Button size="sm" onClick={() => navigate('/family-group')}>Mời người thân</Button></div>
+            <li className="px-6 py-10 text-center space-y-4">
+              <p className="text-4xl">💌</p>
+              <div>
+                <p className="font-bold text-ink">Chưa có ai để trò chuyện</p>
+                <p className="text-sm text-ink-soft mt-1">Mời người thân vào gia đình để bắt đầu gửi lời chúc và chia sẻ khoảnh khắc.</p>
+              </div>
+              <Button size="sm" onClick={() => navigate('/family-group')}>
+                <Icon name="user-plus" size={14} /> Mời người thân
+              </Button>
             </li>
           )}
         </ul>

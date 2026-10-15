@@ -9,7 +9,7 @@ import { authService } from '../../services/authService'
 import { useAuthStore } from '../../store/useAuthStore'
 import { FONT_SIZES } from '../../config/constants'
 
-type FontSize = 'normal' | 'large' | 'x-large'
+type FontSize = 'normal' | 'large' | 'x-large' | 'xx-large'
 
 /** Xem trước cỡ chữ ngay khi chọn; App.tsx sẽ áp lại đúng giá trị đã lưu sau khi bấm Tiếp tục. */
 function previewFontScale(size: FontSize) {
@@ -93,7 +93,7 @@ export default function ProfileSetupPage() {
                   aria-checked={fontSize === k}
                   onClick={() => setFontSize(k)}
                   className={`py-3 rounded-2xl border-2 font-bold transition-[transform,border-color,background-color,color,box-shadow] duration-200 active:scale-95
-                    ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : 'text-lg'}
+                    ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : k === 'x-large' ? 'text-lg' : 'text-xl'}
                     ${fontSize === k
                       ? 'border-primary bg-primary-light/60 text-primary shadow-sm shadow-primary/5'
                       : 'border-border bg-surface hover:border-ink-faint/50 hover:bg-warm-50 text-ink-soft'}`}

@@ -274,17 +274,17 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
               const m = /^M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+)/.exec(e.d)
               return (
                 <g key={e.key}>
-                  <path d={e.d} fill="none" stroke="rgb(var(--color-primary))" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={e.ended ? '4 4' : undefined} />
+                  <path d={e.d} fill="none" stroke="rgb(var(--color-primary))" strokeWidth={3} strokeLinecap="round" strokeDasharray={e.ended ? '4 4' : undefined} />
                   {m && (
                     <g transform={`translate(${(Number(m[1]) + Number(m[3])) / 2} ${Number(m[2])})`}>
-                      <circle r={11} fill="rgb(var(--color-surface))" stroke="rgb(var(--color-primary))" strokeWidth={2} strokeDasharray={e.ended ? '3 3' : undefined} />
+                      <circle r={11} fill="rgb(var(--color-surface))" stroke="rgb(var(--color-primary))" strokeWidth={2.5} strokeDasharray={e.ended ? '3 3' : undefined} />
                       <text y={4.5} textAnchor="middle" fontSize={13} fill={e.ended ? 'rgb(var(--color-muted))' : 'rgb(var(--color-primary))'}>{e.ended ? '×' : '♥'}</text>
                     </g>
                   )}
                 </g>
               )
             }
-            return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-muted) / 0.7)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={e.secondary || e.soft ? '6 5' : undefined} />
+            return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-ink-soft) / 0.5)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={e.secondary || e.soft ? '6 5' : undefined} />
           })}
         </svg>
         {addBar && (() => {
