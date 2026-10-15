@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon, IconName } from './Icon'
 import { toast } from '../store/useToastStore'
@@ -51,7 +51,27 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
   const careRequired = hasElder === true
   const allDone = hasAvatar && hasMembers && hasMemory && hasEvent && (!careRequired || hasMedication)
 
-  if (allDone) return null
+  const [doneVisible, setDoneVisible] = useState(true)
+  // Tự ẩn sau 4 giây khi tất cả xong
+  useEffect(() => {
+    if (!allDone || !doneVisible) return
+    const t = setTimeout(() => { setDoneVisible(false); onDismiss() }, 4000)
+    return () => clearTimeout(t)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allDone])
+
+  if (allDone) {
+    if (!doneVisible) return null
+    return (
+      <div className="flex items-center gap-3 bg-success/10 border border-success/20 rounded-2xl px-4 py-3 animate-fade-in">
+        <Icon name="check-circle" size={20} className="text-success flex-shrink-0" />
+        <p className="flex-1 text-sm font-semibold text-success">Tuyệt vời! Gia đình bạn đã sẵn sàng 🎉</p>
+        <button onClick={() => { setDoneVisible(false); onDismiss() }} className="min-h-[44px] min-w-[44px] flex items-center justify-center text-success/70 hover:text-success rounded-xl">
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+    )
+  }
 
   const quickAddMemory = async () => {
     if (!currentFamily || creatingMemory) return
@@ -135,7 +155,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
           <h2 className="text-base font-bold text-ink leading-tight">Bắt đầu cùng nhau</h2>
           <p className="text-xs font-medium text-ink-soft mt-1">Xong {doneCount}/{items.length} việc — làm từng việc một, không cần vội</p>
         </div>
-        <button type="button" onClick={dismiss} className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors flex-shrink-0 mt-0.5 px-2 py-1">
+        <button type="button" onClick={dismiss} className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors flex-shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center px-2 rounded-xl">
           Ẩn
         </button>
       </div>

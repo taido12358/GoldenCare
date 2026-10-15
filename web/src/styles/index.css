@@ -10,10 +10,10 @@
     --color-bg: 243 243 243;
     --color-surface: 255 255 255;
     --color-border: 235 216 203;
-    --color-muted: 76 76 76;
+    --color-muted: 60 60 60;
     --color-ink: 0 0 0;
-    --color-ink-soft: 52 52 52;
-    --color-ink-faint: 76 76 76;
+    --color-ink-soft: 48 48 48;
+    --color-ink-faint: 60 60 60;
     --color-primary: 226 92 49;
     --color-secondary: 180 83 9;
     --color-sage: 47 107 68;
@@ -51,6 +51,7 @@
      chưa từng thực sự phóng to chữ cho Ông bà. */
   :root[data-font-scale="large"] { font-size: 112.5%; }
   :root[data-font-scale="x-large"] { font-size: 125%; }
+  :root[data-font-scale="xx-large"] { font-size: 140%; }
 
   *, *::before, *::after { box-sizing: border-box; }
 

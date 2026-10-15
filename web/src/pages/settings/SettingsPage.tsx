@@ -138,10 +138,10 @@ export default function SettingsPage() {
           {(user?.phone || user?.email) && (
             <p className="text-sm font-bold text-ink-soft">{user?.phone ? `📞 ${user.phone}` : `✉️ ${user?.email}`}</p>
           )}
-          <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${
-            user?.role === 'elder' ? 'bg-secondary-light text-secondary-dark border border-secondary/20' : 'bg-primary-light text-primary border border-primary-light/50'
+          <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-extrabold ${
+            user?.role === 'elder' ? 'bg-secondary text-white' : 'bg-primary text-white'
           }`}>
-            {user?.role === 'elder' ? '👵 Chế độ người lớn tuổi' : '🧑 Chế độ Con cháu'}
+            {user?.role === 'elder' ? '👵 Người lớn tuổi' : '🧑 Con cháu'}
           </span>
         </div>
         <Icon name="chevron-right" size={18} className="text-ink-faint flex-shrink-0" />
@@ -157,7 +157,7 @@ export default function SettingsPage() {
       <div className="space-y-6">
         {sections.map(sec => (
           <div key={sec.title} className="space-y-2.5">
-            <h2 className="text-xs font-bold text-muted uppercase tracking-wider ml-1">{sec.title}</h2>
+            <h2 className="text-xs font-extrabold text-ink-soft uppercase tracking-[0.12em] ml-1 pl-2 border-l-2 border-primary/60">{sec.title}</h2>
             <Card padding="none" className="bg-surface overflow-hidden border border-border/60">
               {sec.items.map((item, i) => (
                 <button 

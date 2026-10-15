@@ -19,7 +19,7 @@ export default function ProfilePage() {
   const navigate = useNavigate()
   const [name, setName] = useState(user?.name ?? '')
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
-  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'x-large'>(user?.font_size ?? 'normal')
+  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'x-large' | 'xx-large'>(user?.font_size ?? 'normal')
   // Vai trò không còn hỏi/đổi ở giao diện: người tự đăng ký là thành viên thường, người lớn tuổi được thêm qua mã QR.
   const role = user?.role ?? null
   const [loading, setLoading] = useState(false)
@@ -141,9 +141,9 @@ export default function ProfilePage() {
               <button
                 key={k}
                 type="button"
-                onClick={() => setFontSize(k as 'normal' | 'large' | 'x-large')}
+                onClick={() => setFontSize(k as 'normal' | 'large' | 'x-large' | 'xx-large')}
                 className={`py-3 rounded-2xl border-2 font-bold transition-[transform,border-color,background-color,color,box-shadow] duration-200 active:scale-95
-                  ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : 'text-lg'}
+                  ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : k === 'x-large' ? 'text-lg' : 'text-xl'}
                   ${fontSize === k
                     ? 'border-primary bg-primary-light/60 text-primary shadow-sm shadow-primary/5'
                     : 'border-border bg-surface hover:border-ink-faint/50 hover:bg-warm-50 text-ink-soft'}`}
