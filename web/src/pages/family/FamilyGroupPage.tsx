@@ -50,6 +50,7 @@ export default function FamilyGroupPage() {
 
   const [pendingLeave, setPendingLeave] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [qrTab, setQrTab] = useState<'family' | 'group'>('family')
 
   const gid = currentFamily?.family_group_id
 
@@ -242,95 +243,92 @@ export default function FamilyGroupPage() {
         </div>
       </Card>
 
-      {/* Mã mời gia đình nhỏ — mời con cháu vào gia đình hạt nhân của bạn */}
-      {!isElder && currentFamily?.invite_code && (
+      {/* Mã mời — 2 tab: Gia đình / Dòng họ */}
+      {(!isElder && currentFamily?.invite_code || group.invite_code) && (
         <Card padding="lg">
-          <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2">
-            <Icon name="user-plus" size={16} className="text-primary" /> Mời con cháu vào gia đình
-          </p>
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
-              <PairQr
-                value={`https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}`}
-                size={160}
-                label={`Mã QR tham gia gia đình ${currentFamily.name}`}
-              />
-            </div>
-            <div className="flex flex-col gap-3 min-w-0">
-              <p className="text-sm text-ink-soft leading-relaxed">
-                Chia sẻ mã này cho con, cháu, anh/chị/em để họ cùng xem ảnh, lịch và gửi lời chúc trong{' '}
-                <span className="font-semibold text-ink">{currentFamily.name}</span>.
-              </p>
-              <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
-                <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{currentFamily.invite_code}</span>
+          {/* Tab selector — chỉ hiện khi cả 2 tab đều có dữ liệu */}
+          {(!isElder && currentFamily?.invite_code && group.invite_code) && (
+            <div className="flex bg-warm-100 rounded-2xl p-1 mb-5">
+              {([['family', 'user-plus', 'Gia đình'], ['group', 'users', 'Dòng họ']] as ['family' | 'group', string, string][]).map(([t, icon, label]) => (
                 <button
-                  onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code); toast.success('Đã sao chép mã mời') }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark transition-colors min-h-[44px]"
+                  key={t}
+                  onClick={() => setQrTab(t)}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-bold text-sm transition-[background-color,color,box-shadow] ${qrTab === t ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink'}`}
                 >
-                  <Icon name="copy" size={14} /> Sao chép
+                  <Icon name={icon as Parameters<typeof Icon>[0]['name']} size={14} /> {label}
                 </button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {typeof navigator.share === 'function' && (
-                  <button
-                    onClick={() => navigator.share({ title: 'Tham gia gia đình', text: `Mã tham gia: ${currentFamily.invite_code}`, url: `https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}` }).catch(() => {})}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]"
-                  >
-                    <Icon name="share" size={14} /> Chia sẻ
-                  </button>
-                )}
-                {currentFamily.my_role === 'admin' && (
-                  <button
-                    onClick={() => navigate('/family-group/add-elder')}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]"
-                  >
-                    <Icon name="user-plus" size={14} /> Thêm ông bà →
-                  </button>
-                )}
-              </div>
+              ))}
             </div>
-          </div>
-        </Card>
-      )}
+          )}
 
-      {/* QR tham gia dòng họ — luôn hiển thị */}
-      {group.invite_code && (
-        <Card padding="lg">
-          <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={16} className="text-primary" /> Mã QR tham gia dòng họ</p>
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
-              <PairQr
-                value={`https://goldenmemories.vn/join-family?code=${group.invite_code}`}
-                size={180}
-                label={`Mã QR tham gia dòng họ ${group.name}`}
-              />
-            </div>
-            <div className="flex flex-col gap-3 min-w-0">
-              <p className="text-sm text-ink-soft leading-relaxed">
-                Cho thành viên quét mã QR hoặc nhập mã bên dưới để tham gia <span className="font-semibold text-ink">{group.name}</span> ngay lập tức.
+          {/* Tab: Gia đình */}
+          {qrTab === 'family' && !isElder && currentFamily?.invite_code && (
+            <>
+              <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2">
+                <Icon name="user-plus" size={16} className="text-primary" /> Mời con cháu vào gia đình
               </p>
-              <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
-                <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{group.invite_code}</span>
-                <button
-                  onClick={() => { navigator.clipboard.writeText(group.invite_code ?? ''); toast.success('Đã sao chép mã mời') }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark transition-colors min-h-[44px]"
-                >
-                  <Icon name="copy" size={14} /> Sao chép
-                </button>
+              <div className="flex flex-col sm:flex-row items-center gap-6">
+                <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
+                  <PairQr value={`https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}`} size={160} label={`Mã QR tham gia gia đình ${currentFamily.name}`} />
+                </div>
+                <div className="flex flex-col gap-3 min-w-0">
+                  <p className="text-sm text-ink-soft leading-relaxed">
+                    Chia sẻ mã này cho con, cháu, anh/chị/em để họ cùng xem ảnh, lịch và gửi lời chúc trong{' '}
+                    <span className="font-semibold text-ink">{currentFamily.name}</span>.
+                  </p>
+                  <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
+                    <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{currentFamily.invite_code}</span>
+                    <button onClick={() => { navigator.clipboard.writeText(currentFamily.invite_code); toast.success('Đã sao chép mã mời') }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark transition-colors min-h-[44px]">
+                      <Icon name="copy" size={14} /> Sao chép
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {typeof navigator.share === 'function' && (
+                      <button onClick={() => navigator.share({ title: 'Tham gia gia đình', text: `Mã tham gia: ${currentFamily.invite_code}`, url: `https://goldenmemories.vn/join-family?code=${currentFamily.invite_code}` }).catch(() => {})} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]">
+                        <Icon name="share" size={14} /> Chia sẻ
+                      </button>
+                    )}
+                    {currentFamily.my_role === 'admin' && (
+                      <button onClick={() => navigate('/family-group/add-elder')} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]">
+                        <Icon name="user-plus" size={14} /> Thêm ông bà →
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {typeof navigator.share === 'function' && (
-                  <button
-                    onClick={() => navigator.share({ title: 'Tham gia dòng họ', text: `Mã tham gia: ${group.invite_code}`, url: `https://goldenmemories.vn/join-family?code=${group.invite_code}` }).catch(() => {})}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]"
-                  >
-                    <Icon name="share" size={14} /> Chia sẻ
-                  </button>
-                )}
-                <p className="text-xs text-ink-faint self-center">Mã không hết hạn cho đến khi bạn tạo mã mới.</p>
+            </>
+          )}
+
+          {/* Tab: Dòng họ */}
+          {(qrTab === 'group' || isElder) && group.invite_code && (
+            <>
+              <p className="text-sm font-bold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={16} className="text-primary" /> Mã QR tham gia dòng họ</p>
+              <div className="flex flex-col sm:flex-row items-center gap-6">
+                <div className="p-3 bg-white rounded-2xl shadow-card flex-shrink-0">
+                  <PairQr value={`https://goldenmemories.vn/join-family?code=${group.invite_code}`} size={180} label={`Mã QR tham gia dòng họ ${group.name}`} />
+                </div>
+                <div className="flex flex-col gap-3 min-w-0">
+                  <p className="text-sm text-ink-soft leading-relaxed">
+                    Cho thành viên quét mã QR hoặc nhập mã bên dưới để tham gia <span className="font-semibold text-ink">{group.name}</span> ngay lập tức.
+                  </p>
+                  <div className="flex items-center gap-3 bg-warm-50 rounded-2xl px-4 py-3 self-start">
+                    <span className="font-mono text-2xl font-bold tracking-[0.25em] uppercase text-ink">{group.invite_code}</span>
+                    <button onClick={() => { navigator.clipboard.writeText(group.invite_code ?? ''); toast.success('Đã sao chép mã mời') }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary-dark transition-colors min-h-[44px]">
+                      <Icon name="copy" size={14} /> Sao chép
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {typeof navigator.share === 'function' && (
+                      <button onClick={() => navigator.share({ title: 'Tham gia dòng họ', text: `Mã tham gia: ${group.invite_code}`, url: `https://goldenmemories.vn/join-family?code=${group.invite_code}` }).catch(() => {})} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-sm font-semibold text-ink-soft hover:bg-warm-50 transition-colors min-h-[44px]">
+                        <Icon name="share" size={14} /> Chia sẻ
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-ink-faint">Mã không hết hạn cho đến khi bạn tạo mã mới.</p>
+                </div>
               </div>
-            </div>
-          </div>
+            </>
+          )}
         </Card>
       )}
 

@@ -78,6 +78,7 @@ export default function FamilyTreePage() {
   const [addFirst, setAddFirst] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
   const [add, setAdd] = useState<{ anchorId: string; mode: AddRelativeMode } | null>(null)
   const [pulseId, setPulseId] = useState<string | null>(null)
   const [canEditById, setCanEditById] = useState<Record<string, boolean>>({})
@@ -339,7 +340,7 @@ export default function FamilyTreePage() {
               <button type="button" onClick={hideHint} className="min-h-[44px] px-3 -my-2 text-sm font-bold text-primary flex-shrink-0">Đã hiểu</button>
             </div>
           )}
-          <div className="relative">
+          <div className={`relative ${fullscreen ? 'fixed inset-0 z-50 bg-bg rounded-none' : ''}`}>
             {loading && <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 rounded-2xl"><PageLoader /></div>}
             <TreeCanvas
               layout={layout}
@@ -356,11 +357,20 @@ export default function FamilyTreePage() {
               reserveBottom={reserveBottom}
               addBar={addBarActive && selected ? { personId: selected.id, onAdd: mode => openAdd(selected.id, mode) } : null}
               pulseId={pulseId}
-              className="h-[62vh] lg:h-[70vh] min-h-[380px]"
+              className={fullscreen ? 'h-screen w-screen' : 'h-[62vh] lg:h-[70vh] min-h-[380px]'}
             />
             {panel && isDesktop && (
               <div className="absolute right-3 top-3 bottom-3 z-30 w-[22rem] overflow-auto rounded-2xl">{panel}</div>
             )}
+            {/* Fullscreen toggle — góc trái dưới cạnh zoom buttons */}
+            <button
+              onClick={() => setFullscreen(v => !v)}
+              aria-label={fullscreen ? 'Thoát toàn màn hình' : 'Xem toàn màn hình'}
+              title={fullscreen ? 'Thoát toàn màn hình' : 'Xem toàn màn hình'}
+              className="absolute left-3 bottom-3 z-20 w-10 h-10 rounded-xl bg-surface/90 border border-border shadow-sm flex items-center justify-center text-ink-soft hover:text-primary hover:bg-primary-light transition-colors"
+            >
+              <Icon name={fullscreen ? 'x' : 'scan'} size={18} />
+            </button>
           </div>
         </div>
       )}
