@@ -89,7 +89,7 @@ interface Envelope<T> { success: boolean; data: T }
 
 export const cardApi = {
   getCard: (id: string) => http.get<Envelope<{ card: CardData }>>(`/greeting-cards/${encodeURIComponent(id)}`).then(r => r.data.data.card),
-  createCard: (body: { recipient_name: string; message: string; template: TemplateId; occasion?: string }) =>
+  createCard: (body: { recipient_name: string; message: string; template: TemplateId; occasion?: string; sender_name?: string }) =>
     http.post<Envelope<{ id: string; template: TemplateId }>>('/greeting-cards', { occasion: '20-10', ...body }).then(r => r.data.data),
   myCards: () => http.get<Envelope<{ cards: MyCard[] }>>('/greeting-cards/mine').then(r => r.data.data.cards),
 
