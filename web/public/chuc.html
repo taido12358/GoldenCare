@@ -29,8 +29,17 @@ body{
   color:var(--text);overflow-x:hidden;
 }
 
-/* ─── Petals canvas ───────────────────────────────────────────────────────── */
+/* ─── Petals canvas + view effects ───────────────────────────────────────── */
 #petals{position:fixed;inset:0;pointer-events:none;z-index:0}
+#view-effects{position:fixed;inset:0;pointer-events:none;z-index:2}
+
+/* ─── Template card themes ─────────────────────────────────────────────── */
+.card-theme-lotus .greeting-card{background:linear-gradient(160deg,#fff8f5 0%,#ffe8f0 50%,#fdf5ff 100%)}
+.card-theme-rose  .greeting-card{background:linear-gradient(160deg,#fff5f5 0%,#ffe0e8 55%,#fff0f0 100%)}
+.card-theme-butterfly .greeting-card{background:linear-gradient(160deg,#f8f5ff 0%,#eee5ff 50%,#fff5fc 100%)}
+.card-theme-butterfly .card-deco-top{background:linear-gradient(90deg,#c090ff,var(--rose),#c090ff)}
+.card-theme-star  .greeting-card{background:linear-gradient(160deg,#fffdf0 0%,#fef8d0 50%,#fff8e8 100%)}
+.card-theme-star  .card-deco-top{background:linear-gradient(90deg,var(--gold),#fff8a0,var(--gold))}
 
 /* ─── Layout ──────────────────────────────────────────────────────────────── */
 #app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center}
@@ -271,6 +280,7 @@ textarea{resize:none;min-height:120px;line-height:1.6}
 </head>
 <body>
 <canvas id="petals"></canvas>
+<canvas id="view-effects"></canvas>
 <div id="app">
   <!-- HEADER (shared) -->
   <a class="brand" href="/chuc.html" id="brand-link">
@@ -479,6 +489,7 @@ async function checkAuth() {
 /* ─── Routing ────────────────────────────────────────────────────────────── */
 function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+  if (id !== 'view') stopViewEffect()
   const el = document.getElementById('page-' + id)
   if (el) { el.classList.add('active'); window.scrollTo(0, 0) }
 }
@@ -561,7 +572,10 @@ async function loadCard(id) {
   document.getElementById('view-sender').textContent    = c.sender_name
   document.getElementById('card-flowers').textContent   = TPL_FLOWERS[c.template] || '🌸 🌺 🌸'
   document.getElementById('card-view').style.display = 'flex'
-
+  // Theme card theo template
+  document.getElementById('envelope-wrap').className = 'envelope-wrap card-theme-' + (c.template || 'lotus')
+  // Hiệu ứng động theo template
+  startViewEffect(c.template || 'lotus')
   // Spawn sparkles after card reveals
   setTimeout(spawnSparkles, 4600)
 }
@@ -768,13 +782,127 @@ function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
 }
 
-/* ─── Petal canvas ───────────────────────────────────────────────────────── */
-(function initPetals() {
+/* ─── View effects (template-specific, z-index:2, fades out near logo) ───── */
+;(function() {
+  const vc = document.getElementById('view-effects')
+  const vx = vc.getContext('2d')
+  let raf  = null
+  let parts = []
+
+  function resize() { vc.width = innerWidth; vc.height = innerHeight }
+  resize(); window.addEventListener('resize', resize)
+
+  // Fade alpha near top so particles don't visually cover the logo/header
+  function yFade(y) {
+    if (y < 65) return 0
+    if (y < 105) return (y - 65) / 40
+    return 1
+  }
+
+  const CFG = {
+    lotus: {
+      n: 28,
+      mk() {
+        return { x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+          sz:11+Math.random()*12, sp:.45+Math.random()*.8,
+          wx:(Math.random()-.5)*.4, rot:Math.random()*Math.PI*2, dr:(Math.random()-.5)*.028,
+          ph:Math.random()*Math.PI*2, phs:.016+Math.random()*.014, pha:.35+Math.random()*.5,
+          al:.5+Math.random()*.5, em:['🪷','🌸','🌺','🌸'][Math.floor(Math.random()*4)] }
+      },
+      up(p) {
+        p.y+=p.sp; p.ph+=p.phs; p.x+=p.wx+Math.sin(p.ph)*p.pha; p.rot+=p.dr
+        if(p.y>innerHeight+30){p.y=-20;p.x=Math.random()*innerWidth}
+      }
+    },
+    rose: {
+      n: 22,
+      mk() {
+        return { x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+          sz:14+Math.random()*14, sp:.7+Math.random()*1.1,
+          wx:(Math.random()-.5)*.7, rot:Math.random()*Math.PI*2, dr:(Math.random()-.5)*.045,
+          al:.6+Math.random()*.4, em:['🌹','🌷','🌸'][Math.floor(Math.random()*3)] }
+      },
+      up(p) {
+        p.y+=p.sp; p.x+=p.wx; p.rot+=p.dr
+        if(p.y>innerHeight+30){p.y=-20;p.x=Math.random()*innerWidth}
+      }
+    },
+    butterfly: {
+      n: 14,
+      mk() {
+        const d=Math.random()<.5?1:-1
+        return { x:d===1?-30:innerWidth+30, y:95+Math.random()*(innerHeight-95),
+          sz:18+Math.random()*14, spx:d*(.5+Math.random()*.65),
+          ph:Math.random()*Math.PI*2, phs:.033+Math.random()*.024, pha:28+Math.random()*38,
+          sph:Math.random()*Math.PI*2, sps:.068+Math.random()*.055, sc:1,
+          al:.65+Math.random()*.35, em:Math.random()<.75?'🦋':'✨', d }
+      },
+      up(p) {
+        p.x+=p.spx; p.ph+=p.phs; p.y+=Math.sin(p.ph)*.85
+        p.sph+=p.sps; p.sc=.6+Math.abs(Math.sin(p.sph))*.7
+        if(p.x<-60||p.x>innerWidth+60){
+          const d=Math.random()<.5?1:-1
+          p.x=d===1?-30:innerWidth+30; p.spx=d*(.5+Math.random()*.65)
+          p.y=95+Math.random()*(innerHeight-95)
+        }
+      }
+    },
+    star: {
+      n: 32,
+      mk() {
+        const sh=Math.random()<.28
+        return { x:Math.random()*innerWidth, y:sh?95+Math.random()*200:95+Math.random()*(innerHeight-95),
+          sz:sh?8+Math.random()*9:11+Math.random()*15,
+          spx:sh?1.4+Math.random()*2.4:0, spy:sh?.6+Math.random()*1.4:0,
+          ph:Math.random()*Math.PI*2, phs:.024+Math.random()*.033,
+          al:sh?.9:.25+Math.random()*.75, sh,
+          em:['⭐','✨','🌟','💫'][Math.floor(Math.random()*4)] }
+      },
+      up(p) {
+        if(p.sh){p.x+=p.spx;p.y+=p.spy;p.al-=.007
+          if(p.x>innerWidth+40||p.al<=0){const n=CFG.star.mk();Object.assign(p,n)}
+        } else {p.ph+=p.phs;p.al=.2+Math.abs(Math.sin(p.ph))*.8}
+      }
+    }
+  }
+
+  window.startViewEffect = function(tpl) {
+    window.stopViewEffect()
+    const cfg = CFG[tpl] || CFG.lotus
+    parts = Array.from({length:cfg.n}, ()=>cfg.mk())
+    function tick() {
+      vx.clearRect(0,0,vc.width,vc.height)
+      parts.forEach(p => {
+        cfg.up(p)
+        const fade = yFade(p.y)
+        if(fade<=0) return
+        vx.save()
+        vx.globalAlpha = p.al*fade
+        vx.translate(p.x,p.y)
+        if(p.rot!==undefined) vx.rotate(p.rot)
+        const sz = p.sz*(p.sc||1)
+        vx.font = sz+'px serif'
+        vx.fillText(p.em,-sz/2,sz/2)
+        vx.restore()
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+  }
+
+  window.stopViewEffect = function() {
+    if(raf){cancelAnimationFrame(raf);raf=null}
+    vx.clearRect(0,0,vc.width,vc.height)
+    parts=[]
+  }
+})()
+
+/* ─── Petal canvas (ambient background) ──────────────────────────────────── */
+;(function initPetals() {
   const canvas = document.getElementById('petals')
   const ctx    = canvas.getContext('2d')
   const PETALS = []
-  const COLORS = ['#ff9fc0','#ffd0a0','#ffb8c8','#ffeaa0','#ffccdd','#f0d8f8']
-  const EMOJIS = ['🌸','🌺','🍀','✨','💛','🌼']
+  const EMOJIS = ['🌸','🌺','✨','💛','🌼']
 
   function resize() { canvas.width = innerWidth; canvas.height = innerHeight }
   resize(); window.addEventListener('resize', resize)
@@ -784,13 +912,13 @@ function escHtml(s) {
     reset(init) {
       this.x    = Math.random() * innerWidth
       this.y    = init ? Math.random() * -innerHeight : -20
-      this.size = 6 + Math.random() * 10
-      this.speed= .5 + Math.random() * 1.2
-      this.wind = (Math.random() - .5) * .8
+      this.size = 5 + Math.random() * 8
+      this.speed= .4 + Math.random() * .9
+      this.wind = (Math.random() - .5) * .6
       this.rot  = Math.random() * Math.PI * 2
-      this.drot = (Math.random() - .5) * .04
+      this.drot = (Math.random() - .5) * .03
       this.emoji= EMOJIS[Math.floor(Math.random() * EMOJIS.length)]
-      this.alpha= .5 + Math.random() * .5
+      this.alpha= .25 + Math.random() * .3
     }
     update() {
       this.y   += this.speed
@@ -809,7 +937,7 @@ function escHtml(s) {
     }
   }
 
-  for (let i = 0; i < 30; i++) PETALS.push(new Petal())
+  for (let i = 0; i < 15; i++) PETALS.push(new Petal())
 
   function loop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
