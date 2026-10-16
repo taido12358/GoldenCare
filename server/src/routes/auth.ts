@@ -164,6 +164,7 @@ router.get('/config', (_req: Request, res: Response): void => {
       sms_login_enabled: SMS_LOGIN_ENABLED,
       email_login_enabled: isEmailEnabled(),
       google_login_enabled: !!process.env.GOOGLE_CLIENT_ID,
+      google_client_id: process.env.GOOGLE_CLIENT_ID || '',
       payments_enabled: PAYMENTS_ENABLED,
       family_tree: familyTreeEnabled(),
       family_tree_beta: familyTreeMode() === 'beta',

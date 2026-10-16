@@ -400,10 +400,9 @@ textarea{resize:none;min-height:120px;line-height:1.6}
         <div id="auth-error" class="error-box" style="display:none"></div>
         <button class="btn btn-primary" id="btn-send-otp" onclick="sendOtp()">📧 Gửi mã xác nhận</button>
         <div class="divider-or">hoặc</div>
-        <button class="btn btn-outline" id="btn-google" onclick="loginGoogle()">
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:18px;height:18px"/>
-          Đăng nhập bằng Google
-        </button>
+        <div id="google-btn-container" style="display:flex;justify-content:center;min-height:44px;align-items:center;">
+          <span id="google-btn-status" style="color:#aaa;font-size:0.85em">Đang tải Google...</span>
+        </div>
         <button class="back-btn" onclick="goHome()">← Quay lại</button>
       </div>
       <!-- Step 2: OTP -->
@@ -483,7 +482,7 @@ async function route() {
   if (hash === 'create') { await requireAuthThen(showCreatePage); return }
   if (hash === 'qr')     { showPage('qr'); return }
   if (hash === 'mycards'){ await requireAuthThen(showMyCards); return }
-  if (hash.startsWith('auth')) { showPage('auth'); return }
+  if (hash.startsWith('auth')) { showPage('auth'); initGoogleSignIn(); return }
   showPage('home')
   updateHomeButtons()
 }
@@ -699,7 +698,7 @@ async function verifyOtp() {
   errEl.style.display = 'none'
   if (otp.length !== 6) { errEl.textContent = 'Mã gồm 6 chữ số.'; errEl.style.display = 'block'; return }
   const { ok, data } = await apiFetch('/auth/email/verify', {
-    method: 'POST', body: JSON.stringify({ email: authEmail, otp })
+    method: 'POST', body: JSON.stringify({ email: authEmail, otp_code: otp })
   })
   if (!ok) { errEl.textContent = data.error || 'Mã không đúng.'; errEl.style.display = 'block'; return }
   accessToken = data.data?.access_token || ''
@@ -707,49 +706,47 @@ async function verifyOtp() {
   location.hash = 'create'
 }
 
-async function loginGoogle() {
+async function initGoogleSignIn() {
   const errEl = document.getElementById('auth-error')
-  errEl.style.display = 'none'
+  const statusEl = document.getElementById('google-btn-status')
+  const container = document.getElementById('google-btn-container')
+  if (!container) return
+
   const { ok, data } = await apiFetch('/auth/config')
   const clientId = ok ? (data.data?.google_client_id || '') : ''
-  if (!clientId) { errEl.textContent = 'Đăng nhập Google chưa được cấu hình.'; errEl.style.display = 'block'; return }
+  if (!clientId) {
+    if (statusEl) statusEl.textContent = ''
+    return
+  }
 
-  const btn = document.getElementById('btn-google')
-  btn.disabled = true; btn.textContent = 'Đang mở Google...'
-
-  function initGsi() {
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      callback: async (resp) => {
-        const { ok: ok2, data: d2 } = await apiFetch('/auth/google', { method: 'POST', body: JSON.stringify({ id_token: resp.credential }) })
-        btn.disabled = false
-        btn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:18px;height:18px"/> Đăng nhập bằng Google'
-        if (!ok2) { errEl.textContent = d2.error || 'Lỗi đăng nhập.'; errEl.style.display = 'block'; return }
-        accessToken = d2.data?.access_token || ''
-        localStorage.setItem('gm_card_token', accessToken)
-        location.hash = 'create'
-      }
+  async function handleCredential(resp) {
+    const { ok: ok2, data: d2 } = await apiFetch('/auth/google', {
+      method: 'POST', body: JSON.stringify({ credential: resp.credential })
     })
-    window.google.accounts.id.prompt((notification) => {
-      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-        btn.disabled = false
-        btn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:18px;height:18px"/> Đăng nhập bằng Google'
-        errEl.textContent = 'Không thể hiện popup Google. Vui lòng dùng đăng nhập email.'; errEl.style.display = 'block'
-      }
+    if (!ok2) { errEl.textContent = d2.error || 'Lỗi đăng nhập Google.'; errEl.style.display = 'block'; return }
+    accessToken = d2.data?.access_token || ''
+    localStorage.setItem('gm_card_token', accessToken)
+    location.hash = 'create'
+  }
+
+  function renderGoogleBtn() {
+    window.google.accounts.id.initialize({ client_id: clientId, callback: handleCredential })
+    container.innerHTML = ''
+    window.google.accounts.id.renderButton(container, {
+      type: 'standard', shape: 'rectangular', theme: 'outline',
+      text: 'signin_with', size: 'large', locale: 'vi',
+      width: Math.min(container.offsetWidth || 380, 380)
     })
   }
 
   if (window.google?.accounts?.id) {
-    initGsi()
-  } else {
+    renderGoogleBtn()
+  } else if (!document.getElementById('gsi-script')) {
     const script = document.createElement('script')
+    script.id = 'gsi-script'
     script.src = 'https://accounts.google.com/gsi/client'
-    script.onload = initGsi
-    script.onerror = () => {
-      btn.disabled = false
-      btn.innerHTML = '<img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:18px;height:18px"/> Đăng nhập bằng Google'
-      errEl.textContent = 'Không tải được Google SDK.'; errEl.style.display = 'block'
-    }
+    script.onload = renderGoogleBtn
+    script.onerror = () => { if (statusEl) statusEl.textContent = 'Không thể tải Google.' }
     document.head.appendChild(script)
   }
 }
