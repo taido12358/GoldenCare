@@ -16,7 +16,7 @@ interface Props {
 
 /** Số đơn vị mà SplitText sẽ tách — để tính thời gian nối tiếp giữa các khối chữ. */
 export function countUnits(text: string, by: 'chars' | 'words'): number {
-  return by === 'chars' ? Array.from(text).length : text.split(/\s+/).filter(Boolean).length
+  return by === 'chars' ? Array.from(text).filter(c => !/\s/.test(c)).length : text.split(/\s+/).filter(Boolean).length
 }
 
 /** Hiện chữ lần lượt từng ký tự/từ (trượt nhẹ lên + hiện dần), như đang được viết ra. */
@@ -30,23 +30,32 @@ export function SplitText({ text, on, start, step, by, blur = false }: Props) {
   }
   const common = { variants, animate: on ? 'show' : 'hide', initial: false, style: { display: 'inline-block', willChange: 'transform, opacity' } as const }
 
+  // Tách theo cụm khoảng trắng: khoảng trắng/xuống dòng giữ nguyên (CSS white-space: pre-line), còn lại là các từ.
+  const parts = text.split(/(\s+)/)
+  let unit = 0
+
   if (by === 'chars') {
+    // Gom ký tự theo từng từ (nowrap) để khi xuống dòng không bị ngắt giữa từ.
     return (
       <>
-        {Array.from(text).map((ch, i) => (
-          <motion.span key={i} custom={i} {...common}>{ch === ' ' ? ' ' : ch}</motion.span>
-        ))}
+        {parts.map((part, k) =>
+          part === '' || /^\s+$/.test(part)
+            ? ' '
+            : (
+              <span key={k} style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+                {Array.from(part).map((ch, j) => <motion.span key={j} custom={unit++} {...common}>{ch}</motion.span>)}
+              </span>
+            ),
+        )}
       </>
     )
   }
-  // Giữ nguyên khoảng trắng và xuống dòng (CSS white-space: pre-line) bằng cách tách theo cụm khoảng trắng.
-  let word = 0
   return (
     <>
-      {text.split(/(\s+)/).map((part, k) =>
-        /^\s+$/.test(part) || part === ''
+      {parts.map((part, k) =>
+        part === '' || /^\s+$/.test(part)
           ? part
-          : <motion.span key={k} custom={word++} {...common}>{part}</motion.span>,
+          : <motion.span key={k} custom={unit++} {...common}>{part}</motion.span>,
       )}
     </>
   )

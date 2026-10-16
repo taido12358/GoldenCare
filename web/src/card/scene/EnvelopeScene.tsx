@@ -1,5 +1,5 @@
 import { CSSProperties, KeyboardEvent, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { motion, useAnimationFrame, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { animate, motion, useAnimationFrame, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
 import { getTemplate, templateVars, type TemplateId } from '../templates'
 import { AmbientCanvas } from './AmbientCanvas'
 import { BurstApi, BurstCanvas } from './BurstCanvas'
@@ -15,14 +15,15 @@ export interface SceneCard {
 }
 
 /**
- * Các pha của cảnh mở thiệp:
- *  closed   — phong thư đóng, chờ chạm
- *  cracking — tem sáp vỡ đôi, nắp mở ra, ánh sáng toả lên
- *  rising   — tờ thiệp trượt dần ra khỏi miệng phong thư
- *  lift     — thiệp bung ra phía trước, phong thư chìm xuống
- *  revealed — thiệp đã yên vị, chữ hiện lần lượt, thiệp nghiêng nhẹ theo con trỏ
+ * Các pha của cảnh mở thiệp (mô phỏng đúng cách một phong thư + thiệp gập đôi hoạt động):
+ *  closed   — phong thư đóng, tem sáp dính trên mũi nắp
+ *  cracking — tem nứt, nắp lật lên (mang theo tem)
+ *  rising   — thiệp gập đôi được rút lên khỏi miệng phong thư
+ *  lift     — thiệp rời phong thư, tiến về phía người xem; phong thư chìm xuống
+ *  unfold   — nửa trên của thiệp lật lên quanh nếp gấp như mở một cuốn sách
+ *  revealed — thiệp mở hẳn, chữ hiện lần lượt, thiệp nghiêng nhẹ theo con trỏ
  */
-type Phase = 'closed' | 'cracking' | 'rising' | 'lift' | 'revealed'
+type Phase = 'closed' | 'cracking' | 'rising' | 'lift' | 'unfold' | 'revealed'
 
 interface Props {
   card: SceneCard
@@ -34,31 +35,65 @@ interface Props {
 
 const LOGO = '/gm-logo.png'
 
-function useDims(envRef: React.RefObject<HTMLElement>, cardRef: React.RefObject<HTMLElement>) {
-  const [d, setD] = useState({ envH: 218, cardH: 440 })
+/** Lời chúc dài được chia (theo câu) cho hai nửa thiệp để hai nửa cao gần bằng nhau và đọc liền qua nếp gấp. */
+function splitMessage(msg: string): [string, string] {
+  const text = msg.trim()
+  if (text.length <= 170) return ['', text]
+  const target = Math.round(text.length * 0.52)
+  let best = -1
+  let bestScore = Infinity
+  for (let i = 0; i < text.length - 1; i++) {
+    const ch = text[i]
+    const sentence = '.!?…\n'.includes(ch)
+    const comma = ',;'.includes(ch)
+    if (!sentence && !comma && ch !== ' ') continue
+    const score = Math.abs(i + 1 - target) + (sentence ? 0 : comma ? 25 : 60) // ưu tiên ngắt cuối câu
+    if (score < bestScore) { bestScore = score; best = i + 1 }
+  }
+  if (best < 0) return ['', text]
+  return [text.slice(0, best).trim(), text.slice(best).trim()]
+}
+
+/** Cỡ chữ lời chúc (px) giảm dần theo độ dài để thiệp không quá cao. */
+function messageFontSize(len: number): number {
+  return len <= 150 ? 18 : len <= 250 ? 17 : len <= 350 ? 16 : 15
+}
+
+/** Phần tử cuộn gần nhất (trang, hoặc khung xem thử toàn màn hình). */
+function scrollerOf(el: HTMLElement | null): HTMLElement | Window {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return window
+}
+
+function useDims(envRef: React.RefObject<HTMLElement>, panelRef: React.RefObject<HTMLElement>) {
+  const [d, setD] = useState({ envH: 218, panelH: 215 })
   useLayoutEffect(() => {
     const measure = () => {
       const e = envRef.current?.offsetHeight
-      const c = cardRef.current?.offsetHeight
-      if (e && c) setD(p => (Math.abs(p.envH - e) > 0.5 || Math.abs(p.cardH - c) > 0.5 ? { envH: e, cardH: c } : p))
+      const p = panelRef.current?.offsetHeight
+      if (e && p) setD(prev => (Math.abs(prev.envH - e) > 0.5 || Math.abs(prev.panelH - p) > 0.5 ? { envH: e, panelH: p } : prev))
     }
     measure()
     const ro = new ResizeObserver(measure)
     if (envRef.current) ro.observe(envRef.current)
-    if (cardRef.current) ro.observe(cardRef.current)
+    if (panelRef.current) ro.observe(panelRef.current)
     return () => ro.disconnect()
-  }, [envRef, cardRef])
+  }, [envRef, panelRef])
   return d
 }
 
+/** Nửa tem sáp (tem được cắt đôi theo chiều dọc để "nứt" khi mở). */
 function SealHalf({ side, open }: { side: 'l' | 'r'; open: boolean }) {
   const dir = side === 'l' ? -1 : 1
   return (
     <motion.div
       className={`gm-seal-half ${side}`}
       initial={false}
-      animate={open ? { x: dir * 46, y: [0, -18, 130], rotate: dir * 38, opacity: [1, 1, 0] } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
-      transition={open ? { duration: 0.95, ease: 'easeIn', times: [0, 0.25, 1] } : { duration: 0 }}
+      animate={open ? { x: dir * 6, y: 2, rotate: dir * 8 } : { x: 0, y: 0, rotate: 0 }}
+      transition={open ? { duration: 0.35, ease: 'easeOut' } : { duration: 0 }}
     >
       <span className="gm-seal-face"><img src={LOGO} alt={side === 'l' ? 'Golden Memories' : ''} /></span>
     </motion.div>
@@ -66,9 +101,11 @@ function SealHalf({ side, open }: { side: 'l' | 'r'; open: boolean }) {
 }
 
 /**
- * Cảnh mở thiệp: chạm phong thư → tem sáp vỡ đôi → nắp mở 3D, ánh sáng toả lên → tờ thiệp trượt ra khỏi phong thư →
- * bung ra phía trước, chữ hiện lần lượt, thiệp nghiêng nhẹ theo con trỏ. Tự chứa lớp nền động (AmbientCanvas) và
- * lớp pháo hoa (BurstCanvas). Người bật "giảm chuyển động" thấy thiệp mở ngay, không có hoạt ảnh.
+ * Cảnh mở thiệp: chạm phong thư → tem sáp nứt, nắp lật lên mang theo tem, ánh sáng toả ra → thiệp gập đôi được rút ra
+ * khỏi miệng phong thư (bị mép phong thư che và đổ bóng lên thiệp) → thiệp tiến về phía người xem, phong thư chìm xuống →
+ * nửa trên của thiệp lật lên quanh nếp gấp, bóng đổ và ánh sáng đổi theo góc → chữ hiện lần lượt, thiệp nghiêng nhẹ theo
+ * con trỏ. Tự chứa lớp nền động (AmbientCanvas) và lớp pháo hoa (BurstCanvas). Người bật "giảm chuyển động" thấy thiệp
+ * mở ngay, không có hoạt ảnh.
  */
 export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const tpl = getTemplate(card.template)
@@ -78,18 +115,41 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const burst = useRef<BurstApi>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const envRef = useRef<HTMLDivElement>(null)
-  const cardRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
-  const { envH, cardH } = useDims(envRef, cardRef)
+  const { envH, panelH } = useDims(envRef, panelRef)
 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
 
   const opened = phase !== 'closed'
-  const sunk = phase === 'lift' || phase === 'revealed'
+  const sunk = phase === 'lift' || phase === 'unfold' || phase === 'revealed'
   const settled = phase === 'revealed'
-  const cardStage: 'in' | 'peek' | 'final' = sunk ? 'final' : phase === 'rising' ? 'peek' : 'in'
+  const cardStage: 'in' | 'peek' | 'lift' = sunk ? 'lift' : phase === 'rising' ? 'peek' : 'in'
   const dur = (s: number) => (reduce ? 0 : s)
+
+  // ── Góc xoay của nắp phong thư (0 = đóng, 180 = mở) và nếp gấp của thiệp (-180 = gập lại, 0 = mở phẳng) ────────
+  const flapRot = useMotionValue(0)
+  const foldRot = useMotionValue(-180)
+  useEffect(() => {
+    if (phase === 'closed') { flapRot.set(0); foldRot.set(-180); return }
+    if (reduce) { flapRot.set(180); foldRot.set(0); return }
+    if (phase === 'cracking') {
+      const c = animate(flapRot, 180, { duration: 0.95, delay: 0.1, ease: [0.3, 0.7, 0.2, 1] })
+      return () => c.stop()
+    }
+    if (phase === 'unfold') {
+      const c = animate(foldRot, 0, { type: 'spring', stiffness: 42, damping: 12, mass: 1.25 })
+      return () => c.stop()
+    }
+  }, [phase, reduce, flapRot, foldRot])
+
+  // Ánh sáng/bóng đổi theo góc: nắp sẫm dần khi lật đi, nửa thiệp sẫm khi dựng đứng, bóng của nó đổ xuống nửa dưới.
+  const outShade = useTransform(flapRot, [0, 90], [0, 0.55])
+  const inShade = useTransform(flapRot, [90, 180], [0.45, 0])
+  const coverShade = useTransform(foldRot, [-180, -90], [0, 0.5])
+  const innerShade = useTransform(foldRot, [-90, -20, 0], [0.55, 0.1, 0])
+  const castOnLower = useTransform(foldRot, [-178, -135, -60, 0], [0, 0.5, 0.35, 0])
 
   // ── Điểm bắn pháo hoa ──────────────────────────────────────────────────────────────────────────
   const envTop = () => {
@@ -113,28 +173,29 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     if (reduce) { setFlapBehind(true); setPhase('revealed'); return }
     setPhase('cracking')
     const seal = stageRef.current?.querySelector('.gm-seal')?.getBoundingClientRect()
-    if (seal) burst.current?.burst(seal.left + seal.width / 2, seal.top + seal.height / 2, 26, 3.4)
+    if (seal) burst.current?.burst(seal.left + seal.width / 2, seal.top + seal.height / 2, 24, 3.2)
     later(() => setFlapBehind(true), 620)
-    later(() => setPhase('rising'), 800)
-    // Bụi sáng bay lên từ miệng phong thư trong lúc tờ thiệp trượt ra
-    for (let k = 0; k < 9; k++) {
+    later(() => setPhase('rising'), 700)
+    // Bụi sáng bay lên từ miệng phong thư trong lúc thiệp được rút ra
+    for (let k = 0; k < 8; k++) {
       later(() => {
         const t = envTop()
         if (t) burst.current?.burst(t.x, t.y + 30, 4, 2.2, { angle: -Math.PI / 2, spread: 1.3, gravity: -0.015 })
-      }, 900 + k * 120)
+      }, 800 + k * 110)
     }
+    later(() => setPhase('lift'), 1700)
     later(() => {
-      setPhase('lift')
+      setPhase('unfold')
       const c = stageCenter()
-      if (c) burst.current?.burst(c.x, c.y, 64, 7)
-    }, 1950)
+      if (c) burst.current?.burst(c.x, c.y - c.h * 0.1, 60, 7)
+    }, 2500)
     later(() => {
       setPhase('revealed')
       const c = stageCenter()
       if (!c) return
-      burst.current?.burst(c.x - c.w * 0.32, c.y - c.h * 0.1, 28, 5)
-      burst.current?.burst(c.x + c.w * 0.32, c.y - c.h * 0.1, 28, 5)
-    }, 2450)
+      burst.current?.burst(c.x - c.w * 0.32, c.y - c.h * 0.1, 26, 5)
+      burst.current?.burst(c.x + c.w * 0.32, c.y - c.h * 0.1, 26, 5)
+    }, 3300)
   }, [phase, reduce])
 
   useEffect(() => () => clearTimers(), [])
@@ -172,22 +233,46 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     py.set(Math.cos(t / 3100) * 0.4)
   })
 
-  // ── Thời gian hiện chữ (giây, tính từ lúc thiệp yên vị) ─────────────────────────────────────────────
+  // ── Lời chúc dài chia cho hai nửa thiệp ───────────────────────────────────────────────────────────
+  const [msgA, msgB] = useMemo(() => splitMessage(card.message), [card.message])
+
+  // Thiệp cao hơn màn hình (lời chúc dài): đưa phong thư vào giữa màn hình khi còn đóng, rồi cuộn theo thiệp khi mở.
+  useEffect(() => {
+    if (phase !== 'closed') return
+    const r = stageRef.current?.getBoundingClientRect()
+    if (!r || r.height < window.innerHeight * 0.95) return
+    const sc = scrollerOf(stageRef.current)
+    const dy = r.top + r.height / 2 - window.innerHeight * 0.45
+    if (sc === window) window.scrollTo({ top: window.scrollY + dy, behavior: 'auto' })
+    else (sc as HTMLElement).scrollTop += dy
+  }, [phase, panelH])
+  useEffect(() => {
+    if (phase !== 'unfold') return
+    const r = stageRef.current?.getBoundingClientRect()
+    if (!r || r.height < window.innerHeight * 0.8) return
+    const sc = scrollerOf(stageRef.current)
+    const top = (sc === window ? window.scrollY : (sc as HTMLElement).scrollTop) + r.top - 70
+    sc.scrollTo({ top, behavior: 'smooth' })
+  }, [phase])
+
+  // ── Thời gian hiện chữ (giây, tính từ lúc thiệp mở hẳn) ─────────────────────────────────────────────
   const timing = useMemo(() => {
     const k = reduce ? 0 : 1
     const nameLen = countUnits(card.recipient, 'chars')
-    const nameStep = Math.min(0.05, 1.3 / Math.max(1, nameLen)) * k
-    const words = countUnits(card.message, 'words')
-    const msgStep = Math.min(0.06, 2.0 / Math.max(1, words)) * k
-    const to = 0.1 * k
-    const name = 0.35 * k
+    const nameStep = Math.min(0.05, 1.2 / Math.max(1, nameLen)) * k
+    const wordsA = countUnits(msgA, 'words')
+    const wordsB = countUnits(msgB, 'words')
+    const msgStep = Math.min(0.06, 1.8 / Math.max(1, wordsA + wordsB)) * k
+    const to = 0.05 * k
+    const name = 0.25 * k
     const divider = name + nameLen * nameStep + 0.1 * k
-    const msg = divider + 0.4 * k
-    const from = msg + words * msgStep + 0.35 * k
-    const hearts = from + 0.35 * k
+    const msgAStart = divider + 0.3 * k
+    const msgBStart = msgAStart + wordsA * msgStep + (wordsA ? 0.2 * k : 0)
+    const from = msgBStart + wordsB * msgStep + 0.3 * k
+    const hearts = from + 0.3 * k
     const brand = hearts + 0.3 * k
-    return { nameStep, msgStep, to, name, divider, msg, from, hearts, brand, total: brand + 0.6 * k }
-  }, [card.recipient, card.message, reduce])
+    return { nameStep, msgStep, to, name, divider, msgAStart, msgBStart, from, hearts, brand, total: brand + 0.5 * k }
+  }, [card.recipient, msgA, msgB, reduce])
 
   const fadeIn = (delay: number) => ({
     initial: false as const,
@@ -195,37 +280,39 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     transition: settled ? { delay, duration: dur(0.6), ease: 'easeOut' as const } : { duration: 0.15 },
   })
 
-  // ── Chuyển động chung của mọi lớp phong thư (nổi nhẹ khi đóng, chìm xuống khi thiệp bung ra) ─────────────
+  // ── Chuyển động chung của mọi lớp phong thư (nổi nhẹ khi đóng, chìm xuống khi thiệp rời đi) ────────────────
   const floating = phase === 'closed' && !reduce
   const layer = {
     initial: { opacity: 0 },
     animate: sunk
-      ? { y: 90, scale: 0.85, opacity: 0, rotate: 0 }
+      ? { y: 110, scale: 0.88, opacity: 0, rotate: 0 }
       : floating
         ? { y: [0, -8, 0], rotate: [0, 0.5, 0], scale: 1, opacity: 1 }
         : { y: 0, rotate: 0, scale: 1, opacity: 1 },
     transition: sunk
-      ? { duration: dur(0.9), ease: [0.5, 0, 0.3, 1] as [number, number, number, number] }
+      ? { duration: dur(1.0), ease: [0.5, 0, 0.3, 1] as [number, number, number, number] }
       : floating
         ? { duration: 4, repeat: Infinity, ease: 'easeInOut' as const, opacity: { duration: 0.6 } }
         : { duration: dur(0.3) },
   }
 
-  // ── Vị trí tờ thiệp: nằm trong phong thư → trượt ra → bung ra giữa màn hình ─────────────────────────────
-  // transform-origin là mép trên nên `y` chính là vị trí mép trên so với tâm khung.
-  const radius = (n: number) => `round ${n}px`
+  // ── Vị trí thiệp gập đôi (gốc biến đổi ở tâm thiệp mở phẳng; nửa dưới = phần thiệp đang gập) ──────────────
+  // Thiệp gập chiếm [y, y + scale·Hp] theo trục dọc, tính từ tâm khung.
+  const Hp = Math.max(panelH, 1)
+  const sIn = Math.min(0.79, (0.86 * envH) / Hp)
   const pose = {
-    in:    { y: -0.2 * envH + cardH / 2, scale: 0.8, rotate: 0, clipPath: `inset(0px 0px ${Math.max(0, cardH - 170)}px 0px ${radius(14)})` },
-    peek:  { y: -0.86 * envH + cardH / 2, scale: 0.8, rotate: -2, clipPath: `inset(0px 0px ${cardH * 0.4}px 0px ${radius(14)})` },
-    final: { y: 0, scale: 1, rotate: 0, clipPath: `inset(0px 0px 0px 0px ${radius(20)})` },
+    in:   { y: envH * 0.45 - sIn * Hp, scale: sIn },
+    peek: { y: -envH / 2 - 0.45 * sIn * Hp, scale: sIn },
+    lift: { y: 0, scale: 1 },
   }[cardStage]
   const poseTransition = {
     in: { duration: 0 },
-    peek: { duration: dur(1.1), ease: [0.22, 0.8, 0.25, 1] as [number, number, number, number] },
-    final: { type: 'spring' as const, stiffness: 62, damping: 14, mass: 1.15 },
+    peek: { duration: dur(1.0), ease: [0.22, 0.8, 0.25, 1] as [number, number, number, number] },
+    lift: { type: 'spring' as const, stiffness: 60, damping: 15, mass: 1.1 },
   }[cardStage]
 
-  const vars = useMemo(() => templateVars(tpl) as CSSProperties, [tpl])
+  const msgFs = messageFontSize(card.message.trim().length)
+  const vars = useMemo(() => ({ ...templateVars(tpl), '--msg-fs': `${msgFs}px` }) as CSSProperties, [tpl, msgFs])
   const sparks = useMemo(() => Array.from({ length: 16 }, () => ({
     x: Math.random() * 100, y: Math.random() * 100, s: 2 + Math.random() * 3, t: 1.6 + Math.random() * 3, d: -Math.random() * 4,
   })), [])
@@ -261,99 +348,115 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
           />
         </motion.div>
 
+        {/* Nắp phong thư: bản lề ở mép trên; tem sáp dính trên mũi nắp nên lật theo nắp */}
         <motion.div className="gm-layer" style={{ zIndex: flapBehind ? 2 : 6 }} {...layer} aria-hidden="true">
-          <motion.div
-            className="gm-flap"
-            style={{ transformPerspective: 900, transformOrigin: '50% 0%' }}
-            initial={false}
-            animate={{ rotateX: opened ? 180 : 0 }}
-            transition={{ duration: dur(0.95), delay: opened ? dur(0.15) : 0, ease: [0.3, 0.7, 0.2, 1] }}
-          >
-            <EnvFlapFaces />
+          <motion.div className="gm-flap" style={{ rotateX: flapRot, transformPerspective: 900, transformOrigin: '50% 0%' }}>
+            <EnvFlapFaces outShade={outShade} inShade={inShade} />
+            <div className="gm-seal-pos">
+              <motion.div
+                className="gm-seal"
+                animate={phase === 'closed' && !reduce ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                transition={phase === 'closed' && !reduce ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
+              >
+                {phase === 'closed' && !reduce && <><span className="gm-ripple" /><span className="gm-ripple d2" /></>}
+                <SealHalf side="l" open={opened} />
+                <SealHalf side="r" open={opened} />
+                <svg className="gm-seal-crack" viewBox="0 0 64 64" aria-hidden="true" style={{ opacity: opened ? 1 : 0 }}>
+                  <path d="M32 1 L27 17 L37 29 L28 45 L34 63" fill="none" stroke="#5c2a0a" strokeWidth="1.6" strokeLinejoin="round" />
+                  <path d="M32 1 L27 17 L37 29 L28 45 L34 63" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth=".7" strokeLinejoin="round" transform="translate(1 0)" />
+                </svg>
+              </motion.div>
+            </div>
           </motion.div>
         </motion.div>
 
-        {/* Tờ thiệp */}
+        {/* ── Thiệp gập đôi ── */}
         <motion.div
           className="gm-card-halo"
-          style={{ height: cardH }}
+          style={{ height: Hp * 2 }}
           initial={false}
           animate={{ opacity: settled ? 1 : 0 }}
           transition={{ duration: dur(1.2) }}
           aria-hidden="true"
         />
         <motion.article
-          ref={cardRef}
           className="gm-card"
           aria-hidden={!settled}
           initial={false}
           animate={pose}
           transition={poseTransition}
-          style={{ zIndex: sunk ? 8 : 3, transformOrigin: '50% 0%', transformPerspective: 1100, rotateX: tiltX, rotateY: tiltY, pointerEvents: settled ? 'auto' : 'none' }}
+          style={{ zIndex: sunk ? 8 : 3, perspective: 2600, transformPerspective: 1100, rotateX: tiltX, rotateY: tiltY, pointerEvents: settled ? 'auto' : 'none' }}
         >
-          <div className="gm-card-bar" />
-          {(['tl', 'tr', 'bl', 'br'] as const).map(c => <span key={c} className={`gm-corner ${c}`}><CornerOrnament /></span>)}
-          <img src={LOGO} alt="" className="gm-card-watermark" aria-hidden="true" />
-          <div className="gm-card-glyph"><TemplateGlyph id={card.template} color={tpl.accent} size={46} /></div>
-          <div className="gm-card-body">
-            <motion.p className="gm-card-to" {...fadeIn(timing.to)}>Kính gửi</motion.p>
-            <h2 className="gm-card-recipient" aria-label={card.recipient}>
-              <SplitText text={card.recipient} on={settled} start={timing.name} step={timing.nameStep} by="chars" blur />
-            </h2>
-            <motion.span
-              className="gm-card-divider"
-              initial={false}
-              animate={settled ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.2 }}
-              transition={settled ? { delay: timing.divider, duration: dur(0.7) } : { duration: 0.15 }}
-            ><DiamondDivider /></motion.span>
-            <p className="gm-card-message" aria-label={card.message}>
-              <SplitText text={card.message} on={settled} start={timing.msg} step={timing.msgStep} by="words" />
-            </p>
-            <motion.p className="gm-card-from" {...fadeIn(timing.from)}>— Từ <strong>{card.sender}</strong> —</motion.p>
-            <motion.div className="gm-card-hearts" {...fadeIn(timing.hearts)}>
-              <motion.svg
-                viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
-                animate={settled && !reduce ? { scale: [1, 1.25, 1, 1.15, 1] } : { scale: 1 }}
-                transition={{ duration: 1.5, repeat: settled && !reduce ? Infinity : 0, repeatDelay: 0.7, delay: timing.hearts + 0.8 }}
-              >
-                <path fill={tpl.accent} d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.6 6.6 4.6c2 0 3.5 1.1 5.4 3.2 1.9-2.1 3.4-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21Z" />
-              </motion.svg>
+          {/* Nửa dưới (cố định): lời chúc */}
+          <div className="gm-panel gm-panel-b" ref={panelRef}>
+            <span className="gm-crease b" />
+            <img src={LOGO} alt="" className="gm-card-watermark" aria-hidden="true" />
+            <div className="gm-card-body">
+              <p className="gm-card-message" aria-label={msgB}>
+                <SplitText text={msgB} on={settled} start={timing.msgBStart} step={timing.msgStep} by="words" />
+              </p>
+              <motion.p className="gm-card-from" {...fadeIn(timing.from)}>— Từ <strong>{card.sender}</strong> —</motion.p>
+              <motion.div className="gm-card-hearts" {...fadeIn(timing.hearts)}>
+                <motion.svg
+                  viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"
+                  animate={settled && !reduce ? { scale: [1, 1.25, 1, 1.15, 1] } : { scale: 1 }}
+                  transition={{ duration: 1.5, repeat: settled && !reduce ? Infinity : 0, repeatDelay: 0.7, delay: timing.hearts + 0.8 }}
+                >
+                  <path fill={tpl.accent} d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.6 6.6 4.6c2 0 3.5 1.1 5.4 3.2 1.9-2.1 3.4-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21Z" />
+                </motion.svg>
+              </motion.div>
+            </div>
+            <motion.div className="gm-card-brand" {...fadeIn(timing.brand)}>
+              <img src={LOGO} alt="" /><span>Gửi qua Golden Memories</span>
             </motion.div>
+            {(['bl', 'br'] as const).map(c => <span key={c} className={`gm-corner ${c}`}><CornerOrnament /></span>)}
+            <motion.span className="gm-cast" aria-hidden="true" style={{ opacity: castOnLower }} />
+            <motion.span className="gm-card-glare" aria-hidden="true" style={{ x: glare }} />
           </div>
-          <motion.div className="gm-card-brand" {...fadeIn(timing.brand)}>
-            <img src={LOGO} alt="" /><span>Gửi qua Golden Memories</span>
+
+          {/* Nửa trên: bản lề ở nếp gấp. Gập lại = mặt bìa quay ra ngoài; lật lên = mặt trong có chữ */}
+          <motion.div className="gm-panel gm-panel-t" style={{ rotateX: foldRot, transformOrigin: '50% 100%' }}>
+            <div className="gm-face gm-face-in">
+              <div className="gm-card-bar" />
+              {(['tl', 'tr'] as const).map(c => <span key={c} className={`gm-corner ${c}`}><CornerOrnament /></span>)}
+              <div className="gm-card-glyph"><TemplateGlyph id={card.template} color={tpl.accent} size={46} /></div>
+              <motion.p className="gm-card-to" {...fadeIn(timing.to)}>Kính gửi</motion.p>
+              <h2 className="gm-card-recipient" aria-label={card.recipient}>
+                <SplitText text={card.recipient} on={settled} start={timing.name} step={timing.nameStep} by="chars" blur />
+              </h2>
+              <motion.span
+                className="gm-card-divider"
+                initial={false}
+                animate={settled ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0.2 }}
+                transition={settled ? { delay: timing.divider, duration: dur(0.7) } : { duration: 0.15 }}
+              ><DiamondDivider /></motion.span>
+              {msgA && (
+                <p className="gm-card-message gm-msg-a" aria-label={msgA}>
+                  <SplitText text={msgA} on={settled} start={timing.msgAStart} step={timing.msgStep} by="words" />
+                </p>
+              )}
+              <span className="gm-crease t" />
+              <motion.span className="gm-face-shade" aria-hidden="true" style={{ opacity: innerShade }} />
+            </div>
+            <div className="gm-face gm-face-cover">
+              <span className="gm-cover-frame" />
+              <div className="gm-cover-glyph"><TemplateGlyph id={card.template} color="#fff" size={44} /></div>
+              <p className="gm-cover-small">Dành tặng</p>
+              <p className="gm-cover-name">{card.recipient}</p>
+              <span className="gm-cover-seal"><img src={LOGO} alt="" /></span>
+              <motion.span className="gm-face-shade" aria-hidden="true" style={{ opacity: coverShade }} />
+            </div>
           </motion.div>
-          <motion.span className="gm-card-glare" aria-hidden="true" style={{ x: glare }} />
-          <motion.span
-            className="gm-card-shine"
-            aria-hidden="true"
-            initial={{ x: '-130%' }}
-            animate={sunk && !reduce ? { x: '130%' } : { x: '-130%' }}
-            transition={sunk ? { duration: 1.5, delay: 0.5, ease: 'easeOut' } : { duration: 0 }}
-          />
         </motion.article>
 
+        {/* Mặt trước phong thư: che phần thiệp còn nằm bên trong và đổ bóng lên thiệp */}
         <motion.div className="gm-layer" style={{ zIndex: 4 }} {...layer} aria-hidden="true">
           <EnvPocket />
           <div className="gm-pocket-clip"><span className="gm-gleam" /></div>
           <div className="gm-env-to"><small>Dành tặng</small><span>{card.recipient}</span></div>
         </motion.div>
 
-        <motion.div className="gm-layer" style={{ zIndex: 7 }} {...layer} aria-hidden="true">
-          <div className="gm-seal-pos">
-            <motion.div
-              className="gm-seal"
-              animate={phase === 'closed' && !reduce ? { scale: [1, 1.08, 1] } : { scale: 1 }}
-              transition={phase === 'closed' && !reduce ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-            >
-              {phase === 'closed' && !reduce && <><span className="gm-ripple" /><span className="gm-ripple d2" /></>}
-              <SealHalf side="l" open={opened} />
-              <SealHalf side="r" open={opened} />
-            </motion.div>
-          </div>
-        </motion.div>
-
-        {/* Vùng bấm (đặt trên cùng của phong thư, dưới thiệp khi thiệp đã bung ra) */}
+        {/* Vùng bấm */}
         <button
           type="button"
           className="gm-layer gm-hit"
