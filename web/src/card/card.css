@@ -176,6 +176,45 @@
 .gm-card-glare{position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;
   background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.95) 50%,transparent 70%)}
 
+/* ─── Phong thư: panels CSS clip-path (thay SVG) ────────────────────────────────
+   5 lớp xếp chồng trong .gm-layer để tạo hình phong thư kiểu kim cương:
+   EnvBack (lớp nền), 4 cánh clip-path trong EnvPocket, nắp (EnvFlapFaces). */
+
+/* Mặt sau phong thư (lớp nền tối hơn, nhìn thấy qua chữ V miệng thư) */
+.gm-env-back{position:absolute;inset:0;border-radius:10px;
+  background:linear-gradient(145deg,var(--env-3),var(--env-2) 55%,var(--env-1))}
+
+/* Bốn cánh clip-path tạo fold kiểu kim cương trên mặt trước phong thư */
+.gm-env-pocket{position:absolute;inset:0}
+.gm-ep-side-l,.gm-ep-side-r,.gm-ep-bottom,.gm-ep-front{position:absolute;inset:0}
+.gm-ep-side-l{clip-path:polygon(0 0,50% 58%,0 100%);
+  background:linear-gradient(135deg,var(--env-1),var(--env-2))}
+.gm-ep-side-r{clip-path:polygon(100% 0,50% 58%,100% 100%);
+  background:linear-gradient(225deg,var(--env-1),var(--env-3))}
+.gm-ep-bottom{clip-path:polygon(0 100%,50% 45%,100% 100%);
+  background:linear-gradient(0deg,var(--env-3),var(--env-2))}
+/* Mặt trước chữ V: che phần thiệp còn nằm trong phong thư; thiệp nhô qua khoảng trống giữa */
+.gm-ep-front{clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);
+  background:linear-gradient(160deg,var(--env-2),var(--env-3))}
+
+/* Hai mặt nắp phong thư (div thay SVG path) — clip-path tam giác chỉ xuống */
+.gm-flap-face-out,.gm-flap-face-in{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%)}
+.gm-flap-face-out{background:linear-gradient(180deg,var(--env-1),var(--env-2))}
+.gm-flap-face-in{background:linear-gradient(180deg,var(--env-1),var(--paper-1))}
+
+/* ─── Cánh hoa rơi (hiện khi phong thư mở) ─────────────────────────────────── */
+.gm-petals{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.gm-petal{position:absolute;top:-18px;border-radius:50% 0 50% 0;will-change:transform;
+  background:radial-gradient(circle at 38% 38%,var(--env-1),var(--env-2) 55%,var(--env-3));
+  box-shadow:0 1px 5px rgba(0,0,0,.18);
+  animation:gmPetalFall linear infinite}
+@keyframes gmPetalFall{
+  0%{opacity:0;transform:translateY(0) rotate(var(--pr,0deg)) scaleX(1)}
+  8%{opacity:.85}
+  42%{transform:translateY(42vh) rotate(calc(var(--pr,0deg) + 220deg)) scaleX(.75) translateX(var(--pw,18px))}
+  88%{opacity:.7}
+  100%{opacity:0;transform:translateY(110vh) rotate(calc(var(--pr,0deg) + 500deg)) scaleX(1) translateX(0)}}
+
 /* ─── Phần dưới thiệp ────────────────────────────────────────────────────── */
 .gm-after{width:var(--card-w);display:flex;flex-direction:column;gap:12px;margin:14px 0 8px}
 .gm-replay{align-self:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,200,225,.5);color:#ffe8f1;
@@ -184,6 +223,6 @@
 .gm-replay:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
 
 @media(prefers-reduced-motion:reduce){
-  .gm-glow,.gm-rays,.gm-spark,.gm-gleam,.gm-ripple{animation:none!important}
+  .gm-glow,.gm-rays,.gm-spark,.gm-gleam,.gm-ripple,.gm-petal{animation:none!important}
   .gm-rays{transition:none}
 }

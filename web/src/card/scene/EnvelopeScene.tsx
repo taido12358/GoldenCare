@@ -316,11 +316,31 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const sparks = useMemo(() => Array.from({ length: 16 }, () => ({
     x: Math.random() * 100, y: Math.random() * 100, s: 2 + Math.random() * 3, t: 1.6 + Math.random() * 3, d: -Math.random() * 4,
   })), [])
+  const petals = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
+    id: i,
+    left: 4 + Math.random() * 88,
+    dur: 4.5 + Math.random() * 4,
+    delay: -(Math.random() * 6),
+    size: 8 + Math.random() * 8,
+    pr: Math.round(Math.random() * 360),
+    pw: Math.round(15 + Math.random() * 30),
+  })), [])
 
   return (
     <div className="gm-scene-root" style={vars}>
       <AmbientCanvas template={card.template} intensity={reduce ? 0 : settled ? 1 : sunk ? 0.8 : 0.25} />
       <BurstCanvas ref={burst} template={card.template} />
+
+      {!reduce && sunk && (
+        <div className="gm-petals" aria-hidden="true">
+          {petals.map(p => (
+            <span key={p.id} className="gm-petal" style={{
+              left: `${p.left}%`, animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s`,
+              width: p.size, height: p.size, '--pr': `${p.pr}deg`, '--pw': `${p.pw}px`,
+            } as CSSProperties} />
+          ))}
+        </div>
+      )}
 
       <div className="gm-stage" ref={stageRef} data-phase={phase}>
         <div className="gm-glow" />
