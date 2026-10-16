@@ -407,7 +407,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
               </motion.div>
             </div>
             <motion.div className="gm-card-brand" {...fadeIn(timing.brand)}>
-              <img src={LOGO} alt="" /><span>Gửi qua Golden Memories</span>
+              <img src={LOGO} alt="" /><span>Gửi lời thương - trao thiệp vàng</span>
             </motion.div>
             {(['bl', 'br'] as const).map(c => <span key={c} className={`gm-corner ${c}`}><CornerOrnament /></span>)}
             <motion.span className="gm-cast" aria-hidden="true" style={{ opacity: castOnLower }} />

@@ -73,11 +73,11 @@ export default function CreatePage() {
           autoComplete="name" value={sender} onChange={e => setSender(e.target.value)}
         />
 
-        <Input label="Gửi đến ai?" placeholder="Mẹ, cô Lan, em yêu…" maxLength={100} value={recipient} onChange={e => setRecipient(e.target.value)} />
+        <Input label="Tấm thiệp này dành cho" placeholder="Mẹ, cô Lan, em yêu…" maxLength={100} value={recipient} onChange={e => setRecipient(e.target.value)} />
 
         <div>
           <Textarea
-            label="Lời chúc" rows={5} maxLength={MAX_MESSAGE} placeholder="Viết lời chúc từ trái tim bạn…"
+            label="Lời chúc" rows={5} maxLength={MAX_MESSAGE} placeholder="Lời yêu thân thương từ trái tim của bạn…"
             value={message} onChange={e => setMessage(e.target.value)}
           />
           <div className="mt-1.5 flex items-center justify-between text-[11px] text-ink-faint">
