@@ -11,10 +11,20 @@ import { TemplateGlyph } from '../scene/TemplateGlyph'
 import { SAMPLE_MESSAGES, TEMPLATE_LIST, TemplateId } from '../templates'
 
 const MAX_MESSAGE = 500
+const SENDER_KEY = 'gm_card_sender'
+
+// Tên người gửi nhớ cho lần sau (tài khoản đăng ký bằng email chưa có tên nên phải hỏi).
+function readSender(): string {
+  try { return localStorage.getItem(SENDER_KEY) || '' } catch { return '' }
+}
+function writeSender(v: string) {
+  try { localStorage.setItem(SENDER_KEY, v) } catch { /* chế độ riêng tư: bỏ qua */ }
+}
 
 export default function CreatePage() {
   const navigate = useNavigate()
   const { user } = useSession()
+  const [sender, setSender] = useState(() => user?.name?.trim() || readSender())
   const [recipient, setRecipient] = useState('')
   const [message, setMessage] = useState('')
   const [template, setTemplate] = useState<TemplateId>('lotus')
@@ -23,6 +33,7 @@ export default function CreatePage() {
   const [preview, setPreview] = useState(false)
 
   const validate = (): string => {
+    if (!sender.trim()) return 'Vui lòng nhập tên của bạn để người nhận biết ai gửi.'
     if (!recipient.trim()) return 'Vui lòng nhập tên người nhận.'
     if (!message.trim()) return 'Vui lòng viết lời chúc.'
     return ''
@@ -34,7 +45,8 @@ export default function CreatePage() {
     if (problem) { setError(problem); return }
     setBusy(true); setError('')
     try {
-      const created = await cardApi.createCard({ recipient_name: recipient.trim(), message: message.trim(), template })
+      writeSender(sender.trim())
+      const created = await cardApi.createCard({ sender_name: sender.trim(), recipient_name: recipient.trim(), message: message.trim(), template })
       navigate(`/thiep/${created.id}/qr`, { state: { recipient: recipient.trim(), template } })
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Chưa tạo được thiệp. Vui lòng thử lại.'))
@@ -53,8 +65,13 @@ export default function CreatePage() {
       <form onSubmit={submit} className="mt-3 flex flex-col gap-5">
         <div>
           <h1 className="text-xl font-extrabold text-ink">Tạo thiệp mới</h1>
-          <p className="mt-1 text-sm text-ink-soft">Người gửi sẽ hiện là <strong className="text-ink">{user?.name || 'tài khoản của bạn'}</strong>.</p>
+          <p className="mt-1 text-sm text-ink-soft">Điền tên người gửi và người nhận, viết lời chúc rồi chọn mẫu thiệp.</p>
         </div>
+
+        <Input
+          label="Tên của bạn (hiện trên thiệp)" placeholder="Ví dụ: Minh, hoặc Con gái của mẹ" maxLength={100}
+          autoComplete="name" value={sender} onChange={e => setSender(e.target.value)}
+        />
 
         <Input label="Gửi đến ai?" placeholder="Mẹ, cô Lan, em yêu…" maxLength={100} value={recipient} onChange={e => setRecipient(e.target.value)} />
 
@@ -108,7 +125,7 @@ export default function CreatePage() {
 
       {preview && (
         <PreviewOverlay
-          card={{ recipient: recipient.trim(), message: message.trim(), sender: user?.name || 'Bạn', template }}
+          card={{ recipient: recipient.trim(), message: message.trim(), sender: sender.trim() || 'Bạn', template }}
           onClose={() => setPreview(false)}
         />
       )}
