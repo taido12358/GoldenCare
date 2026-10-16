@@ -51,6 +51,7 @@ import { ensureLogsForAllUsers, markOverdueAsMissedWithDetails } from './service
 import { notifyMissedDoses, runInactivityAlerts } from './services/careAlerts'
 import pushRouter from './routes/push'
 import assistantRouter from './routes/assistant'
+import { greetingCardRouter } from './routes/greetingCard'
 import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO, addDaysISO } from './utils/dateUtils'
 import { expandOccurrences, RecurringEvent } from './utils/recurrence'
@@ -156,6 +157,7 @@ app.use('/v1/track',         trackRouter)             // ghi lượt truy cập 
 app.use('/v1/notifications', notificationRouter)      // trung tâm thông báo trong app
 app.use('/v1/push',          pushRouter)              // Web Push: public-key, subscribe (ADR-0010)
 app.use('/v1/assistant',     assistantRouter)         // trợ lý hỏi–đáp cho ông bà (ADR-0010 GĐ3B, không LLM)
+app.use('/v1/greeting-cards', greetingCardRouter)    // thiệp lời chúc công khai — chia sẻ qua QR
 app.use('/v1/families',      searchRouter)            // tìm kiếm toàn cục
 app.use('/v1/families',      yearInReviewRouter)      // "Năm nhìn lại"
 app.use('/v1/families',      aiSettingsRouter)        // bật/tắt AI cho gia đình (admin) — docs/project/ai-integration-plan.md
