@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Phong Thư Thiệp — Golden Memories</title>
+<meta name="description" content="Gửi lời thương - trao thiệp vàng. Tạo thiệp yêu thương gửi đến người thân.">
+<meta property="og:title" content="Phong Thư Thiệp — Golden Memories">
+<meta property="og:description" content="Gửi lời thương - trao thiệp vàng">
+<meta name="theme-color" content="#210c35">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,700;1,500;1,700&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Be Vietnam Pro',sans-serif}
+body{
+  min-height:100dvh;overflow:hidden;color:#fff;background:#210c35;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:max(0px,env(safe-area-inset-top,0px)) max(0px,env(safe-area-inset-bottom,0px));
+}
+.scene{
+  position:relative;isolation:isolate;min-height:100dvh;
+  display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 38%,#742d72 0%,#391348 38%,#170b2b 75%,#090817 100%);
+}
+.scene::before,.scene::after{content:"";position:absolute;inset:-30%;z-index:-2;pointer-events:none}
+.scene::before{background:conic-gradient(from 0deg,transparent 0 20%,#ff73b81a 24%,transparent 32% 48%,#ffd88b13 54%,transparent 66%);animation:slowSpin 40s linear infinite}
+.scene::after{background:radial-gradient(circle at 50% 100%,#ff478b22,transparent 45%);z-index:-1}
+@keyframes slowSpin{to{transform:rotate(360deg)}}
+.glow{position:absolute;width:min(70vw,720px);height:min(70vw,720px);border-radius:50%;background:#ff4f9118;filter:blur(80px);animation:breathe 4s ease-in-out infinite;pointer-events:none}
+@keyframes breathe{50%{transform:scale(1.16);opacity:.65}}
+.topline{
+  position:absolute;top:5vh;text-align:center;letter-spacing:.28em;text-transform:uppercase;
+  font-size:clamp(.62rem,1.4vw,.82rem);color:#ffe7ef;opacity:.9;
+  animation:fadeDown 1.5s both;pointer-events:none;
+}
+.topline span{display:block;margin-top:9px;color:#f8cb83;letter-spacing:.12em;font-size:.72em}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-18px)}to{opacity:.9;transform:translateY(0)}}
+.stage{
+  position:relative;width:min(90vw,650px);height:min(72vh,590px);min-height:470px;
+  display:grid;place-items:center;perspective:1400px;
+}
+.halo{
+  position:absolute;width:340px;height:340px;
+  border:1px solid #ffd88b33;border-radius:50%;
+  box-shadow:0 0 55px #ff4f9120,inset 0 0 55px #ff4f9110;
+  animation:halo 8s linear infinite;pointer-events:none;
+}
+.halo::before,.halo::after{content:"✦";position:absolute;color:#ffe3a0;text-shadow:0 0 12px #ffd36e;top:5%;left:50%;font-size:20px}
+.halo::after{top:auto;left:8%;bottom:18%;font-size:13px}
+@keyframes halo{to{transform:rotate(360deg)}}
+.envelope-wrap{
+  position:relative;width:min(78vw,430px);height:280px;cursor:pointer;
+  filter:drop-shadow(0 25px 45px #08031299);
+  transition:transform .8s cubic-bezier(.2,.8,.2,1);
+}
+.envelope-wrap:hover:not(.opened){transform:translateY(-7px) scale(1.015)}
+.envelope{position:absolute;inset:0;border-radius:8px;background:linear-gradient(145deg,#ffb4d1,#f25a9a 55%,#b91c65);overflow:visible}
+.env-front{
+  position:absolute;inset:0;z-index:4;border-radius:8px;
+  clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);
+  background:linear-gradient(145deg,#ff8bb9,#e83780 65%,#b81962);
+}
+.env-side{position:absolute;inset:0;z-index:3;clip-path:polygon(0 0,50% 58%,0 100%);background:linear-gradient(135deg,#ffcee0,#f779aa)}
+.env-side.r{clip-path:polygon(100% 0,50% 58%,100% 100%);background:linear-gradient(225deg,#ffb6d2,#d72b75)}
+.env-bottom{position:absolute;inset:0;z-index:3;clip-path:polygon(0 100%,50% 45%,100% 100%);background:linear-gradient(0deg,#c51c66,#f76aa2)}
+.env-flap{
+  position:absolute;inset:0 0 auto;height:70%;z-index:5;
+  transform-origin:top center;transform:rotateX(0deg);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  background:linear-gradient(180deg,#ffd3e3,#ff83b2);
+  transition:transform 1s cubic-bezier(.2,.75,.2,1),z-index 0s 0s;
+  backface-visibility:visible;
+}
+.seal{
+  position:absolute;z-index:7;left:50%;top:46%;
+  transform:translate(-50%,-50%);
+  width:62px;height:62px;border-radius:50%;
+  background:radial-gradient(circle at 34% 24%,#fffdf8,#fff3d8 58%,#f5d8a0);
+  border:2.5px solid #e6b85c;
+  box-shadow:0 0 0 5px rgba(245,193,108,.26),0 0 26px rgba(255,210,108,.55),inset 0 -3px 5px rgba(185,115,28,.22);
+  display:grid;place-items:center;overflow:hidden;
+  transition:opacity .4s,transform .5s;
+}
+.seal-r,.seal-r2{
+  position:absolute;inset:-2px;border-radius:50%;
+  border:2px solid rgba(255,224,156,.72);opacity:0;
+  animation:ripple 2.4s ease-out infinite;pointer-events:none;
+}
+.seal-r2{animation-delay:1.2s}
+@keyframes ripple{0%{transform:scale(1);opacity:.72}100%{transform:scale(2.2);opacity:0}}
+.seal-half{position:absolute;inset:0;display:grid;place-items:center;transition:transform .35s ease-out}
+.seal-half.l{clip-path:inset(0 50% 0 0)}
+.seal-half.r{clip-path:inset(0 0 0 50%)}
+.seal-inner{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 24%,#fffdf8,#fff3d8 58%,#f5d8a0);display:grid;place-items:center}
+.seal-lbl{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;font-size:11px;color:#8b5910;letter-spacing:.04em;user-select:none}
+.seal-crack{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
+.letter{
+  position:absolute;left:5%;width:90%;height:92%;bottom:4%;z-index:2;
+  border-radius:8px;background:linear-gradient(158deg,#fffaf4,#fff0f5);
+  color:#7a2353;text-align:center;padding:22px 20px 16px;
+  box-shadow:0 5px 25px rgba(83,19,61,.22);
+  transform:translateY(0);
+  transition:transform 1.2s cubic-bezier(.2,.8,.2,1) .25s, height 1s .2s;
+  overflow:hidden;
+}
+.letter::before{content:'';position:absolute;inset:9px;border:1px solid #e5b76d99;border-radius:4px;pointer-events:none}
+.letter::after{content:'';position:absolute;inset:13px;border:.5px solid #e5b76d55;border-radius:3px;pointer-events:none}
+.letter-bar{position:absolute;left:0;right:0;top:0;height:5px;border-radius:8px 8px 0 0;background:linear-gradient(90deg,#f770a8,#f0c060,#f770a8)}
+.letter-content{position:relative;z-index:1;opacity:0;transform:translateY(18px);transition:opacity .8s .7s, transform .8s .7s}
+.lc-small{font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:#b47a46}
+.lc-to{font-family:'Playfair Display',serif;font-style:italic;font-size:13px;color:#a98b78;margin-top:4px}
+.lc-name{font-family:'Great Vibes',cursive;font-weight:400;font-size:clamp(2.5rem,6.5vw,4rem);line-height:1;margin:8px 0 6px;color:#d72b75;text-shadow:0 2px 0 #fff}
+.lc-divider{display:flex;align-items:center;gap:8px;color:#c8952a;font-size:11px;margin:0 auto 12px;width:80%}
+.lc-divider hr{flex:1;border:none;border-top:1px solid rgba(200,149,42,.35)}
+.lc-msg{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;font-size:clamp(.7rem,1.65vw,.88rem);line-height:1.82;color:#75435b;max-width:330px;margin:0 auto}
+.lc-from{font-family:'Be Vietnam Pro',sans-serif;font-size:11px;color:#a98b78;margin-top:14px}
+.lc-from strong{color:#7a5c48;font-weight:600}
+.lc-hearts{font-size:16px;line-height:1;margin-top:8px;color:#d72b75;animation:heartbeat 1.6s ease-in-out infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}38%{transform:scale(1.22)}70%{transform:scale(1.13)}}
+.lc-brand{display:flex;align-items:center;justify-content:center;gap:4px;font-size:8px;letter-spacing:.1em;color:#b09080;margin-top:6px}
+.lc-brand span{color:#c8952a}
+/* Opened state */
+.envelope-wrap.opened .env-flap{transform:rotateX(180deg);z-index:1;transition:transform 1s cubic-bezier(.2,.75,.2,1),z-index 0s .5s}
+.envelope-wrap.opened .seal{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(40deg);pointer-events:none}
+.envelope-wrap.opened .seal-r,.envelope-wrap.opened .seal-r2{animation:none}
+.envelope-wrap.opened .seal-half.l{transform:translate(-5px,2px) rotate(-7deg)}
+.envelope-wrap.opened .seal-half.r{transform:translate(5px,2px) rotate(7deg)}
+.envelope-wrap.opened .seal-crack{opacity:1}
+.envelope-wrap.opened .letter{height:390px;transform:translateY(-148px);z-index:6;transition:transform 1.2s cubic-bezier(.2,.8,.2,1) .2s,height 1s .2s}
+.envelope-wrap.opened .letter-content{opacity:1;transform:translateY(0)}
+/* Hint */
+.hint{position:absolute;bottom:4vh;text-align:center;color:#f8d9e9;font-size:.85rem;letter-spacing:.05em;animation:hint 2s ease-in-out infinite;transition:opacity .5s}
+.hint b{color:#ffb8d5;font-weight:500}
+@keyframes hint{50%{opacity:.52;transform:translateY(4px)}}
+.scene.opened-scene .hint{animation:none;opacity:0;pointer-events:none}
+/* CTA */
+.cta-wrap{
+  position:absolute;bottom:7.5vh;z-index:10;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  opacity:0;pointer-events:none;transform:translateY(8px);
+  transition:opacity .5s,transform .5s;
+}
+.scene.opened-scene .cta-wrap{opacity:1;pointer-events:auto;transform:translateY(0);transition-delay:1.6s}
+.cta-btn{
+  background:linear-gradient(135deg,#d72b75,#f25a9a);color:#fff;border:none;border-radius:14px;
+  padding:10px 22px;font:600 13px/1 'Be Vietnam Pro';letter-spacing:.04em;cursor:pointer;
+  box-shadow:0 6px 22px #d72b7540;transition:transform .2s,box-shadow .2s;
+}
+.cta-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px #d72b7560}
+.replay{
+  border:1px solid #ffcae2aa;background:#ffffff12;color:#fff0f6;border-radius:999px;
+  padding:9px 18px;font:500 .78rem 'Be Vietnam Pro';letter-spacing:.06em;cursor:pointer;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:background .3s,transform .3s;
+}
+.replay:hover{background:#ffffff22;transform:translateY(-2px)}
+/* Particles */
+.petal{position:absolute;top:-10vh;left:var(--x);width:var(--s);height:calc(var(--s)*1.35);border-radius:100% 0 100% 0;background:linear-gradient(135deg,#ffd5e4,#fa4d91 70%);opacity:0;animation:fall var(--d) linear var(--delay) infinite;filter:drop-shadow(0 0 5px #ff5b9b55);pointer-events:none}
+@keyframes fall{0%{transform:translate3d(0,-10vh,0) rotate(0);opacity:0}10%{opacity:.8}85%{opacity:.65}100%{transform:translate3d(var(--drift),115vh,0) rotate(680deg);opacity:0}}
+.sparkle{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff4c4;box-shadow:0 0 8px 2px #ffd97799;animation:twinkle var(--t) ease-in-out var(--delay) infinite;pointer-events:none}
+@keyframes twinkle{0%,100%{opacity:.12;transform:scale(.5)}50%{opacity:1;transform:scale(1.8)}}
+.burst{position:absolute;left:50%;top:46%;z-index:8;pointer-events:none}
+.burst i{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);animation:burst 1.4s ease-out forwards}
+@keyframes burst{from{transform:translate(0,0) scale(.2);opacity:1}to{transform:translate(var(--bx),var(--by)) scale(0);opacity:0}}
+/* Corners */
+.corner{position:absolute;color:#f9c3da40;font-family:'Great Vibes',cursive;font-size:clamp(2rem,6vw,4.5rem);pointer-events:none}
+.corner.tl{left:4vw;top:11vh;transform:rotate(-12deg)}.corner.tr{right:4vw;top:11vh;transform:rotate(12deg)}
+.corner.bl{left:4vw;bottom:9vh;transform:rotate(-8deg)}.corner.br{right:4vw;bottom:9vh;transform:rotate(8deg)}
+.footer{position:absolute;bottom:1.5vh;font-size:.58rem;letter-spacing:.18em;color:#e9c2d455;text-transform:uppercase;pointer-events:none}
+@media(max-height:650px){.topline{top:2vh}.stage{transform:scale(.82);height:70vh}.hint,.cta-wrap{bottom:1.5vh}.corner{display:none}}
+@media(max-width:480px){.stage{min-height:430px}.envelope-wrap{height:230px}.envelope-wrap.opened .letter{height:365px;transform:translateY(-125px)}.letter{padding:20px 14px 14px}.halo{width:270px;height:270px}.corner{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<main class="scene" id="scene">
+  <div class="glow"></div>
+  <div class="topline">A little card, a lot of love <span>Gửi lời thương · Trao thiệp vàng</span></div>
+  <div class="corner tl">with love</div>
+  <div class="corner tr">♡</div>
+  <div class="corner bl">✦</div>
+  <div class="corner br">mãi yêu</div>
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="envelope-wrap" id="envelope" role="button" tabindex="0" aria-label="Chạm để mở thiệp">
+      <div class="envelope">
+        <div class="letter">
+          <div class="letter-bar"></div>
+          <div class="letter-content">
+            <div class="lc-small">Kính gửi</div>
+            <p class="lc-to">một người thật đặc biệt</p>
+            <h1 class="lc-name">Mẹ yêu</h1>
+            <div class="lc-divider"><hr><span>✦</span><hr></div>
+            <p class="lc-msg">Chúc mẹ luôn khoẻ mạnh,<br>rạng rỡ và thật nhiều niềm vui.<br><br>Con yêu mẹ rất nhiều!</p>
+            <p class="lc-from">— Từ <strong>con của mẹ</strong> —</p>
+            <div class="lc-hearts">♥</div>
+            <p class="lc-brand"><span>✦</span>&nbsp;Gửi lời thương - trao thiệp vàng&nbsp;<span>✦</span></p>
+          </div>
+        </div>
+        <div class="env-side"></div>
+        <div class="env-side r"></div>
+        <div class="env-bottom"></div>
+        <div class="env-flap"></div>
+        <div class="env-front"></div>
+        <div class="seal" id="seal">
+          <span class="seal-r"></span>
+          <span class="seal-r2"></span>
+          <div class="seal-half l"><div class="seal-inner"><span class="seal-lbl">GM</span></div></div>
+          <div class="seal-half r"><div class="seal-inner"><span class="seal-lbl">GM</span></div></div>
+          <svg class="seal-crack" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 2 L26 18 L36 30 L27 46 L33 62" fill="none" stroke="#5c2a0a" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M32 2 L26 18 L36 30 L27 46 L33 62" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8" stroke-linejoin="round" transform="translate(1,0)"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" id="hint">✧ <b>Chạm vào phong thư</b> để mở điều bất ngờ ✧</div>
+  <div class="cta-wrap" id="ctaWrap" aria-hidden="true">
+    <button class="cta-btn" id="ctaBtn">Tạo thiệp của bạn →</button>
+    <button class="replay" id="replayBtn" type="button">↻ Xem lại hiệu ứng</button>
+  </div>
+  <div class="footer">Golden Memories · guiyeuthuong.goldenmemories.vn</div>
+</main>
+<script>
+(() => {
+  const scene = document.getElementById('scene');
+  const envelope = document.getElementById('envelope');
+  const replayBtn = document.getElementById('replayBtn');
+  const ctaBtn = document.getElementById('ctaBtn');
+  const ctaWrap = document.getElementById('ctaWrap');
+  let opened = false;
+
+  for (let i = 0; i < 34; i++) {
+    const p = document.createElement('span'); p.className = 'petal';
+    p.style.setProperty('--x', Math.random()*100+'vw');
+    p.style.setProperty('--s', (7+Math.random()*13)+'px');
+    p.style.setProperty('--d', (8+Math.random()*13)+'s');
+    p.style.setProperty('--delay', (-Math.random()*20)+'s');
+    p.style.setProperty('--drift', (Math.random()*220-110)+'px');
+    scene.appendChild(p);
+  }
+  for (let i = 0; i < 72; i++) {
+    const s = document.createElement('span'); s.className = 'sparkle';
+    s.style.left = Math.random()*100+'vw'; s.style.top = Math.random()*100+'vh';
+    s.style.setProperty('--t', (1.4+Math.random()*3.5)+'s');
+    s.style.setProperty('--delay', (-Math.random()*5)+'s');
+    const sz = 2+Math.random()*3; s.style.width = sz+'px'; s.style.height = sz+'px';
+    scene.appendChild(s);
+  }
+
+  function fireworks() {
+    const wrap = document.createElement('span'); wrap.className = 'burst';
+    const colors = ['#ffe7a3','#ff72b6','#ffffff','#ffc4dd','#e9a8ff','#ffd36e'];
+    for (let i = 0; i < 44; i++) {
+      const bit = document.createElement('i');
+      const angle = Math.PI*2*i/44, dist = 70+Math.random()*200;
+      bit.style.setProperty('--bx', Math.cos(angle)*dist+'px');
+      bit.style.setProperty('--by', Math.sin(angle)*dist+'px');
+      bit.style.setProperty('--c', colors[i%colors.length]);
+      bit.style.animationDelay = (Math.random()*.18)+'s';
+      wrap.appendChild(bit);
+    }
+    scene.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 1800);
+  }
+
+  function openCard() {
+    if (opened) return; opened = true;
+    envelope.classList.add('opened');
+    scene.classList.add('opened-scene');
+    ctaWrap.removeAttribute('aria-hidden');
+    fireworks(); setTimeout(fireworks,650); setTimeout(fireworks,1300);
+    for (let i = 0; i < 22; i++) {
+      const s = document.createElement('span'); s.className = 'sparkle';
+      s.style.left = (20+Math.random()*60)+'vw'; s.style.top = (20+Math.random()*50)+'vh';
+      s.style.setProperty('--t','.8s'); s.style.setProperty('--delay',(Math.random()*.8)+'s');
+      scene.appendChild(s); setTimeout(()=>s.remove(),2200);
+    }
+  }
+
+  function resetCard() {
+    opened = false;
+    envelope.classList.remove('opened');
+    scene.classList.remove('opened-scene');
+    ctaWrap.setAttribute('aria-hidden','true');
+  }
+
+  envelope.addEventListener('click', openCard);
+  envelope.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){e.preventDefault();openCard();} });
+  replayBtn.addEventListener('click', resetCard);
+  ctaBtn.addEventListener('click', () => { window.location.href = 'https://guiyeuthuong.goldenmemories.vn'; });
+})();
+</script>
+</body>
+</html>
