@@ -134,76 +134,134 @@ textarea{resize:none;min-height:120px;line-height:1.6}
 .ep-star span:nth-child(2){animation-delay:.5s}
 .ep-star span:nth-child(3){animation-delay:1s}
 
-/* ─── Card envelope animation ─────────────────────────────────────────────── */
+/* ─── Cảnh mở thiệp: chạm phong thư → tem bật ra → nắp mở 3D → thư trồi lên → thiệp bung ra ───── */
+body.viewing{background:radial-gradient(ellipse at 50% 28%,#722e70 0%,#37143f 40%,#170a2a 78%,#0a0818 100%)}
+.viewing .brand-name{color:#ffeaf2}
+.viewing .brand-sub{color:#e7bdd0}
+.viewing .footer{color:#d9aec4}
+.viewing .footer a{color:#ffb3cb}
+#burst-fx{position:fixed;inset:0;pointer-events:none;z-index:3}
+
 #card-view{width:100%;display:flex;flex-direction:column;align-items:center;gap:0}
-.envelope-wrap{width:var(--card-w);height:calc(var(--card-w)*1.5);position:relative;perspective:1000px;margin:16px auto}
+.view-stage{
+  --env-w:min(320px,80vw);--env-h:calc(var(--env-w)*.68);
+  --env-1:#ffb4d1;--env-2:#f25a9a;--env-3:#b91c65;--accent:#d72b75;
+  position:relative;width:var(--card-w);display:grid;place-items:center;margin:18px auto 8px;isolation:isolate}
+.view-stage>*{grid-area:1/1}
+.card-theme-rose{--env-1:#ff9aa2;--env-2:#e0344c;--env-3:#8f1230;--accent:#c81e3c}
+.card-theme-butterfly{--env-1:#d6c2ff;--env-2:#8e63e6;--env-3:#5a34a8;--accent:#7a4bd1}
+.card-theme-star{--env-1:#ffe9a8;--env-2:#e8a92e;--env-3:#a56b12;--accent:#b8860b}
 
-/* Envelope back */
-.env-back{position:absolute;inset:0;border-radius:20px;
-  background:linear-gradient(145deg,#ffe8c0 0%,#ffd0a0 100%);
-  box-shadow:0 12px 48px rgba(200,100,50,.2),0 4px 12px rgba(0,0,0,.1)}
+/* Hào quang + tia sáng phía sau */
+.stage-glow{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;border-radius:50%;z-index:-2;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,120,175,.32),rgba(255,120,175,0) 62%);
+  animation:glowBreath 4.5s ease-in-out infinite}
+@keyframes glowBreath{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.8}50%{transform:translate(-50%,-50%) scale(1.15);opacity:1}}
+.stage-rays{position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(255,214,140,.2) 0 5deg,transparent 5deg 16deg);
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);
+  transition:opacity 1.6s 1.2s;animation:raysSpin 48s linear infinite}
+@keyframes raysSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.is-revealed .stage-rays{opacity:1}
+.stage-sparks{position:absolute;inset:-4% -8%;z-index:-1;pointer-events:none}
+.env-spark{position:absolute;left:var(--x);top:var(--y);width:var(--sz);height:var(--sz);border-radius:50%;background:#fff3c4;
+  box-shadow:0 0 8px 2px rgba(255,217,119,.6);animation:twinkle var(--t) ease-in-out var(--dl) infinite}
+@keyframes twinkle{0%,100%{opacity:.1;transform:scale(.5)}50%{opacity:1;transform:scale(1.7)}}
 
-/* Envelope flap */
-.env-flap{position:absolute;top:0;left:0;right:0;height:55%;overflow:hidden;
-  transform-origin:top center;transform-style:preserve-3d;
-  animation:flapOpen 1s 1.5s var(--ease-spring) both}
-@keyframes flapOpen{
-  0%{transform:rotateX(0deg)}
-  100%{transform:rotateX(-160deg)}
-}
-.env-flap-inner{position:absolute;inset:0;background:linear-gradient(165deg,#ffd090,#ffba60);
-  clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%);border-radius:20px 20px 0 0}
+/* Phong thư */
+.envelope-btn{position:relative;width:var(--env-w);height:var(--env-h);cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;
+  filter:drop-shadow(0 22px 26px rgba(5,0,15,.5));transition:transform .85s cubic-bezier(.5,0,.3,1),opacity .6s .1s}
+.envelope-btn:focus-visible .envelope{outline:2px solid #ffd88b;outline-offset:6px;border-radius:12px}
+.envelope{position:absolute;inset:0;perspective:900px;animation:envFloat 4s ease-in-out infinite;transition:transform .5s}
+.envelope-btn:hover .envelope{transform:scale(1.03)}
+@keyframes envFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(.5deg)}}
+.env-back{position:absolute;inset:0;border-radius:10px;z-index:0;background:linear-gradient(160deg,var(--env-3),var(--env-2))}
+.env-paper{position:absolute;left:7%;right:7%;bottom:7%;height:88%;z-index:2;border-radius:6px;
+  background:linear-gradient(170deg,#fffdf7,#fff0f4);box-shadow:0 -2px 14px rgba(60,10,40,.25);
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:14%;
+  transition:transform 1s cubic-bezier(.25,.8,.25,1)}
+.env-paper i{display:block;height:3px;border-radius:2px;background:rgba(200,120,150,.3)}
+.env-paper i:nth-child(1){width:66%}.env-paper i:nth-child(2){width:50%}.env-paper i:nth-child(3){width:58%}
+.env-paper span{color:var(--accent);font-size:15px;margin-top:2px}
+.is-peek .env-paper{transform:translateY(-58%)}
+.env-flap{position:absolute;left:0;right:0;top:0;height:56%;z-index:6;transform-origin:50% 0;transform-style:preserve-3d;
+  transition:transform .95s cubic-bezier(.3,.7,.2,1),z-index 0s .4s}
+.flap-face{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.flap-face.out{background:linear-gradient(180deg,var(--env-1),var(--env-2))}
+.flap-face.in{background:linear-gradient(0deg,var(--env-2),#ffe7ef);transform:rotateX(180deg)}
+.is-open .env-flap{transform:rotateX(180deg);z-index:1}
+.env-pocket{position:absolute;inset:0;z-index:4;border-radius:10px;overflow:hidden}
+.env-pocket i{position:absolute;inset:0;display:block}
+.pk-l{clip-path:polygon(0 0,50% 54%,0 100%);background:linear-gradient(135deg,var(--env-1),var(--env-2))}
+.pk-r{clip-path:polygon(100% 0,50% 54%,100% 100%);background:linear-gradient(225deg,var(--env-1),var(--env-3))}
+.pk-b{clip-path:polygon(0 100%,50% 54%,100% 100%);background:linear-gradient(0deg,var(--env-3),var(--env-2))}
+.env-to{position:absolute;left:12%;right:12%;bottom:9%;z-index:5;text-align:center;color:#fff;pointer-events:none;
+  text-shadow:0 1px 6px rgba(80,0,40,.45)}
+.env-to small{display:block;font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.85}
+.env-to span{display:block;font-family:'Dancing Script',cursive;font-size:clamp(20px,6vw,26px);line-height:1.15;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.env-seal{position:absolute;left:50%;top:54%;width:54px;height:54px;margin:-27px 0 0 -27px;z-index:7;border-radius:50%;
+  display:grid;place-items:center;color:var(--accent);font-size:23px;
+  background:radial-gradient(circle at 35% 25%,#fff0b7,#d9a33e 55%,#9d6021);border:2px solid #ffeab0;
+  box-shadow:0 0 0 5px rgba(245,197,109,.22),0 0 26px rgba(255,211,110,.55);animation:sealPulse 2.2s ease-in-out infinite}
+@keyframes sealPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.is-open .env-seal{animation:sealPop .65s ease-in forwards}
+@keyframes sealPop{0%{transform:scale(1);opacity:1}35%{transform:scale(1.35) rotate(-12deg);opacity:1}100%{transform:scale(.2) rotate(40deg) translateY(-40px);opacity:0}}
+.env-ground{position:absolute;left:10%;right:10%;bottom:-24px;height:16px;border-radius:50%;
+  background:radial-gradient(rgba(0,0,0,.42),transparent 70%);filter:blur(4px)}
+.env-hint{position:absolute;left:-10%;right:-10%;top:calc(100% + 22px);text-align:center;font-size:13px;letter-spacing:.04em;
+  color:#f8d9e9;animation:hintBob 2s ease-in-out infinite;transition:opacity .4s}
+.env-hint b{color:#ffb8d5;font-weight:500}
+@keyframes hintBob{50%{opacity:.55;transform:translateY(4px)}}
+.is-open .env-hint{opacity:0;animation:none}
+.is-revealed .envelope-btn{transform:translateY(70px) scale(.8);opacity:0;pointer-events:none;transition:transform .8s cubic-bezier(.5,0,.3,1),opacity .6s .1s}
 
-/* The greeting card inside */
+/* Thiệp bung ra */
 .greeting-card{
-  position:absolute;inset:8px;border-radius:14px;overflow:hidden;
+  position:relative;width:var(--card-w);min-height:calc(var(--card-w)*1.12);border-radius:16px;overflow:hidden;
   background:linear-gradient(160deg,#fffbf0 0%,#fff5f8 50%,#f5f0ff 100%);
-  box-shadow:inset 0 0 0 1px rgba(200,149,42,.15),0 8px 32px rgba(0,0,0,.12);
-  animation:cardRise 1s 2s var(--ease-spring) both;
+  box-shadow:0 0 0 1px rgba(200,149,42,.28),0 26px 60px rgba(10,0,25,.5),0 0 64px rgba(255,150,190,.28);
   display:flex;flex-direction:column;
-}
-@keyframes cardRise{
-  0%{transform:translateY(80%);opacity:0}
-  100%{transform:translateY(0);opacity:1}
-}
+  opacity:0;visibility:hidden;transform:translateY(26%) scale(.55) rotate(-3deg);
+  transition:transform .6s,opacity .4s,visibility 0s .6s}
+.is-revealed .greeting-card{opacity:1;visibility:visible;transform:none;
+  transition:transform 1.05s var(--ease-spring),opacity .5s,visibility 0s}
+.greeting-card::before{content:"";position:absolute;inset:8px;border:1px solid rgba(200,149,42,.38);border-radius:10px;pointer-events:none}
+.greeting-card::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);transform:translateX(-130%)}
+.is-revealed .greeting-card::after{animation:cardShine 1.5s .55s ease-out both}
+@keyframes cardShine{to{transform:translateX(130%)}}
 
-/* Card decorations */
-.card-deco-top{height:6px;background:linear-gradient(90deg,var(--rose),var(--gold),var(--rose));border-radius:0 0 0 0}
-.card-flowers{display:flex;justify-content:space-between;padding:12px 16px 0;
-  font-size:22px;animation:flowersAppear .6s 3s both;opacity:0}
-@keyframes flowersAppear{to{opacity:1}}
-.card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:8px 20px 16px;gap:8px}
-.card-to{font-family:'Dancing Script',cursive;font-size:17px;color:var(--text-muted);
-  animation:textReveal .8s 3.2s both;opacity:0}
-.card-recipient{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--rose);
-  text-align:center;animation:textReveal .8s 3.5s both;opacity:0}
-.card-divider{width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);
-  margin:4px 0;animation:textReveal .8s 3.7s both;opacity:0}
-.card-message{font-family:'Dancing Script',cursive;font-size:15px;color:var(--text);text-align:center;
-  line-height:1.8;animation:textReveal .8s 4s both;opacity:0;word-break:break-word}
-.card-from{font-size:11px;color:var(--text-muted);margin-top:4px;
-  animation:textReveal .8s 4.3s both;opacity:0}
+.card-deco-top{height:6px;background:linear-gradient(90deg,var(--rose),var(--gold),var(--rose))}
+.card-flowers{display:flex;justify-content:center;gap:10px;padding:14px 20px 0;font-size:22px}
+.card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 24px 22px;gap:8px}
+.card-to{font-family:'Dancing Script',cursive;font-size:17px;color:var(--text-muted)}
+.card-recipient{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--rose);text-align:center;word-break:break-word}
+.card-divider{width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:4px 0}
+.card-message{font-family:'Dancing Script',cursive;font-size:16px;color:var(--text);text-align:center;line-height:1.8;word-break:break-word;white-space:pre-line}
+.card-from{font-size:11px;color:var(--text-muted);margin-top:4px}
 .card-from strong{color:var(--text-soft)}
-.card-hearts{font-size:16px;letter-spacing:3px;animation:heartsBeat 1s 4.5s both;opacity:0}
-@keyframes textReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes heartsBeat{
-  0%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}
-}
-
-/* ─── Sparkle overlay ─────────────────────────────────────────────────────── */
-.sparkles{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:14px}
-.sparkle{position:absolute;width:4px;height:4px;border-radius:50%;
-  animation:sparkleFly 2s ease-out forwards;opacity:0}
-@keyframes sparkleFly{
-  0%{opacity:0;transform:scale(0) translateY(0)}
-  20%{opacity:1;transform:scale(1) translateY(-20px)}
-  100%{opacity:0;transform:scale(.5) translateY(calc(var(--dy)*60px)) translateX(calc(var(--dx)*60px))}
-}
+.card-hearts{font-size:16px;letter-spacing:3px}
+/* Các dòng chữ hiện lần lượt sau khi thiệp bung ra */
+.reveal-item{opacity:0;transform:translateY(14px);transition:opacity .7s,transform .7s}
+.card-divider.reveal-item{transform:scaleX(0)}
+.is-revealed .reveal-item{opacity:1;transform:none;transition-delay:calc(.6s + var(--i)*.3s)}
+.is-revealed .card-hearts span{display:inline-block;animation:heartBeat 1.5s 3.2s ease-in-out infinite}
+@keyframes heartBeat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
 
 /* ─── Card actions (below envelope) ──────────────────────────────────────── */
 .card-actions{width:100%;display:flex;flex-direction:column;gap:12px;padding:0 4px;
-  animation:fadeUp .5s 4.8s both;opacity:0}
+  opacity:0;transform:translateY(14px);pointer-events:none;transition:opacity .6s,transform .6s}
+.view-stage.is-revealed~.card-actions{opacity:1;transform:none;pointer-events:auto;transition-delay:2.6s}
+.replay-btn{align-self:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,200,225,.5);color:#ffe8f1;
+  border-radius:999px;padding:9px 18px;font:500 12px 'Inter',sans-serif;letter-spacing:.04em;cursor:pointer;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .3s,transform .3s}
+.replay-btn:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
+@media(prefers-reduced-motion:reduce){
+  .envelope,.stage-glow,.stage-rays,.env-seal,.env-spark,.env-hint,.card-hearts span{animation:none!important}
+  .env-flap,.env-paper,.greeting-card,.reveal-item,.envelope-btn,.card-actions{transition-duration:.01ms!important;transition-delay:0s!important}
+  .greeting-card::after{display:none}
+}
 .send-cta{background:linear-gradient(135deg,#fff5f7,#fff8f0);border:1.5px solid #f0d0d8;
   border-radius:16px;padding:16px;text-align:center}
 .send-cta p{font-size:14px;color:var(--text-soft);margin-bottom:10px;line-height:1.5}
@@ -281,6 +339,7 @@ textarea{resize:none;min-height:120px;line-height:1.6}
 <body>
 <canvas id="petals"></canvas>
 <canvas id="view-effects"></canvas>
+<canvas id="burst-fx"></canvas>
 <div id="app">
   <!-- HEADER (shared) -->
   <a class="brand" href="/chuc.html" id="brand-link">
@@ -313,24 +372,37 @@ textarea{resize:none;min-height:120px;line-height:1.6}
     <div id="card-error" class="error-box" style="display:none">Không tìm thấy thiệp này.</div>
     <div id="card-view" style="display:none;width:100%;flex-direction:column;align-items:center;gap:16px">
       <div class="occasion-badge" id="view-occasion-badge">🌸 Ngày 20/10</div>
-      <div class="envelope-wrap" id="envelope-wrap">
-        <div class="env-back"></div>
-        <div class="env-flap"><div class="env-flap-inner"></div></div>
+      <div class="view-stage" id="envelope-wrap">
+        <div class="stage-glow"></div>
+        <div class="stage-rays"></div>
+        <div class="stage-sparks" id="stage-sparks"></div>
+        <div class="envelope-btn" id="envelope-btn" role="button" tabindex="0" aria-label="Chạm để mở thiệp">
+          <div class="envelope">
+            <div class="env-back"></div>
+            <div class="env-paper"><i></i><i></i><i></i><span>♥</span></div>
+            <div class="env-flap"><div class="flap-face out"></div><div class="flap-face in"></div></div>
+            <div class="env-pocket"><i class="pk-l"></i><i class="pk-r"></i><i class="pk-b"></i></div>
+            <div class="env-to"><small>Dành tặng</small><span id="env-to-name"></span></div>
+            <div class="env-seal">♥</div>
+          </div>
+          <div class="env-ground"></div>
+          <div class="env-hint">✧ <b>Chạm vào phong thư</b> để mở thiệp ✧</div>
+        </div>
         <div class="greeting-card" id="greeting-card">
           <div class="card-deco-top"></div>
-          <div class="card-flowers" id="card-flowers">🌸 🌺 🌸</div>
-          <div class="sparkles" id="sparkles"></div>
+          <div class="card-flowers reveal-item" id="card-flowers" style="--i:0">🌸 🌺 🌸</div>
           <div class="card-body">
-            <div class="card-to">Kính gửi,</div>
-            <div class="card-recipient" id="view-recipient"></div>
-            <div class="card-divider"></div>
-            <div class="card-message" id="view-message"></div>
-            <div class="card-from">— Từ <strong id="view-sender"></strong> —</div>
-            <div class="card-hearts">❤️ 💛 ❤️</div>
+            <div class="card-to reveal-item" style="--i:1">Kính gửi,</div>
+            <div class="card-recipient reveal-item" id="view-recipient" style="--i:2"></div>
+            <div class="card-divider reveal-item" style="--i:3"></div>
+            <div class="card-message reveal-item" id="view-message" style="--i:4"></div>
+            <div class="card-from reveal-item" style="--i:5">— Từ <strong id="view-sender"></strong> —</div>
+            <div class="card-hearts reveal-item" style="--i:6"><span>❤️ 💛 ❤️</span></div>
           </div>
         </div>
       </div>
       <div class="card-actions" id="card-actions">
+        <button class="replay-btn" type="button" onclick="resetEnvelope()">↻ Mở lại phong thư</button>
         <div class="send-cta">
           <p>Bạn muốn gửi <strong>thiệp yêu thương</strong> đến người thân?</p>
           <button class="btn btn-primary" onclick="goCreate()">✍️ Tạo thiệp của bạn</button>
@@ -489,7 +561,8 @@ async function checkAuth() {
 /* ─── Routing ────────────────────────────────────────────────────────────── */
 function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
-  if (id !== 'view') stopViewEffect()
+  document.body.classList.toggle("viewing", id === "view")
+  if (id !== "view") { stopViewEffect(); resetEnvelope() }
   const el = document.getElementById('page-' + id)
   if (el) { el.classList.add('active'); window.scrollTo(0, 0) }
 }
@@ -572,29 +645,136 @@ async function loadCard(id) {
   document.getElementById('view-sender').textContent    = c.sender_name
   document.getElementById('card-flowers').textContent   = TPL_FLOWERS[c.template] || '🌸 🌺 🌸'
   document.getElementById('card-view').style.display = 'flex'
-  // Theme card theo template
-  document.getElementById('envelope-wrap').className = 'envelope-wrap card-theme-' + (c.template || 'lotus')
-  // Hiệu ứng động theo template
-  startViewEffect(c.template || 'lotus')
-  // Spawn sparkles after card reveals
-  setTimeout(spawnSparkles, 4600)
+  initEnvelope(c.template || 'lotus', c.recipient_name)
 }
 
-function spawnSparkles() {
-  const el = document.getElementById('sparkles')
-  if (!el) return
-  const colors = ['#e8627a','#c8952a','#f0c060','#ff9fc0','#fff']
-  for (let i = 0; i < 20; i++) {
-    const s = document.createElement('div')
-    s.className = 'sparkle'
-    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;
-      background:${colors[i%colors.length]};
-      --dx:${(Math.random()-.5)*2};--dy:${-(Math.random())};
-      width:${3+Math.random()*5}px;height:${3+Math.random()*5}px;
-      animation-delay:${i*.05}s;animation-duration:${1.2+Math.random()*.8}s`
-    el.appendChild(s)
+/* ─── Cảnh mở thiệp: chạm phong thư → tem bật ra → nắp mở → thư trồi lên → thiệp bung ra ───── */
+const REDUCED_MOTION = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+const BURST_COLORS = {
+  lotus:     ['#ffe7a3','#ff72b6','#ffffff','#ffc4dd','#e9a8ff'],
+  rose:      ['#ffd1d6','#ff4d6a','#ffe7a3','#ffffff','#ff9aa8'],
+  butterfly: ['#d8c4ff','#a98bff','#ffffff','#ffc4f0','#ffe7a3'],
+  star:      ['#fff2b0','#ffd166','#ffffff','#ffb347','#ffe7a3'],
+}
+let curTpl = 'lotus'
+let openTimers = []
+
+function later(fn, ms) { openTimers.push(setTimeout(fn, ms)) }
+
+function initEnvelope(tpl, recipient) {
+  curTpl = tpl
+  const stage = document.getElementById('envelope-wrap')
+  stage.className = 'view-stage card-theme-' + tpl
+  document.getElementById('env-to-name').textContent = recipient
+  buildStageSparks()
+  resetEnvelope()
+}
+
+function buildStageSparks() {
+  const box = document.getElementById('stage-sparks')
+  if (!box) return
+  box.textContent = ''
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement('span')
+    s.className = 'env-spark'
+    s.style.cssText = `--x:${Math.random()*100}%;--y:${Math.random()*100}%;--sz:${2+Math.random()*3}px;` +
+      `--t:${1.6+Math.random()*3}s;--dl:${-Math.random()*4}s`
+    box.appendChild(s)
   }
 }
+
+function openEnvelope() {
+  const stage = document.getElementById('envelope-wrap')
+  if (!stage || stage.classList.contains('is-open')) return
+  stage.classList.add('is-open')
+  if (REDUCED_MOTION) {
+    stage.classList.add('is-peek', 'is-revealed')
+    startViewEffect(curTpl)
+    return
+  }
+  const seal = stage.querySelector('.env-seal').getBoundingClientRect()
+  burstAt(seal.left + seal.width/2, seal.top + seal.height/2, 22, 3.2)
+  later(() => stage.classList.add('is-peek'), 650)
+  later(() => {
+    stage.classList.add('is-revealed')
+    startViewEffect(curTpl)
+    const r = stage.getBoundingClientRect()
+    burstAt(r.left + r.width/2, r.top + r.height/2, 60, 7)
+  }, 1650)
+  later(() => {
+    const r = stage.getBoundingClientRect()
+    burstAt(r.left + r.width*.2, r.top + r.height*.45, 30, 5)
+    burstAt(r.left + r.width*.8, r.top + r.height*.45, 30, 5)
+  }, 2300)
+}
+
+function resetEnvelope() {
+  openTimers.forEach(clearTimeout); openTimers = []
+  const stage = document.getElementById('envelope-wrap')
+  if (stage) stage.classList.remove('is-open', 'is-peek', 'is-revealed')
+  stopViewEffect()
+  clearBurst()
+}
+
+;(function bindEnvelope() {
+  const btn = document.getElementById('envelope-btn')
+  btn.addEventListener('click', openEnvelope)
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope() }
+  })
+})()
+
+/* Pháo hoa: hạt, cánh hoa, trái tim, giấy kim tuyến — vẽ trên canvas #burst-fx */
+;(function() {
+  const cv = document.getElementById('burst-fx')
+  const cx = cv.getContext('2d')
+  let ps = [], raf = null
+  function resize() { cv.width = innerWidth; cv.height = innerHeight }
+  resize(); window.addEventListener('resize', resize)
+
+  window.burstAt = function(x, y, n, power) {
+    const cols = BURST_COLORS[curTpl] || BURST_COLORS.lotus
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2
+      const v = (.35 + Math.random() * .65) * power
+      const k = Math.random()
+      ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * .25, g: .07 + Math.random() * .05,
+        age: 0, max: 70 + Math.random() * 60, sz: 3 + Math.random() * 5, rot: Math.random() * 6.28,
+        vr: (Math.random() - .5) * .3, col: cols[Math.floor(Math.random() * cols.length)],
+        kind: k < .3 ? 'heart' : k < .65 ? 'dot' : 'rect' })
+    }
+    if (!raf) raf = requestAnimationFrame(loop)
+  }
+
+  function loop() {
+    cx.clearRect(0, 0, cv.width, cv.height)
+    ps = ps.filter(p => p.age < p.max)
+    ps.forEach(p => {
+      p.age++; p.vx *= .985; p.vy = p.vy * .985 + p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr
+      cx.save()
+      cx.globalAlpha = Math.max(0, 1 - p.age / p.max)
+      cx.fillStyle = p.col
+      cx.translate(p.x, p.y)
+      if (p.kind === 'dot') {
+        cx.globalCompositeOperation = 'lighter'
+        cx.beginPath(); cx.arc(0, 0, p.sz * .5, 0, 6.28); cx.fill()
+      } else if (p.kind === 'heart') {
+        cx.rotate(p.rot * .3); cx.font = (p.sz * 3) + 'px serif'; cx.fillText('♥', -p.sz, p.sz)
+      } else {
+        cx.rotate(p.rot); cx.fillRect(-p.sz / 2, -p.sz / 4, p.sz, p.sz / 2)
+      }
+      cx.restore()
+    })
+    raf = ps.length ? requestAnimationFrame(loop) : null
+    if (!ps.length) cx.clearRect(0, 0, cv.width, cv.height)
+  }
+
+  window.clearBurst = function() {
+    ps = []
+    if (raf) { cancelAnimationFrame(raf); raf = null }
+    cx.clearRect(0, 0, cv.width, cv.height)
+  }
+})()
 
 /* ─── CREATE ─────────────────────────────────────────────────────────────── */
 async function showCreatePage(user) {
