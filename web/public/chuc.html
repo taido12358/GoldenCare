@@ -92,15 +92,38 @@ input:focus,textarea:focus,select:focus{border-color:var(--rose);background:#fff
 textarea{resize:none;min-height:120px;line-height:1.6}
 .char-count{font-size:11px;color:var(--text-muted);text-align:right}
 
-/* ─── Template picker ─────────────────────────────────────────────────────── */
-.template-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tpl-btn{aspect-ratio:1;border-radius:12px;border:2.5px solid transparent;cursor:pointer;
-  font-size:28px;background:var(--ivory);display:flex;align-items:center;justify-content:center;
-  transition:all .2s;position:relative}
-.tpl-btn:hover{transform:scale(1.05)}
-.tpl-btn.selected{border-color:var(--rose);background:var(--rose-pale)}
-.tpl-btn.selected::after{content:'✓';position:absolute;bottom:2px;right:4px;font-size:9px;color:var(--rose);font-weight:700}
-.tpl-label{font-size:10px;text-align:center;color:var(--text-muted);margin-top:4px}
+/* ─── Effect picker ───────────────────────────────────────────────────────── */
+.effect-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.effect-card{border-radius:16px;border:2.5px solid #ede0d8;cursor:pointer;
+  background:var(--ivory);padding:10px 10px 8px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;transition:all .2s;width:100%;outline:none}
+.effect-card:hover{border-color:#f0b0c0;background:#fff9fb;transform:scale(1.02)}
+.effect-card.selected{border-color:var(--rose);background:var(--rose-pale);
+  box-shadow:0 4px 16px rgba(232,98,122,.2)}
+.effect-preview{width:100%;height:56px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:22px;letter-spacing:4px;overflow:hidden}
+.ep-lotus{background:linear-gradient(135deg,#fff0f5,#ffe4ee)}
+.ep-rose{background:linear-gradient(135deg,#fff0ee,#ffe0dc)}
+.ep-butterfly{background:linear-gradient(135deg,#f8f0ff,#ede0ff)}
+.ep-star{background:linear-gradient(135deg,#fffbe8,#fff3c0)}
+.effect-name{font-size:12px;font-weight:600;color:var(--text-soft)}
+.effect-sub{font-size:10px;color:var(--text-muted)}
+@keyframes floatUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes swayLR{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes flutterWing{0%,100%{transform:scaleX(1) translateX(0)}50%{transform:scaleX(.75) translateX(4px)}}
+@keyframes twinkleGlow{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+.ep-lotus span{display:inline-block;animation:floatUp 2s ease-in-out infinite}
+.ep-lotus span:nth-child(2){animation-delay:.35s}
+.ep-lotus span:nth-child(3){animation-delay:.7s}
+.ep-rose span{display:inline-block;animation:swayLR 1.6s ease-in-out infinite}
+.ep-rose span:nth-child(2){animation-delay:.2s}
+.ep-rose span:nth-child(3){animation-delay:.4s}
+.ep-butterfly span{display:inline-block;animation:flutterWing 1.1s ease-in-out infinite}
+.ep-butterfly span:nth-child(2){animation-delay:.2s}
+.ep-butterfly span:nth-child(3){animation-delay:.4s}
+.ep-star span{display:inline-block;animation:twinkleGlow 1.5s ease-in-out infinite}
+.ep-star span:nth-child(2){animation-delay:.5s}
+.ep-star span:nth-child(3){animation-delay:1s}
 
 /* ─── Card envelope animation ─────────────────────────────────────────────── */
 #card-view{width:100%;display:flex;flex-direction:column;align-items:center;gap:0}
@@ -310,19 +333,9 @@ textarea{resize:none;min-height:120px;line-height:1.6}
   <!-- PAGE: CREATE -->
   <div class="page" id="page-create">
     <div class="section-title">Tạo thiệp <span>yêu thương</span></div>
-    <div class="section-sub">Điền lời chúc, chọn mẫu thiệp và chia sẻ qua QR code.</div>
+    <div class="section-sub">Viết lời chúc và chọn hiệu ứng động cho thiệp.</div>
     <div class="form-card">
       <div style="display:flex;flex-direction:column;gap:16px">
-        <!-- Occasion -->
-        <div class="form-group">
-          <label>Dịp gửi thiệp</label>
-          <div class="occasion-grid" id="occasion-grid">
-            <button class="occ-btn selected" data-val="20-10" onclick="selectOcc(this)">🌸 Ngày 20/10</button>
-            <button class="occ-btn" data-val="birthday" onclick="selectOcc(this)">🎂 Sinh nhật</button>
-            <button class="occ-btn" data-val="new-year" onclick="selectOcc(this)">🎊 Năm mới</button>
-            <button class="occ-btn" data-val="other" onclick="selectOcc(this)">💌 Khác</button>
-          </div>
-        </div>
         <!-- Recipient -->
         <div class="form-group">
           <label>Gửi tới</label>
@@ -334,31 +347,30 @@ textarea{resize:none;min-height:120px;line-height:1.6}
           <textarea id="inp-message" placeholder="Viết lời chúc từ tận đáy lòng bạn..." maxlength="500" oninput="updateCharCount()"></textarea>
           <div class="char-count"><span id="char-count">0</span>/500</div>
         </div>
-        <!-- Sender name -->
+        <!-- Effect -->
         <div class="form-group">
-          <label>Tên hiển thị của bạn (tuỳ chọn)</label>
-          <input type="text" id="inp-sender" placeholder="Để trống để dùng tên tài khoản" maxlength="100"/>
-        </div>
-        <!-- Template -->
-        <div class="form-group">
-          <label>Mẫu thiệp</label>
-          <div class="template-grid" id="template-grid">
-            <div>
-              <button class="tpl-btn selected" data-val="lotus" onclick="selectTpl(this)">🪷</button>
-              <div class="tpl-label">Sen</div>
-            </div>
-            <div>
-              <button class="tpl-btn" data-val="rose" onclick="selectTpl(this)">🌹</button>
-              <div class="tpl-label">Hồng</div>
-            </div>
-            <div>
-              <button class="tpl-btn" data-val="butterfly" onclick="selectTpl(this)">🦋</button>
-              <div class="tpl-label">Bướm</div>
-            </div>
-            <div>
-              <button class="tpl-btn" data-val="star" onclick="selectTpl(this)">⭐</button>
-              <div class="tpl-label">Sao</div>
-            </div>
+          <label>Hiệu ứng động</label>
+          <div class="effect-grid">
+            <button class="effect-card selected" data-val="lotus" onclick="selectTpl(this)">
+              <div class="effect-preview ep-lotus"><span>🪷</span><span>🌸</span><span>🪷</span></div>
+              <div class="effect-name">Hoa sen</div>
+              <div class="effect-sub">Cánh hoa rơi</div>
+            </button>
+            <button class="effect-card" data-val="rose" onclick="selectTpl(this)">
+              <div class="effect-preview ep-rose"><span>🌹</span><span>🌷</span><span>🌹</span></div>
+              <div class="effect-name">Hoa hồng</div>
+              <div class="effect-sub">Cánh hồng bay</div>
+            </button>
+            <button class="effect-card" data-val="butterfly" onclick="selectTpl(this)">
+              <div class="effect-preview ep-butterfly"><span>🦋</span><span>✨</span><span>🦋</span></div>
+              <div class="effect-name">Bướm bay</div>
+              <div class="effect-sub">Bươm bướm lượn</div>
+            </button>
+            <button class="effect-card" data-val="star" onclick="selectTpl(this)">
+              <div class="effect-preview ep-star"><span>⭐</span><span>✨</span><span>⭐</span></div>
+              <div class="effect-name">Sao sáng</div>
+              <div class="effect-sub">Sao lấp lánh</div>
+            </button>
           </div>
         </div>
         <div id="create-error" class="error-box" style="display:none"></div>
@@ -446,8 +458,7 @@ const CARD_BASE = window.location.origin + '/chuc.html'
 let accessToken = localStorage.getItem('gm_card_token') || ''
 let authEmail   = ''
 let lastCardId  = ''
-let createOcc   = '20-10'
-let createTpl   = 'lotus'
+let createTpl = 'lotus'
 
 /* ─── Auth helpers ───────────────────────────────────────────────────────── */
 async function apiFetch(path, opts = {}) {
@@ -577,13 +588,8 @@ async function showCreatePage(user) {
   if (user?.name) document.getElementById('inp-sender').placeholder = user.name
 }
 
-function selectOcc(btn) {
-  document.querySelectorAll('.occ-btn').forEach(b => b.classList.remove('selected'))
-  btn.classList.add('selected')
-  createOcc = btn.dataset.val
-}
 function selectTpl(btn) {
-  document.querySelectorAll('.tpl-btn').forEach(b => b.classList.remove('selected'))
+  document.querySelectorAll('.effect-card').forEach(b => b.classList.remove('selected'))
   btn.classList.add('selected')
   createTpl = btn.dataset.val
 }
@@ -595,7 +601,6 @@ function updateCharCount() {
 async function submitCreate() {
   const recipient = document.getElementById('inp-recipient').value.trim()
   const message   = document.getElementById('inp-message').value.trim()
-  const sender    = document.getElementById('inp-sender').value.trim()
   const errEl     = document.getElementById('create-error')
   errEl.style.display = 'none'
 
@@ -607,7 +612,7 @@ async function submitCreate() {
 
   const { ok, data } = await apiFetch('/greeting-cards', {
     method: 'POST',
-    body: JSON.stringify({ recipient_name: recipient, message, template: createTpl, occasion: createOcc, sender_name: sender || undefined })
+    body: JSON.stringify({ recipient_name: recipient, message, template: createTpl, occasion: '20-10' })
   })
   btn.disabled = false; btn.textContent = '💌 Tạo thiệp & lấy QR'
 
