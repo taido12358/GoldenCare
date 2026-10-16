@@ -21,19 +21,20 @@
   position:relative;min-height:100vh;min-height:100dvh;overflow-x:hidden;color:#fff;isolation:isolate;
   --sc-1:#6f2b4f;--sc-2:#3a1440;--sc-3:#1a0b2b;--sc-4:#0a0818;
   background:radial-gradient(ellipse at 50% 26%,var(--sc-1) 0%,var(--sc-2) 42%,var(--sc-3) 78%,var(--sc-4) 100%)}
-/* Ánh cam thương hiệu mờ phía sau thiệp */
+/* Ánh cam thương hiệu mờ phía sau thiệp + tối góc (vignette) để mắt dồn vào giữa */
 .gm-scene::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(circle at 50% 34%,rgba(226,92,49,.2),transparent 55%)}
+  background:radial-gradient(circle at 50% 34%,rgba(226,92,49,.22),transparent 55%),
+             radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.38) 100%)}
 
 .gm-fx{position:fixed;inset:0;pointer-events:none}
 .gm-fx-back{z-index:0}
 .gm-fx-top{z-index:40}
 
 .gm-scene-root{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center;
-  --card-w:min(380px,90vw);--env-w:min(320px,80vw);--env-h:calc(var(--env-w)*.68);
+  --card-w:min(380px,90vw);--env-w:min(320px,80vw);--env-h:calc(var(--env-w)*.68125);
   --env-1:#ffb4d1;--env-2:#f25a9a;--env-3:#b91c65;--accent:#d72b75;--paper-1:#fffaf6;--paper-2:#ffeef4}
 
-.gm-stage{position:relative;z-index:2;width:var(--card-w);display:grid;place-items:center;margin:18px auto 8px;isolation:isolate}
+.gm-stage{position:relative;z-index:2;width:var(--card-w);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;margin:18px auto 8px;isolation:isolate}
 .gm-stage>*{grid-area:1/1}
 
 /* Hào quang + tia sáng */
@@ -44,71 +45,100 @@
 .gm-rays{position:absolute;left:50%;top:50%;width:190%;aspect-ratio:1;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;
   background:repeating-conic-gradient(from 0deg,rgba(255,214,140,.2) 0 5deg,transparent 5deg 16deg);
   -webkit-mask:radial-gradient(circle,#000 0,transparent 62%);mask:radial-gradient(circle,#000 0,transparent 62%);
-  transition:opacity 1.6s 1.2s;animation:gmSpin 48s linear infinite}
+  transition:opacity 1.6s .6s;animation:gmSpin 48s linear infinite}
 @keyframes gmSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
-.gm-stage[data-phase="revealed"] .gm-rays{opacity:1}
+.gm-stage[data-phase="lift"] .gm-rays,.gm-stage[data-phase="revealed"] .gm-rays{opacity:1}
 .gm-sparks{position:absolute;inset:-4% -8%;z-index:-1;pointer-events:none}
 .gm-spark{position:absolute;border-radius:50%;background:#fff3c4;box-shadow:0 0 8px 2px rgba(255,217,119,.6);
   animation:gmTwinkle 3s ease-in-out infinite}
 @keyframes gmTwinkle{0%,100%{opacity:.1;transform:scale(.5)}50%{opacity:1;transform:scale(1.7)}}
 
-/* ─── Phong thư ──────────────────────────────────────────────────────────── */
-.gm-env-btn{position:relative;width:var(--env-w);height:var(--env-h);cursor:pointer;outline:none;
-  -webkit-tap-highlight-color:transparent;filter:drop-shadow(0 22px 26px rgba(5,0,15,.5))}
-.gm-env-btn:focus-visible .gm-env{outline:2px solid #ffd88b;outline-offset:6px;border-radius:12px}
-.gm-env{position:absolute;inset:0;perspective:900px}
-.gm-env-back{position:absolute;inset:0;border-radius:10px;z-index:0;background:linear-gradient(160deg,var(--env-3),var(--env-2))}
-.gm-env-paper{position:absolute;left:7%;right:7%;bottom:7%;height:88%;z-index:2;border-radius:6px;
-  background:linear-gradient(170deg,var(--paper-1),var(--paper-2));box-shadow:0 -2px 14px rgba(60,10,40,.25);
-  display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:12%}
-.gm-env-paper i{display:block;height:3px;border-radius:2px;background:rgba(200,120,150,.3)}
-.gm-env-paper i:nth-child(1){width:66%}.gm-env-paper i:nth-child(2){width:50%}.gm-env-paper i:nth-child(3){width:58%}
-.gm-env-paper-logo{width:38px;margin-top:4px;opacity:.9}
-.gm-env-flap{position:absolute;left:0;right:0;top:0;height:56%;transform-style:preserve-3d}
-.gm-flap-face{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.gm-flap-out{background:linear-gradient(180deg,var(--env-1),var(--env-2))}
-.gm-flap-in{background:linear-gradient(0deg,var(--env-2),#ffe7ef);transform:rotateX(180deg)}
-.gm-env-pocket{position:absolute;inset:0;z-index:4;border-radius:10px;overflow:hidden}
-.gm-env-pocket i{position:absolute;inset:0;display:block}
-.gm-pk-l{clip-path:polygon(0 0,50% 54%,0 100%);background:linear-gradient(135deg,var(--env-1),var(--env-2))}
-.gm-pk-r{clip-path:polygon(100% 0,50% 54%,100% 100%);background:linear-gradient(225deg,var(--env-1),var(--env-3))}
-.gm-pk-b{clip-path:polygon(0 100%,50% 54%,100% 100%);background:linear-gradient(0deg,var(--env-3),var(--env-2))}
-.gm-env-to{position:absolute;left:12%;right:12%;bottom:5.5%;z-index:5;text-align:center;color:#fff;pointer-events:none;
-  text-shadow:0 1px 6px rgba(80,0,40,.45)}
-.gm-env-to small{display:block;font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.85}
-.gm-env-to span{display:block;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;font-size:clamp(18px,5.4vw,23px);line-height:1.25;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ─── Phong thư: mọi lớp cùng kích thước, xếp chồng trong .gm-stage ─────────── */
+.gm-layer{position:relative;width:var(--env-w);aspect-ratio:320/218;pointer-events:none}
+.gm-svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.gm-floor{background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.5),transparent 68%);height:22px;aspect-ratio:auto;
+  align-self:center;transform-origin:50% 50%;margin-top:calc(var(--env-h) + 18px);width:calc(var(--env-w)*.9)}
+.gm-env-shadow{position:absolute;inset:0;border-radius:10px;box-shadow:0 26px 36px -12px rgba(5,0,15,.6),0 4px 10px rgba(5,0,15,.35)}
 
-/* Tem: đĩa kem viền vàng, logo Gm cam ở giữa */
-.gm-seal{position:absolute;left:50%;top:54%;width:62px;height:62px;margin:-31px 0 0 -31px;z-index:7;border-radius:50%;
-  display:grid;place-items:center;
+/* Ánh sáng vàng toả lên từ miệng phong thư khi nắp mở (mềm, không có cạnh cứng) */
+.gm-beam{position:absolute;left:-10%;right:-10%;bottom:30%;height:150%;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 52% 62% at 50% 100%,rgba(255,236,170,.9),rgba(255,214,130,.35) 45%,rgba(255,214,130,0) 72%)}
+
+/* Nắp: xoay 3D quanh mép trên; hai mặt (ngoài/trong) ẩn mặt sau để không bị lộ ngược */
+.gm-flap{position:absolute;left:0;right:0;top:0;height:55.96%;transform-style:preserve-3d}
+.gm-flap .gm-flap-face{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.gm-flap .gm-flap-back{transform:rotateX(180deg)}
+
+.gm-pocket-clip{position:absolute;inset:0;border-radius:10px;overflow:hidden}
+.gm-gleam{position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);animation:gmGleam 6s ease-in-out 1.2s infinite}
+@keyframes gmGleam{0%{left:-40%}35%,100%{left:140%}}
+.gm-stage:not([data-phase="closed"]) .gm-gleam{animation:none;opacity:0}
+
+.gm-env-to{position:absolute;left:12%;right:12%;bottom:5.5%;text-align:center;color:#fff;
+  text-shadow:0 1px 6px rgba(80,0,40,.5)}
+.gm-env-to small{display:block;font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.88}
+.gm-env-to span{display:block;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;
+  font-size:clamp(18px,5.4vw,23px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Tem sáp: đĩa kem viền vàng, logo Gm cam ở giữa; vỡ làm đôi khi chạm */
+.gm-seal-pos{position:absolute;left:50%;top:54.1%;width:0;height:0}
+.gm-seal{position:absolute;left:-32px;top:-32px;width:64px;height:64px}
+.gm-seal-half{position:absolute;inset:0}
+.gm-seal-half.l{clip-path:inset(0 50% 0 0)}
+.gm-seal-half.r{clip-path:inset(0 0 0 50%)}
+.gm-seal-face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
   background:radial-gradient(circle at 35% 25%,#fffdf6,#fff1d6 60%,#f3d79c);border:2.5px solid #e6b95c;
-  box-shadow:0 0 0 5px rgba(245,197,109,.28),0 0 28px rgba(255,211,110,.55),inset 0 -3px 6px rgba(190,120,30,.25)}
-.gm-seal img{width:62%;height:auto;display:block;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
-.gm-ground{position:absolute;left:10%;right:10%;bottom:-24px;height:16px;border-radius:50%;
-  background:radial-gradient(rgba(0,0,0,.42),transparent 70%);filter:blur(4px)}
-.gm-hint{position:absolute;left:-10%;right:-10%;top:calc(100% + 24px);text-align:center;font-size:13px;letter-spacing:.03em;color:#f8d9e9;margin:0}
+  box-shadow:0 0 0 5px rgba(245,197,109,.28),0 0 28px rgba(255,211,110,.6),inset 0 -3px 6px rgba(190,120,30,.25)}
+.gm-seal-face img{width:62%;height:auto;display:block}
+.gm-ripple{position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(255,226,160,.85);opacity:0;
+  animation:gmRipple 2.4s ease-out infinite}
+.gm-ripple.d2{animation-delay:1.2s}
+@keyframes gmRipple{0%{transform:scale(1);opacity:.75}100%{transform:scale(2.3);opacity:0}}
+
+.gm-hit{position:relative;background:none;border:0;padding:0;margin:0;cursor:pointer;pointer-events:auto;outline:none;
+  -webkit-tap-highlight-color:transparent;border-radius:12px}
+.gm-hit:disabled{pointer-events:none}
+.gm-hit:focus-visible{outline:2px solid #ffd88b;outline-offset:6px}
+.gm-hint{align-self:center;transform:translateY(calc(var(--env-h)/2 + 64px));font-size:13px;letter-spacing:.03em;
+  color:#f8d9e9;margin:0;text-align:center;pointer-events:none}
 .gm-hint b{color:#ffb8d5;font-weight:600}
 
 /* ─── Thiệp ──────────────────────────────────────────────────────────────── */
+.gm-card-halo{align-self:center;width:100%;border-radius:50%;opacity:0;pointer-events:none;z-index:2;
+  transform:scale(1.7,1.45);background:radial-gradient(ellipse at 50% 52%,rgba(255,170,200,.34),rgba(255,170,200,.1) 45%,transparent 68%)}
 .gm-card{position:relative;width:var(--card-w);min-height:calc(var(--card-w)*1.12);border-radius:20px;overflow:hidden;
-  background:linear-gradient(160deg,var(--paper-1) 0%,var(--paper-2) 100%);color:#3d2b1f;
-  box-shadow:0 0 0 1px rgba(200,149,42,.28),0 26px 60px rgba(10,0,25,.5),0 0 64px rgba(255,150,190,.28);
-  display:flex;flex-direction:column;align-items:center}
-.gm-card::before{content:"";position:absolute;inset:9px;border:1px solid rgba(200,149,42,.4);border-radius:13px;pointer-events:none}
-.gm-card-bar{align-self:stretch;height:6px;background:linear-gradient(90deg,var(--env-2),#f0c060,var(--env-2))}
-.gm-card-glyph{margin-top:18px}
-.gm-card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px 28px 14px;width:100%}
+  align-self:center;color:#3d2b1f;display:flex;flex-direction:column;align-items:center;
+  background:linear-gradient(160deg,var(--paper-1) 0%,var(--paper-2) 100%);
+  will-change:transform,clip-path}
+/* Viền vàng kép */
+.gm-card::before{content:"";position:absolute;inset:9px;border:1px solid rgba(200,149,42,.5);border-radius:13px;pointer-events:none}
+.gm-card::after{content:"";position:absolute;inset:13px;border:.5px solid rgba(200,149,42,.28);border-radius:10px;pointer-events:none}
+.gm-card-bar{align-self:stretch;height:6px;flex:none;background:linear-gradient(90deg,var(--env-2),#f0c060,var(--env-2))}
+.gm-corner{position:absolute;color:#c8952a;opacity:.85;pointer-events:none;line-height:0}
+.gm-corner.tl{left:14px;top:20px}
+.gm-corner.tr{right:14px;top:20px;transform:scaleX(-1)}
+.gm-corner.bl{left:14px;bottom:14px;transform:scaleY(-1)}
+.gm-corner.br{right:14px;bottom:14px;transform:scale(-1,-1)}
+.gm-card-watermark{position:absolute;left:50%;top:56%;width:52%;transform:translate(-50%,-50%);opacity:.045;pointer-events:none}
+.gm-card-glyph{margin-top:20px;position:relative;line-height:0}
+.gm-card-glyph::before{content:"";position:absolute;inset:-14px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%)}
+.gm-card-glyph svg{position:relative}
+.gm-card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px 30px 12px;width:100%;position:relative}
 .gm-card-to{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:16px;color:#a98b78;margin:0}
-.gm-card-recipient{font-size:23px;font-weight:700;color:var(--accent);text-align:center;word-break:break-word;margin:0;line-height:1.3}
-.gm-card-divider{display:block;width:64px;height:2px;margin:4px 0;background:linear-gradient(90deg,transparent,#c8952a,transparent)}
-.gm-card-message{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:500;font-size:18px;line-height:1.75;text-align:center;
-  word-break:break-word;white-space:pre-line;margin:0}
+.gm-card-recipient{font-size:23px;font-weight:700;text-align:center;word-break:break-word;margin:0;line-height:1.3;color:var(--accent)}
+.gm-card-divider{display:block;color:#c8952a;line-height:0;margin:4px 0}
+.gm-card-message{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:500;font-size:18px;line-height:1.75;
+  text-align:center;word-break:break-word;white-space:pre-line;margin:0}
 .gm-card-from{font-size:12px;color:#a98b78;margin:6px 0 0}
 .gm-card-from strong{color:#7a5c48;font-weight:600}
 .gm-card-hearts{margin-top:2px;line-height:0}
-.gm-card-brand{display:flex;align-items:center;gap:6px;margin:0 0 16px;font-size:10px;letter-spacing:.08em;color:#b09080}
-.gm-card-brand img{height:15px;width:auto;opacity:.85}
+.gm-card-brand{display:flex;align-items:center;gap:6px;margin:0 0 20px;font-size:10px;letter-spacing:.08em;color:#b09080;position:relative}
+.gm-card-brand img{height:15px;width:auto;opacity:.9}
+/* Lớp bóng loáng chạy theo hướng nghiêng + một lần quét sáng khi bung ra */
+.gm-card-glare{position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.95) 50%,transparent 70%)}
 .gm-card-shine{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%)}
 
@@ -120,6 +150,6 @@
 .gm-replay:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
 
 @media(prefers-reduced-motion:reduce){
-  .gm-glow,.gm-rays,.gm-spark{animation:none!important}
+  .gm-glow,.gm-rays,.gm-spark,.gm-gleam,.gm-ripple{animation:none!important}
   .gm-rays{transition:none}
 }
