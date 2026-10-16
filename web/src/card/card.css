@@ -64,10 +64,13 @@
 .gm-beam{position:absolute;left:-10%;right:-10%;bottom:30%;height:150%;opacity:0;mix-blend-mode:screen;
   background:radial-gradient(ellipse 52% 62% at 50% 100%,rgba(255,236,170,.9),rgba(255,214,130,.35) 45%,rgba(255,214,130,0) 72%)}
 
-/* Nắp: xoay 3D quanh mép trên; hai mặt (ngoài/trong) ẩn mặt sau để không bị lộ ngược */
+/* Nắp: xoay 3D quanh mép trên. Mỗi mặt (ngoài/trong) ẩn mặt sau nên không bao giờ lộ ngược; tem sáp dính trên mặt ngoài. */
 .gm-flap{position:absolute;left:0;right:0;top:0;height:55.96%;transform-style:preserve-3d}
-.gm-flap .gm-flap-face{-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.gm-flap .gm-flap-back{transform:rotateX(180deg)}
+.gm-flap-side{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.gm-flap-back{transform:rotateX(180deg)}
+.gm-flap-shade{position:absolute;inset:0;background:#1d0612;opacity:0;pointer-events:none}
+.gm-flap-shade.out{clip-path:polygon(0 0,100% 0,50% 100%)}
+.gm-flap-shade.in{clip-path:polygon(0 100%,100% 100%,50% 0)}
 
 .gm-pocket-clip{position:absolute;inset:0;border-radius:10px;overflow:hidden}
 .gm-gleam{position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;transform:skewX(-18deg);
@@ -82,7 +85,7 @@
   font-size:clamp(18px,5.4vw,23px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Tem sáp: đĩa kem viền vàng, logo Gm cam ở giữa; vỡ làm đôi khi chạm */
-.gm-seal-pos{position:absolute;left:50%;top:54.1%;width:0;height:0}
+.gm-seal-pos{position:absolute;left:50%;top:100%;width:0;height:0;transform:translateZ(1px);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .gm-seal{position:absolute;left:-32px;top:-32px;width:64px;height:64px}
 .gm-seal-half{position:absolute;inset:0}
 .gm-seal-half.l{clip-path:inset(0 50% 0 0)}
@@ -91,6 +94,7 @@
   background:radial-gradient(circle at 35% 25%,#fffdf6,#fff1d6 60%,#f3d79c);border:2.5px solid #e6b95c;
   box-shadow:0 0 0 5px rgba(245,197,109,.28),0 0 28px rgba(255,211,110,.6),inset 0 -3px 6px rgba(190,120,30,.25)}
 .gm-seal-face img{width:62%;height:auto;display:block}
+.gm-seal-crack{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .15s}
 .gm-ripple{position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(255,226,160,.85);opacity:0;
   animation:gmRipple 2.4s ease-out infinite}
 .gm-ripple.d2{animation-delay:1.2s}
@@ -104,43 +108,73 @@
   color:#f8d9e9;margin:0;text-align:center;pointer-events:none}
 .gm-hint b{color:#ffb8d5;font-weight:600}
 
-/* ─── Thiệp ──────────────────────────────────────────────────────────────── */
+/* ─── Thiệp gập đôi ──────────────────────────────────────────────────────────
+   Hai nửa bằng nhau xếp trong lưới 2 hàng. Nửa trên có bản lề ở mép dưới (nếp gấp) và hai mặt:
+   mặt trong (có chữ) và mặt bìa (khi gập lại thì bìa quay ra ngoài). */
 .gm-card-halo{align-self:center;width:100%;border-radius:50%;opacity:0;pointer-events:none;z-index:2;
   transform:scale(1.7,1.45);background:radial-gradient(ellipse at 50% 52%,rgba(255,170,200,.34),rgba(255,170,200,.1) 45%,transparent 68%)}
-.gm-card{position:relative;width:var(--card-w);min-height:calc(var(--card-w)*1.12);border-radius:20px;overflow:hidden;
-  align-self:center;color:#3d2b1f;display:flex;flex-direction:column;align-items:center;
-  background:linear-gradient(160deg,var(--paper-1) 0%,var(--paper-2) 100%);
-  will-change:transform,clip-path}
-/* Viền vàng kép */
-.gm-card::before{content:"";position:absolute;inset:9px;border:1px solid rgba(200,149,42,.5);border-radius:13px;pointer-events:none}
-.gm-card::after{content:"";position:absolute;inset:13px;border:.5px solid rgba(200,149,42,.28);border-radius:10px;pointer-events:none}
-.gm-card-bar{align-self:stretch;height:6px;flex:none;background:linear-gradient(90deg,var(--env-2),#f0c060,var(--env-2))}
+.gm-card{position:relative;width:var(--card-w);align-self:center;display:grid;grid-template-rows:1fr 1fr;color:#3d2b1f;will-change:transform}
+.gm-panel{position:relative;min-height:calc(var(--card-w)*.56)}
+.gm-panel-b{grid-row:2;display:flex;flex-direction:column;align-items:center;border-radius:0 0 20px 20px;overflow:hidden;
+  background:linear-gradient(170deg,var(--paper-1),var(--paper-2));box-shadow:0 10px 30px rgba(10,0,25,.25)}
+.gm-panel-t{grid-row:1;transform-style:preserve-3d;display:flex;flex-direction:column}
+.gm-face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
+.gm-face-in{position:relative;inset:auto;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 30px 14px;
+  border-radius:20px 20px 0 0;background:linear-gradient(190deg,var(--paper-1),var(--paper-2))}
+/* Mặt bìa: vẽ thẳng đứng như khi nhìn thấy trên thiệp đang gập; bo góc ở đáy vì đáy bìa là mép dưới của thiệp gập */
+.gm-face-cover{transform:rotateX(180deg);border-radius:0 0 20px 20px;color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 26px;
+  background:linear-gradient(150deg,var(--env-1),var(--env-2) 55%,var(--env-3))}
+.gm-face-cover::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.22) 48%,transparent 62%)}
+.gm-cover-frame{position:absolute;inset:9px;border:1px solid rgba(255,226,160,.85);border-radius:12px;pointer-events:none}
+.gm-cover-frame::after{content:"";position:absolute;inset:4px;border:.5px solid rgba(255,226,160,.5);border-radius:9px}
+.gm-cover-glyph{line-height:0;filter:drop-shadow(0 2px 6px rgba(60,0,30,.35))}
+.gm-cover-small{margin:2px 0 0;font-size:9px;letter-spacing:.3em;text-transform:uppercase;opacity:.9}
+.gm-cover-name{margin:0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;font-size:clamp(20px,6vw,26px);
+  line-height:1.25;text-align:center;word-break:break-word;text-shadow:0 1px 8px rgba(60,0,30,.4)}
+.gm-cover-seal{position:absolute;bottom:16px;left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;
+  display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fffdf6,#fff1d6 60%,#f3d79c);
+  border:1.5px solid #e6b95c;box-shadow:0 2px 8px rgba(60,0,30,.35)}
+.gm-cover-seal img{width:62%}
+.gm-face-shade{position:absolute;inset:0;background:#1d0612;opacity:0;pointer-events:none}
+/* Nếp gấp ở giữa thiệp + bóng của nửa trên đổ xuống nửa dưới khi nó dựng đứng */
+.gm-crease{position:absolute;left:0;right:0;height:22px;pointer-events:none}
+.gm-crease.b{top:0;background:linear-gradient(to bottom,rgba(60,20,40,.16),transparent)}
+.gm-crease.t{bottom:0;background:linear-gradient(to top,rgba(60,20,40,.08),transparent)}
+.gm-cast{position:absolute;left:0;right:0;top:0;height:70%;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(30,6,20,.55),transparent)}
+
 .gm-corner{position:absolute;color:#c8952a;opacity:.85;pointer-events:none;line-height:0}
 .gm-corner.tl{left:14px;top:20px}
 .gm-corner.tr{right:14px;top:20px;transform:scaleX(-1)}
 .gm-corner.bl{left:14px;bottom:14px;transform:scaleY(-1)}
 .gm-corner.br{right:14px;bottom:14px;transform:scale(-1,-1)}
-.gm-card-watermark{position:absolute;left:50%;top:56%;width:52%;transform:translate(-50%,-50%);opacity:.045;pointer-events:none}
-.gm-card-glyph{margin-top:20px;position:relative;line-height:0}
+/* Viền vàng kép chạy liền qua hai nửa (nửa trên mở phía dưới, nửa dưới mở phía trên) */
+.gm-face-in::before{content:"";position:absolute;inset:9px 9px 0;border:1px solid rgba(200,149,42,.5);border-bottom:0;border-radius:13px 13px 0 0;pointer-events:none}
+.gm-face-in::after{content:"";position:absolute;inset:13px 13px 0;border:.5px solid rgba(200,149,42,.28);border-bottom:0;border-radius:10px 10px 0 0;pointer-events:none}
+.gm-panel-b::before{content:"";position:absolute;inset:0 9px 9px;border:1px solid rgba(200,149,42,.5);border-top:0;border-radius:0 0 13px 13px;pointer-events:none}
+.gm-panel-b::after{content:"";position:absolute;inset:0 13px 13px;border:.5px solid rgba(200,149,42,.28);border-top:0;border-radius:0 0 10px 10px;pointer-events:none}
+.gm-card-bar{position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--env-2),#f0c060,var(--env-2))}
+.gm-card-watermark{position:absolute;left:50%;top:50%;width:52%;transform:translate(-50%,-50%);opacity:.045;pointer-events:none}
+.gm-card-glyph{position:relative;line-height:0}
 .gm-card-glyph::before{content:"";position:absolute;inset:-14px;border-radius:50%;
   background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%)}
 .gm-card-glyph svg{position:relative}
-.gm-card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px 30px 12px;width:100%;position:relative}
+.gm-card-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px 30px 6px;width:100%;position:relative}
 .gm-card-to{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:16px;color:#a98b78;margin:0}
 .gm-card-recipient{font-size:23px;font-weight:700;text-align:center;word-break:break-word;margin:0;line-height:1.3;color:var(--accent)}
-.gm-card-divider{display:block;color:#c8952a;line-height:0;margin:4px 0}
-.gm-card-message{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:500;font-size:18px;line-height:1.75;
+.gm-card-divider{display:block;color:#c8952a;line-height:0;margin:2px 0}
+.gm-card-message{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:500;font-size:var(--msg-fs,18px);line-height:1.7;
   text-align:center;word-break:break-word;white-space:pre-line;margin:0}
 .gm-card-from{font-size:12px;color:#a98b78;margin:6px 0 0}
 .gm-card-from strong{color:#7a5c48;font-weight:600}
 .gm-card-hearts{margin-top:2px;line-height:0}
-.gm-card-brand{display:flex;align-items:center;gap:6px;margin:0 0 20px;font-size:10px;letter-spacing:.08em;color:#b09080;position:relative}
+.gm-card-brand{display:flex;align-items:center;gap:6px;margin:0 0 22px;font-size:10px;letter-spacing:.08em;color:#b09080;position:relative}
 .gm-card-brand img{height:15px;width:auto;opacity:.9}
-/* Lớp bóng loáng chạy theo hướng nghiêng + một lần quét sáng khi bung ra */
+/* Lớp bóng loáng chạy theo hướng nghiêng */
 .gm-card-glare{position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:soft-light;
   background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.95) 50%,transparent 70%)}
-.gm-card-shine{position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%)}
 
 /* ─── Phần dưới thiệp ────────────────────────────────────────────────────── */
 .gm-after{width:var(--card-w);display:flex;flex-direction:column;gap:12px;margin:14px 0 8px}
