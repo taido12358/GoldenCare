@@ -2,9 +2,18 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { getTemplate, type TemplateId } from '../templates'
 import { drawShape, fitCanvas, pick, rand, type Shape } from './fx'
 
+export interface BurstOpts {
+  /** Hướng chính (radian; 0 = sang phải, -π/2 = lên trên). Bỏ trống = toả đều mọi hướng. */
+  angle?: number
+  /** Độ rộng của chùm quanh `angle` (radian). */
+  spread?: number
+  /** Trọng lực (mặc định 0.07–0.12); số nhỏ/âm = bay lên như bụi sáng. */
+  gravity?: number
+}
+
 export interface BurstApi {
   /** Bắn một loạt hạt toả ra từ (x, y) theo toạ độ màn hình. */
-  burst: (x: number, y: number, count: number, power: number) => void
+  burst: (x: number, y: number, count: number, power: number, opts?: BurstOpts) => void
   clear: () => void
 }
 
@@ -63,13 +72,14 @@ export const BurstCanvas = forwardRef<BurstApi, { template: TemplateId }>(functi
   }, [])
 
   useImperativeHandle(ref, () => ({
-    burst(x, y, count, power) {
+    burst(x, y, count, power, opts) {
       for (let i = 0; i < count; i++) {
-        const a = rand(0, Math.PI * 2)
+        const a = opts?.angle === undefined ? rand(0, Math.PI * 2) : opts.angle + rand(-0.5, 0.5) * (opts.spread ?? 1)
         const v = rand(0.35, 1) * power
         const k = Math.random()
         parts.current.push({
-          x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * 0.25, g: rand(0.07, 0.12),
+          x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (opts?.angle === undefined ? power * 0.25 : 0),
+          g: opts?.gravity ?? rand(0.07, 0.12),
           age: 0, max: rand(70, 130), size: rand(3, 8), rot: rand(0, 6.28), vr: rand(-0.15, 0.15),
           color: pick(colors.current),
           shape: k < 0.28 ? 'heart' : k < 0.5 ? 'petal' : k < 0.78 ? 'dot' : k < 0.9 ? 'sparkle' : 'rect',
