@@ -90,10 +90,10 @@
 .gm-seal-half{position:absolute;inset:0}
 .gm-seal-half.l{clip-path:inset(0 50% 0 0)}
 .gm-seal-half.r{clip-path:inset(0 0 0 50%)}
-.gm-seal-face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
+.gm-seal-face{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;
   background:radial-gradient(circle at 35% 25%,#fffdf6,#fff1d6 60%,#f3d79c);border:2.5px solid #e6b95c;
   box-shadow:0 0 0 5px rgba(245,197,109,.28),0 0 28px rgba(255,211,110,.6),inset 0 -3px 6px rgba(190,120,30,.25)}
-.gm-seal-face img{width:62%;height:auto;display:block}
+.gm-seal-face img{width:62%;height:auto;display:block;object-fit:contain}
 .gm-seal-crack{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .15s}
 .gm-ripple{position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(255,226,160,.85);opacity:0;
   animation:gmRipple 2.4s ease-out infinite}
@@ -134,9 +134,9 @@
 .gm-cover-name{margin:0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;font-size:clamp(20px,6vw,26px);
   line-height:1.25;text-align:center;word-break:break-word;text-shadow:0 1px 8px rgba(60,0,30,.4)}
 .gm-cover-seal{position:absolute;bottom:16px;left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;
-  display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#fffdf6,#fff1d6 60%,#f3d79c);
+  display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 25%,#fffdf6,#fff1d6 60%,#f3d79c);
   border:1.5px solid #e6b95c;box-shadow:0 2px 8px rgba(60,0,30,.35)}
-.gm-cover-seal img{width:62%}
+.gm-cover-seal img{width:62%;object-fit:contain}
 .gm-face-shade{position:absolute;inset:0;background:#1d0612;opacity:0;pointer-events:none}
 /* Nếp gấp ở giữa thiệp + bóng của nửa trên đổ xuống nửa dưới khi nó dựng đứng */
 .gm-crease{position:absolute;left:0;right:0;height:22px;pointer-events:none}

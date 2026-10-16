@@ -25,7 +25,7 @@ export function CardShell({ children, scene = false, style }: ShellProps) {
           <img src="/gm-logo.png" alt="" className="h-9 w-auto" />
           <span className="leading-tight">
             <span className={`block text-[15px] font-extrabold ${tone}`}>Golden Memories</span>
-            <span className={`block text-[10px] font-semibold uppercase tracking-[.14em] ${sub}`}>Gửi thiệp yêu thương</span>
+            <span className={`block text-[10px] font-semibold uppercase tracking-[.14em] ${sub}`}>Gửi lời thương - trao thiệp vàng</span>
           </span>
         </Link>
         {user && (

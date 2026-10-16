@@ -80,11 +80,25 @@ export default function AuthPage() {
     <CardShell>
       <div className="mt-4 rounded-3xl border border-border bg-white p-6 shadow-[0_18px_40px_-20px_rgba(226,92,49,.35)]">
         <h1 className="text-xl font-extrabold text-ink">{step === 'email' ? 'Đăng nhập để tạo thiệp' : 'Nhập mã xác nhận'}</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-          {step === 'email'
-            ? 'Chỉ cần email — chúng tôi gửi một mã 6 số, không cần mật khẩu. Người nhận thiệp không cần đăng nhập.'
-            : <>Mã gồm 6 số đã được gửi tới <strong className="text-ink">{email.trim()}</strong>. Kiểm tra cả mục Spam nếu chưa thấy.</>}
-        </p>
+        {step === 'email' ? (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {[
+              { icon: '✉️', text: 'Chỉ cần email' },
+              { icon: '⚡', text: 'Tạo nhanh 30s' },
+              { icon: '🎁', text: 'Miễn phí dùng thử' },
+              { icon: '🔓', text: 'Không cần đăng nhập khi nhận thiệp' },
+            ].map(item => (
+              <div key={item.text} className="flex items-start gap-2 rounded-xl bg-warm-50 px-3 py-2.5">
+                <span className="text-base leading-none mt-0.5">{item.icon}</span>
+                <span className="text-xs font-semibold text-ink-soft leading-snug">{item.text}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">
+            <>Mã gồm 6 số đã được gửi tới <strong className="text-ink">{email.trim()}</strong>. Kiểm tra cả mục Spam nếu chưa thấy.</>
+          </p>
+        )}
 
         {step === 'email' ? (
           <form onSubmit={sendCode} className="mt-5 flex flex-col gap-3">
