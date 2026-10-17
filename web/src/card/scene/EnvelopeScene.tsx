@@ -17,7 +17,7 @@ export interface SceneCard {
 /**
  * Các pha của cảnh mở thiệp (mô phỏng đúng cách một phong thư + thiệp gập đôi hoạt động):
  *  closed   — phong thư đóng, tem sáp dính trên mũi nắp
- *  cracking — tem nứt, nắp lật lên (mang theo tem)
+ *  cracking — tem nứt và vỡ thành mảnh, phong thư khẽ rung, nắp bật lên rồi nảy nhẹ trước khi nằm ngửa (mang theo tem)
  *  rising   — thiệp gập đôi được rút lên khỏi miệng phong thư
  *  lift     — thiệp rời phong thư, tiến về phía người xem; phong thư chìm xuống
  *  unfold   — nửa trên của thiệp lật lên quanh nếp gấp như mở một cuốn sách
@@ -135,7 +135,8 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     if (phase === 'closed') { flapRot.set(0); foldRot.set(-180); return }
     if (reduce) { flapRot.set(180); foldRot.set(0); return }
     if (phase === 'cracking') {
-      const c = animate(flapRot, 180, { duration: 0.95, delay: 0.1, ease: [0.3, 0.7, 0.2, 1] })
+      // Nắp bật lên như một tờ giấy dày: lật nhanh qua phương thẳng đứng rồi nảy nhẹ trước khi nằm yên
+      const c = animate(flapRot, 180, { type: 'spring', stiffness: 58, damping: 8.5, mass: 1, delay: 0.3 })
       return () => c.stop()
     }
     if (phase === 'unfold') {
@@ -143,6 +144,9 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
       return () => c.stop()
     }
   }, [phase, reduce, flapRot, foldRot])
+
+  // Nắp đã qua phương thẳng đứng thì chuyển ra sau tờ thiệp (xếp lớp)
+  useEffect(() => flapRot.on('change', v => { if (v >= 92) setFlapBehind(true) }), [flapRot])
 
   // Ánh sáng/bóng đổi theo góc: nắp sẫm dần khi lật đi, nửa thiệp sẫm khi dựng đứng, bóng của nó đổ xuống nửa dưới.
   const outShade = useTransform(flapRot, [0, 90], [0, 0.55])
@@ -174,29 +178,29 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     try { navigator.vibrate?.(18) } catch { /* thiết bị không hỗ trợ rung */ }
     setPhase('cracking')
     const seal = stageRef.current?.querySelector('.gm-seal')?.getBoundingClientRect()
-    if (seal) burst.current?.burst(seal.left + seal.width / 2, seal.top + seal.height / 2, 24, 3.2)
-    later(() => setFlapBehind(true), 620)
-    later(() => setPhase('rising'), 700)
+    if (seal) burst.current?.burst(seal.left + seal.width / 2, seal.top + seal.height / 2, 14, 2.6)
+    // Nắp còn lật (~1,3 s) rồi thiệp mới được rút ra
+    later(() => setPhase('rising'), 1050)
     // Bụi sáng bay lên từ miệng phong thư trong lúc thiệp được rút ra
     for (let k = 0; k < 8; k++) {
       later(() => {
         const t = envTop()
         if (t) burst.current?.burst(t.x, t.y + 30, 4, 2.2, { angle: -Math.PI / 2, spread: 1.3, gravity: -0.015 })
-      }, 800 + k * 110)
+      }, 1150 + k * 110)
     }
-    later(() => setPhase('lift'), 1700)
+    later(() => setPhase('lift'), 2050)
     later(() => {
       setPhase('unfold')
       const c = stageCenter()
       if (c) burst.current?.burst(c.x, c.y - c.h * 0.1, 60, 7)
-    }, 2500)
+    }, 2850)
     later(() => {
       setPhase('revealed')
       const c = stageCenter()
       if (!c) return
       burst.current?.burst(c.x - c.w * 0.32, c.y - c.h * 0.1, 26, 5)
       burst.current?.burst(c.x + c.w * 0.32, c.y - c.h * 0.1, 26, 5)
-    }, 3300)
+    }, 3650)
   }, [phase, reduce])
 
   useEffect(() => () => clearTimers(), [])
@@ -287,11 +291,15 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     initial: { opacity: 0 },
     animate: sunk
       ? { y: 110, scale: 0.88, opacity: 0, rotate: 0 }
+      : phase === 'cracking' && !reduce
+        ? { y: [0, 2, -1, 0], rotate: [0, -1.4, 1.1, -0.5, 0], scale: [1, 1.012, 1, 1], opacity: 1 }
       : floating
         ? { y: [0, -8, 0], rotate: [0, 0.5, 0], scale: 1, opacity: 1 }
         : { y: 0, rotate: 0, scale: 1, opacity: 1 },
     transition: sunk
       ? { duration: dur(1.0), ease: [0.5, 0, 0.3, 1] as [number, number, number, number] }
+      : phase === 'cracking' && !reduce
+        ? { duration: 0.5, ease: 'easeOut' as const }
       : floating
         ? { duration: 4, repeat: Infinity, ease: 'easeInOut' as const, opacity: { duration: 0.6 } }
         : { duration: dur(0.3) },
@@ -317,6 +325,21 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const sparks = useMemo(() => Array.from({ length: 16 }, () => ({
     x: Math.random() * 100, y: Math.random() * 100, s: 2 + Math.random() * 3, t: 1.6 + Math.random() * 3, d: -Math.random() * 4,
   })), [])
+  // Mảnh vụn tem: bay lên rồi rơi xuống theo trọng lực (đơn vị px; nhân theo cỡ cảnh khi vẽ)
+  const chips = useMemo(() => Array.from({ length: 9 }, (_, i) => {
+    const side = i % 2 ? 1 : -1
+    return {
+      s: 6 + Math.random() * 7,
+      k: 0.6 + Math.random() * 0.5,
+      dx: side * (14 + Math.random() * 46),
+      up: -(18 + Math.random() * 30),
+      down: 40 + Math.random() * 60,
+      rot: side * (120 + Math.random() * 260),
+      t: 0.8 + Math.random() * 0.5,
+      d: 0.02 + Math.random() * 0.12,
+      clip: `polygon(${Math.round(Math.random() * 30)}% 0,100% ${Math.round(Math.random() * 40)}%,${70 + Math.round(Math.random() * 30)}% 100%,0 ${60 + Math.round(Math.random() * 40)}%)`,
+    }
+  }), [])
   const petals = useMemo(() => Array.from({ length: 12 }, (_, i) => ({
     id: i,
     left: 4 + Math.random() * 88,
@@ -390,6 +413,22 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
             </div>
           </motion.div>
         </motion.div>
+
+        {/* Mảnh vụn của tem sáp bắn ra khi tem vỡ (lớp riêng để không lật theo nắp) */}
+        {!reduce && opened && (
+          <motion.div className="gm-layer" style={{ zIndex: 7 }} {...layer} aria-hidden="true">
+            {chips.map((c, i) => (
+              <motion.span
+                key={i}
+                className="gm-chip"
+                style={{ width: c.s, height: c.s * c.k, clipPath: c.clip, marginLeft: -c.s / 2 }}
+                initial={{ x: 0, y: 0, rotate: 0, opacity: 0 }}
+                animate={{ x: c.dx, y: [0, c.up, c.down], rotate: c.rot, opacity: [0, 1, 1, 0] }}
+                transition={{ duration: c.t, delay: c.d, ease: 'easeOut', times: [0, 0.35, 1], opacity: { duration: c.t, delay: c.d, times: [0, 0.05, 0.6, 1] } }}
+              />
+            ))}
+          </motion.div>
+        )}
 
         {/* ── Thiệp gập đôi ── */}
         <motion.div
