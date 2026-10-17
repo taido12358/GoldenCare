@@ -171,6 +171,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const open = useCallback(() => {
     if (phase !== 'closed') return
     if (reduce) { setFlapBehind(true); setPhase('revealed'); return }
+    try { navigator.vibrate?.(18) } catch { /* thiết bị không hỗ trợ rung */ }
     setPhase('cracking')
     const seal = stageRef.current?.querySelector('.gm-seal')?.getBoundingClientRect()
     if (seal) burst.current?.burst(seal.left + seal.width / 2, seal.top + seal.height / 2, 24, 3.2)
@@ -312,7 +313,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   }[cardStage]
 
   const msgFs = messageFontSize(card.message.trim().length)
-  const vars = useMemo(() => ({ ...templateVars(tpl), '--msg-fs': `${msgFs}px` }) as CSSProperties, [tpl, msgFs])
+  const vars = useMemo(() => ({ ...templateVars(tpl), '--msg-fs': `calc(${msgFs}*var(--u))` }) as CSSProperties, [tpl, msgFs])
   const sparks = useMemo(() => Array.from({ length: 16 }, () => ({
     x: Math.random() * 100, y: Math.random() * 100, s: 2 + Math.random() * 3, t: 1.6 + Math.random() * 3, d: -Math.random() * 4,
   })), [])
@@ -433,6 +434,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
             <motion.span className="gm-cast" aria-hidden="true" style={{ opacity: castOnLower }} />
             <motion.span className="gm-card-glare" aria-hidden="true" style={{ x: glare }} />
           </div>
+          <span className="gm-shine" aria-hidden="true" />
 
           {/* Nửa trên: bản lề ở nếp gấp. Gập lại = mặt bìa quay ra ngoài; lật lên = mặt trong có chữ */}
           <motion.div className="gm-panel gm-panel-t" style={{ rotateX: foldRot, transformOrigin: '50% 100%' }}>
@@ -487,6 +489,17 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
           onKeyDown={onKey}
           disabled={opened}
         />
+        {card.sender.trim() && (
+          <motion.p
+            className="gm-teaser"
+            initial={false}
+            animate={opened ? { opacity: 0, y: -10 } : { opacity: 1, y: 0 }}
+            transition={{ duration: opened ? 0.4 : dur(0.8), delay: opened ? 0 : dur(0.2) }}
+          >
+            ✦ Bạn nhận được một tấm thiệp từ ✦
+            <b>{card.sender}</b>
+          </motion.p>
+        )}
         <motion.p
           className="gm-hint"
           initial={false}

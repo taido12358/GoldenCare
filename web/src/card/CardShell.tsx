@@ -35,7 +35,7 @@ export function CardShell({ children, scene = false, style }: ShellProps) {
           </nav>
         )}
       </header>
-      <main className="relative z-10 mx-auto w-full max-w-md px-4 pb-10 pt-4">{children}</main>
+      <main className={`relative z-10 mx-auto w-full px-4 pb-10 pt-4 ${scene ? 'max-w-3xl' : 'max-w-md'}`}>{children}</main>
       <footer className={`relative z-10 pb-8 text-center text-[11px] ${sub}`}>
         Bởi <a href="https://goldenmemories.vn" target="_blank" rel="noopener noreferrer" className="font-semibold underline-offset-2 hover:underline">goldenmemories.vn</a>
       </footer>
