@@ -13,12 +13,10 @@ interface LogoProps {
 /**
  * Nhãn hiệu (logo) dùng chung của web.
  *
- * NGUỒN DUY NHẤT: đặt ảnh PNG tại `web/public/logo.png`.
- * Đổi logo toàn web (sidebar, đăng nhập…) + favicon + thẻ chia sẻ chỉ bằng cách
- * thay đúng file đó. Nếu file chưa có, tự hiển thị emoji 🏡 để UI không vỡ.
- * Muốn đồng bộ sang app + icon Android: chạy `npm run apply-brand` ở thư mục gốc.
- * Web hiển thị bản rút gọn `logo-256.webp` (7KB thay vì 659KB) — tạo lại khi đổi logo:
- *   ffmpeg -i web/public/logo.png -vf scale=256:256 -c:v libwebp -quality 85 web/public/logo-256.webp
+ * Logo "Gm" (chữ cam phẳng, trong suốt) — gốc `gm-logo.png`. Huy hiệu hiển thị `logo-256.webp`: chữ Gm đặt sẵn
+ * trên nền kem nên nhìn rõ cả trên thanh bên màu cam. Thẻ chia sẻ dùng `logo.png` (1024×1024 cùng kiểu).
+ * Đổi logo: tạo lại bộ logo.png, logo-256.webp, favicon-16/32, apple-touch-icon, icon-192/512, icon-maskable-512
+ * (xem chú thích đầu index.html). Đồng bộ sang app: npm run apply-brand (không bắt buộc cho web).
  */
 export function Logo({ sizeClass = 'w-10 h-10', boxClass = '', rounded = 'rounded-2xl' }: LogoProps) {
   const [broken, setBroken] = useState(false)
