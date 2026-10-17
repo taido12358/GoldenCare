@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'Golden Memories'
   const options = {
     body: payload.body || '',
-    icon: '/icon-192.png',
+    icon: '/icon-gm-192.png',
     data: payload.data || { url: payload.url || '/' },
     tag: payload.tag || 'golden-memories',
     renotify: payload.renotify !== undefined ? !!payload.renotify : true,

@@ -7,10 +7,10 @@
     <!-- Logo "Gm" (chữ cam phẳng, nền trong suốt; gốc: D:EXE__Project__logo.png, cũng là web/public/gm-logo.png).
          Favicon 16/32 để nền trong suốt; apple-touch-icon/icon-*/logo.png/logo-256.webp đặt chữ Gm lên nền kem #FFF8F0.
          Các file này tạo bằng canvas từ gm-logo.png (không có ffmpeg/ImageMagick); đổi logo thì tạo lại cả bộ.
-         ?v=2 để trình duyệt bỏ favicon cũ đang cache. -->
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=2" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+         Tên file có hậu tố "-gm" để vượt cache 4 giờ của Cloudflare/trình duyệt (cùng tên file cũ thì vẫn thấy logo cũ); các file tên cũ giữ lại cùng nội dung mới. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-gm-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-gm-16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-gm.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#E25C31" />
     <!-- PWA trên iPhone: mở toàn màn hình khi thêm vào Màn hình chính -->
@@ -25,11 +25,11 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Golden Memories" />
     <meta property="og:description" content="Kết nối yêu thương nhiều thế hệ" />
-    <meta property="og:image" content="https://goldenmemories.vn/logo.png" />
+    <meta property="og:image" content="https://goldenmemories.vn/logo-gm.png" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Golden Memories" />
     <meta name="twitter:description" content="Kết nối yêu thương nhiều thế hệ" />
-    <meta name="twitter:image" content="https://goldenmemories.vn/logo.png" />
+    <meta name="twitter:image" content="https://goldenmemories.vn/logo-gm.png" />
     <!-- Font tự host qua @fontsource (import trong src/main.tsx) — không gọi Google Fonts. -->
   </head>
   <body>
