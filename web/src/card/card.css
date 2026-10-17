@@ -73,7 +73,7 @@
 .gm-flap-back{transform:rotateX(180deg)}
 .gm-flap-shade{position:absolute;inset:0;background:#1d0612;opacity:0;pointer-events:none}
 .gm-flap-shade.out{clip-path:polygon(0 0,100% 0,50% 100%)}
-.gm-flap-shade.in{clip-path:polygon(0 0,100% 0,50% 100%)}
+.gm-flap-shade.in{clip-path:polygon(0 100%,100% 100%,50% 0)}
 
 .gm-pocket-clip{position:absolute;inset:0;border-radius:calc(10*var(--u));overflow:hidden}
 .gm-gleam{position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;transform:skewX(-18deg);
@@ -201,8 +201,13 @@
    EnvBack (lớp nền), 4 cánh clip-path trong EnvPocket, nắp (EnvFlapFaces). */
 
 /* Mặt sau phong thư (lớp nền tối hơn, nhìn thấy qua chữ V miệng thư) */
-.gm-env-back{position:absolute;inset:0;border-radius:calc(10*var(--u));
-  background:linear-gradient(145deg,var(--env-3),var(--env-2) 55%,var(--env-1))}
+.gm-env-back{position:absolute;inset:0;border-radius:calc(10*var(--u));overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--env-3) 45%,#12040a) 0%,color-mix(in srgb,var(--env-3) 80%,#12040a) 50%,var(--env-3) 100%)}
+.gm-env-back::before{content:"";position:absolute;inset:0;opacity:.5;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 calc(1*var(--u)),transparent calc(1*var(--u)) calc(8*var(--u))),
+             repeating-linear-gradient(-45deg,rgba(255,255,255,.07) 0 calc(1*var(--u)),transparent calc(1*var(--u)) calc(8*var(--u)))}
+.gm-env-back::after{content:"";position:absolute;left:0;right:0;top:0;height:46%;
+  background:linear-gradient(to bottom,rgba(8,0,6,.55),transparent)}
 
 /* Bốn cánh clip-path tạo fold kiểu kim cương trên mặt trước phong thư */
 .gm-env-pocket{position:absolute;inset:0}
@@ -217,13 +222,24 @@
 .gm-ep-front{clip-path:polygon(0 0,50% 57%,100% 0,100% 100%,0 100%);
   background:linear-gradient(160deg,var(--env-2),var(--env-3))}
 
-/* Hai mặt nắp phong thư (div thay SVG path) — clip-path tam giác chỉ xuống */
-.gm-flap-face-out,.gm-flap-face-in{position:absolute;inset:0;clip-path:polygon(0 0,100% 0,50% 100%)}
-.gm-flap-face-out{background:linear-gradient(180deg,var(--env-1),var(--env-2))}
+/* Hai mặt nắp phong thư (div thay SVG path). Mặt ngoài: tam giác chỉ xuống. Mặt trong nằm trong khung đã lật 180° nên
+   phải vẽ ngược (đỉnh ở trên) để khi nắp ngửa ra sau, đỉnh nắp chỉ lên và đáy dính bản lề. */
+.gm-flap-face-out,.gm-flap-face-in{position:absolute;inset:0}
+.gm-flap-face-out{clip-path:polygon(0 0,100% 0,50% 100%)}
+.gm-flap-face-in{clip-path:polygon(0 100%,100% 100%,50% 0)}
+/* Mặt ngoài nắp đổ bóng mềm xuống mặt trước phong thư */
+.gm-flap-side:not(.gm-flap-back){filter:drop-shadow(0 calc(3*var(--u)) calc(4*var(--u)) rgba(40,0,20,.38))}
+/* Cạnh nắp có độ dày: vệt sáng mảnh dọc hai cạnh xiên */
+.gm-flap-face-out::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(115deg,rgba(255,255,255,.28),transparent 24%,transparent 76%,rgba(0,0,0,.12))}
 .gm-flap-face-in{background:
   repeating-linear-gradient(45deg,rgba(255,255,255,.2) 0 calc(1*var(--u)),transparent calc(1*var(--u)) calc(7*var(--u))),
   repeating-linear-gradient(-45deg,rgba(255,255,255,.2) 0 calc(1*var(--u)),transparent calc(1*var(--u)) calc(7*var(--u))),
-  linear-gradient(180deg,var(--env-1),var(--paper-1))}
+  linear-gradient(180deg,var(--paper-1),var(--env-1) 78%,color-mix(in srgb,var(--env-2) 70%,var(--env-1)))}
+
+/* Mảnh vụn của tem sáp bắn ra khi tem vỡ */
+.gm-chip{position:absolute;left:50%;top:55.96%;opacity:0;pointer-events:none;
+  background:linear-gradient(135deg,#fff7df,#e8bd62 60%,#b98424);box-shadow:0 1px 2px rgba(60,20,0,.4)}
 
 /* ─── Cánh hoa rơi (hiện khi phong thư mở) ─────────────────────────────────── */
 .gm-petals{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
