@@ -225,7 +225,7 @@
 /* Hai mặt nắp phong thư (div thay SVG path). Mặt ngoài: tam giác chỉ xuống. Mặt trong nằm trong khung đã lật 180° nên
    phải vẽ ngược (đỉnh ở trên) để khi nắp ngửa ra sau, đỉnh nắp chỉ lên và đáy dính bản lề. */
 .gm-flap-face-out,.gm-flap-face-in{position:absolute;inset:0}
-.gm-flap-face-out{clip-path:polygon(0 0,100% 0,50% 100%)}
+.gm-flap-face-out{clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(180deg,var(--env-1),var(--env-2))}
 .gm-flap-face-in{clip-path:polygon(0 100%,100% 100%,50% 0)}
 /* Mặt ngoài nắp đổ bóng mềm xuống mặt trước phong thư */
 .gm-flap-side:not(.gm-flap-back){filter:drop-shadow(0 calc(3*var(--u)) calc(4*var(--u)) rgba(40,0,20,.38))}
