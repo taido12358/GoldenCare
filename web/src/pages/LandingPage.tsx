@@ -5,6 +5,8 @@ import { APP_NAME, PLANS } from '../config/constants'
 import { PublicHeader, PublicFooter } from '../components/public/PublicLayout'
 import { PhoneMockup } from '../components/public/PhoneMockup'
 import { Reveal } from '../components/Reveal'
+import { Banner2010 } from '../components/public/Banner2010'
+import { useAuthStore } from '../store/useAuthStore'
 
 // ─── DATA ────────────────────────────────────────────────────────────────────
 
@@ -619,12 +621,15 @@ function CtaSection({ onCtaClick }: { onCtaClick: () => void }) {
 
 export default function LandingPage() {
   const navigate = useNavigate()
-  const go = () => navigate('/login')
+  // Đã đăng nhập (vào trang này từ logo trong ứng dụng) thì các nút kêu gọi dẫn thẳng vào ứng dụng.
+  const authed = useAuthStore(s => s.isAuthenticated)
+  const go = () => navigate(authed ? '/' : '/login')
 
   return (
     <div className="min-h-screen bg-surface">
       <PublicHeader />
       <main>
+        <Banner2010 />
         <HeroSection onCtaClick={go} />
         <BannerSection />
         <HowItWorksSection />

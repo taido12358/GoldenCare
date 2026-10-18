@@ -1,5 +1,6 @@
 import { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuthStore } from '../../store/useAuthStore'
 import { Icon } from '../Icon'
 import { Logo } from '../Logo'
 import { Button } from '../Button'
@@ -24,11 +25,14 @@ const FOOTER_LINKS = [
 
 export function PublicHeader() {
   const navigate = useNavigate()
+  const authed = useAuthStore(s => s.isAuthenticated)
+  // Người đã đăng nhập: "/" tự chuyển vào ứng dụng, nên trang giới thiệu của họ nằm ở "/landing".
+  const homeHref = authed ? '/landing' : '/'
   return (
     <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur border-b border-border/60">
       <div className="max-w-6xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-4">
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate(homeHref)}
           className="flex items-center gap-2.5 flex-shrink-0"
         >
           <Logo sizeClass="w-9 h-9" boxClass="text-sm" />
@@ -39,7 +43,7 @@ export function PublicHeader() {
           {NAV_LINKS.map(link => (
             <button
               key={link.href}
-              onClick={() => navigate(link.href)}
+              onClick={() => navigate(link.href === '/' ? homeHref : link.href)}
               className="text-sm font-medium text-ink-soft hover:text-primary transition-colors"
             >
               {link.label}
@@ -48,14 +52,16 @@ export function PublicHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/login')}
-            className="hidden sm:block text-sm font-semibold text-primary hover:text-primary-dark transition-colors"
-          >
-            Đăng nhập
-          </button>
-          <Button size="sm" onClick={() => navigate('/login')}>
-            Bắt đầu miễn phí
+          {!authed && (
+            <button
+              onClick={() => navigate('/login')}
+              className="hidden sm:block text-sm font-semibold text-primary hover:text-primary-dark transition-colors"
+            >
+              Đăng nhập
+            </button>
+          )}
+          <Button size="sm" className="whitespace-nowrap" onClick={() => navigate(authed ? '/' : '/login')}>
+            {authed ? 'Vào ứng dụng' : 'Bắt đầu miễn phí'}
           </Button>
         </div>
       </div>
