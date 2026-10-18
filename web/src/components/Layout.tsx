@@ -1,5 +1,5 @@
 import { ReactNode, useCallback, useMemo, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { useNotificationStore } from '../store/useNotificationStore'
@@ -135,12 +135,12 @@ export function Layout({ children }: LayoutProps) {
       <div className="flex h-screen bg-bg overflow-hidden">
         {/* Sidebar — desktop */}
         <aside className="hidden md:flex flex-col w-[180px] bg-primary flex-shrink-0 relative z-20">
-          <div className="pt-8 pl-[26px] pr-3 flex items-center gap-2.5 min-w-0">
+          <Link to="/landing" aria-label="Golden Memories — về trang giới thiệu" title="Về trang giới thiệu" className="pt-8 pl-[26px] pr-3 flex items-center gap-2.5 min-w-0 hover:opacity-90 transition-opacity">
             <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="bg-white/20 shadow-none" />
             <p className="text-[11px] leading-tight font-semibold text-white min-w-0">
               Golden<br />Memories
             </p>
-          </div>
+          </Link>
           {renderNav()}
           {/* Profile nhỏ + cài đặt + đăng xuất ở cuối sidebar */}
           <div className="px-[18px] pb-6 space-y-3">
@@ -170,10 +170,10 @@ export function Layout({ children }: LayoutProps) {
               onClick={e => e.stopPropagation()}
             >
               <div className="pt-6 pl-[26px] pr-3 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
+                <Link to="/landing" onClick={() => setMobileOpen(false)} aria-label="Golden Memories — về trang giới thiệu" className="flex items-center gap-2.5">
                   <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="bg-white/20 shadow-none" />
                   <p className="text-[11px] leading-tight font-semibold text-white">Golden<br />Memories</p>
-                </div>
+                </Link>
                 <button onClick={() => setMobileOpen(false)} className="text-white/80 hover:text-white p-1" aria-label="Đóng menu">
                   <Icon name="x" size={22} />
                 </button>
@@ -203,7 +203,10 @@ export function Layout({ children }: LayoutProps) {
             <button onClick={() => setMobileOpen(true)} className="text-ink-soft p-1.5 rounded-xl active:scale-90 transition-transform" aria-label="Mở menu">
               <Icon name="menu" size={24} />
             </button>
-            <p className="font-semibold text-primary text-base tracking-tight">Golden Memories</p>
+            <Link to="/landing" aria-label="Golden Memories — về trang giới thiệu" className="flex items-center gap-2 min-w-0">
+              <Logo sizeClass="w-7 h-7" rounded="rounded-lg" boxClass="shadow-none" />
+              <span className="font-semibold text-primary text-base tracking-tight">Golden Memories</span>
+            </Link>
             <div className="flex items-center gap-1.5">
               {user?.role !== 'elder' && (
                 <>
