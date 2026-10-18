@@ -91,6 +91,17 @@ export default {
         'shake': 'shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97)',
         'float-slow': 'floatSlow 6s ease-in-out infinite',
         'pulse-subtle': 'pulseSubtle 2s ease-in-out infinite',
+        // Banner 20/10 trên trang giới thiệu (chuyển động liên tục để thu hút chú ý)
+        'bg-shift': 'bgShift 14s ease-in-out infinite',
+        'petal-fall': 'petalFall 9s linear infinite',
+        'sheen': 'sheen 2.8s ease-in-out infinite',
+        'ring-pulse': 'ringPulse 1.8s ease-out infinite',
+        'env-bob': 'envBob 3.6s ease-in-out infinite',
+        'flap-open': 'flapOpen 3.6s ease-in-out infinite',
+        'card-rise': 'cardRise 3.6s ease-in-out infinite',
+        'glow-pulse': 'glowPulse 3s ease-in-out infinite',
+        'marquee': 'marquee 26s linear infinite',
+        'heart-beat': 'heartBeat 1.6s ease-in-out infinite',
         // Scroll-reveal animations
         'reveal-up': 'revealUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'reveal-fade': 'revealFade 0.55s ease-out forwards',
@@ -140,6 +151,53 @@ export default {
         pulseSubtle: {
           '0%, 100%': { opacity: '1', transform: 'scale(1)' },
           '50%': { opacity: '0.96', transform: 'scale(0.98)' },
+        },
+        bgShift: {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
+        petalFall: {
+          '0%': { transform: 'translate3d(0,-12vh,0) rotate(0deg)', opacity: '0' },
+          '8%': { opacity: '0.9' },
+          '50%': { transform: 'translate3d(var(--drift, 30px),40%,0) rotate(200deg)' },
+          '92%': { opacity: '0.8' },
+          '100%': { transform: 'translate3d(calc(var(--drift, 30px) * -0.6),110%,0) rotate(420deg)', opacity: '0' },
+        },
+        sheen: {
+          '0%': { transform: 'translateX(-130%) skewX(-20deg)' },
+          '55%, 100%': { transform: 'translateX(260%) skewX(-20deg)' },
+        },
+        ringPulse: {
+          '0%': { transform: 'scale(1)', opacity: '0.55' },
+          '100%': { transform: 'scale(1.5)', opacity: '0' },
+        },
+        envBob: {
+          '0%, 100%': { transform: 'translateY(0) rotate(-2deg)' },
+          '50%': { transform: 'translateY(-12px) rotate(2deg)' },
+        },
+        flapOpen: {
+          // z-index đổi theo: nắp đóng nằm trên thiệp; nắp lật lên thì nằm dưới thiệp để thiệp trồi ra không bị che
+          '0%, 12%, 100%': { transform: 'scaleY(1)', zIndex: '5' },
+          '38%, 70%': { transform: 'scaleY(-0.9)', zIndex: '1' },
+        },
+        cardRise: {
+          '0%, 14%, 100%': { transform: 'translateY(26%)' },
+          '42%, 68%': { transform: 'translateY(-34%)' },
+        },
+        glowPulse: {
+          '0%, 100%': { opacity: '0.55', transform: 'scale(1)' },
+          '50%': { opacity: '0.95', transform: 'scale(1.12)' },
+        },
+        marquee: {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
+        heartBeat: {
+          '0%, 100%': { transform: 'scale(1)' },
+          '14%': { transform: 'scale(1.22)' },
+          '28%': { transform: 'scale(1)' },
+          '42%': { transform: 'scale(1.16)' },
+          '70%': { transform: 'scale(1)' },
         },
         // Scroll-reveal keyframes
         revealUp: {

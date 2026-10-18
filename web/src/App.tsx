@@ -216,6 +216,8 @@ export default function App() {
         <Routes>
           {/* Trang giới thiệu công khai / cổng vào theo trạng thái đăng nhập */}
           <Route path="/" element={<RootRoute />} />
+          {/* Trang giới thiệu luôn xem được kể cả khi đã đăng nhập (logo trong ứng dụng dẫn về đây) */}
+          <Route path="/landing" element={<LandingPage />} />
 
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
