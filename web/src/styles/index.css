@@ -94,6 +94,20 @@
     .shimmer::after, .skeleton::after { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
     /* Marquee ảnh là nội dung trực quan người dùng yêu cầu — giữ lại dù reduced-motion bật. */
     .photos-marquee-track { animation-duration: var(--marquee-duration, 40s) !important; animation-iteration-count: infinite !important; }
+    /* Banner 20/10 và success-bounce — animation marketing/decorative luôn hiển thị để thu hút
+       sự chú ý, kể cả khi hệ điều hành bật "giảm chuyển động". Phải liệt kê explicit vì rule
+       `* { animation-duration: 0.01ms !important }` ở trên có specificity cao hơn class đơn. */
+    .animate-bg-shift     { animation-duration: 14s   !important; animation-iteration-count: infinite !important; }
+    .animate-marquee      { animation-duration: 26s   !important; animation-iteration-count: infinite !important; }
+    .animate-env-bob      { animation-duration: 3.6s  !important; animation-iteration-count: infinite !important; }
+    .animate-flap-open    { animation-duration: 3.6s  !important; animation-iteration-count: infinite !important; }
+    .animate-card-rise    { animation-duration: 3.6s  !important; animation-iteration-count: infinite !important; }
+    .animate-glow-pulse   { animation-duration: 3s    !important; animation-iteration-count: infinite !important; }
+    .animate-petal-fall   { animation-duration: 9s    !important; animation-iteration-count: infinite !important; }
+    .animate-sheen        { animation-duration: 2.8s  !important; animation-iteration-count: infinite !important; }
+    .animate-ring-pulse   { animation-duration: 1.8s  !important; animation-iteration-count: infinite !important; }
+    .animate-heart-beat   { animation-duration: 1.6s  !important; animation-iteration-count: infinite !important; }
+    .animate-bounce-subtle { animation-duration: 2s   !important; animation-iteration-count: infinite !important; }
   }
 }
 

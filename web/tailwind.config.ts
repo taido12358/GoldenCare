@@ -102,6 +102,7 @@ export default {
         'glow-pulse': 'glowPulse 3s ease-in-out infinite',
         'marquee': 'marquee 26s linear infinite',
         'heart-beat': 'heartBeat 1.6s ease-in-out infinite',
+        'bounce-subtle': 'bounceSubtle 2s ease-in-out infinite',
         // Scroll-reveal animations
         'reveal-up': 'revealUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'reveal-fade': 'revealFade 0.55s ease-out forwards',
@@ -198,6 +199,10 @@ export default {
           '28%': { transform: 'scale(1)' },
           '42%': { transform: 'scale(1.16)' },
           '70%': { transform: 'scale(1)' },
+        },
+        bounceSubtle: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
         },
         // Scroll-reveal keyframes
         revealUp: {
