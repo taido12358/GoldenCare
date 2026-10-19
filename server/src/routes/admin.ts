@@ -282,6 +282,72 @@ router.patch('/users/:id', async (req: Request, res: Response): Promise<void> =>
   res.json({ success: true, data: { user } })
 })
 
+// GET /v1/admin/greeting-cards — thống kê thiệp lời chúc (guiyeuthuong.goldenmemories.vn)
+router.get('/greeting-cards', async (req: Request, res: Response): Promise<void> => {
+  const fromISO14d = vnMidnightUTC(addDaysISO(todayISO(), -13))
+
+  const [total, today, last7d, last30d, viewsRow, cardsViewed, anonCards, loggedInCards,
+         templateBreakdown, occasionBreakdown, topSenders, rawSeries] = await Promise.all([
+    count('SELECT COUNT(*) n FROM greeting_cards'),
+    count('SELECT COUNT(*) n FROM greeting_cards WHERE created_at >= ?', [vnMidnightUTC(todayISO())]),
+    count('SELECT COUNT(*) n FROM greeting_cards WHERE created_at >= NOW() - INTERVAL 7 DAY'),
+    count('SELECT COUNT(*) n FROM greeting_cards WHERE created_at >= NOW() - INTERVAL 30 DAY'),
+    queryOne<{ total: number | null }>('SELECT SUM(view_count) total FROM greeting_cards'),
+    count('SELECT COUNT(*) n FROM greeting_cards WHERE view_count > 0'),
+    count('SELECT COUNT(*) n FROM greeting_cards WHERE sender_id IS NULL'),
+    count('SELECT COUNT(*) n FROM greeting_cards WHERE sender_id IS NOT NULL'),
+    query<{ template: string; n: number }>(
+      'SELECT template, COUNT(*) n FROM greeting_cards GROUP BY template ORDER BY n DESC'
+    ),
+    query<{ occasion: string; n: number }>(
+      'SELECT occasion, COUNT(*) n FROM greeting_cards GROUP BY occasion ORDER BY n DESC'
+    ),
+    query<{ sender_id: string; sender_name: string; n: number; total_views: number }>(
+      `SELECT sender_id, sender_name, COUNT(*) n, CAST(SUM(view_count) AS SIGNED) total_views
+       FROM greeting_cards WHERE sender_id IS NOT NULL
+       GROUP BY sender_id, sender_name ORDER BY n DESC LIMIT 10`
+    ),
+    query<{ d: string; created: number; views: number }>(
+      `SELECT DATE_FORMAT(CONVERT_TZ(created_at,'+00:00','+07:00'),'%Y-%m-%d') d,
+              COUNT(*) created, CAST(SUM(view_count) AS SIGNED) views
+       FROM greeting_cards WHERE created_at >= ?
+       GROUP BY d`, [fromISO14d]
+    ),
+  ])
+
+  const totalViews = Number(viewsRow?.total ?? 0)
+
+  // Điền đủ 14 ngày kể cả ngày 0 — tương tự cách timeseries làm
+  const byDate = new Map<string, { date: string; created: number; views: number }>()
+  for (let i = 13; i >= 0; i--) {
+    const key = addDaysISO(todayISO(), -i)
+    byDate.set(key, { date: key, created: 0, views: 0 })
+  }
+  for (const r of rawSeries) {
+    const row = byDate.get(r.d)
+    if (row) { row.created = Number(r.created); row.views = Number(r.views) }
+  }
+
+  res.json({
+    success: true,
+    data: {
+      total,
+      today,
+      last_7d: last7d,
+      last_30d: last30d,
+      total_views: totalViews,
+      cards_viewed: cardsViewed,
+      anon_cards: anonCards,
+      logged_in_cards: loggedInCards,
+      avg_views: total > 0 ? Math.round((totalViews / total) * 10) / 10 : 0,
+      templates: templateBreakdown,
+      occasions: occasionBreakdown,
+      top_senders: topSenders,
+      series: [...byDate.values()],
+    },
+  })
+})
+
 // GET /v1/admin/families?page=&limit= — danh sách gia đình + gói + dung lượng, có pagination.
 // Sau migration 029: free = 0đ/500MB, basic = 129k/2GB, premium = 179k/10GB, family_plus = 249k/50GB.
 // expires_at NULL = chưa từng thanh toán (gói free), expires_at có giá trị = đã/đang trả phí.

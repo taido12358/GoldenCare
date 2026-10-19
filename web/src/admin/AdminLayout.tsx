@@ -9,6 +9,7 @@ const NAV: { to: string; icon: IconName; label: string; end?: boolean }[] = [
   { to: '/', icon: 'chart-bar', label: 'Tổng quan', end: true },
   { to: '/users', icon: 'users', label: 'Người dùng' },
   { to: '/families', icon: 'house-line', label: 'Gia đình' },
+  { to: '/greetings', icon: 'mail-heart', label: 'Thiệp chúc' },
 ]
 
 /** Khung admin theo phong cách Figma: sidebar cam 180px (mục active = pill trắng) + nội dung nền #F3F3F3. */

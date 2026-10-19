@@ -61,6 +61,22 @@ export interface AdminFamily {
 
 export interface AdminLoginResult { access_token: string; expires_in: number; admin: { email: string; role: 'admin' | 'viewer' } }
 
+export interface AdminGreetingStats {
+  total: number
+  today: number
+  last_7d: number
+  last_30d: number
+  total_views: number
+  cards_viewed: number
+  anon_cards: number
+  logged_in_cards: number
+  avg_views: number
+  templates: { template: string; n: number }[]
+  occasions: { occasion: string; n: number }[]
+  top_senders: { sender_id: string; sender_name: string; n: number; total_views: number }[]
+  series: { date: string; created: number; views: number }[]
+}
+
 type Res<T> = { success: boolean; data: T }
 
 export const adminService = {
@@ -78,4 +94,5 @@ export const adminService = {
   setLocked: (id: string, isLocked: boolean) =>
     adminApi.patch<Res<{ user: AdminUser }>>(`/admin/users/${id}`, { is_locked: isLocked }),
   getFamilies: () => adminApi.get<Res<{ families: AdminFamily[] }>>('/admin/families'),
+  getGreetingStats: () => adminApi.get<Res<AdminGreetingStats>>('/admin/greeting-cards'),
 }

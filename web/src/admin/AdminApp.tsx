@@ -7,6 +7,7 @@ import AdminLoginPage from './pages/AdminLoginPage'
 import AdminOverviewPage from './pages/AdminOverviewPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AdminFamiliesPage from './pages/AdminFamiliesPage'
+import AdminGreetingsPage from './pages/AdminGreetingsPage'
 
 /**
  * Bắt buộc có phiên admin còn hạn; hết hạn theo đồng hồ trình duyệt thì tự đăng xuất (server vẫn
@@ -37,6 +38,7 @@ export default function AdminApp() {
             <Route path="/" element={<AdminOverviewPage />} />
             <Route path="/users" element={<AdminUsersPage />} />
             <Route path="/families" element={<AdminFamiliesPage />} />
+            <Route path="/greetings" element={<AdminGreetingsPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
