@@ -1,5 +1,5 @@
 import { CSSProperties, KeyboardEvent, ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { animate, motion, useAnimationFrame, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
+import { MotionConfig, animate, motion, useAnimationFrame, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { getTemplate, templateVars, type TemplateId } from '../templates'
 import { AmbientCanvas } from './AmbientCanvas'
 import { BurstApi, BurstCanvas } from './BurstCanvas'
@@ -109,7 +109,8 @@ function SealHalf({ side, open }: { side: 'l' | 'r'; open: boolean }) {
  */
 export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const tpl = getTemplate(card.template)
-  const reduce = useReducedMotion() ?? false
+  // Animation mở thiệp là trải nghiệm cốt lõi — luôn phát đầy đủ, bỏ qua OS "reduce motion"
+  const reduce = false
   const [phase, setPhase] = useState<Phase>('closed')
   const [flapBehind, setFlapBehind] = useState(false)
   const burst = useRef<BurstApi>(null)
@@ -351,6 +352,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   })), [])
 
   return (
+    <MotionConfig reducedMotion="never">
     <div className="gm-scene-root" style={vars}>
       <AmbientCanvas template={card.template} intensity={reduce ? 0 : settled ? 1 : sunk ? 0.8 : 0.25} />
       <BurstCanvas ref={burst} template={card.template} />
@@ -561,5 +563,6 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
         {afterReveal}
       </motion.div>
     </div>
+    </MotionConfig>
   )
 }
