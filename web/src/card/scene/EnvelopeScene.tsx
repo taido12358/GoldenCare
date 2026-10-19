@@ -481,7 +481,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
               <div className="gm-card-bar" />
               {(['tl', 'tr'] as const).map(c => <span key={c} className={`gm-corner ${c}`}><CornerOrnament /></span>)}
               <div className="gm-card-glyph"><TemplateGlyph id={card.template} color={tpl.accent} size={46} /></div>
-              <motion.p className="gm-card-to" {...fadeIn(timing.to)}>Kính gửi</motion.p>
+              <motion.p className="gm-card-to" {...fadeIn(timing.to)}>Thân gửi</motion.p>
               <h2 className="gm-card-recipient" aria-label={card.recipient}>
                 <SplitText text={card.recipient} on={settled} start={timing.name} step={timing.nameStep} by="chars" blur />
               </h2>
