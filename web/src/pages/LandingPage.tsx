@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useRef, useState, useEffect, useCallback } from 'react'
-import { motion, useScroll, useTransform, useSpring, MotionConfig } from 'framer-motion'
+import { motion, useSpring, MotionConfig } from 'framer-motion'
 import { Icon, IconName } from '../components/Icon'
 import { Button } from '../components/Button'
 import { APP_NAME, PLANS } from '../config/constants'
@@ -150,10 +150,6 @@ function TiltPhone({ screen, scale = 1 }: { screen: PhoneScreen; scale?: number 
 // ─── SECTIONS ────────────────────────────────────────────────────────────────
 
 function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
-  const { scrollY } = useScroll()
-  const heroOpacity = useTransform(scrollY, [0, 220], [1, 0])
-  const heroY = useTransform(scrollY, [0, 220], [0, -36])
-
   return (
     <section className="bg-surface overflow-hidden relative">
       {/* Ambient blobs */}
@@ -163,10 +159,7 @@ function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
         <div className="absolute bottom-[-60px] left-[40%] w-[320px] h-[320px] rounded-full bg-warm-400/10 blur-[70px] animate-blob-move-3" />
       </div>
 
-      <motion.div
-        style={{ opacity: heroOpacity, y: heroY }}
-        className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-20 pb-0 flex flex-col md:flex-row items-center gap-10 xl:gap-16 relative"
-      >
+      <div className="max-w-6xl mx-auto px-5 md:px-8 pt-16 md:pt-20 pb-0 flex flex-col md:flex-row items-center gap-10 xl:gap-16 relative">
         {/* LEFT: text stagger */}
         <motion.div
           className="flex-1 min-w-0 text-left pb-0 md:pb-20"
@@ -222,7 +215,7 @@ function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
             className="flex-shrink-0 relative pb-8 md:pb-0"
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.8, delay: 0.3, ease: EASE_OUT }}
           >
             <div className="flex items-end gap-1">
               <div className="opacity-55 scale-[0.78] origin-bottom mb-[-16px] hidden xl:block rotate-6 -mr-16">
@@ -245,7 +238,7 @@ function HeroSection({ onCtaClick }: { onCtaClick: () => void }) {
             </div>
           </motion.div>
         </MotionConfig>
-      </motion.div>
+      </div>
     </section>
   )
 }
