@@ -7,36 +7,47 @@ import { PLANS, SUPPORT_EMAIL } from '../../config/constants'
 import { Reveal } from '../../components/Reveal'
 
 const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
-  basic: [
-    { text: '2 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 3 thành viên', included: true },
+  free: [
+    { text: '3 GB lưu trữ đám mây', included: true },
+    { text: 'Tối đa 4 thành viên', included: true },
     { text: 'Dòng thời gian kỷ niệm', included: true },
-    { text: 'Lịch Âm cơ bản', included: true },
-    { text: 'Chỉ số sức khỏe cơ bản', included: true },
-    { text: 'Tối đa 10 sự kiện/tháng', included: true },
-    { text: 'Lưu ảnh vĩnh viễn', included: true },
-    { text: 'Sức khỏe nâng cao', included: false },
-    { text: 'Sự kiện không giới hạn', included: false },
+    { text: 'Lịch & sự kiện cơ bản', included: true },
+    { text: 'Nhập chỉ số sức khỏe cơ bản', included: true },
+    { text: 'Cây gia phả 2 thế hệ', included: true },
+    { text: '1 Quản trị viên', included: true },
+    { text: 'Ảnh chất lượng cao / video dài', included: false },
+    { text: 'Nhắc hẹn nâng cao', included: false },
+  ],
+  basic: [
+    { text: '20 GB lưu trữ đám mây', included: true },
+    { text: 'Tối đa 12 thành viên', included: true },
+    { text: 'Ảnh chất lượng cao, video ≤3 phút', included: true },
+    { text: 'Nhắc hẹn cá nhân hóa & giao việc', included: true },
+    { text: 'Biểu đồ sức khỏe & nhắc thuốc', included: true },
+    { text: 'Cây gia phả chi tiết + ghi âm', included: true },
+    { text: 'Tối đa 2 Admin', included: true },
+    { text: 'Ảnh gốc / video HD', included: false },
+    { text: 'Đồng bộ Google/Apple Calendar', included: false },
   ],
   premium: [
-    { text: '10 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 6 thành viên', included: true },
-    { text: 'Dòng thời gian kỷ niệm', included: true },
-    { text: 'Lịch Âm thông minh', included: true },
-    { text: 'Sức khỏe nâng cao & cảnh báo', included: true },
-    { text: 'Sự kiện không giới hạn', included: true },
-    { text: 'Lưu ảnh gốc + video', included: true },
+    { text: '50 GB lưu trữ đám mây', included: true },
+    { text: 'Tối đa 24 thành viên', included: true },
+    { text: 'Ảnh gốc, video HD ≤15 phút', included: true },
+    { text: 'Đồng bộ Google/Apple Calendar', included: true },
+    { text: 'Chia sẻ hồ sơ y tế & cảnh báo', included: true },
+    { text: 'Video kỷ niệm hàng tháng', included: true },
+    { text: 'Tối đa 4 Admin', included: true },
     { text: 'Hỗ trợ ưu tiên 24h', included: true },
     { text: 'Không quảng cáo', included: true },
   ],
   family_plus: [
-    { text: '50 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 12 thành viên', included: true },
-    { text: 'Dòng thời gian kỷ niệm', included: true },
-    { text: 'Lịch Âm thông minh', included: true },
-    { text: 'Đầy đủ tính năng sức khỏe', included: true },
-    { text: 'Sự kiện không giới hạn', included: true },
-    { text: 'Lưu ảnh HD + video Full HD', included: true },
+    { text: '100 GB lưu trữ đám mây', included: true },
+    { text: 'Tối đa 48 thành viên', included: true },
+    { text: 'Ảnh gốc, video Full HD không giới hạn', included: true },
+    { text: 'AI gợi ý lịch trình thông minh', included: true },
+    { text: 'Đồng bộ thiết bị thông minh', included: true },
+    { text: 'Video kỷ niệm + in ảnh Photobook', included: true },
+    { text: 'Không giới hạn Admin', included: true },
     { text: 'Hỗ trợ 24/7 qua Hotline/Zalo', included: true },
     { text: 'Không quảng cáo', included: true },
   ],
@@ -52,6 +63,7 @@ export default function PricingPage() {
   const [submitted, setSubmitted] = useState(false)
 
   const plans: { key: keyof typeof PLANS; name: string; popular: boolean; cta: string; featureIcon: IconName }[] = [
+    { key: 'free',        name: PLANS.free.label,        popular: false, cta: 'Bắt đầu miễn phí', featureIcon: 'gift'    },
     { key: 'basic',       name: PLANS.basic.label,       popular: false, cta: 'Chọn Basic',        featureIcon: 'star'    },
     { key: 'premium',     name: PLANS.premium.label,     popular: true,  cta: 'Chọn Premium',      featureIcon: 'crown'   },
     { key: 'family_plus', name: PLANS.family_plus.label, popular: false, cta: 'Chọn Family+',      featureIcon: 'users'   },
@@ -81,7 +93,7 @@ export default function PricingPage() {
         {/* Pricing cards */}
         <section className="py-12 md:py-16 bg-surface">
           <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
               {plans.map((plan, pi) => {
                 const planData = PLANS[plan.key]
                 const features = PLAN_FEATURES[plan.key] ?? []

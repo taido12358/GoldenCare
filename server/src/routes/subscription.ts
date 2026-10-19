@@ -15,10 +15,10 @@ export const subscriptionRouter = Router()
 // tiền thật). Đổi giá/dung lượng gói PHẢI sửa đồng thời cả 2 nơi.
 // Export để services/subscriptionExpiry.ts tái sử dụng đúng dung lượng gói free khi downgrade.
 export const PLAN_META: Record<string, { storage: number; price: number; name: string; maxMembers: number }> = {
-  free:        { storage: 500 * 1024 ** 2, price: 0,       name: 'Miễn phí', maxMembers: 1  },
-  basic:       { storage: 2   * 1024 ** 3, price: 129_000, name: 'Basic',    maxMembers: 3  },
-  premium:     { storage: 10  * 1024 ** 3, price: 179_000, name: 'Premium',  maxMembers: 6  },
-  family_plus: { storage: 50  * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 12 },
+  free:        { storage: 3   * 1024 ** 3, price: 0,       name: 'Miễn phí', maxMembers: 4  },
+  basic:       { storage: 20  * 1024 ** 3, price: 129_000, name: 'Basic',    maxMembers: 12 },
+  premium:     { storage: 50  * 1024 ** 3, price: 179_000, name: 'Premium',  maxMembers: 24 },
+  family_plus: { storage: 100 * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 48 },
 }
 
 // Giới hạn beta áp dụng khi PAYMENTS_ENABLED=false — mọi gia đình đều được hạn mức family_plus
