@@ -110,6 +110,21 @@ export default {
         'reveal-right': 'revealRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'reveal-scale': 'revealScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
         'count-up': 'countUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        // New reveal variants
+        'reveal-blur-up': 'revealBlurUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'reveal-zoom-fade': 'revealZoomFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        // Ambient background blobs
+        'blob-move-1': 'blobMove1 18s ease-in-out infinite',
+        'blob-move-2': 'blobMove2 22s ease-in-out infinite',
+        'blob-move-3': 'blobMove3 26s ease-in-out infinite',
+        // Stats counter pop
+        'stat-pop': 'statPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+        // Connector line draw
+        'line-draw': 'lineDraw 0.8s ease-out forwards',
+        // Shimmer for pricing
+        'shimmer': 'shimmer 2.2s linear infinite',
+        // Confetti pieces
+        'confetti-fall': 'confettiFall var(--dur, 2s) ease-out forwards',
       },
       keyframes: {
         fadeIn: {
@@ -228,6 +243,44 @@ export default {
         countUp: {
           '0%': { opacity: '0', transform: 'translateY(12px) scale(0.9)' },
           '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        revealBlurUp: {
+          '0%': { opacity: '0', transform: 'translateY(20px)', filter: 'blur(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)', filter: 'blur(0)' },
+        },
+        revealZoomFade: {
+          '0%': { opacity: '0', transform: 'scale(0.92)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        blobMove1: {
+          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+          '33%': { transform: 'translate(40px, -30px) scale(1.08)' },
+          '66%': { transform: 'translate(-20px, 20px) scale(0.95)' },
+        },
+        blobMove2: {
+          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+          '40%': { transform: 'translate(-50px, 30px) scale(1.05)' },
+          '70%': { transform: 'translate(30px, -20px) scale(0.97)' },
+        },
+        blobMove3: {
+          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+          '50%': { transform: 'translate(20px, 40px) scale(1.06)' },
+        },
+        statPop: {
+          '0%': { opacity: '0', transform: 'scale(0.7) translateY(12px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        lineDraw: {
+          '0%': { strokeDashoffset: '1' },
+          '100%': { strokeDashoffset: '0' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% center' },
+          '100%': { backgroundPosition: '200% center' },
+        },
+        confettiFall: {
+          '0%': { opacity: '1', transform: 'translateY(0) rotate(0deg)' },
+          '100%': { opacity: '0', transform: 'translateY(120px) rotate(var(--spin, 360deg))' },
         },
       },
     },
