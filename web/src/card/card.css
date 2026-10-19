@@ -261,7 +261,4 @@
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .3s,transform .3s}
 .gm-replay:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
 
-@media(prefers-reduced-motion:reduce){
-  .gm-glow,.gm-rays,.gm-spark,.gm-gleam,.gm-ripple,.gm-petal,.gm-shine::before{animation:none!important}
-  .gm-rays{transition:none}
-}
+/* Animation mở thiệp là trải nghiệm cốt lõi — luôn phát đầy đủ (xem EnvelopeScene.tsx) */
