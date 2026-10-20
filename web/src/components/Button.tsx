@@ -1,10 +1,16 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react'
+import { motion } from 'framer-motion'
 
 // 'dark' = nút CTA đen của màn Đăng ký/Tạo tài khoản trong Figma.
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'dark'
 type Size = 'sm' | 'md' | 'lg'
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+type SafeButtonHTMLAttributes = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'onDrag' | 'onDragStart' | 'onDragEnd' | 'onDragEnter' | 'onDragLeave' | 'onDragOver' | 'onAnimationStart'
+>
+
+interface ButtonProps extends SafeButtonHTMLAttributes {
   variant?: Variant
   size?: Size
   loading?: boolean
@@ -12,12 +18,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-dark active:scale-95 shadow-md',
-  secondary: 'bg-secondary-light text-secondary hover:brightness-95 active:scale-95',
-  outline: 'border border-primary text-primary bg-transparent hover:bg-primary-light active:scale-95',
-  ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary bg-transparent active:scale-95',
-  danger:  'bg-danger text-white hover:brightness-110 active:scale-95 shadow-md',
-  dark:    'bg-ink text-white hover:bg-ink-soft active:scale-95 shadow-md',
+  primary: 'bg-primary text-white hover:bg-primary-dark shadow-md',
+  secondary: 'bg-secondary-light text-secondary hover:brightness-95',
+  outline: 'border border-primary text-primary bg-transparent hover:bg-primary-light',
+  ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary bg-transparent',
+  danger:  'bg-danger text-white hover:brightness-110 shadow-md',
+  dark:    'bg-ink text-white hover:bg-ink-soft shadow-md',
 }
 
 // Bo góc nút 16px theo Figma.
@@ -28,10 +34,13 @@ const sizeStyles: Record<Size, string> = {
 }
 
 export function Button({ variant = 'primary', size = 'md', loading, children, disabled, className = '', ...props }: ButtonProps) {
+  const isDisabled = disabled || loading
   return (
-    <button
-      disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-[transform,box-shadow,filter,opacity,background-color] duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+    <motion.button
+      disabled={isDisabled}
+      whileTap={isDisabled ? undefined : { scale: 0.95 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-[box-shadow,filter,opacity,background-color] duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
       {...props}
     >
       {loading && (
@@ -41,6 +50,6 @@ export function Button({ variant = 'primary', size = 'md', loading, children, di
         </svg>
       )}
       {children}
-    </button>
+    </motion.button>
   )
 }
