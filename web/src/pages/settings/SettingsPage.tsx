@@ -112,112 +112,134 @@ export default function SettingsPage() {
         },
       ]
 
+  const planLabel = Object.values(PLANS).find(p => p.id === (currentFamily?.subscription_plan ?? 'free'))?.label ?? 'BASIC'
+
   return (
     <div className="animate-fade-in">
-      {/* Profile header banner */}
+      {/* ── HERO BANNER — Figma full-width orange ── */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-gradient-to-br from-primary to-orange-600 px-6 pt-8 pb-16 relative"
+        className="bg-primary relative overflow-hidden"
+        style={{ borderRadius: '0 0 34px 34px' }}
       >
-        <div className="max-w-3xl mx-auto flex items-end gap-5">
-          <button onClick={() => navigate('/settings/profile')} className="relative flex-shrink-0 hover:opacity-90 transition-opacity">
-            <Avatar src={user?.avatar_url} name={user?.name} size="xl" className="ring-4 ring-white/30" />
-          </button>
-          <div className="flex-1 min-w-0 pb-1">
-            <h1 className="text-2xl font-extrabold text-white leading-tight truncate">{user?.name}</h1>
-            {(user?.phone || user?.email) && (
-              <p className="text-sm text-white/80 mt-0.5">{user?.phone ?? user?.email}</p>
-            )}
-            <span className="inline-block mt-2 px-3 py-1 rounded-full text-xs font-extrabold bg-white/20 text-white">
-              {user?.role === 'elder' ? 'Người lớn tuổi' : 'Con cháu'}
-            </span>
+        <div className="max-w-[1440px] mx-auto px-5 md:px-20 pt-8 pb-10">
+          <p className="text-xs font-bold text-white/60 uppercase tracking-widest mb-4">Cài đặt · Tuỳ chỉnh</p>
+          <div className="flex flex-col md:flex-row md:items-center gap-5">
+            <button onClick={() => navigate('/settings/profile')} className="relative flex-shrink-0 hover:opacity-90 transition-opacity">
+              {user?.avatar_url ? (
+                <img src={user.avatar_url ?? undefined} alt={user.name ?? ''} className="w-16 h-16 rounded-2xl object-cover ring-4 ring-white/30" />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-2xl font-extrabold text-white">
+                  {(user?.name ?? '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </button>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-2xl font-extrabold text-white leading-tight">{user?.name}</h1>
+              {(user?.email || user?.phone) && (
+                <span className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold">
+                  <Icon name="envelope" size={11} />
+                  {user?.email ?? user?.phone ?? ''}
+                </span>
+              )}
+              <div className="flex flex-wrap gap-2 mt-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">
+                  {user?.role === 'elder' ? 'Người lớn tuổi' : 'Con cháu'}
+                </span>
+                {!isElder && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">
+                    Gói {planLabel}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 flex-shrink-0">
+              <button onClick={() => navigate('/settings/profile')}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/50 text-white text-sm font-bold hover:bg-white/10 transition-colors">
+                <Icon name="edit" size={14} /> Chỉnh sửa hồ sơ
+              </button>
+              <button onClick={handleLogout}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/50 text-white text-sm font-bold hover:bg-white/10 transition-colors">
+                <Icon name="logout" size={14} /> Đăng xuất
+              </button>
+            </div>
           </div>
-          <button onClick={() => navigate('/settings/profile')}
-            className="flex-shrink-0 mb-2 flex items-center gap-1.5 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-full text-white text-xs font-bold transition-colors">
-            <Icon name="edit" size={13} /> Chỉnh sửa
-          </button>
         </div>
       </motion.div>
 
-      {/* Content area — overlaps banner */}
-      <div className="max-w-3xl mx-auto px-5 md:px-8 -mt-8 pb-8 space-y-5">
-        {/* Toggles */}
-        <motion.div
-          className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <div className="space-y-4">
+      {/* ── CONTENT — 2-col Figma layout ── */}
+      <div className="max-w-[1440px] mx-auto px-5 md:px-20 py-8 md:py-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left: toggles/cards */}
+          <motion.div
+            className="space-y-4"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+          >
             {!isElder && <PushToggle />}
             <HealthSharingToggle />
-          </div>
-          <div className="space-y-4">
             {!isElder && <DigestToggle />}
             {!isElder && <AiSettingsCard />}
-          </div>
-        </motion.div>
+          </motion.div>
 
-        {/* Sections List */}
-        <motion.div
-          className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-          initial="hidden"
-          animate="show"
-          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.18 } } }}
-        >
-          {sections.map(sec => (
-            <motion.div
-              key={sec.title}
-              variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } } }}
-              className="space-y-2.5"
-            >
-            <h2 className="text-xs font-extrabold text-ink-soft uppercase tracking-[0.12em] ml-1 pl-2 border-l-2 border-primary/60">{sec.title}</h2>
-            <Card padding="none" className="bg-surface overflow-hidden border border-border/60">
-              {sec.items.map((item, i) => (
-                <motion.button
-                  key={item.label}
-                  onClick={item.action ?? (() => item.to && navigate(item.to))}
-                  whileHover={item.to && !item.danger ? { x: 2, backgroundColor: 'var(--color-warm-50, #FFF5EC)' } : undefined}
-                  transition={{ duration: 0.15 }}
-                  className={`w-full flex items-center gap-4 px-5 py-4 hover:bg-warm-50 transition-colors text-left cursor-pointer ${
-                    i > 0 ? 'border-t border-warm-200' : ''
-                  }`}
-                >
-                  <span className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${item.danger ? 'bg-danger-light text-danger' : 'bg-primary-light text-primary'}`}>
-                    <Icon name={item.icon} size={18} />
-                  </span>
-                  <span className={`flex-1 text-sm font-bold ${item.danger ? 'text-danger' : 'text-ink-soft'}`}>
-                    {item.label}
-                  </span>
-                  {item.badge && (
-                    <Badge color={
-                      item.badge === 'Bật' ? 'green'
-                      : item.badge === 'Tắt' ? 'gray'
-                      : item.badge === 'Miễn phí' ? 'gray'
-                      : item.badge === 'BASIC' ? 'blue'
-                      : item.badge === 'PREMIUM' ? 'purple'
-                      : 'yellow'
-                    }>
-                      {item.badge}
-                    </Badge>
-                  )}
-                  {!item.danger && item.to && (
-                    <motion.span
-                      className="text-muted text-lg font-bold select-none leading-none"
-                      whileHover={{ x: 3 }}
+          {/* Right: settings sections */}
+          <motion.div
+            className="space-y-6"
+            initial="hidden"
+            animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.15 } } }}
+          >
+            {sections.map(sec => (
+              <motion.div
+                key={sec.title}
+                variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } } }}
+                className="space-y-2"
+              >
+                <h2 className="text-xs font-extrabold text-muted uppercase tracking-[0.12em] px-1">{sec.title}</h2>
+                <Card padding="none" className="bg-surface overflow-hidden border border-border/60">
+                  {sec.items.map((item, i) => (
+                    <motion.button
+                      key={item.label}
+                      onClick={item.action ?? (() => item.to && navigate(item.to))}
+                      whileHover={item.to && !item.danger ? { backgroundColor: 'var(--color-warm-50, #FFF5EC)' } : undefined}
                       transition={{ duration: 0.15 }}
-                    >›</motion.span>
-                  )}
-                </motion.button>
-              ))}
-            </Card>
-            </motion.div>
-          ))}
-        </motion.div>
+                      className={`w-full flex items-center gap-4 px-5 py-4 hover:bg-warm-50 transition-colors text-left cursor-pointer ${
+                        i > 0 ? 'border-t border-warm-200' : ''
+                      }`}
+                    >
+                      <span className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${item.danger ? 'bg-danger-light text-danger' : 'bg-primary-light text-primary'}`}>
+                        <Icon name={item.icon} size={18} />
+                      </span>
+                      <span className={`flex-1 text-sm font-bold ${item.danger ? 'text-danger' : 'text-ink-soft'}`}>
+                        {item.label}
+                      </span>
+                      {item.badge && (
+                        <Badge color={
+                          item.badge === 'Bật' ? 'green'
+                          : item.badge === 'Tắt' ? 'gray'
+                          : item.badge === 'Miễn phí' ? 'gray'
+                          : item.badge === 'BASIC' ? 'blue'
+                          : item.badge === 'PREMIUM' ? 'purple'
+                          : 'yellow'
+                        }>
+                          {item.badge}
+                        </Badge>
+                      )}
+                      {!item.danger && item.to && (
+                        <Icon name="arrow-right" size={16} className="text-muted flex-shrink-0" />
+                      )}
+                    </motion.button>
+                  ))}
+                </Card>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
 
-        <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-2">Golden Memories v1.0.0</p>
+        <p className="text-xs text-center font-bold text-muted uppercase tracking-widest mt-8">Golden Memories v1.0.0</p>
       </div>
 
       <ConfirmModal
