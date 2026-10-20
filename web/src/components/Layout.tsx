@@ -80,7 +80,7 @@ export function Layout({ children }: LayoutProps) {
       <div className="flex flex-col h-screen bg-bg overflow-hidden">
 
         {/* ── TOP NAVBAR ── */}
-        <header className="hidden md:flex items-center justify-between h-[64px] px-6 bg-surface border-b border-border/60 flex-shrink-0 z-30">
+        <header className="hidden md:flex items-center justify-between h-[80px] px-20 bg-surface border-b border-border/60 flex-shrink-0 z-30">
           {/* Logo + brand */}
           <Link to="/landing" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity flex-shrink-0" aria-label="Golden Memories">
             <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="shadow-none" />
@@ -105,7 +105,7 @@ export function Layout({ children }: LayoutProps) {
                     to={item.to}
                     className={({ isActive }) =>
                       `relative px-4 py-2 rounded-2xl text-sm font-semibold transition-colors duration-150 ${
-                        isActive ? 'text-primary' : 'text-ink-soft hover:text-ink'
+                        isActive ? 'text-primary-dark' : 'text-muted hover:text-ink'
                       }`
                     }
                   >

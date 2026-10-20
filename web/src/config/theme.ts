@@ -15,32 +15,33 @@
  * src/styles/index.css cho các token thích ứng dark mode).
  */
 export const palette = {
-  // Cam thương hiệu của Figma — CTA, link, nav, banner. `light` = hồng đào panel/tile icon.
+  // Cam thương hiệu Figma mới (Tango orange #f47b20) — CTA, hero banner, nav active.
+  // dark = Flame Pea #e2603a (active nav text, hover). light = Peach Cream #fff0dc (nav pill bg, badge bg).
   primary: {
-    DEFAULT: '#E25C31',
-    dark: '#C14A24', // hover/pressed (Figma không định nghĩa — sắc đậm hơn ~15%)
-    light: '#F9DED6', // Hồng đào — nền tile icon, panel phải, track tiến độ
-    mid: '#F4C4B5', // Hồng đào đậm — viền tile, điểm sáng gradient
+    DEFAULT: '#f47b20',
+    dark: '#e2603a',    // Flame Pea — active nav text, pressed state
+    light: '#fff0dc',   // Peach Cream — nav active pill bg, icon tile bg
+    mid: '#ffdba8',     // warm gold mid — track, highlight
   },
-  // Vàng — badge "sắp tới" (Figma: nền #FEF3C7, chữ #B45309)
+  // Vàng — badge "sắp tới"
   secondary: {
     DEFAULT: '#B45309',
     light: '#FEF3C7',
     dark: '#92400E',
   },
-  // Xanh lá — trạng thái thành công/sức khoẻ (Figma không có; giữ sắc trung tính dễ đọc)
+  // Xanh lá — trạng thái thành công/sức khoẻ
   sage: {
     DEFAULT: '#2F6B44',
     light: '#DCEEDF',
     dark: '#1F4E30',
   },
   success: {
-    DEFAULT: '#027A48',
+    DEFAULT: '#3bc36b', // Emerald — Figma health/done state
     light: '#D1FADF',
   },
   danger: {
-    DEFAULT: '#BA1A1A', // Figma: chữ badge "gấp"
-    light: '#FFDAD6', // Figma: nền badge "gấp"
+    DEFAULT: '#BA1A1A',
+    light: '#FFDAD6',
   },
   warning: {
     DEFAULT: '#B45309',
@@ -52,25 +53,25 @@ export const palette = {
     mid: '#22d3ee',
     dark: '#0284c7',
   },
-  surface: '#FFFFFF', // Thẻ/card trắng (Figma)
-  bg: '#F3F3F3', // Nền trang (Figma: vùng nội dung giữa)
-  border: '#EBD8CB', // Viền/đường kẻ (Figma)
-  muted: '#4C4C4C', // Chữ phụ
+  surface: '#FFFFFF',
+  bg: '#f8f5f1',      // Figma: warm cream page background
+  border: '#e8ddd6',  // Figma: warm card border
+  muted: '#85705e',   // Cement — Figma muted/secondary text
   ink: {
-    DEFAULT: '#000000', // Chữ chính — Figma dùng đen thuần
-    soft: '#343434',
-    faint: '#4C4C4C',
+    DEFAULT: '#1f1712', // Oil — Figma dark text
+    soft: '#85705e',    // Cement — secondary text
+    faint: '#b9aea4',   // Silk — placeholder/disabled
   },
-  // Thang trung tính "hồng đào" — thay slate/gray. 100 = hồng đào Figma, 200 = viền Figma.
+  // Thang ấm — 50/100 dùng cho nav pill, badge, track nền.
   warm: {
-    50: '#FCEFEA',
-    100: '#F9DED6',
-    200: '#EBD8CB',
-    300: '#F4C4B5',
-    400: '#D9A08E',
-    500: '#A9705C',
-    900: '#343434',
-    950: '#000000',
+    50: '#fff9f1',
+    100: '#fff0dc',   // Peach Cream — active nav pill bg
+    200: '#e8ddd6',   // card border
+    300: '#f8c17c',
+    400: '#d9860a',
+    500: '#a06d36',
+    900: '#3a2a20',
+    950: '#1f1712',
   },
   tint: {
     blue: '#eff6ff',
@@ -80,17 +81,16 @@ export const palette = {
     purple: '#faf5ff',
     cyan: '#ecfeff',
   },
-  // Dark mode (token chuẩn bị, giữ tinh thần cam đào — nền nâu than thay vì xám lạnh). Trang Ông bà
-  // luôn ép sáng (Rule 05). Giá trị ước lượng — Figma chưa có bản tối.
+  // Dark mode — tinh thần cam vàng ấm, nền nâu than. Trang Ông bà luôn ép sáng.
   dark: {
-    bg: '#1B1210',
-    surface: '#2A1D18',
-    surfaceAlt: '#3A2A23',
-    border: '#4E3B32',
-    ink: '#FBF3EE',
-    inkSoft: '#E6D3C8',
-    inkFaint: '#B79A8B',
-    primary: '#F27E58',
+    bg: '#201a14',
+    surface: '#2e2318',
+    surfaceAlt: '#3d2e20',
+    border: '#4e3b2a',
+    ink: '#fdf6ee',
+    inkSoft: '#e8d5be',
+    inkFaint: '#b09070',
+    primary: '#f5902e',
     secondary: '#E0A03B',
     sage: '#5FAE79',
   },

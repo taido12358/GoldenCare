@@ -7,36 +7,33 @@
      bg-primary...) qua `rgb(var(--color-x) / <alpha-value>)`. Giá trị dark lấy từ
      `palette.dark` (src/config/theme.ts) — đã chuẩn bị sẵn từ trước, giờ mới thật sự bật UI. */
   :root {
-    --color-bg: 243 243 243;
+    --color-bg: 248 245 241;       /* #f8f5f1 — warm cream */
     --color-surface: 255 255 255;
-    --color-border: 235 216 203;
-    --color-muted: 60 60 60;
-    --color-ink: 0 0 0;
-    --color-ink-soft: 48 48 48;
-    --color-ink-faint: 60 60 60;
-    --color-primary: 226 92 49;
+    --color-border: 232 221 214;   /* #e8ddd6 — warm card border */
+    --color-muted: 133 112 94;     /* #85705e — cement */
+    --color-ink: 31 23 18;         /* #1f1712 — oil */
+    --color-ink-soft: 133 112 94;  /* #85705e — cement */
+    --color-ink-faint: 185 174 164; /* #b9aea4 — silk */
+    --color-primary: 244 123 32;   /* #f47b20 — tango orange */
     --color-secondary: 180 83 9;
     --color-sage: 47 107 68;
-    --color-warm-50: 252 239 234;
-    --color-warm-100: 249 222 214;
+    --color-warm-50: 255 249 241;  /* #fff9f1 */
+    --color-warm-100: 255 240 220; /* #fff0dc — peach cream */
   }
 
   .dark {
-    --color-bg: 27 18 16;
-    --color-surface: 42 29 24;
-    --color-border: 78 59 50;
-    --color-muted: 183 154 139;
-    --color-ink: 251 243 238;
-    --color-ink-soft: 230 211 200;
-    --color-ink-faint: 183 154 139;
-    --color-primary: 242 126 88;
+    --color-bg: 32 26 20;
+    --color-surface: 46 35 24;
+    --color-border: 78 59 42;
+    --color-muted: 176 144 112;
+    --color-ink: 253 246 238;
+    --color-ink-soft: 232 213 190;
+    --color-ink-faint: 176 144 112;
+    --color-primary: 245 144 46;
     --color-secondary: 224 160 59;
     --color-sage: 95 174 121;
-    /* warm-50/100 (chip/track nền) — chưa có giá trị "surfaceAlt" thứ 2 chuẩn bị sẵn ngoài
-       palette.dark.surfaceAlt, dùng lại cho cả 2 mức (khác biệt 50 vs 100 ở light mode rất nhỏ
-       — 2 màu kem gần nhau — không đáng tạo thêm 1 token dark riêng cho khác biệt không thấy rõ). */
-    --color-warm-50: 27 18 16;
-    --color-warm-100: 58 42 35;
+    --color-warm-50: 32 26 20;
+    --color-warm-100: 61 46 32;
   }
 
   /* Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx (normal/large/x-large) đã có UI chọn, đã lưu được
