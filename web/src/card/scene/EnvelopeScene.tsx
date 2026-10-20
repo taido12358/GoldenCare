@@ -118,6 +118,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   const envRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const { envH, panelH } = useDims(envRef, panelRef)
 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
@@ -171,10 +172,18 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
     burst.current?.clear()
     setFlapBehind(false)
     setPhase('closed')
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0 }
   }, [])
 
   const open = useCallback(() => {
     if (phase !== 'closed') return
+    if (!audioRef.current) {
+      audioRef.current = new Audio('/music-loop.webm')
+      audioRef.current.loop = true
+      audioRef.current.volume = 0.5
+    }
+    audioRef.current.currentTime = 0
+    audioRef.current.play().catch(() => {})
     if (reduce) { setFlapBehind(true); setPhase('revealed'); return }
     try { navigator.vibrate?.(18) } catch { /* thiết bị không hỗ trợ rung */ }
     setPhase('cracking')
@@ -205,6 +214,7 @@ export function EnvelopeScene({ card, afterReveal, autoOpenMs }: Props) {
   }, [phase, reduce])
 
   useEffect(() => () => clearTimers(), [])
+  useEffect(() => () => { audioRef.current?.pause() }, [])
   useEffect(() => { reset() }, [card.template, card.recipient, card.message, reset])
   useEffect(() => {
     if (autoOpenMs == null) return
