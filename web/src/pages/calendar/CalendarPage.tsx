@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   addMonths, addYears, eachDayOfInterval, endOfMonth, endOfWeek,
@@ -68,7 +69,7 @@ export default function CalendarPage() {
   const firstEventsKey = currentFamily ? eventsKey(currentFamily.id, `${getYear(new Date())}-01-01`, `${getYear(new Date())}-12-31`) : ''
   const [events, setEvents] = useState<CalendarEvent[]>(() => cacheGet<CalendarEvent[]>(firstEventsKey) ?? [])
   const [loading, setLoading] = useState(() => cacheGet(firstEventsKey) === undefined)
-  const [view, setView] = useState<ViewMode>('year')
+  const [view, setView] = useState<ViewMode>('month')
   const [anchor, setAnchor] = useState(() => new Date())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [calMode, setCalMode] = useState<CalMode>('lunar') // mặc định hiển thị Âm lịch
@@ -241,7 +242,9 @@ export default function CalendarPage() {
     [view, anchor],
   )
 
+  const [navDir, setNavDir] = useState(0)
   const step = (dir: number) => {
+    setNavDir(dir)
     setSelectedKey(null)
     setAnchor(a => view === 'year' ? addYears(a, dir) : addMonths(a, dir))
   }
@@ -371,15 +374,26 @@ export default function CalendarPage() {
             )}
           </section>
 
-          {/* ── VIEW: THÁNG ── */}
+          {/* ── VIEW: THÁNG — 2-col on lg+ ── */}
           {view === 'month' && (
-            <Card padding="sm" className="bg-surface">
+            <div className="flex flex-col lg:flex-row gap-4">
+            <Card padding="sm" className="bg-surface flex-1 overflow-hidden">
               <div className="grid grid-cols-7 mb-1">
                 {WEEKDAYS.map(d => (
                   <div key={d} className="text-center text-xs font-extrabold text-muted uppercase py-2">{d}</div>
                 ))}
               </div>
-              <div className="space-y-1">
+              <AnimatePresence mode="popLayout" custom={navDir}>
+              <motion.div key={format(anchor, 'yyyy-MM')} custom={navDir}
+                variants={{
+                  enter: (d: number) => ({ x: d >= 0 ? '100%' : '-100%', opacity: 0 }),
+                  center: { x: 0, opacity: 1 },
+                  exit: (d: number) => ({ x: d >= 0 ? '-100%' : '100%', opacity: 0 }),
+                }}
+                initial="enter" animate="center" exit="exit"
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-1"
+              >
                 {monthWeeks.map((week, wi) => (
                   <div key={wi} className="grid grid-cols-7 gap-1">
                     {week.map(day => {
@@ -441,11 +455,87 @@ export default function CalendarPage() {
                     })}
                   </div>
                 ))}
-              </div>
+              </motion.div>
+              </AnimatePresence>
             </Card>
+
+            {/* Day detail panel — sticky on desktop */}
+            <aside className="lg:w-[320px] lg:flex-shrink-0">
+              <AnimatePresence mode="wait">
+              {selectedKey ? (
+                <motion.div key={selectedKey}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="bg-surface rounded-3xl border border-border/70 shadow-sm p-4 space-y-3 lg:sticky lg:top-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className={`font-extrabold text-ink ${isElder ? 'text-base' : 'text-sm'}`}>
+                      {format(parseKey(selectedKey), 'dd/MM/yyyy')}
+                      <span className="ml-2 text-xs font-medium text-muted">
+                        {(() => { const l = solarToLunar(...(selectedKey.split('-').map(Number) as [number, number, number])); return `AL ${l.lunarDay}/${l.lunarMonth}` })()}
+                      </span>
+                    </h2>
+                    <div className="flex gap-1.5 flex-wrap">
+                      <Button size="sm" onClick={() => navigate(addUrl(selectedKey))}>
+                        <Icon name="plus" size={13} weight="bold" /> Thêm
+                      </Button>
+                      <Button size="sm" variant="outline" loading={creatingPhoto} onClick={() => quickAddPhoto(selectedKey)}>
+                        <Icon name="camera" size={13} /> Ảnh
+                      </Button>
+                    </div>
+                  </div>
+
+                  {selectedEvents.length === 0 && selectedMemories.length === 0 && selectedGreetings === 0 && selectedMeds === 0 && (
+                    <p className="text-sm font-medium text-muted bg-warm-50 rounded-2xl px-3 py-4 text-center">Ngày này trống. Thêm ngày đặc biệt nhé!</p>
+                  )}
+
+                  {selectedEvents.length > 0 && (
+                    <div className="space-y-2">
+                      {selectedEvents.map(ev => (
+                        <EventCard key={ev.id} ev={ev} currentFamilyId={currentFamily?.id} onDelete={setPendingDeleteId} onOpen={id => navigate(`/calendar/event/${id}`)} />
+                      ))}
+                    </div>
+                  )}
+
+                  {selectedMemories.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="eyebrow flex items-center gap-1.5"><Icon name="camera" size={13} /> Ảnh · {selectedMemories.length}</p>
+                      {selectedMemories.map(m => <MemoryCard key={m.id} memory={m} onClick={() => navigate(`/memories/${m.id}`)} />)}
+                    </div>
+                  )}
+
+                  {(selectedGreetings > 0 || selectedMeds > 0) && (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedGreetings > 0 && (
+                        <button onClick={() => navigate('/greetings')} className="inline-flex items-center gap-1.5 px-3 py-2 bg-secondary-light rounded-2xl text-xs font-bold text-secondary-dark">
+                          <Icon name="mail-heart" size={13} /> {selectedGreetings} lời chúc
+                        </button>
+                      )}
+                      {selectedMeds > 0 && (
+                        <button onClick={() => navigate('/health/medications')} className="inline-flex items-center gap-1.5 px-3 py-2 bg-info-light rounded-2xl text-xs font-bold text-info">
+                          <Icon name="bandaids" size={13} /> {selectedMeds} thuốc
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div key="empty"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className="hidden lg:flex bg-surface rounded-3xl border border-border/70 p-6 items-center justify-center h-40 text-center"
+                >
+                  <p className="text-sm text-muted">Chọn một ngày để xem chi tiết</p>
+                </motion.div>
+              )}
+              </AnimatePresence>
+            </aside>
+            </div>
           )}
 
-          {/* ── VIEW: NĂM (mặc định) ── */}
+          {/* ── VIEW: NĂM ── */}
           {view === 'year' && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {yearMonths.map(mDate => {
@@ -494,57 +584,28 @@ export default function CalendarPage() {
             </div>
           )}
 
-          {/* Ngày đang chọn: sự kiện + ảnh + lối tắt thêm */}
+          {/* Mobile day detail — shows below calendar on small screens */}
           {view === 'month' && selectedKey && (
-            <section className="space-y-3" aria-label={`Ngày ${format(parseKey(selectedKey), 'dd/MM/yyyy')}`}>
+            <section className="lg:hidden space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-extrabold text-ink">
+                <h2 className="text-sm font-extrabold text-ink">
                   {format(parseKey(selectedKey), 'dd/MM/yyyy')}
-                  <span className="ml-2 text-sm font-medium text-muted">
-                    {(() => { const l = solarToLunar(...(selectedKey.split('-').map(Number) as [number, number, number])); return `Âm lịch ${l.lunarDay}/${l.lunarMonth}` })()}
+                  <span className="ml-2 text-xs font-medium text-muted">
+                    {(() => { const l = solarToLunar(...(selectedKey.split('-').map(Number) as [number, number, number])); return `AL ${l.lunarDay}/${l.lunarMonth}` })()}
                   </span>
                 </h2>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => navigate(addUrl(selectedKey))}><Icon name="plus" size={14} weight="bold" /> Thêm ngày đặc biệt</Button>
-                  <Button size="sm" variant="outline" loading={creatingPhoto} onClick={() => quickAddPhoto(selectedKey)}><Icon name="camera" size={14} /> Thêm ảnh</Button>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => navigate(addUrl(selectedKey))}><Icon name="plus" size={13} weight="bold" /> Thêm</Button>
+                  <Button size="sm" variant="outline" loading={creatingPhoto} onClick={() => quickAddPhoto(selectedKey)}><Icon name="camera" size={13} /> Ảnh</Button>
                 </div>
               </div>
-
               {selectedEvents.length === 0 && selectedMemories.length === 0 && selectedGreetings === 0 && selectedMeds === 0 && (
-                <p className="text-sm font-medium text-muted bg-warm-50 rounded-2xl px-4 py-5 text-center">Ngày này chưa có gì. Bấm “Thêm ngày đặc biệt” hoặc “Thêm ảnh” nhé.</p>
+                <p className="text-sm font-medium text-muted bg-warm-50 rounded-2xl px-4 py-4 text-center">Ngày này trống.</p>
               )}
-
-              {selectedEvents.length > 0 && (
-                <div className="grid gap-3 stagger-list">
-                  {selectedEvents.map(ev => (
-                    <EventCard key={ev.id} ev={ev} currentFamilyId={currentFamily?.id} onDelete={setPendingDeleteId} onOpen={id => navigate(`/calendar/event/${id}`)} />
-                  ))}
-                </div>
-              )}
-
-              {selectedMemories.length > 0 && (
-                <div className="space-y-2">
-                  <p className="eyebrow flex items-center gap-1.5"><Icon name="camera" size={13} /> Ảnh kỷ niệm · {selectedMemories.length}</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {selectedMemories.map(m => <MemoryCard key={m.id} memory={m} onClick={() => navigate(`/memories/${m.id}`)} />)}
-                  </div>
-                </div>
-              )}
-
-              {(selectedGreetings > 0 || selectedMeds > 0) && (
-                <div className="flex flex-wrap gap-2">
-                  {selectedGreetings > 0 && (
-                    <button onClick={() => navigate('/greetings')} className="inline-flex items-center gap-1.5 px-3 py-2 bg-secondary-light rounded-2xl text-xs font-bold text-secondary-dark">
-                      <Icon name="mail-heart" size={13} /> {selectedGreetings} lời chúc
-                    </button>
-                  )}
-                  {selectedMeds > 0 && (
-                    <button onClick={() => navigate('/health/medications')} className="inline-flex items-center gap-1.5 px-3 py-2 bg-info-light rounded-2xl text-xs font-bold text-info">
-                      <Icon name="bandaids" size={13} /> {selectedMeds} lần uống thuốc
-                    </button>
-                  )}
-                </div>
-              )}
+              {selectedEvents.map(ev => (
+                <EventCard key={ev.id} ev={ev} currentFamilyId={currentFamily?.id} onDelete={setPendingDeleteId} onOpen={id => navigate(`/calendar/event/${id}`)} />
+              ))}
+              {selectedMemories.map(m => <MemoryCard key={m.id} memory={m} onClick={() => navigate(`/memories/${m.id}`)} />)}
             </section>
           )}
         </>

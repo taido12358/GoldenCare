@@ -1,13 +1,12 @@
 import { ReactNode, useCallback, useMemo, useState } from 'react'
+import { LayoutGroup, motion } from 'framer-motion'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
 import { useNotificationStore } from '../store/useNotificationStore'
 import { useGreetingUnreadStore } from '../store/useGreetingUnreadStore'
-import { useHeaderStore } from '../store/useHeaderStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
-import { AvatarUploader } from './AvatarUploader'
 import { HeaderPicker } from './HeaderPicker'
 import { Logo } from './Logo'
 import { NotificationBell } from './NotificationBell'
@@ -15,15 +14,22 @@ import { Icon, IconName } from './Icon'
 import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
 import { useAppConfig } from '../hooks/useAppConfig'
-import { useHeaderImage } from '../hooks/useHeaderImage'
 import { useGreetingUnreadPolling } from '../hooks/useGreetingUnreadPolling'
+import { getNameInitials } from '../utils/avatarGradient'
 
 interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; flag?: 'family_tree'; disabled?: boolean }
 
-// Menu gọn: 7 mục chính. "Cài đặt" nằm ở thẻ người dùng (bên phải) và cuối thanh bên trái.
-// Icon theo Figma (bộ Phosphor).
 export const PHOTOS_PATH = '/photos'
-const NAV_ITEMS: NavItem[] = [
+
+// Desktop top-nav items (3 main routes matching Figma)
+const TOP_NAV: NavItem[] = [
+  { to: '/home', icon: 'layout', label: 'Trang chủ' },
+  { to: '/calendar', icon: 'calendar', label: 'Lịch' },
+  { to: '/family-tree', icon: 'share', label: 'Cây gia phả', flag: 'family_tree' },
+]
+
+// Full nav for mobile drawer/bottom bar
+const ALL_NAV: NavItem[] = [
   { to: '/home', icon: 'layout', label: 'Trang chủ' },
   { to: '/calendar', icon: 'calendar', label: 'Lịch' },
   { to: PHOTOS_PATH, icon: 'image', label: 'Ảnh' },
@@ -35,16 +41,6 @@ const NAV_ITEMS: NavItem[] = [
 
 interface LayoutProps { children: ReactNode }
 
-function familyRoleLabel(role: string | undefined): string {
-  if (role === 'admin') return 'Quản trị gia đình'
-  if (role === 'elder') return 'Người thân lớn tuổi'
-  return 'Thành viên'
-}
-
-/**
- * Khung ứng dụng theo Figma (frame 1440 px): sidebar cam 180 px · vùng nội dung giữa (nền #F3F3F3)
- * · panel phải 316 px (chỉ từ breakpoint `xl`) luôn là thẻ người dùng. Dưới `md` sidebar thành ngăn kéo.
- */
 export function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuthStore()
   const { currentFamily, clearFamily } = useFamilyStore()
@@ -52,22 +48,23 @@ export function Layout({ children }: LayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const openSearch = useSearchModalStore(s => s.open)
-  const openHeaderPicker = useHeaderStore(s => s.openPicker)
-  const coverSrc = useHeaderImage()
+  const greetingUnread = useGreetingUnreadStore(s => s.count)
   useGreetingUnreadPolling()
-  // Panel phải luôn có thẻ người dùng; trang nào cần thêm nội dung thì đặt vào ô bên dưới qua <RightPanel>.
-  const setCustom = useCallback(() => {}, [])
+
+  const setCustom = useCallback((_custom: boolean) => {}, [])
   const panelCtx = useMemo(() => ({ slot, setCustom }), [slot, setCustom])
 
   const appConfig = useAppConfig()
   const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
-  const navItems = NAV_ITEMS
-    .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
-    // Nếu có flag: giữ item nhưng đánh dấu disabled khi flag tắt (thay vì ẩn hẳn → nav nhất quán)
-    .map(item => ({ ...item, disabled: !!(item.flag && !appConfig?.[item.flag]) }))
-    .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item))
 
-  const greetingUnread = useGreetingUnreadStore(s => s.count)
+  const resolveItems = (items: NavItem[]) =>
+    items
+      .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
+      .map(item => ({ ...item, disabled: !!(item.flag && !appConfig?.[item.flag]) }))
+      .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item))
+
+  const topNavItems = resolveItems(TOP_NAV)
+  const allNavItems = resolveItems(ALL_NAV)
 
   const handleLogout = async () => {
     try { await authService.logout() } catch { /* ignore */ }
@@ -76,101 +73,137 @@ export function Layout({ children }: LayoutProps) {
     navigate('/login')
   }
 
-  const roleText = familyRoleLabel(currentFamily?.my_role)
-
-  const settingsLink = (onNavigate?: () => void) => (
-    <NavLink
-      to="/settings"
-      onClick={onNavigate}
-      className={({ isActive }) => `flex items-center gap-2.5 text-sm font-semibold transition-colors ${isActive ? 'text-white' : 'text-warm-200 hover:text-white'}`}
-    >
-      <Icon name="settings" size={20} /> Cài đặt
-    </NavLink>
-  )
-
-  const renderNav = (onNavigate?: () => void) => (
-    <nav data-tour="nav" className="flex-1 overflow-y-auto pt-10 pl-[18px] space-y-[30px]" aria-label="Điều hướng chính">
-      {navItems.map(item =>
-        item.disabled ? (
-          <div
-            key={item.to}
-            title="Sắp ra mắt"
-            aria-disabled="true"
-            className="flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold text-warm-200/40 cursor-not-allowed select-none"
-          >
-            <Icon name={item.icon} size={24} />
-            <span className="flex-1">{item.label}</span>
-            <span className="text-[9px] font-bold uppercase tracking-wide bg-white/15 text-white/60 rounded-full px-2 py-0.5 mr-2">Soon</span>
-          </div>
-        ) : (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              `flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold transition-colors duration-200 ${
-                isActive ? 'bg-surface text-primary' : 'text-warm-200 hover:text-white'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
-                <span className="flex-1">{item.label}</span>
-                {item.to === '/greetings' && greetingUnread > 0 && (
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white text-primary text-[10px] font-extrabold flex items-center justify-center flex-shrink-0">
-                    {greetingUnread > 9 ? '9+' : greetingUnread}
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
-        )
-      )}
-    </nav>
-  )
+  const userInitials = user?.name ? getNameInitials(user.name) : '?'
 
   return (
     <RightPanelContext.Provider value={panelCtx}>
-      <div className="flex h-screen bg-bg overflow-hidden">
-        {/* Sidebar — desktop */}
-        <aside className="hidden md:flex flex-col w-[180px] bg-primary flex-shrink-0 relative z-20">
-          <Link to="/landing" aria-label="Golden Memories — về trang giới thiệu" title="Về trang giới thiệu" className="pt-8 pl-[26px] pr-3 flex items-center gap-2.5 min-w-0 hover:opacity-90 transition-opacity">
-            <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="bg-white/20 shadow-none" />
-            <p className="text-[11px] leading-tight font-semibold text-white min-w-0">
-              Golden<br />Memories
-            </p>
+      <div className="flex flex-col h-screen bg-bg overflow-hidden">
+
+        {/* ── TOP NAVBAR ── */}
+        <header className="hidden md:flex items-center justify-between h-[64px] px-6 bg-surface border-b border-border/60 flex-shrink-0 z-30">
+          {/* Logo + brand */}
+          <Link to="/landing" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity flex-shrink-0" aria-label="Golden Memories">
+            <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="shadow-none" />
+            <span className="text-sm font-extrabold text-ink leading-tight hidden lg:block">Golden<br />Memories</span>
           </Link>
-          {renderNav()}
-          {/* Profile nhỏ + cài đặt + đăng xuất ở cuối sidebar */}
-          <div className="px-[18px] pb-6 space-y-3">
-            <NavLink to="/settings/profile" className="flex items-center gap-2.5 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors px-3 py-2.5">
-              <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-white truncate leading-tight">{user?.name ?? 'Người dùng'}</p>
-                <p className="text-[11px] text-warm-200 truncate">{roleText}</p>
-              </div>
-              {user?.role !== 'elder' && (
-                <span className="2xl:hidden text-white [&_*]:!text-white"><NotificationBell /></span>
+
+          {/* Desktop nav links */}
+          <LayoutGroup id="top-nav">
+            <nav className="flex items-center gap-1" aria-label="Điều hướng chính">
+              {topNavItems.map(item =>
+                item.disabled ? (
+                  <span
+                    key={item.to}
+                    title="Sắp ra mắt"
+                    className="px-4 py-2 rounded-2xl text-sm font-semibold text-muted/40 cursor-not-allowed select-none"
+                  >
+                    {item.label}
+                  </span>
+                ) : (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) =>
+                      `relative px-4 py-2 rounded-2xl text-sm font-semibold transition-colors duration-150 ${
+                        isActive ? 'text-primary' : 'text-ink-soft hover:text-ink'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId="nav-pill"
+                            className="absolute inset-0 bg-warm-100 rounded-2xl"
+                            transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                          />
+                        )}
+                        <span className="relative z-10">{item.label}</span>
+                        {item.to === homeUrl && greetingUnread > 0 && (
+                          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-extrabold flex items-center justify-center z-20">
+                            {greetingUnread > 9 ? '9+' : greetingUnread}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </NavLink>
+                )
+              )}
+            </nav>
+          </LayoutGroup>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <button
+              onClick={openSearch}
+              className="p-2 rounded-xl text-ink-soft hover:bg-warm-50 hover:text-ink transition-colors"
+              aria-label="Tìm kiếm"
+            >
+              <Icon name="search" size={18} />
+            </button>
+            {user?.role !== 'elder' && <NotificationBell />}
+            {user?.role !== 'elder' && (
+              <motion.button
+                onClick={() => navigate('/family-group')}
+                whileHover={{ scale: 1.04, boxShadow: '0 4px 16px rgba(226,92,49,.35)' }}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                className="hidden lg:flex items-center gap-1.5 px-4 py-2 bg-primary hover:brightness-105 text-white text-sm font-bold rounded-full relative overflow-hidden"
+              >
+                <span className="absolute inset-0 -skew-x-[20deg] animate-sheen bg-white/20 pointer-events-none" />
+                <span className="relative flex items-center gap-1.5">
+                  <Icon name="plus" size={14} weight="bold" /> Thêm thành viên
+                </span>
+              </motion.button>
+            )}
+            <NavLink to="/settings/profile" className="flex-shrink-0">
+              {user?.avatar_url ? (
+                <Avatar src={user.avatar_url} name={user.name} size="sm" />
+              ) : (
+                <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-extrabold">
+                  {userInitials}
+                </div>
               )}
             </NavLink>
-            {settingsLink()}
-            <button onClick={handleLogout} className="2xl:hidden flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
-              <Icon name="logout" size={20} /> Đăng xuất
-            </button>
           </div>
-        </aside>
+        </header>
 
-        {/* Ngăn kéo — mobile */}
+        {/* ── MOBILE HEADER ── */}
+        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-border/60 flex-shrink-0 z-20">
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="text-ink-soft p-1.5 rounded-xl active:scale-90 transition-transform"
+            aria-label="Mở menu"
+          >
+            <Icon name="menu" size={24} />
+          </button>
+          <Link to="/landing" className="flex items-center gap-2">
+            <Logo sizeClass="w-7 h-7" rounded="rounded-lg" boxClass="shadow-none" />
+            <span className="font-semibold text-primary text-base tracking-tight">Golden Memories</span>
+          </Link>
+          <div className="flex items-center gap-1.5">
+            {user?.role !== 'elder' && (
+              <button onClick={openSearch} className="p-1.5 text-ink-soft rounded-xl active:scale-90" aria-label="Tìm kiếm">
+                <Icon name="search" size={20} />
+              </button>
+            )}
+            {user?.role !== 'elder' && <NotificationBell />}
+            <NavLink to="/settings/profile">
+              <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
+            </NavLink>
+          </div>
+        </header>
+
+        {/* ── MOBILE DRAWER ── */}
         {mobileOpen && (
           <div className="fixed inset-0 z-50 md:hidden" onClick={() => setMobileOpen(false)}>
             <div className="absolute inset-0 bg-ink/50 animate-fade-in" />
             <aside
-              className="absolute left-0 top-0 bottom-0 w-[220px] bg-primary flex flex-col animate-slide-right"
+              className="absolute left-0 top-0 bottom-0 w-[240px] bg-primary flex flex-col animate-slide-right"
               onClick={e => e.stopPropagation()}
             >
-              <div className="pt-6 pl-[26px] pr-3 flex items-center justify-between">
-                <Link to="/landing" onClick={() => setMobileOpen(false)} aria-label="Golden Memories — về trang giới thiệu" className="flex items-center gap-2.5">
+              <div className="pt-6 pl-6 pr-3 flex items-center justify-between">
+                <Link to="/landing" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
                   <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="bg-white/20 shadow-none" />
                   <p className="text-[11px] leading-tight font-semibold text-white">Golden<br />Memories</p>
                 </Link>
@@ -178,17 +211,37 @@ export function Layout({ children }: LayoutProps) {
                   <Icon name="x" size={22} />
                 </button>
               </div>
-              {renderNav(() => setMobileOpen(false))}
-              <div className="px-[26px] pb-6 space-y-3">
-                <div className="flex items-center gap-2.5 text-white">
-                  <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{user?.name ?? 'Người dùng'}</p>
-                    <p className="text-xs text-warm-200">{roleText}</p>
-                  </div>
-                </div>
-                {settingsLink(() => setMobileOpen(false))}
-                <button onClick={handleLogout} className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors">
+              <nav className="flex-1 overflow-y-auto pt-8 pl-4 space-y-1" aria-label="Menu di động">
+                {allNavItems.map(item =>
+                  item.disabled ? null : (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 px-4 py-3 rounded-l-3xl text-sm font-semibold transition-colors ${
+                          isActive ? 'bg-surface text-primary' : 'text-warm-200 hover:text-white'
+                        }`
+                      }
+                    >
+                      <Icon name={item.icon} size={22} />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  )
+                )}
+              </nav>
+              <div className="px-4 pb-8 space-y-3 border-t border-white/20 pt-4">
+                <NavLink
+                  to="/settings"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors"
+                >
+                  <Icon name="settings" size={20} /> Cài đặt
+                </NavLink>
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors"
+                >
                   <Icon name="logout" size={20} /> Đăng xuất
                 </button>
               </div>
@@ -196,88 +249,27 @@ export function Layout({ children }: LayoutProps) {
           </div>
         )}
 
-        {/* Nội dung giữa */}
-        <div className="flex-1 flex flex-col overflow-hidden relative z-10 min-w-0">
-          {/* Header mobile */}
-          <header className="md:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-border flex-shrink-0 relative z-20">
-            <button onClick={() => setMobileOpen(true)} className="text-ink-soft p-1.5 rounded-xl active:scale-90 transition-transform" aria-label="Mở menu">
-              <Icon name="menu" size={24} />
-            </button>
-            <Link to="/landing" aria-label="Golden Memories — về trang giới thiệu" className="flex items-center gap-2 min-w-0">
-              <Logo sizeClass="w-7 h-7" rounded="rounded-lg" boxClass="shadow-none" />
-              <span className="font-semibold text-primary text-base tracking-tight">Golden Memories</span>
-            </Link>
-            <div className="flex items-center gap-1.5">
-              {user?.role !== 'elder' && (
-                <>
-                  <button onClick={openSearch} className="p-1.5 text-ink-soft rounded-xl active:scale-90 transition-transform" aria-label="Tìm kiếm">
-                    <Icon name="search" size={20} />
-                  </button>
-                  <NotificationBell />
-                </>
-              )}
-              <NavLink to="/settings/profile">
-                <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-              </NavLink>
-            </div>
-          </header>
+        {/* ── CONTENT ── */}
+        <main
+          className="flex-1 overflow-y-auto focus:outline-none"
+          style={{ paddingBottom: 'max(64px, calc(64px + env(safe-area-inset-bottom)))' }}
+        >
+          {children}
+        </main>
 
-          <main className="flex-1 overflow-y-auto focus:outline-none md:pb-0" style={{ paddingBottom: 'max(64px, calc(64px + env(safe-area-inset-bottom)))' }}>
-            {children}
-          </main>
-
-          {/* Bottom nav — mobile only, thay thế cho drawer navigation */}
-          <BottomNav navItems={navItems} homeUrl={homeUrl} />
-        </div>
-
-        {/* Panel phải: thẻ người dùng đầy đủ — chỉ hiện trên màn hình rất rộng (≥1536px) */}
-        <aside className="hidden 2xl:flex flex-col w-[316px] bg-primary-light flex-shrink-0 relative z-10 overflow-y-auto">
-          <div className="relative h-[190px] flex-shrink-0">
-            <img src={coverSrc} alt="" aria-hidden decoding="async" className="absolute inset-0 w-full h-full object-cover" />
-            <div aria-hidden className="absolute inset-0" style={{ backgroundImage: 'linear-gradient(180deg, rgba(58,22,8,0.35) 0%, rgba(58,22,8,0.05) 55%, #F9DED6 100%)' }} />
-            <div className="relative flex items-center justify-between px-5 pt-5">
-              <button
-                type="button"
-                onClick={openHeaderPicker}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/35 hover:bg-black/55 backdrop-blur px-3 py-2 text-xs font-bold text-white transition-colors"
-              >
-                <Icon name="camera" size={14} /> Đổi ảnh bìa
-              </button>
-              {user?.role !== 'elder' && <span className="rounded-full bg-black/35 backdrop-blur text-white [&_*]:!text-white"><NotificationBell /></span>}
-            </div>
-          </div>
-          <div className="px-6 -mt-[62px] relative flex flex-col items-center text-center">
-            <div data-tour="user"><AvatarUploader size={112} /></div>
-            <p className="text-lg font-semibold text-ink mt-3 break-words max-w-full">{user?.name ?? 'Người dùng'}</p>
-            {currentFamily && <p className="text-sm font-medium text-primary mt-0.5">{currentFamily.name}</p>}
-            <p className="text-xs font-medium text-ink-soft mt-0.5">{roleText}</p>
-            <div className="flex gap-2 mt-4 w-full">
-              <NavLink to="/settings" className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-surface hover:bg-white text-primary text-sm font-semibold py-2.5 shadow-sm transition-colors">
-                <Icon name="settings" size={16} /> Cài đặt
-              </NavLink>
-              <button onClick={handleLogout} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-surface hover:bg-white text-ink-soft hover:text-primary text-sm font-semibold py-2.5 shadow-sm transition-colors">
-                <Icon name="logout" size={16} /> Đăng xuất
-              </button>
-            </div>
-          </div>
-          <div className="px-6 pb-8 mt-5">
-            <div ref={setSlot} />
-          </div>
-        </aside>
+        {/* ── MOBILE BOTTOM NAV ── */}
+        <BottomNav navItems={allNavItems} homeUrl={homeUrl} />
       </div>
       <HeaderPicker />
+      {/* Keep slot ref available for pages that use RightPanel */}
+      <div ref={setSlot} className="hidden" />
     </RightPanelContext.Provider>
   )
 }
 
-/* ── Bottom navigation bar (mobile only) ──
-   Hiển thị 5 mục quan trọng nhất để di chuyển nhanh mà không cần mở drawer.
-   Ẩn hoàn toàn trên md+ (sidebar thay thế). Người thân vẫn không thấy (sidebar của họ
-   dùng cùng navItems sau khi lọc role). */
 function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
   const unread = useNotificationStore(s => s.unread)
   const greetingUnread = useGreetingUnreadStore(s => s.count)
-  // 5 mục ưu tiên cao nhất: Trang chủ, Lịch, Ảnh, Lời chúc, Sức khỏe (daily med check > nav gia đình)
   const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', PHOTOS_PATH, '/greetings', '/health', '/family-group']
   const items = [...navItems]
     .filter(item => !item.disabled)
@@ -293,7 +285,6 @@ function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string
   return (
     <nav
       aria-label="Điều hướng nhanh"
-      data-tour="nav"
       className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-border/60 flex items-stretch safe-area-bottom"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >

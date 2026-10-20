@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import { Card } from './Card'
 import { Icon } from './Icon'
 import { disablePush, enablePush, getPushState, type PushState } from '../utils/webPushClient'
@@ -42,16 +43,22 @@ export function PushToggle() {
           <p className="text-sm font-medium text-ink-soft mt-0.5">Nhận tin khi người thân uống thuốc, bỏ lỡ liều hoặc lâu chưa mở ứng dụng.</p>
         </div>
         {canToggle && (
-          <button
+          <motion.button
             onClick={toggle}
             disabled={busy}
             role="switch"
             aria-checked={state === 'on'}
             aria-label={state === 'on' ? 'Tắt thông báo' : 'Bật thông báo'}
-            className={`relative flex-shrink-0 w-12 h-[26px] rounded-full transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${state === 'on' ? 'bg-primary' : 'bg-border'} ${busy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+            animate={{ backgroundColor: state === 'on' ? 'rgb(226 92 49)' : 'rgb(208 196 184)' }}
+            transition={{ duration: 0.18 }}
+            className={`relative flex-shrink-0 w-12 h-[26px] rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${busy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
           >
-            <span className={`absolute top-[3px] w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${state === 'on' ? 'translate-x-[26px]' : 'translate-x-[3px]'}`} />
-          </button>
+            <motion.span
+              className="absolute top-[3px] w-5 h-5 rounded-full bg-white shadow-sm"
+              animate={{ x: state === 'on' ? 26 : 3 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 28, mass: 0.6 }}
+            />
+          </motion.button>
         )}
       </div>
       {HINT[state] && <p className="text-sm font-medium text-ink-soft bg-primary-light/60 rounded-xl px-3.5 py-2.5">{HINT[state]}</p>}

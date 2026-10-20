@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
@@ -6,7 +7,6 @@ import { authService } from '../../services/authService'
 import { Avatar } from '../../components/Avatar'
 import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
-import { PageHeader } from '../../components/PageHeader'
 import { Icon, IconName } from '../../components/Icon'
 import { PLANS } from '../../config/constants'
 import { ConfirmModal } from '../../components/ConfirmModal'
@@ -113,56 +113,74 @@ export default function SettingsPage() {
       ]
 
   return (
-    <div className="page-container space-y-8 animate-fade-in">
-      <PageHeader
-        variant="hero"
-        icon={<Icon name="settings" size={26} />}
-        eyebrow="Tùy chỉnh"
-        title="Cài đặt"
-        subtitle="Quản lý tài khoản cá nhân, thông tin gia đình và cấu hình ứng dụng"
-      />
-
-      {/* Profile Card — bấm vào dẫn thẳng tới trang Hồ sơ cá nhân */}
-      <Card
-        padding="lg"
-        hoverLift
-        role="button"
-        tabIndex={0}
-        onClick={() => navigate('/settings/profile')}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') navigate('/settings/profile') }}
-        className="bg-surface flex items-center gap-5 border border-border/60 cursor-pointer"
+    <div className="animate-fade-in">
+      {/* Profile header banner */}
+      <motion.div
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="bg-gradient-to-br from-primary to-orange-600 px-6 pt-8 pb-16 relative"
       >
-        <Avatar src={user?.avatar_url} name={user?.name} size="lg" className="ring-4 ring-primary/10" />
-        <div className="flex-1 min-w-0 space-y-1">
-          <h3 className="text-xl font-extrabold text-ink leading-tight">{user?.name}</h3>
-          {(user?.phone || user?.email) && (
-            <p className="text-sm font-bold text-ink-soft">{user?.phone ? `📞 ${user.phone}` : `✉️ ${user?.email}`}</p>
-          )}
-          <span className={`inline-block px-3 py-1.5 rounded-full text-xs font-extrabold ${
-            user?.role === 'elder' ? 'bg-secondary text-white' : 'bg-primary text-white'
-          }`}>
-            {user?.role === 'elder' ? '👵 Người lớn tuổi' : '🧑 Con cháu'}
-          </span>
+        <div className="max-w-3xl mx-auto flex items-end gap-5">
+          <button onClick={() => navigate('/settings/profile')} className="relative flex-shrink-0 hover:opacity-90 transition-opacity">
+            <Avatar src={user?.avatar_url} name={user?.name} size="xl" className="ring-4 ring-white/30" />
+          </button>
+          <div className="flex-1 min-w-0 pb-1">
+            <h1 className="text-2xl font-extrabold text-white leading-tight truncate">{user?.name}</h1>
+            {(user?.phone || user?.email) && (
+              <p className="text-sm text-white/80 mt-0.5">{user?.phone ?? user?.email}</p>
+            )}
+            <span className="inline-block mt-2 px-3 py-1 rounded-full text-xs font-extrabold bg-white/20 text-white">
+              {user?.role === 'elder' ? 'Người lớn tuổi' : 'Con cháu'}
+            </span>
+          </div>
+          <button onClick={() => navigate('/settings/profile')}
+            className="flex-shrink-0 mb-2 flex items-center gap-1.5 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-full text-white text-xs font-bold transition-colors">
+            <Icon name="edit" size={13} /> Chỉnh sửa
+          </button>
         </div>
-        <Icon name="chevron-right" size={18} className="text-ink-faint flex-shrink-0" />
-      </Card>
+      </motion.div>
 
-      {/* Thông báo đẩy (con cháu) + chia sẻ sức khỏe (mọi người, cho chính mình) — ADR-0010 */}
-      {!isElder && <PushToggle />}
-      <HealthSharingToggle />
-      {!isElder && <DigestToggle />}
-      {!isElder && <AiSettingsCard />}
+      {/* Content area — overlaps banner */}
+      <div className="max-w-3xl mx-auto px-5 md:px-8 -mt-8 pb-8 space-y-5">
+        {/* Toggles */}
+        <motion.div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <div className="space-y-4">
+            {!isElder && <PushToggle />}
+            <HealthSharingToggle />
+          </div>
+          <div className="space-y-4">
+            {!isElder && <DigestToggle />}
+            {!isElder && <AiSettingsCard />}
+          </div>
+        </motion.div>
 
-      {/* Sections List */}
-      <div className="space-y-6">
-        {sections.map(sec => (
-          <div key={sec.title} className="space-y-2.5">
+        {/* Sections List */}
+        <motion.div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+          initial="hidden"
+          animate="show"
+          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07, delayChildren: 0.18 } } }}
+        >
+          {sections.map(sec => (
+            <motion.div
+              key={sec.title}
+              variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] } } }}
+              className="space-y-2.5"
+            >
             <h2 className="text-xs font-extrabold text-ink-soft uppercase tracking-[0.12em] ml-1 pl-2 border-l-2 border-primary/60">{sec.title}</h2>
             <Card padding="none" className="bg-surface overflow-hidden border border-border/60">
               {sec.items.map((item, i) => (
-                <button 
-                  key={item.label} 
+                <motion.button
+                  key={item.label}
                   onClick={item.action ?? (() => item.to && navigate(item.to))}
+                  whileHover={item.to && !item.danger ? { x: 2, backgroundColor: 'var(--color-warm-50, #FFF5EC)' } : undefined}
+                  transition={{ duration: 0.15 }}
                   className={`w-full flex items-center gap-4 px-5 py-4 hover:bg-warm-50 transition-colors text-left cursor-pointer ${
                     i > 0 ? 'border-t border-warm-200' : ''
                   }`}
@@ -186,13 +204,20 @@ export default function SettingsPage() {
                     </Badge>
                   )}
                   {!item.danger && item.to && (
-                    <span className="text-muted text-lg font-bold select-none leading-none">›</span>
+                    <motion.span
+                      className="text-muted text-lg font-bold select-none leading-none"
+                      whileHover={{ x: 3 }}
+                      transition={{ duration: 0.15 }}
+                    >›</motion.span>
                   )}
-                </button>
+                </motion.button>
               ))}
             </Card>
-          </div>
-        ))}
+            </motion.div>
+          ))}
+        </motion.div>
+
+        <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-2">Golden Memories v1.0.0</p>
       </div>
 
       <ConfirmModal
@@ -209,8 +234,6 @@ export default function SettingsPage() {
         onConfirm={handleDeleteAccount}
         onCancel={() => setConfirmDelete(false)}
       />
-
-      <p className="text-xs text-center font-bold text-muted uppercase tracking-widest pt-4">Golden Memories v1.0.0</p>
     </div>
   )
 }
