@@ -173,12 +173,14 @@ export default function GrandchildHomePage() {
 
   const [activeTab, setActiveTab] = useState<'family' | 'memories'>('family')
   const tabPanelRef = useRef<HTMLDivElement>(null)
-  const [memberTab, setMemberTab] = useState<'all' | 'elder' | 'young'>('all')
+  const [memberTab, setMemberTab] = useState<'all' | 'elder' | 'parent' | 'young' | 'extended'>('all')
 
-  const MEMBER_TABS: { id: 'all' | 'elder' | 'young'; label: string }[] = [
+  const MEMBER_TABS: { id: 'all' | 'elder' | 'parent' | 'young' | 'extended'; label: string }[] = [
     { id: 'all', label: 'Tất cả' },
     { id: 'elder', label: 'Ông bà' },
-    { id: 'young', label: 'Con cháu' },
+    { id: 'parent', label: 'Cha mẹ' },
+    { id: 'young', label: 'Thế hệ trẻ' },
+    { id: 'extended', label: 'Họ hàng' },
   ]
 
   if (isElder) return null
@@ -195,12 +197,18 @@ export default function GrandchildHomePage() {
     { label: 'Thuốc', icon: 'bandaids', to: '/health/medications', bg: 'bg-primary-light', text: 'text-primary', hoverBg: 'group-hover:bg-primary' },
   ]
 
-  const todayStr = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+  const now = new Date()
+  const hour = now.getHours()
+  const greeting = hour < 12 ? 'Chào buổi sáng' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'
+  const todayStr = now.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   const firstName = user?.name ?? 'bạn'
   const todayEvents = events.filter(e => e.days_until === 0)
+  const upcomingEvents = events.filter(e => e.days_until <= 30)
 
   const filteredMembers = memberTab === 'all' ? members
     : memberTab === 'elder' ? members.filter(m => m.role === 'elder')
+    : memberTab === 'parent' ? members.filter(m => m.role !== 'elder').slice(0, Math.ceil(members.filter(m => m.role !== 'elder').length / 2))
+    : memberTab === 'young' ? members.filter(m => m.role !== 'elder').slice(Math.ceil(members.filter(m => m.role !== 'elder').length / 2))
     : members.filter(m => m.role !== 'elder')
 
   return (
@@ -212,10 +220,10 @@ export default function GrandchildHomePage() {
         <div className="max-w-[1440px] mx-auto px-5 md:px-20 pt-10 md:pt-14 pb-8 md:pb-12">
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div>
+              <p className="text-sm font-semibold text-white/70 capitalize mb-2">{todayStr}</p>
               <h1 className="text-2xl md:text-[32px] font-extrabold text-white leading-tight">
-                Xin chào, {firstName}!
+                {greeting}, {firstName} 👋
               </h1>
-              <p className="text-sm font-semibold text-white/80 mt-1.5 capitalize">{todayStr}</p>
             </div>
 
             {/* Today event chips */}
@@ -252,12 +260,12 @@ export default function GrandchildHomePage() {
               <p className="text-xs md:text-sm font-semibold text-white/80 mt-1">Thành viên</p>
             </div>
             <div className="rounded-2xl p-4 md:p-5" style={{ background: 'rgba(255,255,255,0.18)' }}>
-              <p className="text-2xl md:text-3xl font-extrabold text-white">{homeTasks.tasks.length}</p>
-              <p className="text-xs md:text-sm font-semibold text-white/80 mt-1">Việc hôm nay</p>
+              <p className="text-2xl md:text-3xl font-extrabold text-white">{upcomingEvents.length}</p>
+              <p className="text-xs md:text-sm font-semibold text-white/80 mt-1">Sự kiện sắp tới</p>
             </div>
             <div className="rounded-2xl p-4 md:p-5" style={{ background: 'rgba(255,255,255,0.18)' }}>
-              <p className="text-2xl md:text-3xl font-extrabold text-white">{events.filter(e => e.days_until <= 7).length}</p>
-              <p className="text-xs md:text-sm font-semibold text-white/80 mt-1">Sự kiện sắp tới</p>
+              <p className="text-2xl md:text-3xl font-extrabold text-white">{homeTasks.tasks.length}</p>
+              <p className="text-xs md:text-sm font-semibold text-white/80 mt-1">Việc hôm nay</p>
             </div>
           </div>
         </div>
@@ -295,15 +303,15 @@ export default function GrandchildHomePage() {
               <p className="text-sm text-muted mt-1">{currentFamily?.name} · {members.length} thành viên</p>
             </div>
             <LayoutGroup id="member-tabs">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {MEMBER_TABS.map(tab => (
                   <button key={tab.id} onClick={() => setMemberTab(tab.id)}
-                    className={`relative px-4 py-1.5 rounded-full text-sm font-bold transition-colors ${
-                      memberTab === tab.id ? 'text-white' : 'bg-surface border border-border text-muted hover:text-ink'
+                    className={`relative px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+                      memberTab === tab.id ? 'text-primary-dark' : 'border border-border/80 bg-surface text-muted hover:text-ink'
                     }`}>
                     {memberTab === tab.id && (
                       <motion.span layoutId="member-tab-bg"
-                        className="absolute inset-0 bg-primary rounded-full"
+                        className="absolute inset-0 bg-primary-light rounded-full"
                         transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                       />
                     )}
@@ -477,34 +485,43 @@ function MemberCard({ member, onClick }: { member: FamilyMember; onClick: () => 
   const gradient = getAvatarGradient(member.name)
   const initials = getNameInitials(member.name)
   const roleLabel = member.role === 'elder' ? 'Ông bà' : member.role === 'admin' ? 'Quản trị' : 'Thành viên'
-  const lastActive = member.last_active_at
-    ? (() => {
-        const diff = Math.floor((Date.now() - new Date(member.last_active_at!).getTime()) / 60000)
-        if (diff < 60) return `${diff}p trước`
-        if (diff < 1440) return `${Math.floor(diff / 60)}h trước`
-        return `${Math.floor(diff / 1440)}d trước`
-      })()
-    : null
+  const isOnline = member.last_active_at
+    ? (Date.now() - new Date(member.last_active_at).getTime()) < 5 * 60 * 1000
+    : false
 
   return (
     <motion.button type="button" onClick={onClick}
-      whileHover={{ y: -4, scale: 1.02, boxShadow: '0 12px 32px rgba(80,30,5,.18)' }}
+      whileHover={{ y: -4, scale: 1.02, boxShadow: '0 16px 40px rgba(80,30,5,.18)' }}
       whileTap={{ scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 400, damping: 22 }}
       className="w-full bg-surface rounded-3xl border border-border/60 overflow-hidden shadow-sm text-left group">
-      <div className={`${gradient} h-28 flex items-center justify-center relative`}>
+      {/* Gradient avatar area — taller to match Figma */}
+      <div className={`${gradient} h-44 flex items-center justify-center relative`}>
         {member.avatar_url ? (
           <img src={member.avatar_url} alt={member.name} className="w-full h-full object-cover absolute inset-0" />
         ) : (
-          <span className="text-3xl font-extrabold text-white drop-shadow-sm">{initials}</span>
+          <span className="text-5xl font-extrabold text-white drop-shadow">{initials}</span>
         )}
-        <span className="absolute top-2 right-2 px-2 py-0.5 bg-black/30 backdrop-blur-sm rounded-full text-white text-[10px] font-bold">
+        {/* Online status dot — top right */}
+        <span className={`absolute top-3 right-3 w-3 h-3 rounded-full border-2 border-white ${isOnline ? 'bg-success' : 'bg-white/30'}`} />
+        {/* Role badge — bottom left, Figma style */}
+        <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold text-ink bg-surface/90 backdrop-blur-sm">
           {roleLabel}
         </span>
       </div>
-      <div className="p-3">
+      <div className="px-4 py-3">
         <p className="text-sm font-bold text-ink truncate group-hover:text-primary transition-colors">{member.name}</p>
-        {lastActive && <p className="text-xs text-ink-soft mt-0.5">{lastActive}</p>}
+        {member.last_active_at && (
+          <p className="text-xs text-muted mt-0.5">
+            {(() => {
+              const diff = Math.floor((Date.now() - new Date(member.last_active_at!).getTime()) / 60000)
+              if (diff < 2) return 'Đang hoạt động'
+              if (diff < 60) return `${diff} phút trước`
+              if (diff < 1440) return `${Math.floor(diff / 60)} giờ trước`
+              return `${Math.floor(diff / 1440)} ngày trước`
+            })()}
+          </p>
+        )}
       </div>
     </motion.button>
   )
