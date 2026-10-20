@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
@@ -333,13 +334,21 @@ export default function FamilyTreePage() {
 
       {!error && layout && layout.nodes.length > 0 && (
         <div className="space-y-3">
-          {!hintHidden && (
-            <div className="flex items-start gap-3 rounded-2xl bg-primary-light/60 border border-primary/20 px-4 py-3 text-[15px] text-ink">
-              <Icon name="sparkle" size={20} className="text-primary mt-0.5 flex-shrink-0" />
-              <p className="flex-1"><strong>Bấm vào một người</strong>, rồi bấm <strong>+ Cha mẹ, + Vợ/chồng, + Con</strong> hoặc <strong>+ Anh chị em</strong> hiện ngay dưới thẻ để thêm người thân.</p>
-              <button type="button" onClick={hideHint} className="min-h-[44px] px-3 -my-2 text-sm font-bold text-primary flex-shrink-0">Đã hiểu</button>
-            </div>
-          )}
+          <AnimatePresence>
+            {!hintHidden && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8, height: 0, marginBottom: 0 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                className="flex items-start gap-3 rounded-2xl bg-primary-light/60 border border-primary/20 px-4 py-3 text-[15px] text-ink overflow-hidden"
+              >
+                <Icon name="sparkle" size={20} className="text-primary mt-0.5 flex-shrink-0" />
+                <p className="flex-1"><strong>Bấm vào một người</strong>, rồi bấm <strong>+ Cha mẹ, + Vợ/chồng, + Con</strong> hoặc <strong>+ Anh chị em</strong> hiện ngay dưới thẻ để thêm người thân.</p>
+                <button type="button" onClick={hideHint} className="min-h-[44px] px-3 -my-2 text-sm font-bold text-primary flex-shrink-0">Đã hiểu</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <div className={`relative ${fullscreen ? 'fixed inset-0 z-50 bg-bg rounded-none' : ''}`}>
             {loading && <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 rounded-2xl"><PageLoader /></div>}
             <TreeCanvas
@@ -359,9 +368,20 @@ export default function FamilyTreePage() {
               pulseId={pulseId}
               className={fullscreen ? 'h-screen w-screen' : 'h-[62vh] lg:h-[70vh] min-h-[380px]'}
             />
-            {panel && isDesktop && (
-              <div className="absolute right-3 top-3 bottom-3 z-30 w-[22rem] overflow-auto rounded-2xl">{panel}</div>
-            )}
+            <AnimatePresence>
+              {panel && isDesktop && (
+                <motion.div
+                  key={selectedId}
+                  initial={{ opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 24 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                  className="absolute right-3 top-3 bottom-3 z-30 w-[22rem] overflow-auto rounded-2xl"
+                >
+                  {panel}
+                </motion.div>
+              )}
+            </AnimatePresence>
             {/* Fullscreen toggle — góc trái dưới cạnh zoom buttons */}
             <button
               onClick={() => setFullscreen(v => !v)}
@@ -376,14 +396,26 @@ export default function FamilyTreePage() {
       )}
 
       {/* Điện thoại: ngăn kéo từ dưới lên, có tay nắm — gọn (tên + nút chính) hoặc mở rộng (đủ thông tin) */}
-      {panel && !isDesktop && (
-        <div role="dialog" aria-label={`Thông tin ${selected?.display_name ?? ''}`} className={`fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-bg shadow-[0_-10px_30px_rgba(0,0,0,0.18)] flex flex-col ${sheetOpen ? 'max-h-[72vh]' : ''}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-          <button type="button" onClick={() => setSheetOpen(v => !v)} aria-label={sheetOpen ? 'Thu nhỏ bảng thông tin' : 'Mở rộng bảng thông tin'} aria-expanded={sheetOpen} className="w-full h-7 flex items-center justify-center flex-shrink-0">
-            <span className="block w-12 h-1.5 rounded-full bg-border" />
-          </button>
-          <div className="overflow-auto px-3 pb-3">{panel}</div>
-        </div>
-      )}
+      <AnimatePresence>
+        {panel && !isDesktop && (
+          <motion.div
+            key={selectedId}
+            role="dialog"
+            aria-label={`Thông tin ${selected?.display_name ?? ''}`}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+            className={`fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-bg shadow-[0_-10px_30px_rgba(0,0,0,0.18)] flex flex-col ${sheetOpen ? 'max-h-[72vh]' : ''}`}
+            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+          >
+            <button type="button" onClick={() => setSheetOpen(v => !v)} aria-label={sheetOpen ? 'Thu nhỏ bảng thông tin' : 'Mở rộng bảng thông tin'} aria-expanded={sheetOpen} className="w-full h-7 flex items-center justify-center flex-shrink-0">
+              <span className="block w-12 h-1.5 rounded-full bg-border" />
+            </button>
+            <div className="overflow-auto px-3 pb-3">{panel}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <ExportDialog open={exportOpen} gid={gid} isGroupAdmin={isGroupAdmin} onClose={() => setExportOpen(false)} />
       <PersonForm open={addFirst} gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onClose={() => setAddFirst(false)} onSaved={() => void load({ root: null, direction, depth })} />
