@@ -21,7 +21,7 @@ import { MemoryAudioSection } from '../../components/MemoryAudioSection'
 import { MemoryEditCard } from '../../components/MemoryEditCard'
 import { MemoryPeopleSection } from '../../components/familyTree/MemoryPeopleSection'
 import { subscriptionService } from '../../services/subscriptionService'
-import { canComment, canEditMemory, canDeleteMemory, canDeletePhoto, canDeleteComment } from '../../utils/memoryPermissions'
+import { canComment, canEditMemory, canDeleteMemory, canDeletePhoto, canDeleteComment, isElderActor } from '../../utils/memoryPermissions'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -41,6 +41,7 @@ export default function MemoryDetailPage() {
   const [commentText, setCommentText] = useState('')
   const [posting, setPosting] = useState(false)
   const [reacting, setReacting] = useState(false)
+  const [showAudioRecorder, setShowAudioRecorder] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -241,6 +242,11 @@ export default function MemoryDetailPage() {
   )
 
   const mayComment = canComment(user, currentFamily)
+  const hasPhotos = memory.photos.length > 0
+  const hasAudio = (memory.audio ?? []).length > 0
+  // Mọi thành viên không phải ông bà đều thêm ảnh/ghi âm được (khác với canEditMemory chỉ cho người tạo/admin)
+  const canContribute = !!user && !!currentFamily && !isElderActor(user, currentFamily) && memory.family_id === currentFamily?.id
+  const hasMissingContent = canContribute && (!hasPhotos || !hasAudio)
 
   return (
     <div className="page-container animate-fade-in space-y-6">
@@ -282,6 +288,53 @@ export default function MemoryDetailPage() {
         />
       )}
 
+      {/* Task card — chỉ hiện khi thiếu ảnh hoặc lời kể, chỉ với thành viên có thể đóng góp */}
+      {hasMissingContent && (
+        <div className="rounded-3xl border border-primary/20 bg-primary-light p-5 space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-2xl bg-primary/15 flex items-center justify-center text-primary flex-shrink-0">
+              <Icon name="star" size={20} />
+            </span>
+            <div>
+              <p className="font-bold text-ink">Hoàn thiện kỷ niệm này</p>
+              <p className="text-sm text-muted">Làm cho kỷ niệm sống động hơn với ảnh và lời kể</p>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {!hasPhotos && (
+              <button
+                onClick={() => fileRef.current?.click()}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/80 hover:bg-white border border-border/60 text-left transition-colors"
+              >
+                <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                  <Icon name="image" size={16} />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-sm text-ink">Thêm ảnh kỷ niệm</p>
+                  <p className="text-xs text-muted">Chia sẻ những khoảnh khắc của ngày hôm đó</p>
+                </div>
+                <Icon name="arrow-right" size={14} className="text-muted flex-shrink-0" />
+              </button>
+            )}
+            {!hasAudio && (
+              <button
+                onClick={() => setShowAudioRecorder(true)}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/80 hover:bg-white border border-border/60 text-left transition-colors"
+              >
+                <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                  <Icon name="microphone" size={16} />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-sm text-ink">Ghi lại lời kể</p>
+                  <p className="text-xs text-muted">Ghi âm câu chuyện về kỷ niệm này</p>
+                </div>
+                <Icon name="arrow-right" size={14} className="text-muted flex-shrink-0" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Thả cảm xúc + số bình luận + gửi lời chúc */}
       <div className="flex items-center gap-3 flex-wrap">
         <button
@@ -311,65 +364,68 @@ export default function MemoryDetailPage() {
         </button>
       </div>
 
-      {/* Kể chuyện: nghe lại lời kể, văn bản, ghi âm thêm (ADR-0010) */}
-      <MemoryAudioSection
-        memoryId={memory.id}
-        audio={memory.audio ?? []}
-        onChanged={() => { if (currentFamily && id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
+      {/* Kể chuyện: ẩn khi chưa có lời kể nào (task card bên trên nhắc người dùng); hiện lại khi click "Ghi lại lời kể" */}
+      {(hasAudio || showAudioRecorder) && (
+        <MemoryAudioSection
+          memoryId={memory.id}
+          audio={memory.audio ?? []}
+          autoOpen={showAudioRecorder && !hasAudio}
+          onChanged={() => {
+            setShowAudioRecorder(false)
+            if (currentFamily && id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {})
+          }}
+        />
+      )}
+
+      {/* File input luôn có để task card trigger được */}
+      <input
+        ref={fileRef}
+        type="file"
+        multiple
+        accept="image/*,image/heic,image/heif,.heic,.heif"
+        className="hidden"
+        onChange={e => handleUpload(e.target.files)}
       />
 
-      {/* Upload and Title */}
-      <div className="flex items-center justify-between pt-2 gap-3">
-        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-          <Icon name="image" size={18} className="text-primary" /> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
-        </h2>
-        <div className="flex items-center gap-3">
-          {uploadProgress && (
-            <p className="text-xs font-semibold text-ink-soft whitespace-nowrap">Đang tải {uploadProgress.current}/{uploadProgress.total} ảnh...</p>
-          )}
-          {storageFull ? (
-            <button
-              className="text-xs font-semibold text-danger border border-danger/30 bg-danger-light rounded-xl px-3 py-1.5"
-              onClick={() => navigate('/subscription')}
-            >
-              Hết dung lượng — Nâng cấp
-            </button>
-          ) : (
-            <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
-              <Icon name="plus" size={15} /> Tải ảnh lên
-            </Button>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept="image/*,image/heic,image/heif,.heic,.heif"
-            className="hidden"
-            onChange={e => handleUpload(e.target.files)}
-          />
-        </div>
-      </div>
+      {/* Upload progress toast */}
+      {uploadProgress && (
+        <p className="text-xs font-semibold text-ink-soft">Đang tải {uploadProgress.current}/{uploadProgress.total} ảnh...</p>
+      )}
 
-      {/* Photo grid */}
-      {memory.photos.length === 0 ? (
-        <EmptyState
-          icon={<Icon name="image" size={22} />}
-          title="Chưa có bức ảnh nào trong kỷ niệm này"
-          message="Hãy tải lên những bức ảnh đầu tiên để cùng chia sẻ."
-          action={<Button size="sm" onClick={() => fileRef.current?.click()} loading={uploading}>Chọn ảnh tải lên</Button>}
-        />
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 stagger-list">
-          {memory.photos.map((p, idx) => (
-            <LazyImage
-              key={p.id}
-              src={p.thumbnail_url}
-              wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5"
-              imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
-              onClick={() => setViewPhotoIdx(idx)}
-            />
-          ))}
-        </div>
+      {/* Photo section — ẩn khi chưa có ảnh (task card bên trên nhắc người dùng) */}
+      {hasPhotos && (
+        <>
+          <div className="flex items-center justify-between pt-2 gap-3">
+            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <Icon name="image" size={18} className="text-primary" /> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
+            </h2>
+            <div className="flex items-center gap-3">
+              {storageFull ? (
+                <button
+                  className="text-xs font-semibold text-danger border border-danger/30 bg-danger-light rounded-xl px-3 py-1.5"
+                  onClick={() => navigate('/subscription')}
+                >
+                  Hết dung lượng — Nâng cấp
+                </button>
+              ) : (
+                <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
+                  <Icon name="plus" size={15} /> Tải ảnh lên
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 stagger-list">
+            {memory.photos.map((p, idx) => (
+              <LazyImage
+                key={p.id}
+                src={p.thumbnail_url}
+                wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5"
+                imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
+                onClick={() => setViewPhotoIdx(idx)}
+              />
+            ))}
+          </div>
+        </>
       )}
 
       {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}

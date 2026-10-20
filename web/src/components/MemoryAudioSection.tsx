@@ -16,13 +16,15 @@ interface MemoryAudioSectionProps {
   audio: MemoryAudio[]
   /** Gọi khi danh sách đổi (thêm/sửa/xoá) — trang cha tải lại chi tiết kỷ niệm. */
   onChanged: () => void
+  /** Mở sẵn giao diện ghi âm ngay khi mount (dùng khi trigger từ task card). */
+  autoOpen?: boolean
 }
 
 /** "Kể chuyện" của một kỷ niệm: nghe lại lời kể, đọc/sửa văn bản (tay), ghi âm thêm, xoá (ADR-0010). Không có AI chép lời. */
-export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSectionProps) {
+export function MemoryAudioSection({ memoryId, audio, onChanged, autoOpen }: MemoryAudioSectionProps) {
   const { user } = useAuthStore()
   const { currentFamily } = useFamilyStore()
-  const [recording, setRecording] = useState(false)
+  const [recording, setRecording] = useState(autoOpen ?? false)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
