@@ -1,0 +1,25 @@
+# Code owners for Golden Memories
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owner for everything
+* @taidotien12358
+
+# Backend API
+/server/ @taidotien12358
+
+# Web frontend
+/web/ @taidotien12358
+
+# Mobile app
+/src/ @taidotien12358
+
+# TTS server
+/supertonic/ @taidotien12358
+
+# Infrastructure & deploy
+/deploy/ @taidotien12358
+/scripts/ @taidotien12358
+
+# Security-sensitive files
+/.github/ @taidotien12358
+/rules/security/ @taidotien12358

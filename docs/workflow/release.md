@@ -6,4 +6,6 @@
 - Web: `npm run build` → serve qua nginx (`web/Dockerfile` + `web/nginx.conf`) hoặc PM2 static serve.
 - Deploy thật lên VPS Nhân Hòa: xem [ADR-0006](../decisions/ADR-0006-deploy-vps-nhanhoa.md) và [`../architecture/infrastructure.md`](../architecture/infrastructure.md); hướng dẫn cũ (mini PC, lỗi thời một phần) tại [`../../taido/deploy/`](../../taido/deploy/).
 
-Chưa có CI/CD tự động (trạng thái: PLANNED, xem [`../../rules/devops/README.md`](../../rules/devops/README.md)) — mọi bước trên hiện làm thủ công.
+CI/CD: GitHub Actions tại `.github/workflows/ci.yml` chạy type-check và lint. Auto-deploy qua `autodeploy` branch — VPS kéo code mỗi 2 phút nếu có commit mới. Xem [`../../rules/devops/README.md`](../../rules/devops/README.md).
+
+Xem thêm: [`BRANCHING.md`](BRANCHING.md) về quy trình branch và [`CODE_REVIEW.md`](CODE_REVIEW.md) về checklist review.

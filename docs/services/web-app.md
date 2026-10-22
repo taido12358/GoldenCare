@@ -12,7 +12,7 @@
 
 **Failure Modes:** tương tự app di động; đã fix 1 bug layout Chromium (CSS Grid `auto-rows-fr` + `border-image` + div lồng nhau) — xem lịch sử tại [`../../logs/ai-agent/`](../../logs/ai-agent/README.md) nếu tái phát.
 
-**Security:** tương tự app di động; hỗ trợ thêm đăng nhập Google (Google Identity Services) + OTP qua email.
+**Security:** tương tự app di động; hỗ trợ thêm đăng nhập Google (Google Identity Services) + OTP qua email (Brevo). Web Push notification qua VAPID. Xem [`../../docs/architecture/SECURITY.md`](../architecture/SECURITY.md).
 
 **Observability:** chưa xác nhận có analytics/error tracking riêng — kiểm tra trước khi khẳng định.
 
