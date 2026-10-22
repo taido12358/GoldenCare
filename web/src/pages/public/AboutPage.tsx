@@ -6,12 +6,12 @@ import { PhoneMockup } from '../../components/public/PhoneMockup'
 import { Reveal } from '../../components/Reveal'
 
 const TEAM = [
-  { name: 'Nguyễn Anh Phương', role: 'CEO', init: 'A', color: 'bg-primary' },
-  { name: 'Đỗ Tiến Tài', role: 'CTO', init: 'T', color: 'bg-secondary' },
-  { name: 'Nguyễn Thảo Phương', role: 'CMO', init: 'P', color: 'bg-warm-400' },
-  { name: 'Trương Đình Huy', role: 'COO', init: 'H', color: 'bg-primary/70' },
-  { name: 'Lương Bảo Minh', role: 'CPO', init: 'M', color: 'bg-secondary/70' },
-  { name: 'Vũ Hương Linh', role: 'CFO', init: 'L', color: 'bg-warm-400/70' },
+  { name: 'Nguyễn Anh Phương', role: 'CEO', photo: '/team/anh-phuong.png' },
+  { name: 'Đỗ Tiến Tài', role: 'CTO', photo: '/team/tien-tai.png' },
+  { name: 'Nguyễn Thảo Phương', role: 'CMO', photo: '/team/thao-phuong.png' },
+  { name: 'Trương Đình Huy', role: 'COO', photo: '/team/dinh-huy.png' },
+  { name: 'Lương Bảo Minh', role: 'CPO', photo: '/team/bao-minh.png' },
+  { name: 'Vũ Hương Linh', role: 'CFO', photo: '/team/huong-linh.png' },
 ]
 
 const VALUES: { icon: IconName; title: string; desc: string }[] = [
@@ -139,15 +139,25 @@ export default function AboutPage() {
                 Nhóm thực hiện
               </h2>
               <p className="mt-4 text-base md:text-[17px] text-ink-soft font-medium max-w-md mx-auto leading-relaxed">
-                Năm sinh viên với một giấc mơ chung — làm cho những khoảnh khắc gia đình trở nên bất tử.
+                Sáu sinh viên với một giấc mơ chung — làm cho những khoảnh khắc gia đình trở nên bất tử.
               </p>
             </div>
+            {/* All-team photo */}
+            <Reveal variant="fade" className="mb-10">
+              <div className="rounded-[28px] overflow-hidden shadow-lg max-h-80 w-full">
+                <img
+                  src="/team/all-team.png"
+                  alt="Nhóm Golden Memories"
+                  className="w-full h-80 object-cover object-top"
+                />
+              </div>
+            </Reveal>
             {/* Team grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6 mb-8">
               {TEAM.map((m, i) => (
                 <Reveal key={m.name} variant="up" delay={i * 70} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3 hover:-translate-y-1 transition-transform duration-200">
-                  <div className={`w-14 h-14 rounded-2xl ${m.color} flex items-center justify-center`}>
-                    <span className="text-white text-xl font-bold">{m.init}</span>
+                  <div className="w-20 h-20 rounded-2xl overflow-hidden shadow-sm ring-2 ring-white">
+                    <img src={m.photo} alt={m.name} className="w-full h-full object-cover object-top" />
                   </div>
                   <div>
                     <p className="text-sm md:text-[16px] font-bold text-ink leading-tight">{m.name}</p>
