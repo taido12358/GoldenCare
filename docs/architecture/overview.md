@@ -32,13 +32,14 @@ Chi tiết từng module: [`../services/README.md`](../services/README.md).
 | Provider | Dev | Production |
 |---|---|---|
 | Storage | `local` (`server/uploads`, serve `/static`) | Cloudflare R2 (`STORAGE_PROVIDER=r2`) |
-| SMS/OTP | `console` (in ra terminal) | ESMS.vn / Twilio |
-| Email OTP | `console` | `smtp` (nodemailer) |
-| Payment | `mock` (tự xác nhận) | MoMo |
+| SMS/OTP | `console` (in ra terminal) | Chưa có client SMS — email OTP là chính |
+| Email OTP | `console` | Brevo (`EMAIL_PROVIDER=brevo`) |
+| Payment | `mock` (tự xác nhận) | PayOS (`@payos/node`) |
 
 Đăng nhập Google (Google Identity Services) và OTP qua email chạy **song song** với SĐT+OTP, không thay thế. Cron: 23:00 quét sự kiện sắp tới cập nhật `widget_state`; 08:00 soạn nhắc giọng nói.
 
-**Chưa nối:** Realtime (Supabase/Firebase), Cache (Redis), Push thật (FCM/APNs).
+**Đã nối:** Web Push (VAPID + `web-push` package, xem [`NOTIFICATIONS.md`](../services/NOTIFICATIONS.md)).
+**Chưa nối:** Realtime (Supabase/Firebase), Cache (Redis), Push native app (FCM/APNs).
 
 ## Điều gì KHÔNG có ở đây
 
