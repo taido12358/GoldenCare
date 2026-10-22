@@ -1,6 +1,6 @@
 # Infrastructure Architecture
 
-**Hướng deploy đã chọn:** VPS Nhân Hòa (Linux) + **Cloudflare Tunnel** + tên miền `goldenmemories.vn` (đăng ký tại ZoneDNS, DNS chuyển sang Cloudflare). Mini PC tại nhà **đã bỏ**. Lý do & lịch sử: [ADR-0006](../decisions/ADR-0006-deploy-vps-nhanhoa.md) (thay [ADR-0003](../decisions/ADR-0003-deploy-minipc-cloudflare-tunnel.md)).
+**Hướng deploy đã chọn:** VPS Nhân Hòa (Linux) + **Cloudflare Tunnel** + tên miền `goldenmemories.vn`. Mini PC tại nhà dùng làm **server phụ** (`taido.fun`) qua Tailscale. Lý do & lịch sử: [ADR-0006](../decisions/ADR-0006-deploy-vps-nhanhoa.md) và [ADR-0003](../decisions/ADR-0003-deploy-minipc-cloudflare-tunnel.md).
 
 ```
 Internet ──► Cloudflare (DNS + HTTPS) ──► Tunnel ──► VPS Nhân Hòa (Docker Compose)
@@ -13,7 +13,7 @@ Internet ──► Cloudflare (DNS + HTTPS) ──► Tunnel ──► VPS Nhân
 
 Compose: `server/docker-compose.cloudflared.yml`. Public Hostname trong Cloudflare: `goldenmemories.vn` → `http://web:80`, `api.goldenmemories.vn` → `http://api:3000`. VPS chỉ cần mở SSH (không mở 80/443). Chi tiết & lựa chọn đã loại: [ADR-0006](../decisions/ADR-0006-deploy-vps-nhanhoa.md).
 
-Domain production dự kiến: `goldenmemories.vn` (web), `api.goldenmemories.vn` (API). Domain cũ `goldenmemory.taido.fun` / `taido.fun` thuộc thời mini PC, không còn là chuẩn.
+Domain production: `goldenmemories.vn` (web), `api.goldenmemories.vn` (API), `adminexe.goldenmemories.vn` (admin). Domain phụ `taido.fun` là server phụ mini PC (Tailscale), không phải production chính.
 
 ## Thông tin server nằm ngoài repo
 
