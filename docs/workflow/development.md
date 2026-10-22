@@ -25,7 +25,7 @@ npm run seed               # nạp plans + mẫu lời chúc
 npm run dev                # API chạy ở http://localhost:3000/v1
 ```
 
-Ở chế độ dev (`SMS_PROVIDER=console`), mã OTP **in ra terminal của server** thay vì gửi SMS. Đăng nhập Google cần `GOOGLE_CLIENT_ID` trong `.env` — xem [`../../taido/app-google-signin.md`](../../taido/app-google-signin.md).
+Ở chế độ dev (`EMAIL_PROVIDER=console`), mã OTP **in ra terminal của server** thay vì gửi email. Đăng nhập Google cần `GOOGLE_CLIENT_ID` trong `.env` — xem [`../../taido/app-google-signin.md`](../../taido/app-google-signin.md).
 
 ## Web app (`web/`)
 
