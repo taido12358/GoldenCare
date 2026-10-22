@@ -27,7 +27,7 @@ GoldenCare/
 
 ## Yêu cầu môi trường
 
-- **Node.js >= 18**
+- **Node.js 20.x** (xem `.nvmrc`)
 - App di động: JDK 17 + Android Studio/SDK (Android); Xcode 15+ + CocoaPods (iOS, chỉ macOS)
 - Backend: **MySQL 8** (local/Docker)
 
@@ -135,14 +135,14 @@ npm run build && npm start # production
 
 - **DB:** MySQL 8 (dev: local — Windows dùng Laragon được; prod: MySQL trên VPS).
 - **Object storage:** Cloudflare R2 (`STORAGE_PROVIDER=r2`); dev/prod hiện dùng `local` (`server/uploads`, serve qua `/static`).
-- **SMS/OTP:** ESMS.vn / Twilio; dev dùng `console` → **OTP in ra terminal server**.
-- **Đăng nhập** — 3 phương thức song song: SĐT+OTP · **OTP qua email** (`EMAIL_PROVIDER=smtp` + `SMTP_*` trong `.env`, Gmail dùng App Password 16 ký tự; dev để `console` → in mã ra terminal) · **Google** (`GOOGLE_CLIENT_ID`). Email gửi từ **server**, app/web chỉ gọi API.
-- **Payment:** MoMo; dev dùng `mock` (tự xác nhận, `PAYMENTS_ENABLED=0` mặc định ở production).
+- **OTP:** Chủ yếu qua email (Brevo); dev dùng `console` → **OTP in ra terminal server**. SĐT/SMS còn trong code nhưng chưa có client SMS được cài đặt.
+- **Đăng nhập** — 2 phương thức chính: **OTP qua email** (Brevo; `EMAIL_PROVIDER=brevo` hoặc `smtp`; dev: `console` → in mã ra terminal) · **Google OAuth** (`GOOGLE_CLIENT_ID`). SĐT+OTP còn trong code nhưng chưa kích hoạt. Email gửi từ **server**, app/web chỉ gọi API.
+- **Payment:** PayOS (thanh toán nội địa VN); dev dùng `mock` (tự xác nhận). Xem [`docs/services/PAYMENT.md`](docs/services/PAYMENT.md).
 - **TTS:** Supertonic qua HTTP (`TTS_PROVIDER=http`); dev/production mặc định `none` → chỉ hiện văn bản. Xem [`supertonic/`](supertonic/README.md).
 - **Cron:** 23:00 cập nhật `widget_state`; **08:00 soạn câu nhắc giọng nói** mỗi gia đình.
 - **Admin portal** — `https://adminexe.goldenmemories.vn`: tài khoản cố định riêng (không nằm trong bảng `users`), xác thực bằng `ADMIN_LOGIN_EMAIL` + `ADMIN_PASSWORD_HASH` + `ADMIN_JWT_SECRET` trong `.env`; xem thống kê + khoá/mở tài khoản.
 
-> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp migration mới. Hiện có **001→028**: 002 (calendar features) · 003 (`birth_date`) · 004 (Google auth) · 005–006 (greeting unique / email OTP) · 007–011 (analytics, OCR đơn thuốc, thuốc) · 012–019 (security hardening, notifications, comments, subscription, perf indexes, OTP rate-limit) · 020 (admin tách riêng) · 021–025 (elder pairing, vòng chăm sóc, Web Push, audio, trợ lý) · 026–028 (family groups 2 cấp, visibility scope, health share scope). Idempotent — chạy lại nhiều lần an toàn.
+> ⚠️ Sau khi pull, chạy lại `npm run migrate` để áp migration mới. Hiện có **001→052**: 001–028 (init→family groups) · 029–040 (family tree, AI, story, widget) · 041–052 (greeting cards, indexes, event reminders, batch greetings). Idempotent — chạy lại nhiều lần an toàn.
 
 > 🌐 **Production đang LIVE:** `https://goldenmemories.vn` (web) · `https://api.goldenmemories.vn` (API) · `https://adminexe.goldenmemories.vn` (admin). Hạ tầng: **VPS Nhân Hòa** + **Cloudflare Tunnel** — Docker Compose (`docker-compose.cloudflared.yml`), autodeploy tự động kéo nhánh `autodeploy` mỗi 2 phút ([ADR-0006](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)). Trạng thái thật xem `server/STATUS.md` (thư mục cục bộ ngoài repo). Hướng dẫn deploy cũ ở [`taido/deploy/`](taido/deploy/) — **lỗi thời**, chỉ tham khảo phần Docker/`.env`. Lưu ý server: Node ≥17 ưu tiên IPv6 khi kết nối SMTP — đã ép `ipv4first` trong `server/src/index.ts`.
 
@@ -219,8 +219,12 @@ Nguyên tắc cốt lõi: **không hardcode màu** (luôn dùng token); **không
 
 ## Tài liệu liên quan
 - [`CLAUDE.md`](CLAUDE.md) — hướng dẫn chi tiết, business rules, trạng thái dự án.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — quy trình đóng góp, branch naming, commit conventions.
+- [`SECURITY.md`](SECURITY.md) — chính sách bảo mật, báo cáo lỗ hổng.
 - [`taido/ChucNang.md`](taido/ChucNang.md) — danh sách chức năng đã code (cập nhật thường xuyên).
 - [`taido/deploy/`](taido/deploy/) — hướng dẫn deploy cũ cho mini PC + Cloudflare Tunnel (PM2 & Docker) — lỗi thời một phần, hạ tầng hiện tại là VPS ([ADR-0006](docs/decisions/ADR-0006-deploy-vps-nhanhoa.md)).
 - [`Commad.md`](Commad.md) — đặc tả 9 tính năng Lịch & Sự kiện.
 - [`Rule/`](Rule/README.md) — quy tắc thiết kế & code.
 - [`supertonic/README.md`](supertonic/README.md) — server TTS nhắc bằng giọng nói.
+- [`docs/`](docs/) — kiến trúc, API, workflow, ADR và tài liệu đầy đủ.
+- [`docs/project/ONBOARDING.md`](docs/project/ONBOARDING.md) — hướng dẫn setup môi trường dev từ đầu.
