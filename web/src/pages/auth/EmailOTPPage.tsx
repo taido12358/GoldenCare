@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, KeyboardEvent } from 'react'
+import { useState, useRef, useEffect, KeyboardEvent, ChangeEvent, CompositionEvent } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
@@ -23,6 +23,9 @@ export default function EmailOTPPage() {
   const [cooldown, setCooldown] = useState<number>(LIMITS.otpResendCooldownSec)
   const [isResending, setIsResending] = useState(false)
   const refs = useRef<(HTMLInputElement | null)[]>([])
+  // VIE IME guard: onChange fires during composition (trước compositionEnd) nên không được
+  // auto-submit lúc đó — dùng ref (không phải state) để tránh re-render thừa.
+  const composingRef = useRef(false)
 
   useEffect(() => {
     if (!email) navigate('/login')
@@ -34,13 +37,24 @@ export default function EmailOTPPage() {
     return () => clearTimeout(t)
   }, [cooldown])
 
-  const handleChange = (idx: number, val: string) => {
+  const processDigit = (idx: number, val: string) => {
     const d = val.replace(/\D/g, '').slice(-1)
     const next = [...digits]
     next[idx] = d
     setDigits(next)
     if (d && idx < OTP_LENGTH - 1) refs.current[idx + 1]?.focus()
     if (next.every(x => x)) verify(next.join(''))
+  }
+
+  const handleChange = (idx: number, e: ChangeEvent<HTMLInputElement>) => {
+    // isComposing: true khi VIE/CJK IME đang soạn — bỏ qua, xử lý trong onCompositionEnd
+    if (e.nativeEvent.isComposing || composingRef.current) return
+    processDigit(idx, e.target.value)
+  }
+
+  const handleCompositionEnd = (idx: number, e: CompositionEvent<HTMLInputElement>) => {
+    composingRef.current = false
+    processDigit(idx, e.currentTarget.value)
   }
 
   const handleKeyDown = (idx: number, e: KeyboardEvent<HTMLInputElement>) => {
@@ -103,8 +117,10 @@ export default function EmailOTPPage() {
               type="text" inputMode="numeric"
               maxLength={1}
               value={d}
-              onChange={e => handleChange(i, e.target.value)}
+              onChange={e => handleChange(i, e)}
               onKeyDown={e => handleKeyDown(i, e)}
+              onCompositionStart={() => { composingRef.current = true }}
+              onCompositionEnd={e => handleCompositionEnd(i, e)}
               className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
                 ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-surface/70'}
                 ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : ''}`}
