@@ -564,13 +564,13 @@ function TestimonialsSection() {
 }
 
 function AboutTeaserSection({ onAboutClick }: { onAboutClick: () => void }) {
-  const TEAM_INITIALS = [
-    { init: 'A', color: 'bg-primary',       name: 'Anh Phương' },
-    { init: 'T', color: 'bg-secondary',     name: 'Tiến Tài' },
-    { init: 'P', color: 'bg-warm-400',      name: 'Thảo Phương' },
-    { init: 'H', color: 'bg-primary/70',    name: 'Đình Huy' },
-    { init: 'M', color: 'bg-secondary/70',  name: 'Bảo Minh' },
-    { init: 'L', color: 'bg-warm-400/70',   name: 'Hương Linh' },
+  const TEAM = [
+    { photo: '/team/anh-phuong.png', name: 'Anh Phương' },
+    { photo: '/team/tien-tai.png', name: 'Tiến Tài' },
+    { photo: '/team/thao-phuong.png', name: 'Thảo Phương' },
+    { photo: '/team/dinh-huy.png', name: 'Đình Huy' },
+    { photo: '/team/bao-minh.png', name: 'Bảo Minh' },
+    { photo: '/team/huong-linh.png', name: 'Hương Linh' },
   ]
   return (
     <section className="py-16 md:py-24 bg-warm-50">
@@ -587,11 +587,11 @@ function AboutTeaserSection({ onAboutClick }: { onAboutClick: () => void }) {
             Một nhóm sinh viên FPT xây dựng {APP_NAME} từ tấm lòng, với mong muốn giúp những gia đình sống xa nhau vẫn luôn gần nhau.
           </p>
         </Reveal>
-        <div className="mt-10 flex items-center justify-center gap-3 flex-wrap">
-          {TEAM_INITIALS.map((m, i) => (
-            <Reveal key={m.init} variant="scale" delay={100 + i * 60} className="flex flex-col items-center gap-2">
-              <div className={`w-14 h-14 rounded-2xl ${m.color} flex items-center justify-center shadow-sm hover:scale-110 transition-transform duration-200`}>
-                <span className="text-white text-lg font-bold">{m.init}</span>
+        <div className="mt-10 flex items-center justify-center gap-4 md:gap-6 flex-wrap">
+          {TEAM.map((m, i) => (
+            <Reveal key={m.name} variant="scale" delay={100 + i * 60} className="flex flex-col items-center gap-2">
+              <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-card ring-2 ring-white hover:scale-110 transition-transform duration-200">
+                <img src={m.photo} alt={m.name} className="w-full h-full object-cover object-top" />
               </div>
               <span className="text-xs text-ink-soft font-medium">{m.name}</span>
             </Reveal>
