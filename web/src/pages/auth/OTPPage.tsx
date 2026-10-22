@@ -43,7 +43,7 @@ export default function OTPPage() {
   }
 
   const handleChange = (idx: number, e: ChangeEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing || composingRef.current) return
+    if ((e.nativeEvent as InputEvent).isComposing || composingRef.current) return
     processDigit(idx, e.target.value)
   }
 

@@ -48,7 +48,7 @@ export default function EmailOTPPage() {
 
   const handleChange = (idx: number, e: ChangeEvent<HTMLInputElement>) => {
     // isComposing: true khi VIE/CJK IME đang soạn — bỏ qua, xử lý trong onCompositionEnd
-    if (e.nativeEvent.isComposing || composingRef.current) return
+    if ((e.nativeEvent as InputEvent).isComposing || composingRef.current) return
     processDigit(idx, e.target.value)
   }
 
