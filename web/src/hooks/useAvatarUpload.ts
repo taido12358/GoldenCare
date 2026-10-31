@@ -20,14 +20,14 @@ export function useAvatarUpload() {
     setUploading(true)
     setError('')
     try {
-      const { thumbnail } = await resizePhotoForUpload(file)
+      const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(file)
       const presigned = await memoryService.getPresignedUrl({
-        file_name: 'avatar.jpg',
+        file_name: `avatar${outputExt}`,
         file_size_bytes: thumbnail.blob.size,
-        content_type: 'image/jpeg',
+        content_type: outputType,
       })
       const { upload_url, public_url } = presigned.data.data
-      await putToPresignedUrl(upload_url, thumbnail.blob)
+      await putToPresignedUrl(upload_url, thumbnail.blob, outputType)
       const res = await authService.updateProfile({ avatar_url: public_url })
       setUser(res.data.data.user)
       return true
