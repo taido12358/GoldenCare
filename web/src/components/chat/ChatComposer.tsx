@@ -75,10 +75,10 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
     try {
       let photoUrl: string | null = null
       if (photo) {
-        const { full } = await resizePhotoForUpload(photo)
-        const presigned = await memoryService.getPresignedUrl({ file_name: 'chat.jpg', file_size_bytes: full.blob.size, content_type: 'image/jpeg' })
+        const { full, outputType, outputExt } = await resizePhotoForUpload(photo)
+        const presigned = await memoryService.getPresignedUrl({ file_name: `chat${outputExt}`, file_size_bytes: full.blob.size, content_type: outputType })
         const { upload_url, public_url } = presigned.data.data
-        await putToPresignedUrl(upload_url, full.blob)
+        await putToPresignedUrl(upload_url, full.blob, outputType)
         photoUrl = public_url
       }
       await onSend({ content: text.trim() || '📷', photo_url: photoUrl, occasion })

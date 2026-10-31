@@ -155,19 +155,19 @@ export default function MemoryDetailPage() {
       try {
         // Nén thành 2 cỡ (thumbnail cho lưới, full cho xem chi tiết) trước khi upload —
         // tránh phục vụ ảnh gốc cho mọi kích thước hiển thị (chậm, tốn băng thông).
-        const { thumbnail, full } = await resizePhotoForUpload(file)
+        const { thumbnail, full, outputType, outputExt } = await resizePhotoForUpload(file)
         const baseName = file.name.replace(/\.[^.]+$/, '')
 
         const [thumbPre, fullPre] = await Promise.all([
-          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_thumb.jpg`, file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg' }),
-          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_full.jpg`, file_size_bytes: full.blob.size, content_type: 'image/jpeg' }),
+          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_thumb${outputExt}`, file_size_bytes: thumbnail.blob.size, content_type: outputType }),
+          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_full${outputExt}`, file_size_bytes: full.blob.size, content_type: outputType }),
         ])
         const { upload_url: thumbUploadUrl, public_url: thumbPublicUrl } = thumbPre.data.data
         const { upload_url: fullUploadUrl, public_url: fullPublicUrl } = fullPre.data.data
 
         await Promise.all([
-          putToStorage(thumbUploadUrl, thumbnail.blob),
-          putToStorage(fullUploadUrl, full.blob),
+          putToStorage(thumbUploadUrl, thumbnail.blob, outputType),
+          putToStorage(fullUploadUrl, full.blob, outputType),
         ])
 
         const res = await memoryService.savePhotoMetadata(currentFamily.id, id, {

@@ -96,15 +96,15 @@ export default function BMIPage() {
     if (!file || !currentFamily || !user) return
     setAvatarUploading(true)
     try {
-      const { thumbnail } = await resizePhotoForUpload(file)
+      const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(file)
       const presigned = await memoryService.getPresignedUrl({
         family_id: currentFamily.id,
-        file_name: 'avatar.jpg',
+        file_name: `avatar${outputExt}`,
         file_size_bytes: thumbnail.blob.size,
-        content_type: 'image/jpeg',
+        content_type: outputType,
       })
       const { upload_url, public_url } = presigned.data.data
-      await putToPresignedUrl(upload_url, thumbnail.blob)
+      await putToPresignedUrl(upload_url, thumbnail.blob, outputType)
       const res = await authService.updateProfile({ name: user.name ?? '', role: user.role ?? 'grandchild', font_size: user.font_size, avatar_url: public_url })
       setUser(res.data.data.user)
     } catch { toast.error('Không thể cập nhật ảnh đại diện. Vui lòng thử lại.') }

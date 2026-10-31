@@ -129,13 +129,13 @@ export default function MedicationPage() {
       let photoUrl: string | null = null
       if (photoFile && currentFamily) {
         try {
-          const { thumbnail } = await resizePhotoForUpload(photoFile)
+          const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(photoFile)
           const presigned = await memoryService.getPresignedUrl({
-            family_id: currentFamily.id, file_name: 'medication.jpg',
-            file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
+            family_id: currentFamily.id, file_name: `medication${outputExt}`,
+            file_size_bytes: thumbnail.blob.size, content_type: outputType,
           })
           const { upload_url, public_url } = presigned.data.data
-          await putToPresignedUrl(upload_url, thumbnail.blob)
+          await putToPresignedUrl(upload_url, thumbnail.blob, outputType)
           photoUrl = public_url
         } catch { /* ảnh hỏng không chặn việc lưu lịch thuốc */ }
       }
@@ -210,13 +210,13 @@ export default function MedicationPage() {
     if (!scanFile || !currentFamily || !user) return
     setScanLoading(true)
     try {
-      const { thumbnail } = await resizePhotoForUpload(scanFile)
+      const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(scanFile)
       const presigned = await memoryService.getPresignedUrl({
-        family_id: currentFamily.id, file_name: 'prescription.jpg',
-        file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
+        family_id: currentFamily.id, file_name: `prescription${outputExt}`,
+        file_size_bytes: thumbnail.blob.size, content_type: outputType,
       })
       const { upload_url, public_url } = presigned.data.data
-      await putToPresignedUrl(upload_url, thumbnail.blob)
+      await putToPresignedUrl(upload_url, thumbnail.blob, outputType)
       const res = await healthService.scanPrescriptionImage(selectedUserId, public_url, currentFamily.id)
       const { scan_id, medications } = res.data.data
       setScanResult({ scanId: scan_id })
