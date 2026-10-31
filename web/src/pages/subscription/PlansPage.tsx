@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
 import { authService } from '../../services/authService'
 import { useFamilyStore } from '../../store/useFamilyStore'
@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
 import { Modal } from '../../components/Modal'
 import { PageLoader } from '../../components/Spinner'
-import { PageHeader } from '../../components/PageHeader'
+import { SubPageHeader } from '../../components/SubPageHeader'
 import { Icon } from '../../components/Icon'
 import { PLANS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
@@ -39,11 +39,8 @@ export default function PlansPage() {
     authService.getConfig().then(r => setPaymentsEnabled(r.data.data.payments_enabled)).catch(() => {})
   }, [isElder])
 
-  if (isElder) return (
-    <div className="page-container text-center py-12">
-      <p className="text-muted">Tính năng này không khả dụng.</p>
-    </div>
-  )
+  // Ông bà không bao giờ thấy gói/giá (ràng buộc i) — chặn cả ở route lẫn khi render.
+  if (isElder) return <Navigate to="/elder-home" replace />
 
   if (loading) return <PageLoader />
 
@@ -82,28 +79,26 @@ export default function PlansPage() {
     navigate('/subscription/payment', { state: { planId: confirmPlan } })
   }
 
+  // Thiết kế `10 · Cài đặt & Gói dịch vụ` → "So sánh gói dịch vụ": luôn đủ 4 gói + khối "Khi hạ gói" (ràng buộc iii).
   return (
-    <div className="page-container animate-fade-in space-y-6">
-      <PageHeader
-        variant="hero"
-        tone="gold"
-        icon={<Icon name="wallet" size={26} />}
-        eyebrow="Nâng tầm trải nghiệm"
-        title="Gói dịch vụ gia đình"
-        subtitle={sub
-          ? `Gói hiện tại: ${currentPlanLabel} • Đã dùng ${formatBytes(sub.storage_used_bytes)} / ${formatBytes(sub.storage_limit_bytes)}`
-          : 'Chọn gói lưu trữ phù hợp với gia đình bạn'}
+    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <SubPageHeader
         backTo="/settings"
         backLabel="Quay lại Cài đặt"
+        icon="wallet"
+        title="Gói dịch vụ gia đình"
+        subtitle={sub
+          ? `Gói hiện tại: ${currentPlanLabel} · Đã dùng ${formatBytes(sub.storage_used_bytes)} / ${formatBytes(sub.storage_limit_bytes)}`
+          : 'Chọn gói lưu trữ phù hợp với gia đình bạn'}
         actions={
-          <Button size="sm" onClick={() => navigate('/subscription/history')} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
-            <Icon name="history" size={15} /> Lịch sử giao dịch
+          <Button size="sm" variant="outline" onClick={() => navigate('/subscription/history')}>
+            <Icon name="history" size={16} /> Lịch sử giao dịch
           </Button>
         }
       />
 
-      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 ${currentPlanId === 'free' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-        {Object.values(PLANS).filter(plan => currentPlanId === 'free' || plan.id !== 'free').map(plan => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-3">
+        {Object.values(PLANS).map(plan => {
           const planId = plan.id as PlanId
           const isCurrent = currentPlanId === planId
           const planIdx = PLAN_ORDER.indexOf(planId)
@@ -115,7 +110,7 @@ export default function PlansPage() {
           return (
             <div
               key={plan.id}
-              className={`bg-surface rounded-3xl border-2 p-6 md:p-8 shadow-card flex flex-col justify-between relative hover-lift ${
+              className={`bg-surface rounded-4xl border-2 p-6 md:p-7 flex flex-col justify-between relative ${
                 isCurrent
                   ? 'border-primary ring-2 ring-primary/5'
                   : isPopular
@@ -124,45 +119,45 @@ export default function PlansPage() {
               }`}
             >
               {isPopular && !isCurrent && (
-                <span className="absolute -top-3.5 left-6 bg-secondary text-white text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-sm">
+                <span className="absolute -top-3.5 left-6 bg-secondary text-white text-[11px] font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full">
                   Phổ biến nhất
                 </span>
               )}
               {isCurrent && (
-                <span className="absolute -top-3.5 left-6 bg-primary text-white text-[10px] font-black uppercase tracking-wider px-3.5 py-1 rounded-full shadow-sm">
+                <span className="absolute -top-3.5 left-6 bg-primary text-on-primary text-[11px] font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full">
                   Đang hoạt động
                 </span>
               )}
 
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <h3 className="font-extrabold text-ink text-xl">{plan.label}</h3>
-                  <p className="text-xs font-semibold text-muted leading-relaxed">{plan.description}</p>
+                  <h3 className="font-display font-extrabold text-ink text-xl">{plan.label}</h3>
+                  <p className="text-xs font-semibold text-ink-soft leading-relaxed">{plan.description}</p>
                 </div>
 
                 <div className="py-2">
-                  <span className="text-3xl font-black text-ink">{formatVnd(plan.price)}</span>
-                  {plan.price > 0 && <span className="text-xs font-bold text-muted ml-1">/ tháng</span>}
+                  <span className="font-display text-3xl font-extrabold text-ink">{formatVnd(plan.price)}</span>
+                  {plan.price > 0 && <span className="text-xs font-bold text-ink-soft ml-1">/ tháng</span>}
                 </div>
 
-                <ul className="space-y-2 pt-2 border-t border-warm-100">
+                <ul className="space-y-2 pt-3 border-t border-border">
                   {plan.features.map(f => (
-                    <li key={f} className="flex items-start gap-2.5 text-xs font-bold text-ink-soft">
-                      <span className="text-success text-sm leading-none">✓</span>
+                    <li key={f} className="flex items-start gap-2 text-[13px] font-semibold text-ink-soft">
+                      <Icon name="check" size={16} weight="bold" className="text-sage flex-shrink-0 mt-0.5" />
                       <span>{f}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="pt-6 mt-6 border-t border-warm-100">
+              <div className="pt-6 mt-6 border-t border-border">
                 {/* Gia hạn: cùng gói, còn <= 7 ngày */}
                 {showRenew ? (
                   <Button onClick={() => handlePlanClick(planId)} className="w-full" variant="outline">
                     <Icon name="refresh" size={14} /> Gia hạn (còn {daysLeft} ngày)
                   </Button>
                 ) : isCurrent ? (
-                  <div className="w-full text-center py-2.5 bg-primary-light text-primary rounded-2xl text-xs font-extrabold border border-primary-light/50">
+                  <div className="w-full text-center py-2.5 bg-primary-light text-primary-dark rounded-2xl text-xs font-extrabold">
                     {daysLeft !== null ? `Còn ${daysLeft} ngày` : 'Gói hiện tại của bạn'}
                   </div>
                 ) : isUpgrade && !paymentsEnabled ? (
@@ -184,13 +179,22 @@ export default function PlansPage() {
                     Hạ cấp
                   </Button>
                 ) : (
-                  <Button disabled className="w-full" variant="outline">Mặc định</Button>
+                  <Button disabled className="w-full" variant="outline">{planId === 'free' ? 'Gói mặc định' : 'Mặc định'}</Button>
                 )}
               </div>
             </div>
           )
         })}
       </div>
+
+      <section aria-labelledby="downgrade-title" className="rounded-2.5xl bg-sage-light px-5 py-5 md:px-6 flex items-start gap-3">
+        <Icon name="shield" size={24} className="text-sage-dark flex-shrink-0 mt-0.5" />
+        <div className="space-y-1.5">
+          <h2 id="downgrade-title" className="font-sans text-base font-extrabold text-sage-dark">Khi hạ gói</h2>
+          <p className="text-sm text-ink">Hạ gói hoặc hết hạn <strong>chỉ khoá tải mới, ảnh cũ giữ nguyên</strong>. Cả nhà vẫn xem, tải về và chia sẻ mọi kỷ niệm đã lưu như bình thường.</p>
+          <p className="text-sm text-ink-soft">Khi dung lượng đã dùng thấp hơn giới hạn của gói (hoặc nâng gói trở lại), việc tải ảnh mới mở lại ngay.</p>
+        </div>
+      </section>
 
       {/* Dialog xác nhận hạ cấp / gia hạn */}
       <Modal
@@ -217,7 +221,7 @@ export default function PlansPage() {
                 </div>
                 <div className="flex gap-3 pt-2">
                   <Button variant="ghost" onClick={() => setConfirmPlan(null)} className="flex-1">Đóng</Button>
-                  <Button onClick={() => { setConfirmPlan(null); navigate('/family') }} className="flex-1">
+                  <Button onClick={() => { setConfirmPlan(null); navigate('/family-group') }} className="flex-1">
                     Quản lý thành viên
                   </Button>
                 </div>
@@ -230,7 +234,7 @@ export default function PlansPage() {
                     <Icon name="warning" size={18} className="text-warning flex-shrink-0 mt-0.5" />
                     <p className="text-sm font-semibold text-warning-dark">
                       Bạn đang dùng <strong>{formatBytes(sub.storage_used_bytes)}</strong>, vượt giới hạn <strong>{formatBytes(PLANS[confirmPlan]?.storageBytes ?? 0)}</strong> của gói mới.
-                      Ảnh cũ vẫn được giữ nguyên, nhưng bạn sẽ không thể tải ảnh mới cho đến khi dung lượng dưới mức giới hạn.
+                      Gói mới chỉ khoá tải mới, ảnh cũ giữ nguyên — bạn tải ảnh mới lại được khi dung lượng dưới mức giới hạn.
                     </p>
                   </div>
                 )}

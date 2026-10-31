@@ -66,9 +66,9 @@ export const memoryService = {
     api.get<{ success: boolean; data: { photos: FamilyPhoto[]; pagination: { page: number; limit: number; has_more: boolean } } }>(
       `/families/${fid}/photos`, { params }),
 
-  getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest', personId?: string) =>
+  getMemories: (fid: string, page = 1, limit = 20, month?: string, sort: MemorySort = 'newest', personId?: string, uploadedBy?: string) =>
     api.get<{ success: boolean; data: { memories: Memory[]; pagination: { page: number; limit: number; total: number } } }>(
-      `/families/${fid}/memories`, { params: { page, limit, month, sort, person_id: personId } }),
+      `/families/${fid}/memories`, { params: { page, limit, month, sort, person_id: personId, uploaded_by: uploadedBy } }),
 
   /** Kỷ niệm do 1 thành viên cụ thể đăng — dùng cho trang Hồ sơ thành viên. */
   getMemoriesByUploader: (fid: string, uploaderId: string, limit = 12) =>

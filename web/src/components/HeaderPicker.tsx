@@ -62,10 +62,10 @@ export function HeaderPicker() {
     if (!file) return
     setSaving(true)
     try {
-      const { full, outputType, outputExt } = await resizePhotoForUpload(file)
-      const presigned = await memoryService.getPresignedUrl({ file_name: `header${outputExt}`, file_size_bytes: full.blob.size, content_type: outputType })
+      const { full } = await resizePhotoForUpload(file)
+      const presigned = await memoryService.getPresignedUrl({ file_name: 'header.jpg', file_size_bytes: full.blob.size, content_type: 'image/jpeg' })
       const { upload_url, public_url } = presigned.data.data
-      await putToPresignedUrl(upload_url, full.blob, outputType)
+      await putToPresignedUrl(upload_url, full.blob)
       const res = await authService.updateProfile({ header_mode: 'custom', header_photo_url: public_url })
       setUser(res.data.data.user)
       toast.success('Đã đổi ảnh bìa')

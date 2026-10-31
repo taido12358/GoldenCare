@@ -65,7 +65,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
     return (
       <div className="flex items-center gap-3 bg-success/10 border border-success/20 rounded-2xl px-4 py-3 animate-fade-in">
         <Icon name="check-circle" size={20} className="text-success flex-shrink-0" />
-        <p className="flex-1 text-sm font-semibold text-success">Tuyệt vời! Gia đình bạn đã sẵn sàng 🎉</p>
+        <p className="flex-1 text-sm font-semibold text-success">Tuyệt vời! Gia đình bạn đã sẵn sàng.</p>
         <button onClick={() => { setDoneVisible(false); onDismiss() }} className="min-h-[44px] min-w-[44px] flex items-center justify-center text-success/70 hover:text-success rounded-xl">
           <Icon name="x" size={16} />
         </button>
@@ -149,18 +149,18 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
   const doneCount = items.filter(i => i.done).length
 
   return (
-    <div className="bg-primary-light/40 border border-primary/20 rounded-3xl p-5 md:p-6 space-y-4 animate-fade-in" data-tour="guide">
+    <div className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-3 animate-fade-in" data-tour="guide">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-bold text-ink leading-tight">Bắt đầu cùng nhau</h2>
-          <p className="text-xs font-medium text-ink-soft mt-1">Xong {doneCount}/{items.length} việc — làm từng việc một, không cần vội</p>
-        </div>
-        <button type="button" onClick={dismiss} className="text-xs font-semibold text-ink-faint hover:text-ink-soft transition-colors flex-shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center px-2 rounded-xl">
+        <h2 className="text-lg font-extrabold text-ink leading-tight">Bắt đầu cùng nhau</h2>
+        <button type="button" onClick={dismiss} className="text-xs font-semibold text-ink-soft hover:text-ink transition-colors flex-shrink-0 min-h-[36px] px-2 rounded-xl">
           Ẩn
         </button>
       </div>
-
-      <div className="h-1.5 bg-primary/20 rounded-full overflow-hidden">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-ink-soft">Đã xong {doneCount} trên {items.length} việc</span>
+        <span className="font-bold text-primary-dark">{Math.round((doneCount / items.length) * 100)}%</span>
+      </div>
+      <div className="h-2 bg-primary-light rounded-full overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={doneCount} aria-label="Tiến độ bắt đầu">
         <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${(doneCount / items.length) * 100}%` }} />
       </div>
 
@@ -177,18 +177,17 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
         }}
       />
 
-      <div className="space-y-3">
+      <div className="space-y-1">
         {items.map((item, i) => {
           const expanded = open === i && !item.done
           return (
-            <div key={item.title} className={`rounded-2xl transition-colors ${item.done ? 'bg-success-light/60 opacity-70' : 'bg-surface shadow-card/50'}`}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
-                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${item.done ? 'bg-success' : 'border-2 border-border bg-surface'}`}>
-                  {item.done && <Icon name="check" size={13} className="text-white" weight="bold" />}
+            <div key={item.title} className={`rounded-2xl transition-colors ${expanded ? 'bg-bg' : ''}`}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 py-2">
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${item.done ? 'bg-sage' : 'border-2 border-primary bg-surface'}`}>
+                  {item.done && <Icon name="check" size={14} className="text-white" weight="bold" />}
                 </div>
                 <div className="flex-1 min-w-[9.5rem]">
-                  <p className={`text-sm font-semibold leading-tight ${item.done ? 'text-ink-faint line-through' : 'text-ink'}`}>{item.title}</p>
-                  {!item.done && <p className="text-xs font-medium text-ink-soft mt-0.5 leading-snug">{item.desc}</p>}
+                  <p className={`text-sm leading-tight ${item.done ? 'text-ink-soft' : 'font-semibold text-ink'}`}>{item.title}</p>
                 </div>
                 {!item.done && (
                   <div className="flex items-center gap-1 flex-shrink-0 ml-auto">
@@ -203,9 +202,9 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
                     <button
                       type="button"
                       onClick={item.onCta}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-white bg-primary hover:bg-primary-dark rounded-xl px-3 py-2 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-primary-dark hover:bg-primary-light rounded-full px-3 py-2 transition-colors"
                     >
-                      {item.cta} <Icon name="arrow-right" size={13} weight="bold" />
+                      {item.cta} <Icon name="chevron-right" size={16} />
                     </button>
                   </div>
                 )}

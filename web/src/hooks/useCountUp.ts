@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
  * Đếm số chạy mượt tới `value` mỗi khi nó đổi (dùng cho stat tile/dashboard) — tự tắt
  * animation nếu người dùng bật "prefers-reduced-motion" hoặc trình duyệt không hỗ trợ.
  */
-export function useCountUp(value: number, durationMs = 600): number {
-  const [display, setDisplay] = useState(value)
-  const prevRef = useRef(value)
+export function useCountUp(value: number, durationMs = 600, from?: number): number {
+  const [display, setDisplay] = useState(from ?? value)
+  const prevRef = useRef(from ?? value)
 
   useEffect(() => {
     const from = prevRef.current

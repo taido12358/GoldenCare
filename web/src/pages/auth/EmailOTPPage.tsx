@@ -1,65 +1,37 @@
-import { useState, useRef, useEffect, KeyboardEvent, ChangeEvent, CompositionEvent } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
+import { Icon } from '../../components/Icon'
+import { OtpCells } from '../../components/OtpCells'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
+import { useCountdown, formatMmSs } from '../../hooks/useCountdown'
 import { LIMITS } from '../../config/constants'
 import { getFriendlyErrorMessage, getRetryAfterSeconds } from '../../utils/errorMessage'
 
 const OTP_LENGTH = LIMITS.otpLengthDigits
 
+// Thiết kế `03 · Xác thực & Onboarding` → "OTP Email".
 export default function EmailOTPPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const email = (location.state as { email?: string })?.email ?? ''
+  const state = location.state as { email?: string; expiresIn?: number } | null
+  const email = state?.email ?? ''
   const postLogin = usePostLogin()
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  // Thư vừa được gửi ở bước trước — đếm ngược ngay, tránh bấm "Gửi lại" dồn dập (thư trùng lặp
-  // gửi liên tiếp làm Gmail xếp vào Spam).
-  const [cooldown, setCooldown] = useState<number>(LIMITS.otpResendCooldownSec)
   const [isResending, setIsResending] = useState(false)
-  const refs = useRef<(HTMLInputElement | null)[]>([])
-  // VIE IME guard: onChange fires during composition (trước compositionEnd) nên không được
-  // auto-submit lúc đó — dùng ref (không phải state) để tránh re-render thừa.
-  const composingRef = useRef(false)
+  const [expiresLeft, setExpiresLeft] = useCountdown(state?.expiresIn ?? 0)
+  // Thư vừa được gửi ở bước trước — đếm ngược ngay, tránh bấm "Gửi lại" dồn dập (thư trùng lặp gửi
+  // liên tiếp làm Gmail xếp vào Spam).
+  const [cooldown, setCooldown] = useCountdown(LIMITS.otpResendCooldownSec)
 
   useEffect(() => {
     if (!email) navigate('/login')
   }, [email, navigate])
-
-  useEffect(() => {
-    if (cooldown <= 0) return
-    const t = setTimeout(() => setCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
-  }, [cooldown])
-
-  const processDigit = (idx: number, val: string) => {
-    const d = val.replace(/\D/g, '').slice(-1)
-    const next = [...digits]
-    next[idx] = d
-    setDigits(next)
-    if (d && idx < OTP_LENGTH - 1) refs.current[idx + 1]?.focus()
-    if (next.every(x => x)) verify(next.join(''))
-  }
-
-  const handleChange = (idx: number, e: ChangeEvent<HTMLInputElement>) => {
-    // isComposing: true khi VIE/CJK IME đang soạn — bỏ qua, xử lý trong onCompositionEnd
-    if ((e.nativeEvent as InputEvent).isComposing || composingRef.current) return
-    processDigit(idx, e.target.value)
-  }
-
-  const handleCompositionEnd = (idx: number, e: CompositionEvent<HTMLInputElement>) => {
-    composingRef.current = false
-    processDigit(idx, e.currentTarget.value)
-  }
-
-  const handleKeyDown = (idx: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !digits[idx] && idx > 0) refs.current[idx - 1]?.focus()
-  }
 
   const verify = async (code: string) => {
     setLoading(true)
@@ -68,25 +40,24 @@ export default function EmailOTPPage() {
       const res = await authService.verifyEmailOtp(email, code)
       await postLogin(res.data.data)
     } catch {
-      setError('Mã không đúng hoặc đã hết hạn')
+      setError('Mã không đúng hoặc đã hết hạn. Bạn kiểm tra lại email nhé.')
       setDigits(Array(OTP_LENGTH).fill(''))
-      refs.current[0]?.focus()
     } finally {
       setLoading(false)
     }
   }
 
   const resend = async () => {
-    // isResending chặn bấm trùng — xem ghi chú tương tự ở OTPPage.tsx (bản SĐT).
+    // Xem ghi chú ở OTPPage.tsx — chặn bấm trùng, đặt cooldown thật khi bị 429.
     if (isResending || cooldown > 0) return
     setIsResending(true)
     setError('')
     try {
-      await authService.requestEmailOtp(email)
+      const res = await authService.requestEmailOtp(email)
+      setExpiresLeft(res.data.data.expires_in_seconds)
       setCooldown(LIMITS.otpResendCooldownSec)
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể gửi lại email. Vui lòng thử lại.'))
-      // Xem ghi chú tương tự ở OTPPage.tsx (bản SĐT) — đặt cooldown thật khi bị 429.
       const retryAfter = getRetryAfterSeconds(err)
       if (retryAfter) setCooldown(retryAfter)
     } finally {
@@ -95,78 +66,33 @@ export default function EmailOTPPage() {
   }
 
   return (
-    <AuthSplitLayout
-      eyebrow="Kiểm tra hộp thư"
-      headline="Mã xác thực đang chờ bạn trong email."
-    >
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 rounded-3xl bg-primary-light flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-primary/5 animate-pulse-subtle">
-          ✉️
-        </div>
-        <h1 className="text-2xl font-extrabold text-ink tracking-tight">Kiểm tra email của bạn</h1>
-        <p className="text-sm font-semibold text-muted mt-2">Mã xác thực đã được gửi đến</p>
-        <p className="text-base font-bold text-ink mt-1 tracking-wider break-all">{email}</p>
-      </div>
+    <AuthSplitLayout>
+      <button onClick={() => navigate('/login')} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-soft hover:text-ink mb-5">
+        <Icon name="arrow-left" size={18} /> Đổi email
+      </button>
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Kiểm tra hộp thư của bạn</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+        Chúng tôi vừa gửi mã 6 số tới <strong className="text-ink break-all">{email}</strong>. Bạn cũng có thể bấm thẳng đường dẫn trong email.
+      </p>
 
-      <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
-        <div className="flex gap-3.5 justify-center mb-6">
-          {digits.map((d, i) => (
-            <input
-              key={i}
-              ref={el => { refs.current[i] = el }}
-              type="text" inputMode="numeric"
-              maxLength={1}
-              value={d}
-              onChange={e => handleChange(i, e)}
-              onKeyDown={e => handleKeyDown(i, e)}
-              onCompositionStart={() => { composingRef.current = true }}
-              onCompositionEnd={e => handleCompositionEnd(i, e)}
-              className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
-                ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-surface/70'}
-                ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : ''}`}
-              autoFocus={i === 0}
-            />
-          ))}
-        </div>
-
-        {error && <p className="text-sm font-semibold text-center text-danger mb-4 animate-shake">{error}</p>}
-        {loading && <p className="text-sm font-medium text-center text-muted mb-4">Đang xác thực...</p>}
-
-        <Button
-          onClick={() => verify(digits.join(''))}
-          loading={loading}
-          disabled={digits.some(d => !d)}
-          className="w-full"
-        >
-          Xác nhận đăng nhập
+      <div className="mt-6 space-y-4">
+        <OtpCells label="Mã đăng nhập" value={digits} onChange={d => { setDigits(d); setError('') }} onComplete={verify} error={!!error} disabled={loading} autoFocus />
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+        {expiresLeft > 0 && (
+          <p className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
+            <Icon name="clock" size={16} /> Mã hết hạn sau {formatMmSs(expiresLeft)}
+          </p>
+        )}
+        <Button onClick={() => verify(digits.join(''))} loading={loading} disabled={digits.some(d => !d)} size="lg" className="w-full">
+          Xác nhận
         </Button>
-
-        <p className="text-xs text-center text-ink-faint font-medium mt-5 leading-relaxed">
-          💡 Hoặc bấm thẳng vào <b>liên kết đăng nhập</b> trong email — không cần nhập mã.
+        <Button variant="ghost" onClick={resend} disabled={isResending || cooldown > 0} className="w-full">
+          {isResending ? 'Đang gửi lại…' : cooldown > 0 ? `Gửi lại mã sau ${formatMmSs(cooldown)}` : 'Gửi lại mã'}
+        </Button>
+        <p className="flex items-start gap-2 rounded-2xl bg-info-light px-4 py-3 text-xs font-semibold text-info-dark">
+          <Icon name="info" size={18} className="flex-shrink-0" />
+          Không thấy email? Kiểm tra mục Quảng cáo hoặc Spam, rồi chuyển thư vào Hộp thư chính để lần sau nhận ngay.
         </p>
-
-        <div className="mt-5 text-center">
-          {cooldown > 0 ? (
-            <p className="text-sm font-semibold text-muted">
-              Gửi lại sau <span className="text-ink font-bold">{cooldown} giây</span>
-            </p>
-          ) : (
-            <button
-              onClick={resend}
-              disabled={isResending}
-              className="text-sm font-bold text-primary hover:text-primary-dark transition-colors underline underline-offset-4 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isResending ? 'Đang gửi lại...' : 'Gửi lại email'}
-            </button>
-          )}
-        </div>
-
-        <button
-          onClick={() => navigate('/login')}
-          className="mt-4 w-full text-sm font-semibold text-ink-soft hover:text-ink transition-colors text-center block"
-        >
-          ← Thay đổi email
-        </button>
       </div>
     </AuthSplitLayout>
   )

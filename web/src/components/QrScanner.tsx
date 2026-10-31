@@ -112,7 +112,7 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
             <p className="text-white text-sm font-semibold mb-4">{error}</p>
             <button
               onClick={onClose}
-              className="px-6 py-2.5 bg-white text-ink font-bold rounded-2xl text-sm"
+              className="px-6 py-2.5 bg-surface text-ink font-bold rounded-2xl text-sm"
             >
               Quay lại
             </button>

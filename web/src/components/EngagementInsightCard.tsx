@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card } from './Card'
+import { Link } from 'react-router-dom'
 import { Avatar } from './Avatar'
 import { familyService, EngagementMember } from '../services/familyService'
 
@@ -36,24 +36,25 @@ export function EngagementInsightCard({ familyId }: Props) {
 
   if (loading || members.length === 0) return null
 
+  // Thiết kế "Nhắc gắn kết gia đình" (Trang chủ Con cháu): thẻ xanh nhạt, mỗi người một nút "Gửi lời chúc".
   return (
-    <Card padding="md" className="bg-sage-light/40 border border-sage/20 space-y-3">
-      <div className="flex items-center gap-2">
-        <span className="text-xl">🤗</span>
-        <h3 className="font-display font-bold text-sage-dark text-base">Nhắc gắn kết gia đình</h3>
-      </div>
-      <p className="text-xs font-semibold text-ink-soft -mt-1">Lâu rồi chưa thấy các thành viên này ghé thăm hoặc gửi lời chúc:</p>
-      <div className="space-y-2">
+    <section className="bg-sage-light border border-sage rounded-3xl p-5 md:p-6 space-y-3">
+      <h2 className="font-sans text-lg font-extrabold text-sage-dark">Nhắc gắn kết gia đình</h2>
+      <p className="text-sm text-sage-dark">Lâu rồi chưa thấy các thành viên này ghé thăm hoặc gửi lời chúc. Chỉ quản trị gia đình nhìn thấy mục này.</p>
+      <ul className="space-y-3">
         {members.map(m => (
-          <div key={m.user_id} className="flex items-center gap-3">
-            <Avatar src={m.avatar_url} name={m.name} size="sm" />
-            <div className="min-w-0">
+          <li key={m.user_id} className="flex items-center gap-3">
+            <Avatar src={m.avatar_url} name={m.name} size="md" />
+            <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ink truncate">{m.name ?? 'Thành viên'}</p>
-              <p className="text-xs text-muted truncate">{statusText(m)}</p>
+              <p className="text-xs text-ink-soft truncate">{statusText(m)}</p>
             </div>
-          </div>
+            <Link to={`/greetings/send?to=${m.user_id}`} className="flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light">
+              Gửi lời chúc
+            </Link>
+          </li>
         ))}
-      </div>
-    </Card>
+      </ul>
+    </section>
   )
 }

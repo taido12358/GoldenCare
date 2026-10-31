@@ -8,7 +8,7 @@ export interface User {
   email?: string | null; avatar_url?: string | null
   birth_date?: string | null
   role: UserRole | null
-  font_size: 'normal' | 'large' | 'x-large'
+  font_size: 'normal' | 'large' | 'x-large' | 'xx-large'
   /** Tài khoản ông bà do con cháu tạo hộ (ghép QR) — ADR-0010 */
   is_managed?: boolean
   /** Cho gia đình xem thông tin sức khỏe (thuốc, nước, lần mở cuối). health_consent_at=null: chưa được hỏi. */

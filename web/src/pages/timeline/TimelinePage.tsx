@@ -7,12 +7,14 @@ import { Card } from '../../components/Card'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { PageLoader } from '../../components/Spinner'
-import { PageHeader } from '../../components/PageHeader'
 import { familyTreeService } from '../../services/familyTreeService'
+import { familyService } from '../../services/familyService'
 import { EmptyState } from '../../components/EmptyState'
 import { LazyImage } from '../../components/LazyImage'
 import { OnThisDayCard } from '../../components/OnThisDayCard'
+import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icon'
+import { StateEmptyElder } from '../../components/StateBlocks'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 
@@ -49,6 +51,9 @@ export default function TimelinePage() {
   const [month, setMonth] = useState(() => searchParams.get('month') ?? '')
   // Lọc theo người trên cây (TASK-046): /memories?person=<id>
   const personFilter = searchParams.get('person') ?? ''
+  // Lọc theo người đăng (Hồ sơ thành viên → "Xem tất cả kỷ niệm do … đăng"): /memories?uploader=<userId>
+  const uploaderFilter = personFilter ? '' : (searchParams.get('uploader') ?? '')
+  const familyMembers = useFamilyStore(s => s.members)
   const [personName, setPersonName] = useState('')
   const PER_PAGE = 12
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — trước đây nút "Trước/Sau"
@@ -61,7 +66,7 @@ export default function TimelinePage() {
     if (!currentFamily) { setLoading(false); return }
     const seq = ++requestSeqRef.current
     setLoading(true)
-    memoryService.getMemories(currentFamily.id, page, PER_PAGE, month || undefined, sort, personFilter || undefined).then(r => {
+    memoryService.getMemories(currentFamily.id, page, PER_PAGE, month || undefined, sort, personFilter || undefined, uploaderFilter || undefined).then(r => {
       if (seq !== requestSeqRef.current) return
       setMemories(r.data.data.memories)
       setTotal(r.data.data.pagination.total)
@@ -75,13 +80,19 @@ export default function TimelinePage() {
     }).finally(() => {
       if (seq === requestSeqRef.current) setLoading(false)
     })
-  }, [currentFamily, page, sort, month, personFilter])
+  }, [currentFamily, page, sort, month, personFilter, uploaderFilter])
 
   useEffect(() => {
     setPersonName('')
+    if (uploaderFilter && currentFamily) {
+      const cached = familyMembers.find(m => m.user_id === uploaderFilter)
+      if (cached) { setPersonName(cached.name); return }
+      familyService.getMembers(currentFamily.id).then(r => setPersonName(r.data.data.members.find(m => m.user_id === uploaderFilter)?.name ?? '')).catch(() => {})
+      return
+    }
     if (!personFilter || !currentFamily?.family_group_id) return
     familyTreeService.getPerson(currentFamily.family_group_id, personFilter).then(r => setPersonName(r.data.data.display_name)).catch(() => {})
-  }, [personFilter, currentFamily?.family_group_id])
+  }, [personFilter, uploaderFilter, familyMembers, currentFamily])
 
   // Đổi cách sắp xếp → quay về trang 1 để không lệch phân trang.
   const changeSort = (next: MemorySort) => {
@@ -143,25 +154,64 @@ export default function TimelinePage() {
 
   if (loading) return <PageLoader />
 
+  // Ông bà vào đây từ nút "Xem ảnh" ở Gia phả (thiết kế "Gia phả — Ông bà"): chữ ≥ 24px, nút ≥ 64px, không lọc/sắp xếp (ràng buộc ii).
+  if (user?.role === 'elder') {
+    const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+    const navBtn = 'min-h-[64px] px-6 rounded-3xl bg-surface border-2 border-primary text-primary-dark text-2xl font-extrabold disabled:opacity-40'
+    return (
+      <div className="max-w-[960px] mx-auto px-4 md:px-8 py-8 md:py-11 space-y-6">
+        <div className="space-y-2">
+          <h1 className="font-display text-[36px] md:text-[44px] font-extrabold text-ink leading-tight break-words">Ảnh của {personName || 'người thân'}</h1>
+          <p className="text-2xl text-ink-soft">{total > 0 ? `${total} kỷ niệm có mặt người này` : 'Chưa có kỷ niệm nào có mặt người này'}</p>
+        </div>
+        {memories.length === 0 ? (
+          <StateEmptyElder icon="image" title="Chưa có ảnh nào" message="Khi con cháu gắn tên người này vào ảnh kỷ niệm, ảnh sẽ hiện ở đây." actionLabel="Về gia phả" onAction={() => navigate('/family-tree')} />
+        ) : (
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {memories.map(m => (
+              <li key={m.id}>
+                <button type="button" onClick={() => navigate(`/memories/${m.id}`)} className="w-full text-left bg-surface border border-border rounded-5xl overflow-hidden">
+                  <span className="block aspect-[4/3] bg-warm-100">
+                    {m.cover_photo_url ? <img src={m.cover_photo_url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="w-full h-full flex items-center justify-center text-ink-soft"><Icon name="image" size={40} /></span>}
+                  </span>
+                  <span className="block px-5 py-4 text-2xl font-bold text-ink">{m.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {pages > 1 && (
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" className={navBtn} disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Trang trước</button>
+            <span className="text-2xl text-ink-soft">{page}/{pages}</span>
+            <button type="button" className={navBtn} disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Trang sau</button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // Thiết kế `05 · Timeline & Kỷ niệm` → "Dòng thời gian — lọc theo người" (đường vào duy nhất: /memories?person=).
   return (
-    <div className="page-container space-y-8 animate-fade-in">
-      <PageHeader
-        variant="hero"
-        icon={<Icon name="image" size={26} />}
-        eyebrow="Khoảnh khắc gia đình"
-        title="Dòng thời gian kỷ niệm"
-        subtitle={`Gia đình bạn đã chia sẻ ${total} khoảnh khắc quý giá`}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => navigate('/memories/year-review')} size="md" className="!bg-white/15 !border-white/40 !text-white hover:!bg-white/25">
-              <Icon name="confetti" size={16} /> Năm nhìn lại
-            </Button>
-            <Button loading={creatingMemory} onClick={quickAddMemory} size="md" className="!bg-white !text-primary-dark hover:!bg-white hover:!brightness-100">
-              <span>+</span> Tạo kỷ niệm mới
-            </Button>
-          </>
-        }
-      />
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+        {(personFilter || uploaderFilter) && <Avatar name={personName || '?'} size="xl" className="ring-4 ring-white/40 flex-shrink-0" />}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold uppercase tracking-[0.1em]">{personFilter ? 'Dòng thời gian của' : uploaderFilter ? 'Kỷ niệm do' : 'Khoảnh khắc gia đình'}</p>
+          <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight break-words">
+            {personFilter || uploaderFilter ? personName || 'Người thân' : 'Dòng thời gian kỷ niệm'}
+          </h1>
+          <p className="mt-1 text-base text-white/90">{personFilter ? `${total} kỷ niệm có mặt người này` : uploaderFilter ? `đã đăng ${total} kỷ niệm` : `${total} kỷ niệm của gia đình`}</p>
+        </div>
+        <div className="self-start md:self-auto flex flex-wrap gap-2">
+          {personFilter || uploaderFilter ? (
+            <button type="button" onClick={() => navigate('/photos')} className="px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">Bỏ lọc</button>
+          ) : (
+            <button type="button" onClick={quickAddMemory} disabled={creatingMemory} className="px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 disabled:opacity-60">Tạo kỷ niệm mới</button>
+          )}
+          <button type="button" onClick={() => navigate('/memories/year-review')} className="px-5 py-2.5 rounded-full border-2 border-white/60 text-sm font-bold hover:bg-white/15">Năm nhìn lại</button>
+        </div>
+      </section>
 
       {currentFamily && <OnThisDayCard familyId={currentFamily.id} />}
 
@@ -194,7 +244,6 @@ export default function TimelinePage() {
                 </button>
               )}
             </div>
-            {personFilter && (<div className="flex items-center gap-2 text-sm font-bold text-primary"><span>Kỷ niệm có {personName || 'người này'}</span><a href="/memories" className="text-ink-faint underline">Bỏ lọc</a></div>)}
             <div className="flex items-center gap-3">
               <span className="text-sm font-bold text-ink-soft">Sắp xếp:</span>
               <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl border border-border/60">
@@ -242,7 +291,7 @@ export default function TimelinePage() {
                   fallback={<CoverPlaceholder />}
                 >
                   {m.photo_count > 0 && (
-                    <div className="absolute bottom-3 right-3 z-10 bg-ink/70 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full border border-white/10">
+                    <div className="absolute bottom-3 right-3 z-10 bg-scrim/70 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full border border-white/10">
                       {m.photo_count} ảnh
                     </div>
                   )}
@@ -256,7 +305,7 @@ export default function TimelinePage() {
                       <Badge color="gray">{m.family_name}</Badge>
                     )}
                   </div>
-                  {m.event_title && (
+                  {m.event_title && user?.role !== 'elder' && (
                     <button
                       type="button"
                       onClick={e => { e.stopPropagation(); navigate(m.event_id ? `/calendar/event/${m.event_id}` : '/calendar') }}
@@ -273,7 +322,7 @@ export default function TimelinePage() {
                         <button
                           type="button"
                           onClick={e => handleToggleHeart(e, m)}
-                          className={`inline-flex items-center gap-1 transition-colors ${m.user_reaction === 'heart' ? 'text-red-500' : 'text-muted hover:text-red-400'}`}
+                          className={`inline-flex items-center gap-1 transition-colors ${m.user_reaction === 'heart' ? 'text-danger' : 'text-ink-soft hover:text-danger'}`}
                           aria-label={m.user_reaction === 'heart' ? 'Bỏ tim' : 'Thả tim'}
                         >
                           <Icon name="heart" size={13} weight={m.user_reaction === 'heart' ? 'fill' : 'regular'} />

@@ -1,27 +1,23 @@
 import { useEffect, useState, useRef } from 'react'
-import { useParams, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { memoryService, MemoryDetail, MemoryComment } from '../../services/memoryService'
 import { Button } from '../../components/Button'
-import { Badge } from '../../components/Badge'
 import { Modal } from '../../components/Modal'
 import { ConfirmModal } from '../../components/ConfirmModal'
-import { PageLoader } from '../../components/Spinner'
-import { PageHeader } from '../../components/PageHeader'
-import { EmptyState } from '../../components/EmptyState'
+import { StateEmpty, StateError } from '../../components/StateBlocks'
+import { Skeleton } from '../../components/Skeleton'
 import { LazyImage } from '../../components/LazyImage'
 import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
-import { LIMITS } from '../../config/constants'
-import { resizePhotoForUpload } from '../../utils/imageResize'
-import { putToPresignedUrl as putToStorage } from '../../services/uploadService'
+import { uploadPhotoToMemory } from '../../services/photoUpload'
 import { MemoryAudioSection } from '../../components/MemoryAudioSection'
 import { MemoryEditCard } from '../../components/MemoryEditCard'
 import { MemoryPeopleSection } from '../../components/familyTree/MemoryPeopleSection'
 import { subscriptionService } from '../../services/subscriptionService'
-import { canComment, canEditMemory, canDeleteMemory, canDeletePhoto, canDeleteComment, isElderActor } from '../../utils/memoryPermissions'
+import { canComment, canEditMemory, canDeleteMemory, canDeletePhoto, canDeleteComment } from '../../utils/memoryPermissions'
 
 export default function MemoryDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -33,6 +29,8 @@ export default function MemoryDetailPage() {
   const [loading, setLoading] = useState(true)
   const [storageFull, setStorageFull] = useState(false)
   const [viewPhotoIdx, setViewPhotoIdx] = useState<number | null>(null)
+  // Ảnh đang hiện trong khung lớn (dải ảnh nhỏ bên dưới chọn ảnh).
+  const [activePhoto, setActivePhoto] = useState(0)
   const [uploading, setUploading] = useState(false)
   // Trước đây chỉ có spinner boolean, không cho biết đang tải ảnh nào/còn bao nhiêu — với nhiều
   // ảnh cùng lúc, người dùng không rõ "đang xảy ra chuyện gì" khi upload lâu (đặc biệt mạng chậm).
@@ -41,7 +39,6 @@ export default function MemoryDetailPage() {
   const [commentText, setCommentText] = useState('')
   const [posting, setPosting] = useState(false)
   const [reacting, setReacting] = useState(false)
-  const [showAudioRecorder, setShowAudioRecorder] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -50,7 +47,8 @@ export default function MemoryDetailPage() {
       .then(r => setMemory(r.data.data.memory))
       .catch(() => {})
       .finally(() => setLoading(false))
-    subscriptionService.getCurrentSubscription(currentFamily.id)
+    // Ông bà không bao giờ thấy dung lượng (ràng buộc i) — không tải dữ liệu gói về máy ông bà.
+    if (user?.role !== 'elder') subscriptionService.getCurrentSubscription(currentFamily.id)
       .then(r => {
         const s = r.data.data
         if (s.storage_limit_bytes > 0 && s.storage_used_bytes >= s.storage_limit_bytes) setStorageFull(true)
@@ -59,14 +57,14 @@ export default function MemoryDetailPage() {
     memoryService.getComments(currentFamily.id, id)
       .then(r => setComments(r.data.data.comments))
       .catch(() => {})
-  }, [currentFamily, id])
+  }, [currentFamily, id, user?.role])
 
   // Vừa tạo kỷ niệm xong (CreateMemoryPage.tsx điều hướng tới đây với cờ justCreated) — trang chi
   // tiết mới tạo trống trơn, chưa có ảnh nào, dễ khiến người dùng tưởng đã "xong" và quên bấm nút
   // "Tải ảnh lên" riêng biệt bên dưới. Chủ động nhắc 1 lần (theo góp ý Gemini UI/UX).
   useEffect(() => {
     if ((location.state as { justCreated?: boolean } | null)?.justCreated) {
-      toast.success('Đã tạo kỷ niệm! Hãy thêm ngay những bức ảnh đầu tiên 📸')
+      toast.success('Đã tạo kỷ niệm! Hãy thêm ngay những bức ảnh đầu tiên.')
     }
   }, [location.state])
 
@@ -151,31 +149,10 @@ export default function MemoryDetailPage() {
     let doneCount = 0
     setUploadProgress({ current: 0, total: fileList.length })
     for (const file of fileList) {
-      if (file.size > LIMITS.maxPhotoSizeMb * 1024 * 1024) { toast.error(`${file.name} vượt quá ${LIMITS.maxPhotoSizeMb}MB`); failedNames.push(file.name); doneCount++; setUploadProgress({ current: doneCount, total: fileList.length }); continue }
       try {
-        // Nén thành 2 cỡ (thumbnail cho lưới, full cho xem chi tiết) trước khi upload —
-        // tránh phục vụ ảnh gốc cho mọi kích thước hiển thị (chậm, tốn băng thông).
-        const { thumbnail, full, outputType, outputExt } = await resizePhotoForUpload(file)
-        const baseName = file.name.replace(/\.[^.]+$/, '')
-
-        const [thumbPre, fullPre] = await Promise.all([
-          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_thumb${outputExt}`, file_size_bytes: thumbnail.blob.size, content_type: outputType }),
-          memoryService.getPresignedUrl({ family_id: currentFamily.id, file_name: `${baseName}_full${outputExt}`, file_size_bytes: full.blob.size, content_type: outputType }),
-        ])
-        const { upload_url: thumbUploadUrl, public_url: thumbPublicUrl } = thumbPre.data.data
-        const { upload_url: fullUploadUrl, public_url: fullPublicUrl } = fullPre.data.data
-
-        await Promise.all([
-          putToStorage(thumbUploadUrl, thumbnail.blob, outputType),
-          putToStorage(fullUploadUrl, full.blob, outputType),
-        ])
-
-        const res = await memoryService.savePhotoMetadata(currentFamily.id, id, {
-          original_url: fullPublicUrl,
-          thumbnail_url: thumbPublicUrl,
-          file_size_bytes: thumbnail.blob.size + full.blob.size,
-        })
-        setMemory(prev => prev ? { ...prev, photos: [...prev.photos, res.data.data.photo] } : prev)
+        // Nén 2 cỡ + URL ký sẵn + lưu thông tin ảnh — xem services/photoUpload.ts (dùng chung với Tạo kỷ niệm).
+        const photo = await uploadPhotoToMemory(currentFamily.id, id, file)
+        setMemory(prev => prev ? { ...prev, photos: [...prev.photos, photo] } : prev)
         successCount++
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Lỗi không xác định'
@@ -234,259 +211,222 @@ export default function MemoryDetailPage() {
     }
   }
 
-  if (loading) return <PageLoader />
+  if (loading) return <MemoryDetailSkeleton />
   if (!memory) return (
-    <div className="page-container animate-fade-in">
-      <PageHeader icon={<Icon name="image" size={22} />} title="Không tìm thấy kỷ niệm" subtitle="Kỷ niệm có thể đã bị xoá hoặc bạn không có quyền xem." backTo="/memories" backLabel="Quay lại Dòng thời gian" />
+    <div className="max-w-[960px] mx-auto px-4 md:px-8 py-8">
+      <StateError
+        title="Chưa xem được kỷ niệm này"
+        message="Kỷ niệm có thể đã bị xoá hoặc bạn không có quyền xem. Bấm Thử lại, hoặc quay về Ảnh của cả nhà."
+        onRetry={() => window.location.reload()}
+      />
     </div>
   )
 
   const mayComment = canComment(user, currentFamily)
-  const hasPhotos = memory.photos.length > 0
-  const hasAudio = (memory.audio ?? []).length > 0
-  // Mọi thành viên không phải ông bà đều thêm ảnh/ghi âm được (khác với canEditMemory chỉ cho người tạo/admin)
-  const canContribute = !!user && !!currentFamily && !isElderActor(user, currentFamily) && memory.family_id === currentFamily?.id
-  const hasMissingContent = canContribute && (!hasPhotos || !hasAudio)
+  const isElder = user?.role === 'elder'
+  const big = isElder // Ông bà mở được màn này: chữ ≥ 24px, nút ≥ 64px ở các phần chính (ràng buộc ii)
+  const mainPhoto = memory.photos[Math.min(activePhoto, Math.max(memory.photos.length - 1, 0))]
+  const otherBranch = memory.family_id !== currentFamily?.id && !!memory.family_name
+  const actionBtn = `w-full flex items-center justify-center gap-2 rounded-2xl border font-bold transition-[background-color,border-color,color] disabled:opacity-60 ${big ? 'min-h-[64px] text-2xl' : 'px-4 py-2.5 text-sm'}`
 
+  // Thiết kế `05 · Timeline & Kỷ niệm` → "Chi tiết kỷ niệm".
   return (
-    <div className="page-container animate-fade-in space-y-6">
-      {/* Memory hero */}
-      <PageHeader
-        variant="hero"
-        icon={<Icon name="image" size={22} />}
-        eyebrow={<span className="inline-flex items-center gap-1.5"><Icon name="calendar" size={14} /> {new Date(memory.event_date).toLocaleDateString('vi-VN')} <span className="mx-0.5">•</span> <Icon name="edit" size={14} /> {memory.created_by.name}</span>}
-        title={memory.title}
-        backTo="/memories"
-        backLabel="Quay lại Dòng thời gian"
-      />
-
-      {memory.family_id !== currentFamily?.id && memory.family_name && (
-        <Badge color="gray">{memory.family_name}</Badge>
-      )}
-
-      {memory.description && (
-        <p className="text-base text-ink-soft leading-relaxed border-l-4 border-primary/40 pl-4 py-2 italic bg-surface rounded-r-2xl border-y border-r border-border/50 shadow-card">
-          {memory.description}
-        </p>
-      )}
-
-      {currentFamily && memory.family_id === currentFamily.id && (
-        <MemoryEditCard
-          familyId={currentFamily.id}
-          memory={memory}
-          canEdit={canEditMemory(user, currentFamily, memory)}
-          onSaved={() => { if (id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
-        />
-      )}
-
-      {currentFamily && id && (
-        <MemoryPeopleSection
-          familyId={currentFamily.id}
-          groupId={currentFamily.family_group_id}
-          memoryId={id}
-          canEdit={canEditMemory(user, currentFamily, memory)}
-        />
-      )}
-
-      {/* Task card — chỉ hiện khi thiếu ảnh hoặc lời kể, chỉ với thành viên có thể đóng góp */}
-      {hasMissingContent && (
-        <div className="rounded-3xl border border-primary/20 bg-primary-light p-5 space-y-3">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-primary/15 flex items-center justify-center text-primary flex-shrink-0">
-              <Icon name="star" size={20} />
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <div className="space-y-3">
+        <Link to="/photos" className={`inline-flex items-center gap-1.5 font-bold text-ink-soft hover:text-ink ${big ? 'text-2xl min-h-[64px]' : 'text-sm'}`}>
+          <Icon name="arrow-left" size={big ? 28 : 18} /> Quay lại Ảnh của cả nhà
+        </Link>
+        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight break-words">{memory.title}</h1>
+        <div className={`flex flex-wrap items-center gap-2 ${big ? 'text-2xl' : 'text-sm'}`}>
+          <span className="font-bold text-ink-soft">{new Date(memory.event_date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+          {memory.event_title && (
+            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-secondary-light text-secondary-dark font-bold">
+              <Icon name="calendar" size={big ? 24 : 16} /> {memory.event_title}
             </span>
-            <div>
-              <p className="font-bold text-ink">Hoàn thiện kỷ niệm này</p>
-              <p className="text-sm text-muted">Làm cho kỷ niệm sống động hơn với ảnh và lời kể</p>
-            </div>
-          </div>
-          <div className="space-y-2">
-            {!hasPhotos && (
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/80 hover:bg-white border border-border/60 text-left transition-colors"
-              >
-                <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
-                  <Icon name="image" size={16} />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm text-ink">Thêm ảnh kỷ niệm</p>
-                  <p className="text-xs text-muted">Chia sẻ những khoảnh khắc của ngày hôm đó</p>
-                </div>
-                <Icon name="arrow-right" size={14} className="text-muted flex-shrink-0" />
-              </button>
-            )}
-            {!hasAudio && (
-              <button
-                onClick={() => setShowAudioRecorder(true)}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/80 hover:bg-white border border-border/60 text-left transition-colors"
-              >
-                <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
-                  <Icon name="microphone" size={16} />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-sm text-ink">Ghi lại lời kể</p>
-                  <p className="text-xs text-muted">Ghi âm câu chuyện về kỷ niệm này</p>
-                </div>
-                <Icon name="arrow-right" size={14} className="text-muted flex-shrink-0" />
-              </button>
-            )}
-          </div>
+          )}
+          {otherBranch && <span className="px-3 py-0.5 rounded-full bg-primary-light text-primary-dark font-bold">{memory.family_name}</span>}
+          <span className="text-ink-soft basis-full sm:basis-auto"><span className="hidden sm:inline">· </span>Đăng bởi {memory.created_by.name}</span>
         </div>
-      )}
-
-      {/* Thả cảm xúc + số bình luận + gửi lời chúc */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <button
-          onClick={handleToggleHeart}
-          disabled={reacting}
-          className={`flex items-center gap-2 px-4 py-2 rounded-2xl border font-bold text-sm transition-[transform,border-color,background-color,color,opacity] active:scale-95 disabled:opacity-60 ${
-            memory.user_reaction === 'heart'
-              ? 'bg-danger-light border-danger/30 text-danger'
-              : 'bg-surface border-border/60 text-ink-soft hover:border-danger/30 hover:text-danger'
-          }`}
-        >
-          <Icon name="heart" size={18} weight={memory.user_reaction === 'heart' ? 'fill' : 'regular'} />
-          {memory.reaction_count > 0 ? memory.reaction_count : 'Thả tim'}
-        </button>
-        {(mayComment || memory.comment_count > 0) && (
-          <a href="#comments" className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
-            <Icon name="chat-circle" size={18} />
-            {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
-          </a>
+        {memory.description && (
+          <p className={`text-ink leading-relaxed max-w-3xl whitespace-pre-wrap ${big ? 'text-2xl' : 'text-lg'}`}>{memory.description}</p>
         )}
-        {/* P0 #4: gửi lời chúc từ kỷ niệm — ngữ cảnh sẵn có (tên kỷ niệm + event nếu có) */}
-        <button
-          onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
-          className="flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors"
-        >
-          <Icon name="mail-heart" size={16} /> Gửi lời chúc
-        </button>
       </div>
 
-      {/* Kể chuyện: ẩn khi chưa có lời kể nào (task card bên trên nhắc người dùng); hiện lại khi click "Ghi lại lời kể" */}
-      {(hasAudio || showAudioRecorder) && (
-        <MemoryAudioSection
-          memoryId={memory.id}
-          audio={memory.audio ?? []}
-          autoOpen={showAudioRecorder && !hasAudio}
-          onChanged={() => {
-            setShowAudioRecorder(false)
-            if (currentFamily && id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {})
-          }}
-        />
-      )}
-
-      {/* File input luôn có để task card trigger được */}
-      <input
-        ref={fileRef}
-        type="file"
-        multiple
-        accept="image/*,image/heic,image/heif,.heic,.heif"
-        className="hidden"
-        onChange={e => handleUpload(e.target.files)}
-      />
-
-      {/* Upload progress toast */}
-      {uploadProgress && (
-        <p className="text-xs font-semibold text-ink-soft">Đang tải {uploadProgress.current}/{uploadProgress.total} ảnh...</p>
-      )}
-
-      {/* Photo section — ẩn khi chưa có ảnh (task card bên trên nhắc người dùng) */}
-      {hasPhotos && (
-        <>
-          <div className="flex items-center justify-between pt-2 gap-3">
-            <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-              <Icon name="image" size={18} className="text-primary" /> Thư viện ảnh <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.photos.length}</span>
-            </h2>
-            <div className="flex items-center gap-3">
-              {storageFull ? (
-                <button
-                  className="text-xs font-semibold text-danger border border-danger/30 bg-danger-light rounded-xl px-3 py-1.5"
-                  onClick={() => navigate('/subscription')}
-                >
-                  Hết dung lượng — Nâng cấp
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        {/* Cột trái: ảnh, giọng kể, bình luận */}
+        <div className="space-y-5 min-w-0">
+          <section aria-label="Ảnh của kỷ niệm" className="bg-surface border border-border rounded-3xl p-4 md:p-5 space-y-3">
+            {memory.photos.length === 0 ? (
+              <StateEmpty
+                icon="image"
+                title="Chưa có ảnh nào trong kỷ niệm này"
+                message="Tải lên những tấm ảnh đầu tiên để cả nhà cùng xem."
+                actionLabel={storageFull ? undefined : 'Chọn ảnh tải lên'}
+                onAction={storageFull ? undefined : () => fileRef.current?.click()}
+                className="!border-0 !py-6"
+              />
+            ) : (
+              <>
+                <button type="button" onClick={() => setViewPhotoIdx(memory.photos.indexOf(mainPhoto))} aria-label="Xem ảnh lớn" className="block w-full">
+                  <LazyImage
+                    src={mainPhoto.original_url}
+                    eager
+                    wrapperClassName="w-full aspect-[16/10] rounded-2xl bg-ink/5"
+                    imgClassName="object-contain"
+                  />
                 </button>
-              ) : (
-                <Button variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>
-                  <Icon name="plus" size={15} /> Tải ảnh lên
-                </Button>
-              )}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 stagger-list">
-            {memory.photos.map((p, idx) => (
-              <LazyImage
-                key={p.id}
-                src={p.thumbnail_url}
-                wrapperClassName="aspect-square rounded-2xl cursor-pointer hover:shadow-md border border-border/40 hover:border-primary/20 group transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5"
-                imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
-                onClick={() => setViewPhotoIdx(idx)}
-              />
-            ))}
-          </div>
-        </>
-      )}
+                {memory.photos.length > 1 && (
+                  <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Các ảnh khác">
+                    {memory.photos.map((p, idx) => (
+                      <li key={p.id} className="flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setActivePhoto(idx)}
+                          aria-label={`Ảnh ${idx + 1}`}
+                          aria-current={p.id === mainPhoto.id ? 'true' : undefined}
+                          className={`block rounded-xl overflow-hidden border-2 ${p.id === mainPhoto.id ? 'border-primary' : 'border-transparent hover:border-border'}`}
+                        >
+                          <LazyImage src={p.thumbnail_url} wrapperClassName={big ? 'w-32 h-24' : 'w-[86px] h-16 md:w-32 md:h-24'} imgClassName="object-cover" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+            {uploadProgress && (
+              <p className={`font-semibold text-ink-soft ${big ? 'text-2xl' : 'text-xs'}`}>Đang tải {uploadProgress.current}/{uploadProgress.total} ảnh…</p>
+            )}
+            <input ref={fileRef} type="file" multiple accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={e => handleUpload(e.target.files)} />
+          </section>
 
-      {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}
-      {(mayComment || comments.length > 0 || memory.comment_count > 0) && <div id="comments" className="pt-2 space-y-4 scroll-mt-6">
-        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-          <Icon name="chat-circle" size={18} className="text-primary" /> Bình luận <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{memory.comment_count}</span>
-        </h2>
+          {/* Kể chuyện: nghe lại lời kể, văn bản, ghi âm thêm (ADR-0010) */}
+          <MemoryAudioSection
+            memoryId={memory.id}
+            audio={memory.audio ?? []}
+            onChanged={() => { if (currentFamily && id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
+          />
 
-        {/* Bình luận chỉ dành cho Con cháu/Bố mẹ (thả tim vẫn mở cho cả 2 vai). Cùng quy tắc với server (TASK-054): ông bà theo vai trò tài khoản HOẶC vai trò gia đình. */}
-        {mayComment && (
-          <div className="flex items-start gap-3">
-            <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-            <div className="flex-1 flex gap-2">
-              <input
-                value={commentText}
-                onChange={e => setCommentText(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handlePostComment() }}
-                placeholder="Viết bình luận cho kỷ niệm này..."
-                className="flex-1 rounded-2xl border border-border/70 bg-surface px-4 py-2.5 text-sm text-ink outline-none focus:border-primary/40 transition-colors"
-              />
-              <Button size="sm" onClick={handlePostComment} loading={posting} disabled={!commentText.trim()}>Gửi</Button>
-            </div>
-          </div>
-        )}
-
-        {comments.length === 0 ? (
-          <p className="text-sm text-muted italic pl-1">{mayComment ? 'Chưa có bình luận nào — hãy là người đầu tiên!' : 'Chưa có bình luận nào.'}</p>
-        ) : (
-          <div className="space-y-3">
-            {comments.map(c => (
-              <div key={c.id} className="flex items-start gap-3 group">
-                <Avatar src={c.user.avatar_url} name={c.user.name} size="sm" />
-                <div className="flex-1 bg-surface border border-border/50 rounded-2xl px-4 py-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-bold text-ink">{c.user.name}</p>
-                    <div className="flex items-center gap-2">
-                      {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây, rối mắt và không
-                          cần thiết (cùng fix đã áp dụng ở NotificationsPage.tsx). */}
-                      <span className="text-xs text-ink-faint">
-                        {new Date(c.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                      {canDeleteComment(user, currentFamily, c) && (
-                        // Luôn hiện trên thiết bị cảm ứng (không có rê chuột); trên máy tính chỉ hiện khi rê/focus.
-                        <button onClick={() => handleDeleteComment(c.id)} className="text-xs font-bold text-danger transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:!opacity-100">Xoá</button>
-                      )}
-                    </div>
+          {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}
+          {(mayComment || comments.length > 0 || memory.comment_count > 0) && (
+            <section id="comments" className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 scroll-mt-24">
+              <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Bình luận · {memory.comment_count}</h2>
+              {mayComment && (
+                <div className="flex items-start gap-3">
+                  <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
+                  <div className="flex-1 flex gap-2">
+                    <input
+                      value={commentText}
+                      onChange={e => setCommentText(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter') handlePostComment() }}
+                      placeholder="Viết bình luận cho kỷ niệm này..."
+                      aria-label="Viết bình luận"
+                      className="flex-1 min-w-0 rounded-full border-2 border-border bg-surface px-4 py-2.5 text-sm text-ink focus:border-primary transition-colors"
+                    />
+                    <Button size="sm" onClick={handlePostComment} loading={posting} disabled={!commentText.trim()}>Gửi</Button>
                   </div>
-                  <p className="text-sm text-ink-soft mt-0.5 whitespace-pre-wrap">{c.content}</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>}
-
-      {/* Xoá cả kỷ niệm: người tạo hoặc quản trị gia đình (không hiện cho ông bà) */}
-      {canDeleteMemory(user, currentFamily, memory) && (
-        <div className="pt-6 border-t border-border/60 flex justify-end">
-          <Button variant="danger" size="sm" onClick={() => setConfirmDeleteMemory(true)}><Icon name="trash" size={15} /> Xoá kỷ niệm</Button>
+              )}
+              {comments.length === 0 ? (
+                <p className={`text-ink-soft ${big ? 'text-2xl' : 'text-sm'}`}>{mayComment ? 'Chưa có bình luận nào — hãy là người đầu tiên!' : 'Chưa có bình luận nào.'}</p>
+              ) : (
+                <ul className="space-y-3">
+                  {comments.map(c => (
+                    <li key={c.id} className="flex items-start gap-3 group">
+                      <Avatar src={c.user.avatar_url} name={c.user.name} size="sm" />
+                      <div className="flex-1 min-w-0 bg-bg rounded-2xl px-4 py-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`font-bold text-ink ${big ? 'text-2xl' : 'text-sm'}`}>{c.user.name}</p>
+                          <div className="flex items-center gap-2">
+                            <span className={`text-ink-soft ${big ? 'text-2xl' : 'text-xs'}`}>
+                              {new Date(c.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                            {canDeleteComment(user, currentFamily, c) && (
+                              // Luôn hiện trên thiết bị cảm ứng; trên máy tính chỉ hiện khi rê/focus.
+                              <button onClick={() => handleDeleteComment(c.id)} className="text-xs font-bold text-danger transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:!opacity-100">Xoá</button>
+                            )}
+                          </div>
+                        </div>
+                        <p className={`text-ink mt-0.5 whitespace-pre-wrap ${big ? 'text-2xl' : 'text-sm'}`}>{c.content}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </div>
-      )}
+
+        {/* Cột phải: thao tác, sửa, người trong ảnh, thông tin */}
+        <div className="space-y-5 min-w-0">
+          <section aria-label="Thao tác" className="bg-surface border border-border rounded-3xl p-5 space-y-3">
+            <button
+              onClick={handleToggleHeart}
+              disabled={reacting}
+              className={`${actionBtn} ${memory.user_reaction === 'heart' ? 'bg-danger-light border-danger/30 text-danger' : 'bg-surface border-border text-ink hover:border-danger/40 hover:text-danger'}`}
+            >
+              <Icon name="heart" size={big ? 28 : 20} weight={memory.user_reaction === 'heart' ? 'fill' : 'regular'} />
+              {memory.user_reaction === 'heart' ? 'Đã thả tim' : 'Thả tim'}{memory.reaction_count > 0 ? ` · ${memory.reaction_count}` : ''}
+            </button>
+            {(mayComment || memory.comment_count > 0) && (
+              <a href="#comments" className={`${actionBtn} bg-surface border-border text-ink hover:border-primary/40 hover:text-primary-dark`}>
+                <Icon name="chat-circle" size={big ? 28 : 20} /> {memory.comment_count > 0 ? `${memory.comment_count} bình luận` : 'Bình luận'}
+              </a>
+            )}
+            {/* Gửi lời chúc từ kỷ niệm — ngữ cảnh sẵn có (tên kỷ niệm + sự kiện nếu có) */}
+            <button
+              onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
+              className={`${actionBtn} bg-primary-light border-primary-light text-primary-dark hover:brightness-95`}
+            >
+              <Icon name="mail-heart" size={big ? 28 : 20} /> Gửi lời chúc
+            </button>
+            {/* Ràng buộc (i): ông bà không bao giờ thấy nút nâng cấp / cảnh báo dung lượng. */}
+            {storageFull ? (
+              isElder ? null : (
+                <div className="rounded-2xl bg-secondary-light px-4 py-3 space-y-2">
+                  <p className="text-sm font-bold text-secondary-dark">Gia đình đã dùng hết dung lượng</p>
+                  <p className="text-xs text-ink">Chỉ khoá việc tải ảnh mới — ảnh cũ vẫn còn nguyên.</p>
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => navigate('/subscription')}>Xem các gói</Button>
+                </div>
+              )
+            ) : (
+              <Button size={big ? 'lg' : 'md'} loading={uploading} onClick={() => fileRef.current?.click()} className={`w-full ${big ? 'min-h-[64px] !text-2xl' : ''}`}>
+                <Icon name="plus" size={big ? 28 : 20} /> Tải ảnh lên
+              </Button>
+            )}
+          </section>
+
+          {currentFamily && memory.family_id === currentFamily.id && (
+            <MemoryEditCard
+              familyId={currentFamily.id}
+              memory={memory}
+              canEdit={canEditMemory(user, currentFamily, memory)}
+              onSaved={() => { if (id) memoryService.getDetail(currentFamily.id, id).then(r => setMemory(r.data.data.memory)).catch(() => {}) }}
+            />
+          )}
+
+          {currentFamily && id && (
+            <MemoryPeopleSection
+              familyId={currentFamily.id}
+              groupId={currentFamily.family_group_id}
+              memoryId={id}
+              canEdit={canEditMemory(user, currentFamily, memory)}
+            />
+          )}
+
+          <section aria-label="Thông tin" className={`bg-surface border border-border rounded-3xl p-5 space-y-2 ${big ? 'text-2xl' : 'text-sm'}`}>
+            <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Thông tin</h2>
+            <p className="text-ink-soft">{memory.photos.length} ảnh · {(memory.audio ?? []).length} lời kể</p>
+            <p className="text-ink-soft">Đăng bởi <span className="font-bold text-ink">{memory.created_by.name}</span></p>
+            {/* Xoá cả kỷ niệm: người tạo hoặc quản trị gia đình (không hiện cho ông bà) */}
+            {canDeleteMemory(user, currentFamily, memory) && (
+              <Button variant="ghost" size="sm" className="!text-danger !px-0" onClick={() => setConfirmDeleteMemory(true)}>
+                <Icon name="trash" size={18} /> Xoá kỷ niệm
+              </Button>
+            )}
+          </section>
+        </div>
+      </div>
 
       {/* Lightbox — điều hướng ← → và Escape */}
       {viewPhotoIdx !== null && (() => {
@@ -556,6 +496,28 @@ export default function MemoryDetailPage() {
         onConfirm={handleDeleteMemory}
         onCancel={() => setConfirmDeleteMemory(false)}
       />
+    </div>
+  )
+}
+
+/** Trạng thái "Đang tải": giữ bố cục hai cột thật, thay chữ bằng thanh xám bo 8px. */
+function MemoryDetailSkeleton() {
+  return (
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6" aria-busy="true" aria-label="Đang tải kỷ niệm">
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-9 w-2/3" />
+        <Skeleton className="h-4 w-1/3" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6">
+        <div className="bg-surface border border-border rounded-3xl p-5 space-y-3">
+          <Skeleton className="w-full aspect-[16/10] !rounded-2xl" />
+          <div className="flex gap-2">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="w-20 h-20 !rounded-xl" />)}</div>
+        </div>
+        <div className="bg-surface border border-border rounded-3xl p-5 space-y-3">
+          {[0, 1, 2].map(i => <Skeleton key={i} className="h-11 w-full !rounded-2xl" />)}
+        </div>
+      </div>
     </div>
   )
 }

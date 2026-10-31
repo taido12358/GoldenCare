@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
-import { PageHeader } from '../../components/PageHeader'
 import { VoiceRecorder, type RecordedStory } from '../../components/VoiceRecorder'
 import { memoryService } from '../../services/memoryService'
 import { saveStoryAudio } from '../../services/storyService'
@@ -49,20 +48,49 @@ export default function StoryPage() {
     }
   }
 
-  return (
-    <div className={`${isElder ? 'max-w-2xl' : 'page-container max-w-2xl'} mx-auto px-5 py-8 space-y-6 animate-fade-in`}>
-      <PageHeader
-        icon={<Icon name="microphone" size={22} />}
-        title="Kể chuyện"
-        subtitle={isElder ? 'Bác cứ kể tự nhiên, con cháu sẽ nghe lại và giữ làm kỷ niệm' : 'Ghi âm lời kể của người thân để cả nhà cùng giữ gìn'}
-        backTo={isElder ? '/elder-home' : '/memories'}
-      />
-      {isElder && (
-        <p className="text-xl text-ink-soft leading-relaxed">
-          Bác có thể kể về ngày xưa, về quê nhà, về một món ăn ngon, hay một kỷ niệm bác nhớ nhất.
+  // Thiết kế `05 · Timeline & Kỷ niệm` → "Câu chuyện". Ông bà: một cột, chữ ≥ 24px, không banner (ràng buộc ii).
+  if (isElder) {
+    return (
+      <div className="max-w-[960px] mx-auto px-4 md:px-8 py-8 md:py-11 space-y-6">
+        <h1 className="font-display text-[34px] md:text-[40px] font-extrabold text-ink leading-tight">Kể chuyện cho con cháu nghe</h1>
+        <p className="text-2xl text-ink-soft leading-relaxed">
+          Bác cứ kể tự nhiên — về ngày xưa, về quê nhà, về một món ăn ngon, hay một kỷ niệm bác nhớ nhất. Con cháu sẽ nghe lại và giữ làm kỷ niệm.
         </p>
-      )}
-      <VoiceRecorder onSave={onSave} saving={saving} large={isElder} />
+        <VoiceRecorder onSave={onSave} saving={saving} large />
+      </div>
+    )
+  }
+
+  const ideas = ['Ngày xưa ông bà gặp nhau thế nào?', 'Món ăn ngày Tết của quê nhà', 'Chuyện về ngôi nhà cũ', 'Một người bạn thân thời trẻ']
+
+  return (
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white">
+        <p className="text-sm font-bold uppercase tracking-[0.1em]">Kể chuyện</p>
+        <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight">Giữ lại giọng của ông bà</h1>
+        <p className="mt-1 text-base text-white/90">Ghi âm một câu chuyện, ứng dụng tự chuyển thành chữ để con cháu đọc lại sau này.</p>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        <section aria-label="Ghi âm" className="bg-surface border border-border rounded-3xl p-5 md:p-6">
+          <VoiceRecorder onSave={onSave} saving={saving} large={false} />
+        </section>
+        <div className="space-y-5">
+          <section className="bg-surface border border-border rounded-3xl p-5 space-y-3">
+            <h2 className="font-sans text-lg font-extrabold text-ink">Gợi ý để kể</h2>
+            <ul className="space-y-2 text-sm text-ink-soft">
+              {ideas.map(t => (
+                <li key={t} className="flex items-start gap-2"><Icon name="chat-circle" size={18} className="text-primary-dark flex-shrink-0 mt-0.5" /> {t}</li>
+              ))}
+            </ul>
+          </section>
+          <section className="bg-primary-light rounded-3xl p-5 space-y-2">
+            <h2 className="font-sans text-lg font-extrabold text-ink">Sau khi lưu</h2>
+            <p className="text-sm text-ink">Câu chuyện thành một kỷ niệm mới của gia đình. Chữ do máy nhận dạng có thể sai — bạn sửa lại được trong trang kỷ niệm.</p>
+            <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline">Xem các kỷ niệm đã có</button>
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

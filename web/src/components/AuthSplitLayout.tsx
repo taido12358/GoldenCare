@@ -1,54 +1,71 @@
 import { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Logo } from './Logo'
+import { Icon, type IconName } from './Icon'
+import { SocialIconLinks } from './public/PublicLayout'
 
 interface AuthSplitLayoutProps {
-  /** Dòng nhỏ phía trên tiêu đề panel trái, vd "Bạn có thể dễ dàng". */
-  eyebrow: string
-  /** Câu tiêu đề lớn panel trái — mô tả giá trị sản phẩm cho màn hình này. */
-  headline: string
+  /** Giữ cho tương thích chỗ gọi cũ — thiết kế mới dùng một <Auth Brand Panel> chung, không đổi theo màn. */
+  eyebrow?: string
+  /** Giữ cho tương thích chỗ gọi cũ — xem `eyebrow`. */
+  headline?: string
   children: ReactNode
+  /** Hiện khối "Theo dõi Golden Memories" dưới thẻ — chỉ màn Đăng nhập. */
+  showSocial?: boolean
 }
 
-/**
- * Layout 2 cột dùng chung cho toàn bộ luồng xác thực (đăng nhập/đăng ký, OTP,
- * thiết lập hồ sơ, tạo/tham gia gia đình) — theo bản thiết kế lại trên Figma:
- * panel trái cam gradient với câu chủ đề đổi theo từng bước, panel phải nền
- * trắng chứa form thật. Dưới `md` chỉ hiện panel phải (điện thoại không đủ
- * chỗ cho bố cục 2 cột), giữ đúng hành vi responsive đã dùng ở Layout.tsx.
- */
-export function AuthSplitLayout({ eyebrow, headline, children }: AuthSplitLayoutProps) {
-  return (
-    <div className="min-h-screen flex bg-surface">
-      {/* Panel trái — chỉ hiện từ md trở lên */}
-      <div className="hidden md:flex md:w-[42%] lg:w-[38%] relative overflow-hidden bg-gradient-to-br from-primary-mid to-primary-dark flex-shrink-0">
-        <div className="absolute -right-16 -top-16 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute left-1/4 bottom-0 w-56 h-56 bg-secondary/20 rounded-full blur-3xl" />
-        <div className="relative z-10 flex flex-col justify-between p-10 lg:p-12 w-full animate-fade-in">
-          <div className="flex items-center gap-2.5">
-            <Logo sizeClass="w-9 h-9" boxClass="text-sm" />
-            <p className="font-display font-bold text-white text-lg tracking-tight">Golden Memories</p>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-3">{eyebrow}</p>
-            <h1 className="font-display text-3xl lg:text-4xl font-bold text-white leading-tight tracking-tight">
-              {headline}
-            </h1>
-          </div>
-          <p className="text-xs font-medium text-white/60">© {new Date().getFullYear()} Golden Memories</p>
-        </div>
-      </div>
+const BRAND_POINTS: { icon: IconName; text: string }[] = [
+  { icon: 'calendar', text: 'Lịch âm – dương song song, không bỏ lỡ ngày giỗ' },
+  { icon: 'heart', text: 'Ông bà chỉ cần bấm 1 nút để báo đã uống thuốc' },
+  { icon: 'users', text: 'Cây gia phả thấy rõ từng đời F1, F2, F3' },
+]
 
-      {/* Panel phải — form thật */}
-      <div className="flex-1 flex items-center justify-center p-4 md:p-10 overflow-y-auto">
-        <div className="w-full max-w-md animate-slide-up">
-          {/* Logo — chỉ hiện khi panel trái bị ẩn (mobile) */}
-          <div className="md:hidden text-center mb-8">
-            <Logo sizeClass="w-16 h-16" rounded="rounded-3xl" boxClass="text-3xl mx-auto mb-3 shadow-lg" />
-            <p className="font-display font-bold text-ink text-gradient-primary text-lg">Golden Memories</p>
-          </div>
+/**
+ * Khung chung cho luồng xác thực & onboarding (thiết kế `03 · Xác thực & Onboarding`):
+ * <Auth Brand Panel> cam gradient bên trái (chỉ từ 1024px — ẩn ở 768 và 400) + thẻ nội dung trắng
+ * bo 28, padding 40, đặt trên nền `bg`.
+ */
+export function AuthSplitLayout({ children, showSocial }: AuthSplitLayoutProps) {
+  return (
+    <div className="min-h-screen flex bg-bg">
+      <aside className="hidden lg:flex lg:w-[40%] max-w-[580px] flex-shrink-0 bg-figma-gradient text-white">
+        <div className="flex flex-col justify-center gap-6 px-12 xl:px-16 py-12 w-full">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="Golden Memories — trang giới thiệu">
+            <Logo sizeClass="w-11 h-11" rounded="rounded-full" />
+            <span className="font-display font-extrabold text-[22px] leading-[0.95]">Golden<br />Memories</span>
+          </Link>
+          <h1 className="font-display text-[32px] xl:text-[36px] font-extrabold leading-tight">Cả nhà mình,<br />một nơi để nhớ về nhau</h1>
+          <p className="text-base text-white/90 leading-relaxed">
+            Ký ức, lịch giỗ chạp theo âm lịch, lời chúc và nhắc thuốc cho ông bà — gom về một chỗ, ai cũng dùng được.
+          </p>
+          <ul className="space-y-3">
+            {BRAND_POINTS.map(p => (
+              <li key={p.text} className="flex items-center gap-3 text-sm font-semibold">
+                <span className="inline-flex h-7 w-10 items-center justify-center rounded-full bg-white/20 flex-shrink-0"><Icon name={p.icon} size={18} /></span>
+                {p.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      <main className="flex-1 flex flex-col items-center justify-center px-4 md:px-6 py-8 md:py-12 overflow-y-auto">
+        {/* Logo nhỏ khi bảng thương hiệu bị ẩn (768 / 400) */}
+        <Link to="/" className="lg:hidden flex items-center gap-2.5 mb-6" aria-label="Golden Memories — trang giới thiệu">
+          <Logo sizeClass="w-10 h-10" rounded="rounded-full" />
+          <span className="font-display font-extrabold text-primary-dark text-lg leading-[0.95]">Golden<br />Memories</span>
+        </Link>
+        <div className="w-full max-w-[480px] bg-surface border border-border rounded-4xl p-6 md:p-10 animate-fade-in">
           {children}
         </div>
-      </div>
+        {/* Thiết kế "Đăng nhập — *": khối "Theo dõi Golden Memories" nằm dưới thẻ. */}
+        {showSocial && (
+          <div className="mt-5 flex flex-col items-center gap-2.5">
+            <p className="text-[13px] font-semibold text-ink-soft">Theo dõi Golden Memories</p>
+            <SocialIconLinks size="lg" />
+          </div>
+        )}
+      </main>
     </div>
   )
 }

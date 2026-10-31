@@ -13,6 +13,8 @@ import '@fontsource/montserrat-alternates/vietnamese-600.css'
 import '@fontsource/montserrat-alternates/vietnamese-700.css'
 import '@fontsource/montserrat-alternates/vietnamese-800.css'
 import '../styles/index.css'
+// Thiệp QR giữ nguyên giao diện cũ (hợp đồng: "đẹp, GIỮ NGUYÊN") — ghim lại màu/font/bo góc trước redesign.
+import './legacy-tokens.css'
 import CardApp from './CardApp'
 import { CardErrorFallback } from './CardErrorFallback'
 

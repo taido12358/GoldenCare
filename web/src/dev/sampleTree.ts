@@ -75,3 +75,31 @@ export function largeSampleTree(target: number, seed = 1): TreeData {
   }
   return { root_id: 'p1', total_persons: persons.length, persons, parents, unions, expandable: [], truncated: false }
 }
+
+/** Dòng họ Nguyễn — 4 đời, 15 người (BAN_DO_DONG_HO.md §13), cho trang xem trước bản đồ (pages/dev/MapPreviewPage.tsx). */
+export function banDoSample(): TreeData {
+  const rows: Array<[string, string, 'male' | 'female', number, number | null]> = [
+    ['binh', 'Nguyễn Đăng Bình', 'male', 1925, 2001], ['hoa', 'Trần Thị Hoa', 'female', 1928, 2010],
+    ['tai', 'Nguyễn Đăng Tài', 'male', 1948, 2018], ['lan', 'Trần Thị Lan', 'female', 1950, null],
+    ['hung', 'Nguyễn Đăng Hùng', 'male', 1952, null], ['hong', 'Phạm Thị Hồng', 'female', 1955, null],
+    ['mai', 'Nguyễn Thị Mai', 'female', 1958, null], ['tuan', 'Nguyễn Đăng Tuấn', 'male', 1975, null],
+    ['ha', 'Lê Thu Hà', 'female', 1978, null], ['nam', 'Nguyễn Đăng Nam', 'male', 1979, null],
+    ['phuong', 'Nguyễn Thị Phương', 'female', 1980, null], ['long', 'Đỗ Văn Long', 'male', 1978, null],
+    ['minhanh', 'Nguyễn Minh Anh', 'female', 2002, null], ['khoi', 'Nguyễn Đăng Khôi', 'male', 2006, null],
+    ['bao', 'Đỗ Gia Bảo', 'male', 2010, null],
+  ]
+  const persons: TreePerson[] = rows.map(([id, name, gender, born, died]) => {
+    const parts = name.split(' ')
+    return {
+      id, family_id: null, family_name: parts[0], given_name: parts.slice(1).join(' '), display_name: name, alias_names: [], gender, avatar_url: null,
+      birth_date: String(born), birth_lunar_day: null, birth_lunar_month: null, birth_lunar_is_leap: false, is_deceased: died !== null, death_date: died ? String(died) : null,
+      death_lunar_day: null, death_lunar_month: null, death_lunar_is_leap: false, burial_place: null, bio: null, visibility: 'family',
+      has_account: id === 'minhanh', is_me: id === 'minhanh', deleted: false, redacted: false,
+    }
+  })
+  const kids: Array<[string, string, string]> = [['tai', 'binh', 'hoa'], ['hung', 'binh', 'hoa'], ['mai', 'binh', 'hoa'], ['tuan', 'tai', 'lan'], ['phuong', 'tai', 'lan'], ['nam', 'hung', 'hong'], ['minhanh', 'tuan', 'ha'], ['khoi', 'tuan', 'ha'], ['bao', 'phuong', 'long']]
+  const parents = kids.flatMap(([c, a, b]) => [{ child_id: c, parent_id: a, kind: 'biological' }, { child_id: c, parent_id: b, kind: 'biological' }])
+  const u = (id: string, a: string, b: string, end: string | null = null) => ({ id, person_a_id: a, person_b_id: b, kind: 'marriage', started_at: null, ended_at: end, end_reason: end ? 'death' : null })
+  const unions = [u('u1', 'binh', 'hoa', '2001'), u('u2', 'tai', 'lan', '2018'), u('u3', 'hung', 'hong'), u('u4', 'tuan', 'ha'), u('u5', 'phuong', 'long')]
+  return { root_id: 'binh', root_ids: ['binh'], total_persons: persons.length, persons, parents, unions, expandable: [], truncated: false }
+}

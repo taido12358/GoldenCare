@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
 import { familyService } from '../../services/familyService'
-import { greetingService, type MutualGreeting, type FamilyThreadMessage, type ReactionType } from '../../services/greetingService'
+import { greetingService, type MutualGreeting, type FamilyThreadMessage, type ReactionType, type ConversationItem, type FamilyThreadSummary } from '../../services/greetingService'
 import { Avatar } from '../../components/Avatar'
 import { Icon } from '../../components/Icon'
-import { PageLoader } from '../../components/Spinner'
+import { StateEmpty, StateEmptyElder, StateError, StateErrorElder } from '../../components/StateBlocks'
+import { Skeleton } from '../../components/Skeleton'
+import { cacheGet, cacheSet } from '../../utils/pageCache'
 import { ChatBubble, dayLabel, type ChatMessage } from '../../components/chat/ChatBubble'
 import { ChatComposer, type OutgoingMessage } from '../../components/chat/ChatComposer'
 import { usePolling } from '../../hooks/usePolling'
@@ -44,6 +46,7 @@ export default function ChatPage() {
   const familyMode = !userId
   const navigate = useNavigate()
   const me = useAuthStore(s => s.user)
+  const isElder = me?.role === 'elder'
   const { currentFamily, members, setMembers } = useFamilyStore()
   const fid = currentFamily?.id
   const refreshUnread = useGreetingUnreadStore(s => s.setCount)
@@ -211,105 +214,183 @@ export default function ChatPage() {
 
   const title = familyMode ? 'Cả nhà' : (other?.name ?? 'Trò chuyện')
   const subtitle = familyMode ? 'Lời gửi chung cho mọi người trong gia đình' : (other ? roleLabelFor(other.role) : '')
+  const big = isElder
 
-  if (!currentFamily) return <PageLoader />
+  if (!currentFamily) return null
 
+  // Thiết kế `07 · Lời chúc & Chat` → "Chat cả nhà / Chat 1-1". Hai cột chỉ từ lg và KHÔNG áp cho ông bà.
   return (
-    <div className="flex flex-col h-[calc(100dvh-121px-env(safe-area-inset-bottom))] md:h-screen bg-bg">
-      <header className="flex items-center gap-3 px-3 sm:px-5 py-3 bg-surface border-b border-border/70 flex-shrink-0">
-        <button onClick={() => navigate('/greetings')} aria-label="Quay lại danh sách" className="w-11 h-11 rounded-full hover:bg-warm-100 flex items-center justify-center text-ink-soft flex-shrink-0">
-          <Icon name="arrow-left" size={22} weight="bold" />
-        </button>
-        {familyMode ? (
-          <span className="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center flex-shrink-0"><Icon name="users" size={22} /></span>
-        ) : (
-          <Avatar src={other?.avatar_url} name={other?.name} size="lg" />
-        )}
-        <div className="min-w-0 flex-1">
-          <h1 className="text-base font-extrabold text-ink truncate">{title}</h1>
-          {subtitle && <p className="text-xs text-ink-soft truncate">{subtitle}</p>}
-        </div>
-        {!familyMode && other && (
-          <button onClick={() => navigate(`/family-group/members/${other.user_id}`)} className="text-xs font-bold text-primary px-3 py-2 rounded-xl hover:bg-primary-light flex-shrink-0">Hồ sơ</button>
-        )}
-      </header>
+    <div className={`${big ? 'h-[calc(100dvh-81px)] max-w-[960px]' : 'h-[calc(100dvh-137px-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-80px)] max-w-[1376px]'} mx-auto flex flex-col px-0 md:px-6 lg:px-8 md:py-5 gap-3`}>
+      {!big && (
+        <Link to="/greetings" className="hidden md:inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline self-start">
+          <Icon name="arrow-left" size={18} /> Quay lại Lời chúc
+        </Link>
+      )}
+      <div className={`flex-1 min-h-0 grid grid-cols-1 ${big ? '' : 'lg:grid-cols-[320px_minmax(0,1fr)]'} gap-5`}>
+        {!big && <ConversationSidebar familyId={currentFamily.id} activeId={familyMode ? 'family' : userId ?? ''} />}
 
-      <div ref={scrollerRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4 relative" aria-live="polite">
-        {loading ? (
-          <PageLoader />
-        ) : error ? (
-          <p className="text-center text-sm font-semibold text-danger py-10">{error}</p>
-        ) : (
-          <div className="max-w-2xl mx-auto space-y-3">
-            {hasOlder && (
-              <div className="text-center">
-                <button onClick={loadOlder} disabled={loadingOlder} className="text-sm font-bold text-primary px-4 py-2 rounded-full hover:bg-primary-light disabled:opacity-50">
-                  {loadingOlder ? 'Đang tải…' : 'Xem tin cũ hơn'}
-                </button>
-              </div>
+        <section aria-label={`Trò chuyện với ${title}`} className="min-h-0 flex flex-col bg-surface md:border md:border-border md:rounded-4xl overflow-hidden">
+          <header className="flex items-center gap-3 px-3 sm:px-5 py-3 border-b border-border flex-shrink-0">
+            <button onClick={() => navigate('/greetings')} aria-label="Quay lại Lời chúc" className={`${big ? 'w-16 h-16' : 'w-11 h-11 md:hidden'} rounded-full hover:bg-warm-50 flex items-center justify-center text-ink-soft flex-shrink-0`}>
+              <Icon name="arrow-left" size={big ? 32 : 22} />
+            </button>
+            {familyMode ? (
+              <span className={`${big ? 'w-16 h-16' : 'w-11 h-11'} rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0`}><Icon name="users" size={big ? 32 : 22} /></span>
+            ) : (
+              <Avatar src={other?.avatar_url} name={other?.name} size={big ? 'xl' : 'lg'} />
             )}
-            {messages.length === 0 && (
-              <div className="text-center py-14 space-y-2">
-                <div className="mx-auto w-16 h-16 rounded-full bg-primary-light text-primary flex items-center justify-center"><Icon name="mail-heart" size={30} /></div>
-                {isAloneFamilyMode ? (
-                  <>
-                    <p className="font-bold text-ink">Gia đình chưa có ai khác</p>
-                    <p className="text-sm text-ink-soft">Mời người thân vào gia đình để cùng nhắn tin và chia sẻ lời chúc.</p>
-                    <div className="mt-4">
-                      <button onClick={() => navigate('/family-group')} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-white text-sm font-bold hover:bg-primary-dark active:scale-95 transition-[background-color,transform]">
-                        <Icon name="user-plus" size={16} /> Mời người thân
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="font-bold text-ink">{familyMode ? 'Chưa có lời nào gửi cả nhà' : `Chưa nhắn gì với ${other?.name ?? 'người này'}`}</p>
-                    <p className="text-sm text-ink-soft">Gõ vài chữ bên dưới, hoặc bấm ✨ để chọn lời chúc có sẵn.</p>
-                  </>
+            <div className="min-w-0 flex-1">
+              <h1 className={`${big ? 'text-[28px]' : 'text-[17px]'} font-sans font-extrabold text-ink truncate`}>{title}</h1>
+              {subtitle && <p className={`${big ? 'text-2xl' : 'text-xs'} text-ink-soft truncate`}>{subtitle}</p>}
+            </div>
+            {!familyMode && other && !big && (
+              <button onClick={() => navigate(`/family-group/members/${other.user_id}`)} className="text-xs font-bold text-primary-dark px-3 py-2 rounded-xl hover:bg-primary-light flex-shrink-0">Hồ sơ</button>
+            )}
+          </header>
+
+          <div ref={scrollerRef} onScroll={onScroll} className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4 relative bg-bg md:bg-surface" aria-live="polite">
+            {loading ? (
+              <div className="max-w-2xl mx-auto space-y-4" aria-busy="true">
+                {[0, 1, 2, 3].map(i => (
+                  <div key={i} className={`flex ${i % 2 ? 'justify-end' : 'justify-start'}`}><Skeleton className={`h-12 ${i % 2 ? 'w-1/2' : 'w-2/3'} !rounded-3xl`} /></div>
+                ))}
+              </div>
+            ) : error ? (
+              big ? <StateErrorElder onRetry={() => window.location.reload()} /> : <StateError title="Chưa tải được tin nhắn" onRetry={() => window.location.reload()} className="!border-0" />
+            ) : (
+              <div className="max-w-2xl mx-auto space-y-3">
+                {hasOlder && (
+                  <div className="text-center">
+                    <button onClick={loadOlder} disabled={loadingOlder} className={`${big ? 'text-2xl min-h-[56px]' : 'text-sm'} font-bold text-primary-dark px-4 py-2 rounded-full hover:bg-primary-light disabled:opacity-50`}>
+                      {loadingOlder ? 'Đang tải…' : 'Xem tin cũ hơn'}
+                    </button>
+                  </div>
                 )}
+                {messages.length === 0 && (
+                  isAloneFamilyMode ? (
+                    <StateEmpty
+                      icon="users"
+                      title="Gia đình chưa có ai khác"
+                      message="Mời người thân vào gia đình để cùng nhắn tin và chia sẻ lời chúc."
+                      actionLabel="Mời người thân"
+                      onAction={() => navigate('/family-group')}
+                      className="!border-0"
+                    />
+                  ) : big ? (
+                    <StateEmptyElder icon="mail-heart" title={`Chưa nhắn gì với ${other?.name ?? 'con cháu'}`} message="Bấm nút trái tim bên dưới để gửi một trái tim, không cần gõ chữ." actionLabel="Về trang chính" />
+                  ) : (
+                    <StateEmpty
+                      icon="mail-heart"
+                      title={familyMode ? 'Chưa có lời nào gửi cả nhà' : `Chưa nhắn gì với ${other?.name ?? 'người này'}`}
+                      message="Gõ vài chữ bên dưới, hoặc bấm nút lấp lánh để chọn lời chúc có sẵn."
+                      className="!border-0"
+                    />
+                  )
+                )}
+                {messages.map((m, i) => {
+                  const showDay = i === 0 || dayLabel(messages[i - 1].created_at) !== dayLabel(m.created_at)
+                  return (
+                    <div key={m.id} className="space-y-3">
+                      {showDay && <p className={`text-center ${big ? 'text-2xl' : 'text-xs'} font-bold text-ink-soft py-1`}>{dayLabel(m.created_at)}</p>}
+                      <ChatBubble m={m} showSender={familyMode} onReact={react} onRetry={retry} onOpenPhoto={setLightbox} large={big} />
+                    </div>
+                  )
+                })}
+                <div ref={bottomRef} />
               </div>
             )}
-            {messages.map((m, i) => {
-              const showDay = i === 0 || dayLabel(messages[i - 1].created_at) !== dayLabel(m.created_at)
-              return (
-                <div key={m.id} className="space-y-3">
-                  {showDay && <p className="text-center text-xs font-bold text-muted py-1">{dayLabel(m.created_at)}</p>}
-                  <ChatBubble m={m} showSender={familyMode} onReact={react} onRetry={retry} onOpenPhoto={setLightbox} />
-                </div>
-              )
-            })}
-            <div ref={bottomRef} />
+            {newBelow && (
+              <button
+                onClick={() => { stickToBottom.current = true; bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); setNewBelow(false) }}
+                className={`sticky bottom-2 left-1/2 -translate-x-1/2 block mx-auto px-4 py-2 rounded-full bg-primary text-on-primary ${big ? 'text-2xl' : 'text-sm'} font-bold shadow-lg`}
+              >
+                Có tin mới
+              </button>
+            )}
           </div>
-        )}
-        {newBelow && (
-          <button
-            onClick={() => { stickToBottom.current = true; bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); setNewBelow(false) }}
-            className="sticky bottom-2 left-1/2 -translate-x-1/2 block mx-auto px-4 py-2 rounded-full bg-primary text-white text-sm font-bold shadow-lg"
-          >
-            Có tin mới ↓
-          </button>
-        )}
-      </div>
 
-      <div className="flex-shrink-0">
-        <ChatComposer
-          familyId={currentFamily.id}
-          receiverId={familyMode ? undefined : userId}
-          disabled={loading || !!error || isAloneFamilyMode}
-          placeholder={isAloneFamilyMode ? 'Mời người thân để có thể nhắn tin…' : (familyMode ? 'Gửi một lời cho cả nhà…' : `Nhắn cho ${other?.name ?? 'người thân'}…`)}
-          onSend={send}
-          onHeart={() => send({ content: '❤️', photo_url: null, occasion: familyMode ? null : 'goal_achieved' })}
-        />
+          <div className="flex-shrink-0">
+            <ChatComposer
+              familyId={currentFamily.id}
+              receiverId={familyMode ? undefined : userId}
+              disabled={loading || !!error || isAloneFamilyMode}
+              placeholder={isAloneFamilyMode ? 'Mời người thân để có thể nhắn tin…' : (familyMode ? 'Gửi một lời cho cả nhà…' : `Nhắn cho ${other?.name ?? 'người thân'}…`)}
+              onSend={send}
+              onHeart={() => send({ content: '❤️', photo_url: null, occasion: familyMode ? null : 'goal_achieved' })}
+              large={big}
+            />
+          </div>
+        </section>
       </div>
 
       {lightbox && createPortal(
         <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label="Xem ảnh" onClick={() => setLightbox(null)}>
           <img src={lightbox} alt="" className="max-w-full max-h-full object-contain" />
-          <button aria-label="Đóng" className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center"><Icon name="x" size={22} /></button>
+          <button aria-label="Đóng" className={`absolute top-4 right-4 ${big ? 'w-16 h-16' : 'w-11 h-11'} rounded-full bg-white/15 text-white flex items-center justify-center`}><Icon name="x" size={big ? 32 : 22} /></button>
         </div>,
         document.body,
       )}
     </div>
+  )
+}
+
+/** Cột "Trò chuyện" (chỉ từ lg, không cho ông bà) — dùng chung khoá đệm với GreetingsPage. */
+function ConversationSidebar({ familyId, activeId }: { familyId: string; activeId: string }) {
+  const navigate = useNavigate()
+  const me = useAuthStore(s => s.user)
+  const cacheKey = `greet:list:${familyId}:${me?.id ?? ''}`
+  const cached = cacheGet<{ items: ConversationItem[]; family: FamilyThreadSummary }>(cacheKey)
+  const [items, setItems] = useState<ConversationItem[]>(cached?.items ?? [])
+  const [familyUnread, setFamilyUnread] = useState(cached?.family.unread ?? 0)
+
+  useEffect(() => {
+    let alive = true
+    greetingService.getConversations(familyId)
+      .then(r => {
+        if (!alive) return
+        cacheSet(cacheKey, { items: r.data.data.conversations, family: r.data.data.family_thread })
+        setItems(r.data.data.conversations)
+        setFamilyUnread(r.data.data.family_thread.unread)
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [familyId, cacheKey])
+
+  const row = (active: boolean) => `w-full flex items-center gap-3 rounded-2.5xl px-3 py-2.5 text-left transition-colors ${active ? 'bg-primary-light' : 'hover:bg-warm-50'}`
+
+  return (
+    <aside aria-label="Trò chuyện" className="hidden lg:flex flex-col min-h-0 bg-surface border border-border rounded-4xl p-3 gap-2">
+      <h2 className="px-2 pt-1 font-sans text-[17px] font-bold text-ink">Trò chuyện</h2>
+      <ul className="flex-1 min-h-0 overflow-y-auto space-y-1">
+        <li>
+          <button onClick={() => navigate('/greetings/family')} aria-current={activeId === 'family' ? 'page' : undefined} className={row(activeId === 'family')}>
+            <span className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0"><Icon name="users" size={20} /></span>
+            <span className="flex-1 min-w-0 text-sm font-extrabold text-ink truncate">Cả nhà</span>
+            {familyUnread > 0 && <SidebarBadge n={familyUnread} />}
+          </button>
+        </li>
+        {items.map(c => (
+          <li key={c.id}>
+            <button onClick={() => navigate(`/greetings/${c.id}`)} aria-current={activeId === c.id ? 'page' : undefined} className={row(activeId === c.id)}>
+              <Avatar src={c.avatar_url} name={c.name} size="md" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-extrabold text-ink truncate">{c.name ?? 'Thành viên'}</span>
+                <span className="block text-xs text-ink-soft truncate">{c.last_content && c.last_content !== '📷' ? c.last_content : c.last_photo ? 'Ảnh' : 'Chưa có tin nhắn'}</span>
+              </span>
+              {c.unread > 0 && <SidebarBadge n={c.unread} />}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
+
+function SidebarBadge({ n }: { n: number }) {
+  return (
+    <span aria-label={`${n} tin chưa đọc`} className="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-extrabold flex items-center justify-center flex-shrink-0">
+      {n > 9 ? '9+' : n}
+    </span>
   )
 }
 

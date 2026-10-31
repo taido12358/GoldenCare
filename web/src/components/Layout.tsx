@@ -1,12 +1,12 @@
-import { ReactNode, useCallback, useMemo, useState } from 'react'
-import { LayoutGroup, motion } from 'framer-motion'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { MotionLayer } from './MotionLayer'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/useAuthStore'
 import { useFamilyStore } from '../store/useFamilyStore'
-import { useNotificationStore } from '../store/useNotificationStore'
 import { useGreetingUnreadStore } from '../store/useGreetingUnreadStore'
 import { authService } from '../services/authService'
 import { Avatar } from './Avatar'
+import { FamilySwitchList, HeaderFamilySwitcher, useMyFamilies } from './FamilySwitcher'
 import { HeaderPicker } from './HeaderPicker'
 import { Logo } from './Logo'
 import { NotificationBell } from './NotificationBell'
@@ -15,56 +15,53 @@ import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
 import { useAppConfig } from '../hooks/useAppConfig'
 import { useGreetingUnreadPolling } from '../hooks/useGreetingUnreadPolling'
-import { getNameInitials } from '../utils/avatarGradient'
 
-interface NavItem { to: string; icon: IconName; label: string; roles?: string[]; flag?: 'family_tree'; disabled?: boolean }
+interface NavItem { to: string; icon: IconName; label: string; short: string; flag?: 'family_tree'; disabled?: boolean }
 
+// Đủ 7 mục chính (Bên A chốt: giữ đủ mục dù thiết kế desktop chỉ vẽ 3). Thanh dưới mobile lấy 5 mục `inBottomNav`.
 export const PHOTOS_PATH = '/photos'
-
-// Desktop top-nav items (3 main routes matching Figma)
-const TOP_NAV: NavItem[] = [
-  { to: '/home', icon: 'layout', label: 'Trang chủ' },
-  { to: '/calendar', icon: 'calendar', label: 'Lịch' },
-  { to: '/family-tree', icon: 'share', label: 'Cây gia phả', flag: 'family_tree' },
-]
-
-// Full nav for mobile drawer/bottom bar
-const ALL_NAV: NavItem[] = [
-  { to: '/home', icon: 'layout', label: 'Trang chủ' },
-  { to: '/calendar', icon: 'calendar', label: 'Lịch' },
-  { to: PHOTOS_PATH, icon: 'image', label: 'Ảnh' },
-  { to: '/greetings', icon: 'mail-heart', label: 'Lời chúc' },
-  { to: '/family-group', icon: 'users', label: 'Gia đình' },
-  { to: '/family-tree', icon: 'share', label: 'Cây gia đình', flag: 'family_tree' },
-  { to: '/health', icon: 'heart-pulse', label: 'Sức khỏe' },
+const NAV_ITEMS: (NavItem & { inBottomNav?: boolean })[] = [
+  { to: '/home', icon: 'home', label: 'Trang chủ', short: 'Nhà', inBottomNav: true },
+  { to: '/calendar', icon: 'calendar', label: 'Lịch', short: 'Lịch', inBottomNav: true },
+  { to: PHOTOS_PATH, icon: 'image', label: 'Ảnh', short: 'Ảnh', inBottomNav: true },
+  { to: '/greetings', icon: 'mail-heart', label: 'Lời chúc', short: 'Lời chúc', inBottomNav: true },
+  { to: '/family-group', icon: 'users', label: 'Gia đình', short: 'Gia đình' },
+  { to: '/family-tree', icon: 'share', label: 'Cây gia phả', short: 'Gia phả', flag: 'family_tree', inBottomNav: true },
+  { to: '/health', icon: 'heart-pulse', label: 'Sức khoẻ', short: 'Sức khoẻ' },
 ]
 
 interface LayoutProps { children: ReactNode }
 
+function BrandLink({ to, big = false, compact = false }: { to: string; big?: boolean; compact?: boolean }) {
+  return (
+    <Link to={to} aria-label="Golden Memories — trang chủ" className="flex items-center gap-2.5 flex-shrink-0">
+      <Logo sizeClass={big ? 'w-12 h-12' : 'w-9 h-9'} rounded="rounded-full" />
+      <span className={`font-display font-extrabold text-primary-dark leading-[0.95] ${big ? 'text-2xl' : 'text-lg'} ${compact ? 'hidden sm:inline' : ''}`}>Golden<br />Memories</span>
+    </Link>
+  )
+}
+
+/**
+ * Khung ứng dụng.
+ * - Con cháu/phụ huynh: <App Header / Desktop> ngang (thiết kế `04 · Trang chủ & 2 vai`) với đủ 7 mục từ 1024px;
+ *   dưới 1024px là thanh đầu gọn + <App Bottom Nav / Mobile> 5 mục, Gia đình/Sức khoẻ nằm trong menu avatar.
+ * - Ông bà: <Elder Header> — chỉ logo (+ "Về trang chính" ở trang con), không thanh điều hướng (ràng buộc i, ii).
+ */
 export function Layout({ children }: LayoutProps) {
   const { user, logout } = useAuthStore()
   const { currentFamily, clearFamily } = useFamilyStore()
   const navigate = useNavigate()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const { pathname } = useLocation()
   const openSearch = useSearchModalStore(s => s.open)
-  const greetingUnread = useGreetingUnreadStore(s => s.count)
   useGreetingUnreadPolling()
-
-  const setCustom = useCallback((_custom: boolean) => {}, [])
-  const panelCtx = useMemo(() => ({ slot, setCustom }), [slot, setCustom])
+  // Panel phải đã bỏ theo thiết kế mới; giữ context (slot rỗng) cho tương thích <RightPanel>.
+  const setCustom = useCallback(() => {}, [])
+  const panelCtx = useMemo(() => ({ slot: null, setCustom }), [setCustom])
 
   const appConfig = useAppConfig()
-  const homeUrl = user?.role === 'elder' ? '/elder-home' : '/home'
-
-  const resolveItems = (items: NavItem[]) =>
-    items
-      .filter(item => !item.roles || (user?.role && item.roles.includes(user.role)))
-      .map(item => ({ ...item, disabled: !!(item.flag && !appConfig?.[item.flag]) }))
-      .map(item => (item.to === '/home' ? { ...item, to: homeUrl } : item))
-
-  const topNavItems = resolveItems(TOP_NAV)
-  const allNavItems = resolveItems(ALL_NAV)
+  const isElder = user?.role === 'elder'
+  const navItems = NAV_ITEMS.map(item => ({ ...item, disabled: !!(item.flag && !appConfig?.[item.flag]) }))
+  const greetingUnread = useGreetingUnreadStore(s => s.count)
 
   const handleLogout = async () => {
     try { await authService.logout() } catch { /* ignore */ }
@@ -73,30 +70,52 @@ export function Layout({ children }: LayoutProps) {
     navigate('/login')
   }
 
-  const userInitials = user?.name ? getNameInitials(user.name) : '?'
+  // Ông bà: <Elder Header> — chỉ logo, ở trang con có nút lớn "Về trang chính". KHÔNG thanh bên, KHÔNG thanh
+  // dưới, KHÔNG Cài đặt (ràng buộc i, ii); điều hướng duy nhất là 3 mục trên Trang chủ Ông bà. Luôn nền sáng (vii).
+  if (isElder) {
+    const atHome = pathname === '/elder-home'
+    return (
+      <RightPanelContext.Provider value={panelCtx}>
+        <div className="min-h-screen bg-bg">
+          <header className="sticky top-0 z-20 bg-surface border-b border-border">
+            <div className="max-w-[960px] mx-auto px-4 md:px-8 min-h-[80px] flex items-center justify-between gap-3 sm:gap-4">
+              {/* Trang con trên màn hẹp: chỉ logo, để nút "Về trang chính" (chữ 24px) nằm vừa một dòng ở 375px. */}
+              <BrandLink to="/elder-home" big compact={!atHome} />
+              {!atHome && (
+                <Link to="/elder-home" className="inline-flex items-center gap-2 min-h-[64px] px-3 sm:px-5 rounded-3xl border-2 border-primary text-2xl font-extrabold text-primary-dark whitespace-nowrap hover:bg-primary-light">
+                  <Icon name="home" size={28} /> Về trang chính
+                </Link>
+              )}
+            </div>
+          </header>
+          <main className="focus:outline-none">{children}</main>
+        </div>
+      </RightPanelContext.Provider>
+    )
+  }
+
+  const badge = (to: string) =>
+    to === '/greetings' && greetingUnread > 0 ? (
+      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-on-primary text-[10px] font-extrabold flex items-center justify-center leading-none">
+        {greetingUnread > 9 ? '9+' : greetingUnread}
+      </span>
+    ) : null
 
   return (
     <RightPanelContext.Provider value={panelCtx}>
-      <div className="flex flex-col h-screen bg-bg overflow-hidden">
+      <div className="min-h-screen bg-bg">
+        <header className="sticky top-0 z-30 bg-surface border-b border-border">
+          <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center gap-4">
+            {/* Trái: logo │ nhà đang xem (ngữ cảnh). Giữa: 7 mục. Phải: tìm · chuông · + thành viên · ảnh đại diện. */}
+            <div className="flex items-center gap-3 flex-shrink-0 min-w-0">
+              <BrandLink to="/home" />
+              <HeaderFamilySwitcher />
+            </div>
 
-        {/* ── TOP NAVBAR ── */}
-        <header className="hidden md:flex items-center justify-between h-[80px] px-20 bg-surface border-b border-border/60 flex-shrink-0 z-30">
-          {/* Logo + brand */}
-          <Link to="/landing" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity flex-shrink-0" aria-label="Golden Memories">
-            <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="shadow-none" />
-            <span className="text-sm font-extrabold text-ink leading-tight hidden lg:block">Golden<br />Memories</span>
-          </Link>
-
-          {/* Desktop nav links */}
-          <LayoutGroup id="top-nav">
-            <nav className="flex items-center gap-1" aria-label="Điều hướng chính">
-              {topNavItems.map(item =>
+            <nav aria-label="Điều hướng chính" data-tour="nav" className="hidden lg:flex flex-1 items-center justify-center gap-1 min-w-0">
+              {navItems.map(item =>
                 item.disabled ? (
-                  <span
-                    key={item.to}
-                    title="Sắp ra mắt"
-                    className="px-4 py-2 rounded-2xl text-sm font-semibold text-muted/40 cursor-not-allowed select-none"
-                  >
+                  <span key={item.to} aria-disabled="true" title="Sắp có" className="px-3 py-2 rounded-full text-[15px] font-bold text-ink-soft/50 cursor-not-allowed">
                     {item.label}
                   </span>
                 ) : (
@@ -104,220 +123,146 @@ export function Layout({ children }: LayoutProps) {
                     key={item.to}
                     to={item.to}
                     className={({ isActive }) =>
-                      `relative px-4 py-2 rounded-2xl text-sm font-semibold transition-colors duration-150 ${
-                        isActive ? 'text-primary-dark' : 'text-muted hover:text-ink'
+                      `inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[15px] font-bold whitespace-nowrap transition-colors ${
+                        isActive ? 'bg-primary-light text-primary-dark' : 'text-ink-soft hover:text-primary-dark'
                       }`
                     }
                   >
-                    {({ isActive }) => (
-                      <>
-                        {isActive && (
-                          <motion.span
-                            layoutId="nav-pill"
-                            className="absolute inset-0 bg-warm-100 rounded-2xl"
-                            transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                          />
-                        )}
-                        <span className="relative z-10">{item.label}</span>
-                        {item.to === homeUrl && greetingUnread > 0 && (
-                          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[9px] font-extrabold flex items-center justify-center z-20">
-                            {greetingUnread > 9 ? '9+' : greetingUnread}
-                          </span>
-                        )}
-                      </>
-                    )}
+                    {item.label}
+                    {badge(item.to)}
                   </NavLink>
-                )
+                ),
               )}
             </nav>
-          </LayoutGroup>
 
-          {/* Right actions */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <button
-              onClick={openSearch}
-              className="p-2 rounded-xl text-ink-soft hover:bg-warm-50 hover:text-ink transition-colors"
-              aria-label="Tìm kiếm"
-            >
-              <Icon name="search" size={18} />
-            </button>
-            {user?.role !== 'elder' && <NotificationBell />}
-            {user?.role !== 'elder' && (
-              <motion.button
-                onClick={() => navigate('/family-group')}
-                whileHover={{ scale: 1.04, boxShadow: '0 4px 16px rgba(226,92,49,.35)' }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                className="hidden lg:flex items-center gap-1.5 px-4 py-2 bg-primary hover:brightness-105 text-white text-sm font-bold rounded-full relative overflow-hidden"
-              >
-                <span className="absolute inset-0 -skew-x-[20deg] animate-sheen bg-white/20 pointer-events-none" />
-                <span className="relative flex items-center gap-1.5">
-                  <Icon name="plus" size={14} weight="bold" /> Thêm thành viên
-                </span>
-              </motion.button>
-            )}
-            <NavLink to="/settings/profile" className="flex-shrink-0">
-              {user?.avatar_url ? (
-                <Avatar src={user.avatar_url} name={user.name} size="sm" />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-extrabold">
-                  {userInitials}
-                </div>
-              )}
-            </NavLink>
-          </div>
-        </header>
-
-        {/* ── MOBILE HEADER ── */}
-        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-surface border-b border-border/60 flex-shrink-0 z-20">
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="text-ink-soft p-1.5 rounded-xl active:scale-90 transition-transform"
-            aria-label="Mở menu"
-          >
-            <Icon name="menu" size={24} />
-          </button>
-          <Link to="/landing" className="flex items-center gap-2">
-            <Logo sizeClass="w-7 h-7" rounded="rounded-lg" boxClass="shadow-none" />
-            <span className="font-semibold text-primary text-base tracking-tight">Golden Memories</span>
-          </Link>
-          <div className="flex items-center gap-1.5">
-            {user?.role !== 'elder' && (
-              <button onClick={openSearch} className="p-1.5 text-ink-soft rounded-xl active:scale-90" aria-label="Tìm kiếm">
-                <Icon name="search" size={20} />
+            <div className="ml-auto lg:ml-0 flex items-center gap-1.5 md:gap-2.5 flex-shrink-0">
+              <button type="button" onClick={openSearch} aria-label="Tìm kiếm" className="p-2 rounded-full text-ink-soft hover:text-ink hover:bg-warm-50">
+                <Icon name="search" size={22} />
               </button>
-            )}
-            {user?.role !== 'elder' && <NotificationBell />}
-            <NavLink to="/settings/profile">
-              <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
-            </NavLink>
+              <NotificationBell />
+              <span aria-hidden className="hidden lg:block h-7 w-px bg-border mx-0.5" />
+              <Link
+                to="/family-group"
+                title="Thêm thành viên"
+                aria-label="Thêm thành viên"
+                className="hidden lg:inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary text-on-primary text-sm font-bold hover:bg-primary-dark whitespace-nowrap btn-3d [--lip:rgb(var(--color-primary-lip))]"
+              >
+                <Icon name="plus" size={20} />
+              </Link>
+              <AccountMenu
+                name={user?.name}
+                avatarUrl={user?.avatar_url}
+                familyName={currentFamily?.name}
+                onLogout={handleLogout}
+                extraLinks={navItems.filter(i => !i.inBottomNav)}
+              />
+            </div>
           </div>
         </header>
 
-        {/* ── MOBILE DRAWER ── */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-50 md:hidden" onClick={() => setMobileOpen(false)}>
-            <div className="absolute inset-0 bg-ink/50 animate-fade-in" />
-            <aside
-              className="absolute left-0 top-0 bottom-0 w-[240px] bg-primary flex flex-col animate-slide-right"
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="pt-6 pl-6 pr-3 flex items-center justify-between">
-                <Link to="/landing" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
-                  <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="bg-white/20 shadow-none" />
-                  <p className="text-[11px] leading-tight font-semibold text-white">Golden<br />Memories</p>
-                </Link>
-                <button onClick={() => setMobileOpen(false)} className="text-white/80 hover:text-white p-1" aria-label="Đóng menu">
-                  <Icon name="x" size={22} />
-                </button>
-              </div>
-              <nav className="flex-1 overflow-y-auto pt-8 pl-4 space-y-1" aria-label="Menu di động">
-                {allNavItems.map(item =>
-                  item.disabled ? null : (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      onClick={() => setMobileOpen(false)}
-                      className={({ isActive }) =>
-                        `flex items-center gap-3 px-4 py-3 rounded-l-3xl text-sm font-semibold transition-colors ${
-                          isActive ? 'bg-surface text-primary' : 'text-warm-200 hover:text-white'
-                        }`
-                      }
-                    >
-                      <Icon name={item.icon} size={22} />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  )
-                )}
-              </nav>
-              <div className="px-4 pb-8 space-y-3 border-t border-white/20 pt-4">
-                <NavLink
-                  to="/settings"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors"
-                >
-                  <Icon name="settings" size={20} /> Cài đặt
-                </NavLink>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2.5 text-sm font-semibold text-warm-200 hover:text-white transition-colors"
-                >
-                  <Icon name="logout" size={20} /> Đăng xuất
-                </button>
-              </div>
-            </aside>
-          </div>
-        )}
+        <main className="focus:outline-none pb-[calc(72px+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
+        {/* Chuyển động tự động — chỉ khung con cháu; khung ông bà ở trên không gắn (ràng buộc ii). */}
+        <MotionLayer />
 
-        {/* ── CONTENT ── */}
-        <main
-          className="flex-1 overflow-y-auto focus:outline-none"
-          style={{ paddingBottom: 'max(64px, calc(64px + env(safe-area-inset-bottom)))' }}
-        >
-          {children}
-        </main>
-
-        {/* ── MOBILE BOTTOM NAV ── */}
-        <BottomNav navItems={allNavItems} homeUrl={homeUrl} />
+        <BottomNav items={navItems.filter(i => i.inBottomNav)} badge={badge} />
       </div>
       <HeaderPicker />
-      {/* Keep slot ref available for pages that use RightPanel */}
-      <div ref={setSlot} className="hidden" />
     </RightPanelContext.Provider>
   )
 }
 
-function BottomNav({ navItems, homeUrl }: { navItems: NavItem[]; homeUrl: string }) {
-  const unread = useNotificationStore(s => s.unread)
-  const greetingUnread = useGreetingUnreadStore(s => s.count)
-  const PRIORITY = [homeUrl, '/home', '/elder-home', '/calendar', PHOTOS_PATH, '/greetings', '/health', '/family-group']
-  const items = [...navItems]
-    .filter(item => !item.disabled)
-    .sort((a, b) => {
-      const ai = PRIORITY.indexOf(a.to)
-      const bi = PRIORITY.indexOf(b.to)
-      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-    })
-    .slice(0, 5)
+/** Menu avatar: hồ sơ, Gia đình/Sức khoẻ (ở mobile — không có chỗ trên thanh dưới), Cài đặt, Đăng xuất. */
+function AccountMenu({ name, avatarUrl, familyName, onLogout, extraLinks }: {
+  name?: string | null
+  avatarUrl?: string | null
+  familyName?: string
+  onLogout: () => void
+  extraLinks: NavItem[]
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const { pathname } = useLocation()
 
-  if (items.length === 0) return null
+  useEffect(() => { setOpen(false) }, [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
 
+  const itemClass = 'w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold text-ink hover:bg-warm-50 text-left'
+  // Chỉ tải danh sách nhà khi mở menu; có từ 2 nhà trở lên mới hiện mục chuyển.
+  const switcher = useMyFamilies(open)
+
+  return (
+    <div ref={ref} className="relative" data-tour="user">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-haspopup="menu" aria-expanded={open} aria-label="Tài khoản" className="rounded-full focus-visible:ring-2 focus-visible:ring-primary">
+        <Avatar src={avatarUrl} name={name} size="md" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-64 bg-surface border border-border rounded-3xl shadow-lg py-2 z-40">
+          <div className="px-4 py-2 border-b border-border mb-1">
+            <p className="text-sm font-bold text-ink truncate">{name ?? 'Người dùng'}</p>
+            {familyName && <p className="text-xs text-ink-soft truncate">{familyName}</p>}
+          </div>
+          {switcher.options && switcher.options.length > 1 && (
+            <div className="border-b border-border pb-1 mb-1">
+              <p className="px-4 pt-1 pb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-soft">Gia đình của tôi</p>
+              <FamilySwitchList compact options={switcher.options} currentId={switcher.currentId} onPick={f => { setOpen(false); switcher.switchFamily(f) }} />
+            </div>
+          )}
+          <Link role="menuitem" to="/settings/profile" className={itemClass}><Icon name="user" size={20} className="text-ink-soft" /> Hồ sơ của tôi</Link>
+          {extraLinks.map(l => (
+            <Link key={l.to} role="menuitem" to={l.to} className={`${itemClass} lg:hidden`}><Icon name={l.icon} size={20} className="text-ink-soft" /> {l.label}</Link>
+          ))}
+          <Link role="menuitem" to="/family-group" className={`${itemClass} lg:hidden`}><Icon name="plus" size={20} className="text-ink-soft" /> Thêm thành viên</Link>
+          <Link role="menuitem" to="/settings" className={itemClass}><Icon name="settings" size={20} className="text-ink-soft" /> Cài đặt</Link>
+          <Link role="menuitem" to="/landing" className={itemClass}><Icon name="info" size={20} className="text-ink-soft" /> Trang giới thiệu</Link>
+          <button role="menuitem" type="button" onClick={onLogout} className={`${itemClass} border-t border-border mt-1`}><Icon name="logout" size={20} className="text-ink-soft" /> Đăng xuất</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** <App Bottom Nav / Mobile>: 5 mục (Nhà, Lịch, Ảnh, Lời chúc, Gia phả), chỉ dưới 1024px. */
+function BottomNav({ items, badge }: { items: NavItem[]; badge: (to: string) => ReactNode }) {
   return (
     <nav
       aria-label="Điều hướng nhanh"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-border/60 flex items-stretch safe-area-bottom"
+      data-tour="nav"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-border flex items-stretch"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {items.map(item => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          className={({ isActive }) =>
-            `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-bold transition-colors relative ${
-              isActive ? 'text-primary' : 'text-muted'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <span className="relative">
-                <Icon name={item.icon} size={22} weight={isActive ? 'fill' : 'regular'} />
-                {item.to === '/notifications' && unread > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-danger text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
-                    {unread > 9 ? '9+' : unread}
-                  </span>
-                )}
-                {item.to === '/greetings' && greetingUnread > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-primary text-white text-[9px] font-extrabold flex items-center justify-center leading-none">
-                    {greetingUnread > 9 ? '9+' : greetingUnread}
-                  </span>
-                )}
-              </span>
-              <span className="truncate max-w-full px-0.5">{item.label}</span>
-            </>
-          )}
-        </NavLink>
-      ))}
+      {items.map(item =>
+        item.disabled ? (
+          <span key={item.to} aria-disabled="true" className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-ink-soft/50">
+            <Icon name={item.icon} size={24} />
+            <span>{item.short}</span>
+          </span>
+        ) : (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) =>
+              `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold transition-colors ${isActive ? 'text-primary-dark' : 'text-ink-soft'}`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className="relative">
+                  <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
+                  <span className="absolute -top-1.5 -right-2.5">{badge(item.to)}</span>
+                </span>
+                <span className="truncate max-w-full px-0.5">{item.short}</span>
+              </>
+            )}
+          </NavLink>
+        ),
+      )}
     </nav>
   )
 }

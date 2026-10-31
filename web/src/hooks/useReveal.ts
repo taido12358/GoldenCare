@@ -1,19 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-interface UseRevealOptions {
-  threshold?: number
-  once?: boolean
-  rootMargin?: string
-}
-
-export function useReveal(thresholdOrOptions: number | UseRevealOptions = 0.12) {
-  const opts: UseRevealOptions =
-    typeof thresholdOrOptions === 'number'
-      ? { threshold: thresholdOrOptions }
-      : thresholdOrOptions
-
-  const { threshold = 0.12, once = true, rootMargin = '0px' } = opts
-
+export function useReveal(threshold = 0.12) {
   const ref = useRef<HTMLElement>(null)
   const [visible, setVisible] = useState(false)
 
@@ -24,16 +11,14 @@ export function useReveal(thresholdOrOptions: number | UseRevealOptions = 0.12) 
       ([entry]) => {
         if (entry.isIntersecting) {
           setVisible(true)
-          if (once) obs.disconnect()
-        } else if (!once) {
-          setVisible(false)
+          obs.disconnect()
         }
       },
-      { threshold, rootMargin }
+      { threshold }
     )
     obs.observe(el)
     return () => obs.disconnect()
-  }, [threshold, once, rootMargin])
+  }, [threshold])
 
   return [ref, visible] as const
 }

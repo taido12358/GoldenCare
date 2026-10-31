@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Button } from '../../components/Button'
+import { Button } from '../legacy/Button'
 import { CardShell } from '../CardShell'
 import { PreviewOverlay } from '../PreviewOverlay'
 import { useSession } from '../session'

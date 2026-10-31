@@ -1,257 +1,133 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Icon, IconName } from '../../components/Icon'
-import { Button } from '../../components/Button'
-import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
-import { SUPPORT_EMAIL } from '../../config/constants'
+import { PublicHeader, PublicFooter, PublicPageHero } from '../../components/public/PublicLayout'
+import { APP_NAME, FACEBOOK_PAGE_URL, INSTAGRAM_PAGE_URL, SUPPORT_EMAIL, SUPPORT_PHONE } from '../../config/constants'
 
-type FaqItem = { q: string; a: string }
+// Thiết kế `02 · Trang công khai` → "Hỗ trợ". Câu hỏi và câu trả lời theo thiết kế (khớp sản phẩm hiện tại:
+// đăng nhập OTP/QR, chia sẻ sức khoẻ theo đồng ý, hạ gói không xoá ảnh).
 
-const FAQ_ITEMS: FaqItem[] = [
-  {
-    q: 'Làm thế nào để tạo tài khoản Golden Memories?',
-    a: 'Để tạo tài khoản, bạn chỉ cần truy cập trang chủ và nhấn "Dùng thử miễn phí". Điền đầy đủ họ tên, địa chỉ email và đặt mật khẩu an toàn. Sau khi đăng ký, chúng tôi sẽ gửi email xác nhận — hãy kiểm tra hộp thư của bạn (kể cả thư mục spam) và nhấn vào liên kết xác nhận để kích hoạt tài khoản. Toàn bộ quá trình chỉ mất khoảng 2 phút!',
-  },
-  {
-    q: 'Tôi quên mật khẩu, làm sao để khôi phục?',
-    a: 'Bạn có thể đặt lại mật khẩu rất dễ dàng! Tại trang đăng nhập, hãy nhấn vào "Quên mật khẩu?" và nhập địa chỉ email đã đăng ký. Chúng tôi sẽ gửi ngay một liên kết đặt lại mật khẩu — liên kết này có hiệu lực trong vòng 30 phút. Nếu bạn không nhận được email sau 5 phút, hãy kiểm tra thư mục spam hoặc liên hệ với chúng tôi để được hỗ trợ thêm.',
-  },
-  {
-    q: 'Làm sao để tạo và mời thành viên vào Family Group?',
-    a: 'Sau khi đăng nhập, vào mục "Gia đình" và chọn "Tạo nhóm gia đình mới". Đặt tên nhóm và chọn ảnh đại diện. Để mời thành viên, vào trang nhóm → nhấn "Mời thành viên" → chia sẻ mã QR hoặc đường link mời. Người thân và những thành viên không quen công nghệ chỉ cần quét mã QR là tham gia được ngay, không cần email hay mật khẩu phức tạp.',
-  },
-  {
-    q: 'Tôi có thể tải lên bao nhiêu ảnh?',
-    a: 'Giới hạn lưu trữ phụ thuộc vào gói đăng ký của bạn: Basic 2GB, Premium 10GB, Family+ 50GB. Quan trọng là ảnh đã lưu KHÔNG BAO GIỜ bị xóa khi bạn thay đổi gói — chỉ bị khóa tải ảnh mới khi hết dung lượng. Mỗi ảnh được nén thông minh để tiết kiệm không gian mà vẫn đảm bảo chất lượng hiển thị.',
-  },
-  {
-    q: 'Làm thế nào để thiết lập nhắc nhở ngày sinh nhật?',
-    a: 'Vào mục "Lịch gia đình" → "Thêm sự kiện" → chọn loại "Sinh nhật". Nhập tên người thân và ngày sinh (cả Âm lịch). Hệ thống sẽ tự động nhắc bạn trước 3 ngày và đúng ngày sinh nhật. Bạn cũng có thể bật nhắc nhở cho các ngày giỗ, lễ Tết và sự kiện gia đình theo lịch Âm.',
-  },
-  {
-    q: 'Dữ liệu của tôi có được bảo mật không?',
-    a: 'Tuyệt đối. Tất cả dữ liệu được mã hóa và lưu trữ trên máy chủ tại Việt Nam. Chỉ thành viên trong Family Group của bạn mới có thể xem nội dung — không có quảng cáo, không chia sẻ với bên thứ ba, không thuật toán đề xuất cho người lạ. Golden Memories được thiết kế để trở thành không gian riêng tư dành riêng cho gia đình bạn.',
-  },
-  {
-    q: 'Tôi có thể hủy đăng ký gói Premium bất kỳ lúc nào không?',
-    a: 'Được. Vào Cài đặt → Gói dịch vụ → Hủy gói. Gói vẫn còn hiệu lực đến hết chu kỳ đã thanh toán. Trong vòng 7 ngày đầu nếu chưa dùng dung lượng vượt gói miễn phí, chúng tôi sẽ hoàn tiền 100%. Và nhớ là: ảnh đã lưu KHÔNG BAO GIỜ bị xóa khi hủy gói.',
-  },
+const GROUPS: { icon: IconName; title: string; desc: string }[] = [
+  { icon: 'users', title: 'Tạo và mời gia đình', desc: 'Mã mời 6 ký tự, ghép cặp ông bà bằng QR, đổi vai trò thành viên.' },
+  { icon: 'heart', title: 'Sức khoẻ và chia sẻ', desc: 'Bật/tắt chia sẻ, nhắc thuốc, vì sao con cháu chưa thấy số liệu.' },
+  { icon: 'lock', title: 'Tài khoản & thanh toán', desc: 'Đăng nhập, đổi email, quét mã PayOS, xem lịch sử giao dịch.' },
 ]
 
-const CATEGORIES: { icon: IconName; title: string; desc: string; count: number }[] = [
-  { icon: 'user', title: 'Tài khoản & Đăng nhập', desc: 'Quản lý thông tin, mật khẩu và bảo mật tài khoản của bạn', count: 12 },
-  { icon: 'users', title: 'Family Group', desc: 'Tạo và quản lý nhóm gia đình, mời thành viên tham gia', count: 9 },
-  { icon: 'images', title: 'Ảnh & Kỷ niệm', desc: 'Tải lên, sắp xếp và chia sẻ những khoảnh khắc quý giá', count: 15 },
-  { icon: 'calendar-heart', title: 'Lịch & Nhắc nhở', desc: 'Thiết lập lịch, thông báo sự kiện quan trọng trong gia đình', count: 6 },
+const FAQ: { icon: IconName; q: string; a: string }[] = [
+  { icon: 'qr-code', q: 'Ông bà đăng nhập thế nào?', a: 'Con cháu tạo tài khoản và đưa mã QR — ông bà không cần nhớ mật khẩu.' },
+  { icon: 'heart', q: 'Vì sao tôi chưa thấy sức khoẻ của bà?', a: 'Bà cần tự bật "Chia sẻ sức khoẻ với gia đình". Khi bà chưa bật, con cháu sẽ không thấy số liệu.' },
+  { icon: 'users', q: 'Mời thêm con cháu ở đâu?', a: 'Mục Gia đình → thẻ mời, chia sẻ mã 6 ký tự hoặc mã QR.' },
+  { icon: 'image', q: 'Hạ gói có mất ảnh không?', a: 'Không. Ảnh cũ giữ nguyên, chỉ khoá tải ảnh mới.' },
+  { icon: 'calendar', q: 'Đổi ngày giỗ sang âm lịch kiểu gì?', a: 'Khi thêm sự kiện, chọn tab Âm lịch rồi đặt lặp lại hằng năm.' },
 ]
-
-const SUPPORT_STATS = [
-  { icon: 'clock' as IconName, value: 'Trong 2 giờ', label: 'Giờ hành chính' },
-  { icon: 'star' as IconName, value: '98% hài lòng', label: 'Đánh giá khách hàng' },
-  { icon: 'calendar' as IconName, value: '7 ngày/tuần', label: 'Luôn sẵn sàng' },
-]
-
-const SUBJECT_OPTIONS = ['Bảng giá', 'Tài khoản', 'Nhóm gia đình', 'Ảnh & lưu trữ', 'Lỗi kỹ thuật', 'Khác']
 
 export default function PublicSupportPage() {
-  const [openFaq, setOpenFaq] = useState<number | null>(0)
-  const [subject, setSubject] = useState('')
-  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState<number | null>(null)
+
+  const q = query.trim().toLowerCase()
+  const items = useMemo(
+    () => FAQ.map((f, i) => ({ ...f, i })).filter(f => !q || f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q)),
+    [q],
+  )
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-bg">
       <PublicHeader />
       <main>
-        {/* Hero */}
-        <section className="bg-warm-50 pt-[100px] pb-14">
-          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center">
-            <div className="inline-flex items-center gap-2 bg-primary-light rounded-full px-4 py-1.5 mb-6">
-              <Icon name="chat-circle" size={13} className="text-primary" />
-              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Hỗ trợ 24/7</span>
-            </div>
-            <h1 className="font-display text-4xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-4">
-              Trung tâm <span className="text-primary">hỗ trợ</span>
-            </h1>
-            <p className="text-base md:text-lg text-ink-soft font-medium mb-8">
-              Chúng tôi sẵn sàng giúp bạn bất cứ khi nào.
-            </p>
-            {/* Search bar */}
-            <div className="flex items-center gap-2 bg-surface rounded-2xl border border-border/60 shadow-card px-4 py-1 max-w-lg mx-auto mb-10">
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Tìm kiếm câu hỏi..."
-                className="flex-1 py-2.5 text-sm text-ink bg-transparent focus:outline-none placeholder:text-ink-faint"
-              />
-              <Button size="sm">
-                <Icon name="search" size={14} className="mr-1.5" />
-                Tìm kiếm
-              </Button>
-            </div>
-            {/* Stats */}
-            <div className="flex flex-wrap items-center justify-center gap-10">
-              {[
-                { value: '200+', label: 'Bài viết hỗ trợ' },
-                { value: '< 2h', label: 'Thời gian phản hồi' },
-                { value: '98%', label: 'Độ hài lòng' },
-              ].map(s => (
-                <div key={s.label} className="flex flex-col items-center gap-0.5">
-                  <span className="font-display text-2xl font-bold text-ink">{s.value}</span>
-                  <span className="text-xs text-ink-faint font-medium">{s.label}</span>
-                </div>
-              ))}
-            </div>
+        <PublicPageHero eyebrow="Trung tâm hỗ trợ" title="Chúng tôi giúp gì được cho bạn?">
+          <form
+            role="search"
+            onSubmit={e => { e.preventDefault(); document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }) }}
+            className="mt-6 mx-auto max-w-xl flex items-center gap-2 rounded-full border-2 border-border bg-surface pl-5 pr-1.5 py-1.5 focus-within:border-primary"
+          >
+            <Icon name="search" size={20} className="text-ink-soft flex-shrink-0" />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Tìm câu hỏi, ví dụ: “mời ông bà”"
+              aria-label="Tìm câu hỏi"
+              className="flex-1 min-w-0 bg-transparent text-base text-ink placeholder:text-ink-soft"
+            />
+            <button type="submit" className="px-5 py-2 rounded-full bg-primary text-on-primary text-sm font-bold hover:bg-primary-dark btn-3d [--lip:rgb(var(--color-primary-lip))]">Tìm</button>
+          </form>
+        </PublicPageHero>
+
+        <section className="bg-bg px-4 md:px-6 lg:px-8 pb-12">
+          <div className="max-w-[1176px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
+            {GROUPS.map(g => (
+              <div key={g.title} className="bg-surface border border-border rounded-3xl p-6">
+                <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={g.icon} size={22} /></span>
+                <h2 className="mt-4 font-sans text-lg font-extrabold text-ink">{g.title}</h2>
+                <p className="mt-2 text-sm text-ink-soft leading-relaxed">{g.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Categories */}
-        <section className="py-14 md:py-20 bg-surface">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="text-center mb-10">
-              <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-4">Danh mục</p>
-              <h2 className="font-display text-2xl md:text-[34px] font-bold text-ink tracking-tight">
-                Bạn cần hỗ trợ về vấn đề gì?
-              </h2>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-              {CATEGORIES.map(c => (
-                <div key={c.title} className="bg-warm-50 rounded-[22px] p-5 flex flex-col items-center text-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center">
-                    <Icon name={c.icon} size={22} />
-                  </div>
-                  <h3 className="text-sm font-bold text-ink leading-tight">{c.title}</h3>
-                  <p className="text-xs text-ink-soft font-medium leading-relaxed">{c.desc}</p>
-                  <span className="text-[11px] font-semibold text-primary bg-primary-light px-2.5 py-0.5 rounded-full">
-                    {c.count} bài viết
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ + Contact form side by side */}
-        <section className="py-14 md:py-20 bg-warm-50">
-          <div className="max-w-6xl mx-auto px-5 md:px-8">
-            <div className="flex flex-col lg:flex-row gap-10 lg:gap-12 items-start">
-              {/* Left: FAQ */}
-              <div className="flex-1 min-w-0">
-                <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-4">FAQ</p>
-                <h2 className="font-display text-2xl md:text-[28px] font-bold text-ink tracking-tight mb-2">
-                  Câu hỏi thường gặp
-                </h2>
-                <p className="text-sm text-ink-soft font-medium mb-8">
-                  Tìm câu trả lời nhanh cho những thắc mắc phổ biến nhất của bạn.
+        <section className="bg-surface px-4 md:px-6 lg:px-8 py-12">
+          <div className="max-w-[1176px] mx-auto flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+            <div id="faq" className="flex-1 min-w-0 w-full scroll-mt-24">
+              <h2 className="font-display text-[26px] font-extrabold text-ink">Câu hỏi hay gặp nhất</h2>
+              {items.length === 0 ? (
+                <p className="mt-5 rounded-2xl bg-bg px-5 py-4 text-sm text-ink-soft">
+                  Chưa có câu hỏi nào khớp “{query.trim()}”. Thử từ khoá khác, hoặc liên hệ đội hỗ trợ ở bên cạnh.
                 </p>
-                <div className="flex flex-col gap-3">
-                  {FAQ_ITEMS.map((item, i) => (
-                    <div key={i} className="bg-surface rounded-2xl shadow-card overflow-hidden">
-                      <button
-                        className="w-full flex items-center justify-between px-5 py-4 text-left gap-3"
-                        onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                      >
-                        <span className="text-sm font-semibold text-ink leading-snug">{item.q}</span>
-                        <span className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-sm font-bold transition-all ${openFaq === i ? 'bg-primary text-white rotate-45' : 'bg-warm-50 text-primary'}`}>
-                          +
-                        </span>
-                      </button>
-                      {openFaq === i && (
-                        <div className="px-5 pb-5 border-t border-border/40">
-                          <p className="text-sm text-ink-soft font-medium leading-relaxed pt-4">{item.a}</p>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right: Contact form */}
-              <div className="lg:w-[380px] flex-shrink-0 bg-surface rounded-[24px] shadow-card p-7">
-                <p className="text-primary text-[11px] font-semibold uppercase tracking-widest mb-4">Liên hệ</p>
-                <h3 className="font-display text-xl font-bold text-ink tracking-tight mb-1">
-                  Gửi yêu cầu hỗ trợ
-                </h3>
-                <p className="text-xs text-ink-soft font-medium mb-6">
-                  Đội ngũ của chúng tôi sẽ phản hồi trong vòng 2 giờ làm việc.
-                </p>
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                      <Icon name="user" size={12} className="text-ink-faint" />
-                      Họ và tên
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Nguyễn Thị Lan"
-                      className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                      <Icon name="envelope" size={12} className="text-ink-faint" />
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="lan@example.com"
-                      className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                      <Icon name="info" size={12} className="text-ink-faint" />
-                      Chủ đề
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={subject}
-                        onChange={e => setSubject(e.target.value)}
-                        className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 appearance-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-                      >
-                        <option value="">Chọn chủ đề...</option>
-                        {SUBJECT_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                      <Icon name="caret-down" size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint pointer-events-none" />
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                      <Icon name="edit" size={12} className="text-ink-faint" />
-                      Nội dung
-                    </label>
-                    <textarea
-                      rows={4}
-                      placeholder="Mô tả chi tiết vấn đề bạn gặp phải để chúng tôi hỗ trợ tốt hơn..."
-                      className="w-full border border-border/60 rounded-xl px-4 py-2.5 text-sm text-ink bg-warm-50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all resize-none"
-                    />
-                  </div>
-                  <Button className="w-full flex items-center justify-center gap-2">
-                    <Icon name="share" size={14} />
-                    Gửi yêu cầu hỗ trợ
-                  </Button>
-                  {SUPPORT_EMAIL && (
-                    <p className="text-xs text-center text-ink-faint">
-                      Hoặc gửi email trực tiếp đến{' '}
-                      <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline">
-                        {SUPPORT_EMAIL}
-                      </a>
-                    </p>
-                  )}
-                </div>
-                {/* Mini stats */}
-                <div className="mt-6 pt-5 border-t border-border/40 grid grid-cols-3 gap-3">
-                  {SUPPORT_STATS.map(s => (
-                    <div key={s.label} className="flex flex-col items-center text-center gap-1">
-                      <div className="w-8 h-8 rounded-xl bg-primary-light text-primary flex items-center justify-center mb-0.5">
-                        <Icon name={s.icon} size={15} />
-                      </div>
-                      <p className="text-[11px] font-bold text-ink leading-tight">{s.value}</p>
-                      <p className="text-[10px] text-ink-faint font-medium leading-tight">{s.label}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              ) : (
+                <ul className="mt-5 space-y-3">
+                  {items.map(f => {
+                    const expanded = open === f.i
+                    return (
+                      <li key={f.q} className="rounded-2xl border border-border bg-surface">
+                        <button
+                          type="button"
+                          onClick={() => setOpen(expanded ? null : f.i)}
+                          aria-expanded={expanded}
+                          className="w-full flex items-center gap-4 px-4 py-3.5 text-left"
+                        >
+                          <span className="inline-flex h-8 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={f.icon} size={20} /></span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-base font-bold text-ink">{f.q}</span>
+                            {!expanded && <span className="block text-xs text-ink-soft truncate">{f.a}</span>}
+                          </span>
+                          <Icon name="chevron-right" size={20} className={`text-ink-soft flex-shrink-0 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+                        </button>
+                        {expanded && <p className="px-4 pb-4 pl-[72px] text-sm text-ink-soft leading-relaxed">{f.a}</p>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
             </div>
+
+            <aside className="w-full lg:w-[360px] flex-shrink-0 rounded-3xl bg-primary-light p-6 space-y-3">
+              <h2 className="font-sans text-lg font-extrabold text-ink">Vẫn chưa tìm được câu trả lời?</h2>
+              <p className="text-sm text-ink-soft">Nhắn cho đội hỗ trợ, chúng tôi trả lời trong giờ hành chính các ngày trong tuần.</p>
+              {SUPPORT_EMAIL && (
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+                  <Icon name="envelope" size={20} className="text-primary-dark flex-shrink-0" />
+                  <span className="min-w-0"><span className="block text-xs text-ink-soft">Email</span><span className="block text-sm font-bold text-ink break-all">{SUPPORT_EMAIL}</span></span>
+                </a>
+              )}
+              {SUPPORT_PHONE && (
+                <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+                  <Icon name="phone" size={20} className="text-primary-dark flex-shrink-0" />
+                  <span><span className="block text-xs text-ink-soft">Điện thoại / Zalo</span><span className="block text-sm font-bold text-ink">{SUPPORT_PHONE}</span></span>
+                </a>
+              )}
+              <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3">
+                <Icon name="clock" size={20} className="text-primary-dark flex-shrink-0" />
+                <span><span className="block text-xs text-ink-soft">Giờ hỗ trợ</span><span className="block text-sm font-bold text-ink">8:00 – 17:30, Thứ 2 – Thứ 7</span></span>
+              </div>
+              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+                <Icon name="facebook" size={20} className="text-primary-dark flex-shrink-0" />
+                <span><span className="block text-xs text-ink-soft">Fanpage Facebook</span><span className="block text-sm font-bold text-ink">{APP_NAME}</span></span>
+              </a>
+              <a href={INSTAGRAM_PAGE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+                <Icon name="instagram" size={20} className="text-primary-dark flex-shrink-0" />
+                <span><span className="block text-xs text-ink-soft">Instagram</span><span className="block text-sm font-bold text-ink">@golden.memories.vn68</span></span>
+              </a>
+            </aside>
           </div>
         </section>
       </main>

@@ -1,261 +1,131 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Icon, IconName } from '../../components/Icon'
-import { Button } from '../../components/Button'
-import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
-import { PLANS, SUPPORT_EMAIL } from '../../config/constants'
-import { Reveal } from '../../components/Reveal'
+import { Icon } from '../../components/Icon'
+import { PublicHeader, PublicFooter, PublicPageHero, PublicCtaSection } from '../../components/public/PublicLayout'
+import { PLANS } from '../../config/constants'
 
-const PLAN_FEATURES: Record<string, { text: string; included: boolean }[]> = {
-  free: [
-    { text: '3 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 4 thành viên', included: true },
-    { text: 'Dòng thời gian kỷ niệm', included: true },
-    { text: 'Lịch & sự kiện cơ bản', included: true },
-    { text: 'Nhập chỉ số sức khỏe cơ bản', included: true },
-    { text: 'Cây gia phả 2 thế hệ', included: true },
-    { text: '1 Quản trị viên', included: true },
-    { text: 'Ảnh chất lượng cao / video dài', included: false },
-    { text: 'Nhắc hẹn nâng cao', included: false },
-  ],
-  basic: [
-    { text: '20 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 12 thành viên', included: true },
-    { text: 'Ảnh chất lượng cao, video ≤3 phút', included: true },
-    { text: 'Nhắc hẹn cá nhân hóa & giao việc', included: true },
-    { text: 'Biểu đồ sức khỏe & nhắc thuốc', included: true },
-    { text: 'Cây gia phả chi tiết + ghi âm', included: true },
-    { text: 'Tối đa 2 Admin', included: true },
-    { text: 'Ảnh gốc / video HD', included: false },
-    { text: 'Đồng bộ Google/Apple Calendar', included: false },
-  ],
-  premium: [
-    { text: '50 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 24 thành viên', included: true },
-    { text: 'Ảnh gốc, video HD ≤15 phút', included: true },
-    { text: 'Đồng bộ Google/Apple Calendar', included: true },
-    { text: 'Chia sẻ hồ sơ y tế & cảnh báo', included: true },
-    { text: 'Video kỷ niệm hàng tháng', included: true },
-    { text: 'Tối đa 4 Admin', included: true },
-    { text: 'Hỗ trợ ưu tiên 24h', included: true },
-    { text: 'Không quảng cáo', included: true },
-  ],
-  family_plus: [
-    { text: '100 GB lưu trữ đám mây', included: true },
-    { text: 'Tối đa 48 thành viên', included: true },
-    { text: 'Ảnh gốc, video Full HD không giới hạn', included: true },
-    { text: 'AI gợi ý lịch trình thông minh', included: true },
-    { text: 'Đồng bộ thiết bị thông minh', included: true },
-    { text: 'Video kỷ niệm + in ảnh Photobook', included: true },
-    { text: 'Không giới hạn Admin', included: true },
-    { text: 'Hỗ trợ 24/7 qua Hotline/Zalo', included: true },
-    { text: 'Không quảng cáo', included: true },
-  ],
-}
+// Thiết kế `02 · Trang công khai` → "Bảng giá". Giá, dung lượng, số thành viên và tính năng lấy từ PLANS
+// (đồng bộ server/src/routes/subscription.ts) — thiết kế vẽ số minh hoạ khác, không dùng số trong ảnh.
 
-function formatPrice(price: number) {
-  return price === 0 ? 'Miễn phí' : new Intl.NumberFormat('vi-VN').format(price) + 'đ'
+type PlanKey = keyof typeof PLANS
+
+const ORDER: { key: PlanKey; name: string; popular?: boolean }[] = [
+  { key: 'free', name: 'Free' },
+  { key: 'basic', name: 'Basic' },
+  { key: 'premium', name: 'Premium', popular: true },
+  { key: 'family_plus', name: 'Family+' },
+]
+
+const FAQ = [
+  {
+    q: 'Ông bà có phải trả tiền không?',
+    a: 'Không. Tài khoản của ông bà do con cháu tạo và không bao giờ nhìn thấy màn thanh toán hay giá cả.',
+  },
+  {
+    q: 'Thanh toán bằng cách nào?',
+    a: 'Quét mã QR PayOS bằng ứng dụng ngân hàng. Hoá đơn và lịch sử giao dịch lưu trong mục Cài đặt.',
+  },
+  {
+    q: 'Huỷ gói có mất dữ liệu không?',
+    a: 'Không. Gói trở về Free khi hết hạn, ảnh cũ giữ nguyên, chỉ khoá tải ảnh mới cho tới khi bạn dọn bớt hoặc nâng cấp lại.',
+  },
+]
+
+function priceText(price: number) {
+  return new Intl.NumberFormat('vi-VN').format(price)
 }
 
 export default function PricingPage() {
   const navigate = useNavigate()
-  const [formData, setFormData] = useState({ name: '', email: '', subject: 'Bảng giá', message: '' })
-  const [submitted, setSubmitted] = useState(false)
-
-  const plans: { key: keyof typeof PLANS; name: string; popular: boolean; cta: string; featureIcon: IconName }[] = [
-    { key: 'free',        name: PLANS.free.label,        popular: false, cta: 'Bắt đầu miễn phí', featureIcon: 'gift'    },
-    { key: 'basic',       name: PLANS.basic.label,       popular: false, cta: 'Chọn Basic',        featureIcon: 'star'    },
-    { key: 'premium',     name: PLANS.premium.label,     popular: true,  cta: 'Chọn Premium',      featureIcon: 'crown'   },
-    { key: 'family_plus', name: PLANS.family_plus.label, popular: false, cta: 'Chọn Family+',      featureIcon: 'users'   },
-  ]
+  const start = () => navigate('/login')
 
   return (
-    <div className="min-h-screen bg-surface">
+    <div className="min-h-screen bg-bg">
       <PublicHeader />
       <main>
-        {/* Hero */}
-        <section className="bg-warm-50 pt-[100px] pb-16 md:pb-20 relative overflow-hidden">
-          <div className="max-w-3xl mx-auto px-5 md:px-8 text-center relative z-10">
-            <div className="inline-flex items-center gap-2 bg-white border border-border/60 rounded-full px-4 py-1.5 mb-7 shadow-sm">
-              <Icon name="wallet" size={13} className="text-primary" />
-              <span className="text-xs font-semibold text-ink">Gói dịch vụ</span>
-            </div>
-            <h1 className="font-display text-3xl md:text-[62px] font-bold text-ink tracking-tight leading-tight">
-              Bảng giá Golden Memories
-              <span className="block text-primary">Lựa chọn gói phù hợp với bạn</span>
-            </h1>
-            <p className="mt-5 text-base md:text-[19px] text-ink-soft font-medium max-w-xl mx-auto leading-relaxed">
-              Mỗi gia đình có một cách kết nối khác nhau. Chọn gói phù hợp với số lượng thành viên, nhu cầu lưu trữ và mức độ đồng hành mà gia đình bạn mong muốn.
-            </p>
-          </div>
-        </section>
+        <PublicPageHero
+          eyebrow="Bảng giá"
+          title={<>Trả theo dung lượng<br />cả nhà thật sự dùng</>}
+          subtitle="Mọi gói đều có đủ tính năng cho ông bà. Khác nhau ở dung lượng ảnh, audio và vài tiện ích cho con cháu."
+        />
 
-        {/* Pricing cards */}
-        <section className="py-12 md:py-16 bg-surface">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
-              {plans.map((plan, pi) => {
-                const planData = PLANS[plan.key]
-                const features = PLAN_FEATURES[plan.key] ?? []
-                const storageLabel = planData.storageGb < 1 ? `${planData.storageGb * 1024} MB` : `${planData.storageGb} GB`
-
+        <section className="bg-bg px-4 md:px-6 lg:px-8 pb-12">
+          <div className="max-w-[1176px] mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+              {ORDER.map(p => {
+                const plan = PLANS[p.key]
                 return (
-                  <Reveal
-                    key={plan.key}
-                    variant="up"
-                    delay={pi * 100}
-                    className={`relative rounded-card p-6 flex flex-col ${
-                      plan.popular
-                        ? 'bg-primary text-white shadow-premium ring-2 ring-primary lg:-mt-4 lg:pb-10'
-                        : 'bg-surface border border-border/60 shadow-card hover:shadow-md transition-shadow duration-300'
-                    }`}
+                  <div
+                    key={p.key}
+                    className={`rounded-3xl border-2 p-6 flex flex-col gap-4 ${p.popular ? 'bg-primary-light border-primary' : 'bg-surface border-border'}`}
                   >
-                    {plan.popular && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-secondary text-white text-xs font-bold px-4 py-1 rounded-full shadow-md whitespace-nowrap">
-                        Phổ biến nhất
-                      </span>
-                    )}
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${plan.popular ? 'bg-white/20' : 'bg-primary-light text-primary'}`}>
-                      <Icon name={plan.featureIcon} size={20} className={plan.popular ? 'text-white' : ''} />
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-sans text-lg font-extrabold text-primary-dark">{p.name}</h2>
+                      {p.popular && <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary text-xs font-bold">Phổ biến</span>}
                     </div>
-                    <p className={`text-xs font-semibold uppercase tracking-wide mb-2 ${plan.popular ? 'text-white/80' : 'text-ink-faint'}`}>
-                      {plan.name}
+                    <p className="text-ink">
+                      <span className="text-[28px] font-extrabold leading-none">{priceText(plan.price)}</span>
+                      <span className="ml-1 text-sm text-ink-soft">{plan.price === 0 ? 'đ / mãi mãi' : 'đ / tháng'}</span>
                     </p>
-                    <p className={`font-display text-2xl font-bold mb-1 ${plan.popular ? 'text-white' : 'text-ink'}`}>
-                      {formatPrice(planData.price)}
-                    </p>
-                    <p className={`text-xs mb-5 ${plan.popular ? 'text-white/70' : 'text-ink-faint'}`}>
-                      {planData.price > 0 ? '/tháng · ' : ''}{storageLabel} · {planData.maxMembers} thành viên
-                    </p>
-                    <ul className="flex flex-col gap-2.5 flex-1 mb-7">
-                      {features.map(f => (
-                        <li key={f.text} className="flex items-start gap-2">
-                          <span className={`flex-shrink-0 mt-0.5 ${
-                            f.included
-                              ? (plan.popular ? 'text-white' : 'text-primary')
-                              : (plan.popular ? 'text-white/30' : 'text-ink-faint/40')
-                          }`}>
-                            <Icon name={f.included ? 'check' : 'x'} size={14} />
-                          </span>
-                          <span className={`text-xs font-medium ${
-                            f.included
-                              ? (plan.popular ? 'text-white' : 'text-ink')
-                              : (plan.popular ? 'text-white/50' : 'text-ink-faint')
-                          }`}>
-                            {f.text}
-                          </span>
+                    <p className="text-sm text-ink-soft">{plan.storageGb} GB ảnh và audio</p>
+                    <ul className="space-y-2.5 flex-1">
+                      {plan.features.filter(f => !f.includes('GB lưu trữ')).map(f => (
+                        <li key={f} className="flex items-start gap-2 text-sm text-ink">
+                          <Icon name="check" size={18} className="text-sage flex-shrink-0 mt-0.5" /> {f}
                         </li>
                       ))}
                     </ul>
-                    <Button
-                      variant={plan.popular ? 'dark' : 'outline'}
-                      onClick={() => navigate('/login')}
-                      className="w-full"
+                    <button
+                      type="button"
+                      onClick={start}
+                      className={`self-start px-5 py-2.5 rounded-full text-sm font-bold transition ${
+                        p.popular ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))] hover:bg-primary-dark' : 'border-2 border-primary text-primary-dark hover:bg-primary-light'
+                      }`}
                     >
-                      {plan.cta}
-                    </Button>
-                  </Reveal>
+                      {p.key === 'free' ? 'Bắt đầu miễn phí' : 'Chọn gói này'}
+                    </button>
+                  </div>
                 )
               })}
             </div>
-            <p className="mt-8 text-center text-xs text-ink-faint">
-              Ảnh đã lưu không bao giờ bị xoá khi thay đổi gói. Huỷ bất kỳ lúc nào.
+            <p className="mt-4 text-center text-sm text-ink-soft max-w-3xl mx-auto">
+              Các tính năng AI (soạn nháp lời chúc, bản tin tuần, quét đơn thuốc) mặc định tắt — quản trị gia đình bật trong Cài đặt → Tính năng AI.
             </p>
+
+            {/* Ràng buộc (iii): hạ gói KHÔNG làm mất ảnh — chỉ khoá tải mới, ảnh cũ giữ nguyên. */}
+            <div className="mt-8 flex gap-3 rounded-3xl bg-sage-light px-5 py-5 md:px-6">
+              <Icon name="shield" size={24} className="text-sage-dark flex-shrink-0" />
+              <div>
+                <p className="text-base font-bold text-sage-dark">Hạ gói không bao giờ làm mất ảnh</p>
+                <p className="mt-1 text-sm text-ink">
+                  Khi gia đình dùng quá dung lượng của gói mới, chúng tôi chỉ khoá việc tải ảnh mới. Toàn bộ ảnh, audio và kỷ niệm cũ vẫn còn nguyên và xem được bình thường.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Contact form */}
-        <section className="py-14 md:py-20 bg-surface">
-          <div className="max-w-2xl mx-auto px-5 md:px-8">
-            <div className="text-center mb-10">
-              <h2 className="font-display text-2xl md:text-[32px] font-bold text-ink tracking-tight">
-                Chúng tôi có thể giúp gì cho bạn?
-              </h2>
-              <p className="mt-3 text-sm md:text-base text-ink-soft font-medium leading-relaxed">
-                Gửi câu hỏi hoặc vấn đề bạn đang gặp phải. Đội ngũ Golden Memories<br className="hidden md:block" /> sẽ tiếp nhận và hỗ trợ bạn.
-              </p>
-            </div>
-            {submitted ? (
-              <div className="text-center py-10">
-                <div className="w-16 h-16 bg-primary-light rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Icon name="check" size={28} className="text-primary" />
+        <section className="bg-surface px-4 md:px-6 lg:px-8 py-12 md:py-16">
+          <div className="max-w-3xl mx-auto">
+            <h2 className="text-center font-display text-[28px] font-extrabold text-ink">Câu hỏi thường gặp</h2>
+            <dl className="mt-7 space-y-4">
+              {FAQ.map(f => (
+                <div key={f.q} className="rounded-2xl bg-bg px-5 py-4 space-y-1">
+                  <dt className="text-base font-bold text-ink">{f.q}</dt>
+                  <dd className="text-sm text-ink-soft">{f.a}</dd>
                 </div>
-                <p className="text-lg font-semibold text-ink mb-2">{SUPPORT_EMAIL ? 'Đã mở ứng dụng email!' : 'Đã ghi nhận!'}</p>
-                <p className="text-sm text-ink-soft">
-                  {SUPPORT_EMAIL
-                    ? <>Hoàn tất gửi qua ứng dụng email của bạn, hoặc liên hệ trực tiếp: <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-primary underline">{SUPPORT_EMAIL}</a></>
-                    : 'Vui lòng liên hệ chúng tôi qua kênh hỗ trợ trong ứng dụng.'}
-                </p>
-              </div>
-            ) : (
-              <form
-                className="flex flex-col gap-5"
-                onSubmit={e => {
-                  e.preventDefault()
-                  if (SUPPORT_EMAIL) {
-                    const body = `Họ tên: ${formData.name}\n\n${formData.message}`
-                    window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(body)}`
-                  }
-                  setSubmitted(true)
-                }}
-              >
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-ink">Họ và tên</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={e => setFormData(d => ({ ...d, name: e.target.value }))}
-                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-                    placeholder="Nguyễn Văn A"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-ink">Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={e => setFormData(d => ({ ...d, email: e.target.value }))}
-                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-                    placeholder="email@example.com"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-ink">Chủ đề</label>
-                  <input
-                    type="text"
-                    value={formData.subject}
-                    onChange={e => setFormData(d => ({ ...d, subject: e.target.value }))}
-                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-ink">Nội dung cần hỗ trợ</label>
-                  <textarea
-                    required
-                    rows={5}
-                    value={formData.message}
-                    onChange={e => setFormData(d => ({ ...d, message: e.target.value }))}
-                    className="w-full border border-border/60 rounded-xl px-4 py-3 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all resize-none"
-                    placeholder="Mô tả câu hỏi hoặc vấn đề của bạn..."
-                  />
-                </div>
-                <Button type="submit" size="lg" className="w-full">
-                  Gửi yêu cầu hỗ trợ
-                </Button>
-                {SUPPORT_EMAIL && (
-                  <p className="text-center text-xs text-ink-faint">
-                    Hoặc email:{' '}
-                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary font-semibold hover:underline">
-                      {SUPPORT_EMAIL}
-                    </a>
-                  </p>
-                )}
-              </form>
-            )}
+              ))}
+            </dl>
           </div>
         </section>
+
+        <div className="bg-bg">
+          <PublicCtaSection
+            title="Bắt đầu với gói miễn phí"
+            subtitle={`Dùng thử ${PLANS.free.storageGb} GB. Nâng cấp bất cứ lúc nào, huỷ bất cứ lúc nào.`}
+            cta="Tạo gia đình miễn phí"
+            onClick={start}
+          />
+        </div>
       </main>
       <PublicFooter />
     </div>

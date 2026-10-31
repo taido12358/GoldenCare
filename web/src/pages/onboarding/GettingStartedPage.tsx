@@ -8,7 +8,6 @@ import { calendarService } from '../../services/calendarService'
 import { memoryService } from '../../services/memoryService'
 import { getPushState, enablePush } from '../../utils/webPushClient'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
 import { Icon, type IconName } from '../../components/Icon'
 import { PageLoader } from '../../components/Spinner'
 import { Input } from '../../components/Input'
@@ -196,7 +195,7 @@ export default function GettingStartedPage() {
     }
   }
 
-  if (loading) return <PageLoader />
+  if (loading) return <PageLoader message="Đang kiểm tra các việc đã làm…" />
 
   const stepList: StepId[] = ['invite', 'elder', 'medication', 'event', 'memory', 'push']
   const doneCount = stepList.filter(id => steps[id].done || steps[id].skipped).length
@@ -253,104 +252,95 @@ export default function GettingStartedPage() {
     },
   }
 
+  // Thiết kế `04 · Trang chủ & 2 vai` → "Getting Started": banner + ô tiến độ, mỗi việc một hàng
+  // (xong: nền xanh nhạt, icon tròn xanh · chưa: nền trắng, icon kem, nút làm ngay).
+  const COUNT_WORD = ['Không', 'Một', 'Hai', 'Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy']
   return (
-    <div className="page-container max-w-2xl space-y-8 animate-fade-in">
-      {/* Header */}
-      <div className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-ink">Bắt đầu với Golden Memories</h1>
-        <p className="text-base font-medium text-ink-soft">
-          {allDone
-            ? '🎉 Tất cả đã sẵn sàng! Gia đình bạn đã kết nối đầy đủ.'
-            : `Hoàn thành ${doneCount}/${stepList.length} bước để trải nghiệm đầy đủ.`}
-        </p>
-        {/* Progress */}
-        <div className="h-2 bg-border/40 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500"
-            style={{ width: `${(doneCount / stepList.length) * 100}%` }}
-          />
+    <div className="max-w-[632px] lg:max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold uppercase tracking-[0.12em]">Bắt đầu cùng nhau</p>
+          <h1 className="mt-1 font-display text-[26px] md:text-[36px] font-extrabold leading-tight">
+            {COUNT_WORD[stepList.length] ?? stepList.length} việc để cả nhà dùng được ngay
+          </h1>
+          <p className="mt-2 text-base text-white/90">
+            Làm xong những việc này là gia đình bạn có đủ ảnh, lịch và nhắc thuốc để dùng mỗi ngày.
+          </p>
         </div>
-      </div>
+        <div className="self-start md:self-auto flex-shrink-0 rounded-3xl bg-white/20 px-6 py-4 text-center">
+          <p className="font-display text-[28px] font-extrabold leading-none">{doneCount}/{stepList.length}</p>
+          <p className="mt-1 text-xs font-semibold">việc đã xong</p>
+        </div>
+      </section>
 
       {allDone && (
-        <Card padding="lg" className="bg-success-light border-success/30 space-y-3 text-center">
-          <p className="text-lg font-extrabold text-success">Hoàn thành thiết lập!</p>
-          <p className="text-sm font-medium text-ink-soft">Golden Memories đã sẵn sàng giúp gia đình bạn kết nối mỗi ngày.</p>
-          <Button onClick={() => navigate('/home')} className="w-full">Về trang chủ</Button>
-        </Card>
+        <div className="rounded-3xl bg-sage-light border border-sage px-5 py-4 flex items-center gap-3">
+          <Icon name="check-circle" size={24} className="text-sage-dark flex-shrink-0" />
+          <p className="flex-1 text-sm font-bold text-sage-dark">Xong hết rồi! Golden Memories đã sẵn sàng giúp gia đình bạn mỗi ngày.</p>
+        </div>
       )}
 
-      {stepList.map(id => {
-        const step = steps[id]
-        const meta = STEP_META[id]
-        const isDone = step.done
-        const isSkipped = step.skipped
-
-        return (
-          <Card key={id} padding="lg" className={`space-y-4 transition-colors ${isDone ? 'opacity-60' : ''}`}>
-            <div className="flex items-start gap-4">
-              <span className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${isDone ? 'bg-success-light text-success' : 'bg-primary-light text-primary'}`}>
-                <Icon name={isDone ? 'check' : meta.icon} size={22} weight={isDone ? 'bold' : 'regular'} />
-              </span>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className={`text-base font-bold ${isDone ? 'text-ink-soft line-through' : 'text-ink'}`}>{meta.title}</h3>
-                  {isSkipped && !isDone && <span className="text-xs font-semibold text-muted bg-warm-100 px-2 py-0.5 rounded-full">Bỏ qua</span>}
+      <ul className="space-y-4">
+        {stepList.map(id => {
+          const step = steps[id]
+          const meta = STEP_META[id]
+          const isDone = step.done
+          const isSkipped = step.skipped
+          return (
+            <li key={id} className={`rounded-3xl border px-5 py-4 space-y-3 ${isDone ? 'bg-sage-light border-sage/40' : 'bg-surface border-border'}`}>
+              <div className="flex flex-wrap items-center gap-4">
+                <span className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ${isDone ? 'bg-sage text-white' : 'bg-primary-light text-primary-dark'}`}>
+                  <Icon name={isDone ? 'check' : meta.icon} size={22} weight={isDone ? 'bold' : 'regular'} />
+                </span>
+                <div className="flex-1 min-w-[12rem]">
+                  <p className={`text-base font-bold ${isDone ? 'text-sage-dark' : 'text-ink'}`}>
+                    {meta.title}
+                    {isSkipped && !isDone && <span className="ml-2 align-middle text-xs font-semibold text-ink-soft bg-warm-50 px-2 py-0.5 rounded-full">Đã bỏ qua</span>}
+                  </p>
+                  {!isDone && <p className="text-sm text-ink-soft mt-0.5 leading-relaxed">{meta.desc}</p>}
                 </div>
-                {!isDone && <p className="text-sm font-medium text-ink-soft mt-0.5 leading-relaxed">{meta.desc}</p>}
-              </div>
-            </div>
-
-            {/* Inline elder form */}
-            {id === 'elder' && showElderForm && !isDone && (
-              <div className="space-y-3 pt-2 border-t border-border">
-                <Input label="Tên người thân" placeholder="Ví dụ: Bà Lan" value={elderName} onChange={e => setElderName(e.target.value)} maxLength={100} autoFocus />
-                <Input label="Số điện thoại (không bắt buộc)" placeholder="0901 234 567" inputMode="tel" value={elderPhone} onChange={e => setElderPhone(e.target.value)} />
-                <div className="flex gap-2">
-                  <Button onClick={handleAddElder} loading={addingElder} disabled={!elderName.trim()} className="flex-1">Tạo tài khoản</Button>
-                  <Button variant="outline" onClick={() => setShowElderForm(false)} className="flex-1">Huỷ</Button>
-                </div>
-              </div>
-            )}
-
-            {/* Inline event form */}
-            {id === 'event' && showEventForm && !isDone && (
-              <div className="space-y-3 pt-2 border-t border-border">
-                <Input label="Tên sự kiện" placeholder="Sinh nhật Bà Lan, Ngày giỗ ông..." value={eventTitle} onChange={e => setEventTitle(e.target.value)} maxLength={100} autoFocus />
-                <Input label="Ngày (theo Dương lịch)" type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} />
-                <div className="flex gap-2">
-                  <Button onClick={handleAddEvent} loading={addingEvent} disabled={!eventTitle.trim() || !eventDate} className="flex-1">Thêm sự kiện</Button>
-                  <Button variant="outline" onClick={() => setShowEventForm(false)} className="flex-1">Huỷ</Button>
-                </div>
-              </div>
-            )}
-
-            {!isDone && (
-              <div className="flex items-center gap-3">
-                {!showElderForm && !showEventForm && (
-                  <Button
-                    onClick={() => {
-                      if (meta.ctaAction) { meta.ctaAction() }
-                      else if (meta.ctaNav) { navigate(meta.ctaNav) }
-                    }}
-                    className="flex-1"
-                  >
-                    <Icon name={meta.icon} size={16} /> {meta.cta}
-                  </Button>
-                )}
-                {meta.skippable && !isSkipped && !showElderForm && !showEventForm && (
-                  <button type="button" onClick={() => setStepSkipped(id)} className="text-sm font-semibold text-muted hover:text-ink-soft transition-colors">
-                    Bỏ qua
-                  </button>
+                {!isDone && !showElderForm && !showEventForm && (
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {meta.skippable && !isSkipped && (
+                      <button type="button" onClick={() => setStepSkipped(id)} className="px-3 py-2 text-sm font-semibold text-ink-soft hover:text-ink">Bỏ qua</button>
+                    )}
+                    <Button size="sm" onClick={() => { if (meta.ctaAction) meta.ctaAction(); else if (meta.ctaNav) navigate(meta.ctaNav) }}>
+                      {meta.cta}
+                    </Button>
+                  </div>
                 )}
               </div>
-            )}
-          </Card>
-        )
-      })}
 
-      <Button variant="outline" onClick={() => navigate('/home')} className="w-full">
-        Về trang chủ
+              {/* Form tạo nhanh tài khoản người thân */}
+              {id === 'elder' && showElderForm && !isDone && (
+                <div className="space-y-3 pt-3 border-t border-border">
+                  <Input label="Tên người thân" placeholder="Ví dụ: Bà Lan" value={elderName} onChange={e => setElderName(e.target.value)} maxLength={100} autoFocus />
+                  <Input label="Số điện thoại (không bắt buộc)" placeholder="0901 234 567" inputMode="tel" value={elderPhone} onChange={e => setElderPhone(e.target.value)} />
+                  <div className="flex gap-2">
+                    <Button onClick={handleAddElder} loading={addingElder} disabled={!elderName.trim()} className="flex-1">Tạo tài khoản</Button>
+                    <Button variant="outline" onClick={() => setShowElderForm(false)} className="flex-1">Huỷ</Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Form thêm nhanh ngày đặc biệt */}
+              {id === 'event' && showEventForm && !isDone && (
+                <div className="space-y-3 pt-3 border-t border-border">
+                  <Input label="Tên sự kiện" placeholder="Sinh nhật Bà Lan, Ngày giỗ ông..." value={eventTitle} onChange={e => setEventTitle(e.target.value)} maxLength={100} autoFocus />
+                  <Input label="Ngày (theo Dương lịch)" type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} />
+                  <div className="flex gap-2">
+                    <Button onClick={handleAddEvent} loading={addingEvent} disabled={!eventTitle.trim() || !eventDate} className="flex-1">Thêm sự kiện</Button>
+                    <Button variant="outline" onClick={() => setShowEventForm(false)} className="flex-1">Huỷ</Button>
+                  </div>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      <Button variant="ghost" onClick={() => navigate('/home')} className="w-full">
+        {allDone ? 'Về trang chủ' : 'Để sau, vào thẳng trang chủ'}
       </Button>
     </div>
   )

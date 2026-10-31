@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/Button'
-import { Input } from '../../components/Input'
+import { OtpCells } from '../../components/OtpCells'
+import { SetupStepper } from '../../components/SetupStepper'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { QrScanner } from '../../components/QrScanner'
 import { familyService } from '../../services/familyService'
@@ -90,62 +91,56 @@ export default function JoinFamilyPage() {
     }
   }
 
+  const cells = Array.from({ length: 6 }, (_, i) => code[i] ?? '')
+
+  // Thiết kế `03 · Xác thực & Onboarding` → "Tham gia gia đình" (Bước 2/3).
   return (
     <>
       {showScanner && <QrScanner onScan={handleQrScan} onClose={() => setShowScanner(false)} />}
 
-      <AuthSplitLayout
-        eyebrow="Bạn có thể dễ dàng"
-        headline="Kết nối các thành viên trong gia đình ở bất kỳ đâu."
-      >
-        <div className="text-center mb-8">
-          <div className={`w-16 h-16 rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-lg ${fromQR ? 'bg-primary-light text-primary shadow-primary/10' : 'bg-info-light text-info shadow-info/5'} animate-pulse-subtle`}>
-            <Icon name={fromQR ? 'qr-code' : 'link'} size={28} />
+      <AuthSplitLayout>
+        <SetupStepper currentStep={2} />
+        <h2 className="text-[22px] font-extrabold text-ink leading-tight">Nhập mã mời</h2>
+        <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+          Mã gồm 6 ký tự, do người tạo gia đình gửi cho bạn qua Zalo hoặc tin nhắn.
+        </p>
+
+        {fromQR && loading ? (
+          <div className="flex flex-col items-center gap-4 py-8" aria-live="polite">
+            <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+            <p className="text-sm font-semibold text-ink-soft">Đang tham gia gia đình…</p>
           </div>
-          <h1 className="text-2xl font-extrabold text-ink tracking-tight">Tham gia gia đình</h1>
-          <p className="text-sm font-semibold text-muted mt-2">
-            {fromQR ? 'Đang xử lý mã QR của bạn…' : 'Nhập mã mời hoặc quét mã QR'}
-          </p>
-        </div>
+        ) : (
+          <form onSubmit={handleJoin} className="mt-6 flex flex-col gap-4">
+            <OtpCells
+              label="Mã mời"
+              mode="alnum"
+              value={cells}
+              onChange={next => { setCode(next.join('')); setError('') }}
+              error={!!error}
+              autoFocus={!fromQR}
+            />
+            {error ? (
+              <p role="alert" className="text-sm font-semibold text-danger">{error}</p>
+            ) : (
+              <p className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
+                <Icon name="info" size={16} /> Không phân biệt chữ hoa, chữ thường — dán cả mã cũng được
+              </p>
+            )}
+            <Button type="submit" size="lg" loading={loading} disabled={code.length < 6} className="w-full">Tham gia gia đình</Button>
+            <Button type="button" variant="outline" onClick={() => setShowScanner(true)} className="w-full">
+              <Icon name="qr-code" size={20} /> Quét mã QR bằng camera
+            </Button>
+          </form>
+        )}
 
-        <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
-          {fromQR && loading ? (
-            <div className="flex flex-col items-center gap-4 py-4">
-              <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-              <p className="text-sm font-semibold text-ink-soft">Đang tham gia gia đình…</p>
-            </div>
-          ) : (
-            <form onSubmit={handleJoin} className="flex flex-col gap-5">
-              <Input
-                label="Mã mời gia đình"
-                placeholder="ABC123"
-                value={code}
-                onChange={e => setCode(e.target.value.toUpperCase())}
-                error={error}
-                autoFocus={!fromQR}
-                hint="Mã gồm 6 ký tự, dùng được cho cả gia đình lẫn dòng họ"
-              />
-              <Button type="submit" size="lg" loading={loading} className="w-full mt-2">
-                Tham gia ngay
-              </Button>
-              <button
-                type="button"
-                onClick={() => setShowScanner(true)}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl border border-border/70 text-sm font-bold text-ink-soft hover:text-ink hover:border-border transition-colors"
-              >
-                <Icon name="qr-code" size={16} />
-                Quét mã QR bằng camera
-              </button>
-            </form>
-          )}
-
-          <button
-            onClick={() => navigate('/create-family')}
-            className="mt-6 w-full text-sm font-bold text-ink-soft hover:text-ink transition-colors text-center block underline underline-offset-4"
-          >
-            Tạo nhóm gia đình mới của bạn
-          </button>
-        </div>
+        <p className="mt-5 flex items-start gap-2 rounded-2xl bg-warm-50 px-4 py-3 text-xs font-semibold text-ink-soft">
+          <Icon name="chat-circle" size={18} className="flex-shrink-0 text-primary-dark" />
+          Chưa có mã? Nhờ người đã tạo gia đình mở mục Gia đình → thẻ mời, rồi gửi mã hoặc ảnh QR cho bạn.
+        </p>
+        <Button variant="ghost" onClick={() => navigate('/create-family')} className="w-full mt-3">
+          Tạo gia đình mới thay vì tham gia
+        </Button>
       </AuthSplitLayout>
     </>
   )

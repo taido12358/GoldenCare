@@ -1,60 +1,40 @@
-import { useState, useRef, useEffect, KeyboardEvent, ChangeEvent, CompositionEvent } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
+import { Icon } from '../../components/Icon'
+import { OtpCells } from '../../components/OtpCells'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
+import { useCountdown, formatMmSs } from '../../hooks/useCountdown'
 import { LIMITS } from '../../config/constants'
 import { getFriendlyErrorMessage, getRetryAfterSeconds } from '../../utils/errorMessage'
 
 const OTP_LENGTH = LIMITS.otpLengthDigits
 
+/** "0912345678" → "0912 345 678" để dễ đọc. */
+function formatPhone(p: string) {
+  return p.replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3')
+}
+
+// Thiết kế `03 · Xác thực & Onboarding` → "OTP số điện thoại".
 export default function OTPPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const phone = (location.state as { phone?: string })?.phone ?? ''
+  const state = location.state as { phone?: string; expiresIn?: number } | null
+  const phone = state?.phone ?? ''
   const postLogin = usePostLogin()
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [cooldown, setCooldown] = useState(0)
   const [isResending, setIsResending] = useState(false)
-  const refs = useRef<(HTMLInputElement | null)[]>([])
-  const composingRef = useRef(false)
+  const [expiresLeft, setExpiresLeft] = useCountdown(state?.expiresIn ?? 0)
+  const [cooldown, setCooldown] = useCountdown(LIMITS.otpResendCooldownSec)
 
   useEffect(() => {
     if (!phone) navigate('/login')
   }, [phone, navigate])
-
-  useEffect(() => {
-    if (cooldown <= 0) return
-    const t = setTimeout(() => setCooldown(c => c - 1), 1000)
-    return () => clearTimeout(t)
-  }, [cooldown])
-
-  const processDigit = (idx: number, val: string) => {
-    const d = val.replace(/\D/g, '').slice(-1)
-    const next = [...digits]
-    next[idx] = d
-    setDigits(next)
-    if (d && idx < OTP_LENGTH - 1) refs.current[idx + 1]?.focus()
-    if (next.every(x => x)) verifyOtp(next.join(''))
-  }
-
-  const handleChange = (idx: number, e: ChangeEvent<HTMLInputElement>) => {
-    if ((e.nativeEvent as InputEvent).isComposing || composingRef.current) return
-    processDigit(idx, e.target.value)
-  }
-
-  const handleCompositionEnd = (idx: number, e: CompositionEvent<HTMLInputElement>) => {
-    composingRef.current = false
-    processDigit(idx, e.currentTarget.value)
-  }
-
-  const handleKeyDown = (idx: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !digits[idx] && idx > 0) refs.current[idx - 1]?.focus()
-  }
 
   const verifyOtp = async (code: string) => {
     setLoading(true)
@@ -63,29 +43,25 @@ export default function OTPPage() {
       const res = await authService.verifyOtp(phone, code)
       await postLogin(res.data.data)
     } catch {
-      setError('Mã OTP không đúng hoặc đã hết hạn')
+      setError('Mã không đúng hoặc đã hết hạn. Bạn kiểm tra lại tin nhắn nhé.')
       setDigits(Array(OTP_LENGTH).fill(''))
-      refs.current[0]?.focus()
     } finally {
       setLoading(false)
     }
   }
 
   const resend = async () => {
-    // isResending chặn bấm trùng trong lúc request đang bay — trước đây cooldown được
-    // set NGAY LẬP TỨC trước khi gọi API nên vô tình chặn được double-click, nhưng khi
-    // request lỗi, cooldown vẫn chạy hết dù KHÔNG có mã nào được gửi thật (người dùng
-    // phải chờ oan), và lỗi luôn hiện chuỗi cứng thay vì thông điệp 429 thật từ server.
+    // isResending chặn bấm trùng trong lúc request đang bay; khi lỗi 429 đặt cooldown đúng số giây
+    // server còn chặn (không bắt người dùng chờ oan khi chưa có mã nào được gửi).
     if (isResending || cooldown > 0) return
     setIsResending(true)
     setError('')
     try {
       const res = await authService.requestOtp(phone)
-      setCooldown(res.data.data.expires_in_seconds || LIMITS.otpResendCooldownSec)
+      setExpiresLeft(res.data.data.expires_in_seconds)
+      setCooldown(LIMITS.otpResendCooldownSec)
     } catch (err) {
-      setError(getFriendlyErrorMessage(err, 'Không thể gửi lại OTP. Vui lòng thử lại.'))
-      // Bị chặn rate-limit (429): đặt cooldown = số giây thật server còn chặn, tái dùng đúng UI
-      // đếm ngược sẵn có — trước đây nút "Gửi lại mã" bấm lại được ngay dù vẫn còn bị chặn.
+      setError(getFriendlyErrorMessage(err, 'Không thể gửi lại mã. Vui lòng thử lại.'))
       const retryAfter = getRetryAfterSeconds(err)
       if (retryAfter) setCooldown(retryAfter)
     } finally {
@@ -94,73 +70,33 @@ export default function OTPPage() {
   }
 
   return (
-    <AuthSplitLayout
-      eyebrow="Gần xong rồi"
-      headline="Chỉ một bước nữa để cùng gia đình lưu giữ từng khoảnh khắc."
-    >
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 rounded-3xl bg-primary-light flex items-center justify-center text-4xl mx-auto mb-5 shadow-lg shadow-primary/5 animate-pulse-subtle">
-          📱
-        </div>
-        <h1 className="text-2xl font-extrabold text-ink tracking-tight">Xác nhận mã OTP</h1>
-        <p className="text-sm font-semibold text-muted mt-2">Mã xác thực đã được gửi đến số</p>
-        <p className="text-base font-bold text-ink mt-1 tracking-wider">{phone}</p>
-      </div>
+    <AuthSplitLayout>
+      <button onClick={() => navigate('/login')} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-soft hover:text-ink mb-5">
+        <Icon name="arrow-left" size={18} /> Đổi số điện thoại
+      </button>
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Nhập mã gồm 6 số</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+        Chúng tôi vừa nhắn mã tới <strong className="text-ink">{formatPhone(phone)}</strong>.
+        {state?.expiresIn ? ` Mã có hiệu lực trong ${Math.round(state.expiresIn / 60)} phút.` : ''}
+      </p>
 
-      <div className="bg-surface rounded-3xl shadow-card border border-border/70 p-8">
-        <div className="flex gap-3.5 justify-center mb-6">
-          {digits.map((d, i) => (
-            <input
-              key={i}
-              ref={el => { refs.current[i] = el }}
-              type="text" inputMode="numeric"
-              maxLength={1}
-              value={d}
-              onChange={e => handleChange(i, e)}
-              onKeyDown={e => handleKeyDown(i, e)}
-              onCompositionStart={() => { composingRef.current = true }}
-              onCompositionEnd={e => handleCompositionEnd(i, e)}
-              className={`w-12 h-14 text-center text-2xl font-bold border rounded-2xl transition-[border-color,box-shadow] duration-200 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary shadow-sm
-                ${d ? 'bg-primary-light border-primary text-primary' : 'border-border bg-surface/70'}
-                ${error ? 'border-danger focus:ring-danger/10 focus:border-danger' : ''}`}
-            />
-          ))}
-        </div>
-
-        {error && <p className="text-sm font-semibold text-center text-danger mb-4 animate-shake">{error}</p>}
-        {loading && <p className="text-sm font-medium text-center text-muted mb-4">Đang xác thực...</p>}
-
-        <Button
-          onClick={() => verifyOtp(digits.join(''))}
-          loading={loading}
-          disabled={digits.some(d => !d)}
-          className="w-full"
-        >
-          Xác nhận tài khoản
+      <div className="mt-6 space-y-4">
+        <OtpCells label="Mã OTP" value={digits} onChange={d => { setDigits(d); setError('') }} onComplete={verifyOtp} error={!!error} disabled={loading} autoFocus />
+        {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+        {expiresLeft > 0 && (
+          <p className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
+            <Icon name="clock" size={16} /> Mã hết hạn sau {formatMmSs(expiresLeft)}
+          </p>
+        )}
+        <Button onClick={() => verifyOtp(digits.join(''))} loading={loading} disabled={digits.some(d => !d)} size="lg" className="w-full">
+          Xác nhận
         </Button>
-
-        <div className="mt-6 text-center">
-          {cooldown > 0 ? (
-            <p className="text-sm font-semibold text-muted">
-              Gửi lại mã sau <span className="text-ink font-bold">{cooldown} giây</span>
-            </p>
-          ) : (
-            <button
-              onClick={resend}
-              disabled={isResending}
-              className="text-sm font-bold text-primary hover:text-primary-dark transition-colors underline underline-offset-4 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isResending ? 'Đang gửi lại...' : 'Gửi lại mã OTP'}
-            </button>
-          )}
-        </div>
-
-        <button
-          onClick={() => navigate('/login')}
-          className="mt-4 w-full text-sm font-semibold text-ink-soft hover:text-ink transition-colors text-center block"
-        >
-          ← Thay đổi số điện thoại
-        </button>
+        <Button variant="ghost" onClick={resend} disabled={isResending || cooldown > 0} className="w-full">
+          {isResending ? 'Đang gửi lại…' : cooldown > 0 ? `Gửi lại mã sau ${formatMmSs(cooldown)}` : 'Gửi lại mã'}
+        </Button>
+        <p className="text-xs font-semibold text-ink-soft text-center">
+          Không nhận được tin nhắn? Kiểm tra sóng hoặc thử đăng nhập bằng email.
+        </p>
       </div>
     </AuthSplitLayout>
   )

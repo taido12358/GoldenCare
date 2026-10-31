@@ -16,7 +16,8 @@ interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name' | 'weight'> {
   weight?: IconWeight
 }
 
-export function Icon({ name, size = 22, weight = 'regular', ...props }: IconProps) {
+// Mặc định 24×24 — ràng buộc (vi): điều hướng và nút hành động chính dùng icon SVG line 24×24.
+export function Icon({ name, size = 24, weight = 'regular', ...props }: IconProps) {
   const data = ICON_DATA[name]
   const inner = data?.[weight] ?? data?.regular ?? ''
   return (

@@ -54,9 +54,9 @@ export function PersonForm({ open, gid, person, branches, defaultFamilyId, uploa
     if (!file || !person || !uploadFamilyId) return
     setUploading(true)
     try {
-      const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(file)
-      const pre = await memoryService.getPresignedUrl({ family_id: uploadFamilyId, file_name: `person${outputExt}`, file_size_bytes: thumbnail.blob.size, content_type: outputType })
-      await putToPresignedUrl(pre.data.data.upload_url, thumbnail.blob, outputType)
+      const { thumbnail } = await resizePhotoForUpload(file)
+      const pre = await memoryService.getPresignedUrl({ family_id: uploadFamilyId, file_name: 'person.jpg', file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg' })
+      await putToPresignedUrl(pre.data.data.upload_url, thumbnail.blob)
       const r = await familyTreeService.updatePerson(gid, person.id, { avatar_url: pre.data.data.public_url })
       setAvatar(r.data.data.avatar_url); onSaved(r.data.data); toast.success('Đã cập nhật ảnh')
     } catch (e) { setErrors([getFriendlyErrorMessage(e, 'Không tải được ảnh lên')]) } finally { setUploading(false) }

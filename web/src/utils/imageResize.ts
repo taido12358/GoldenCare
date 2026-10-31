@@ -21,10 +21,6 @@ export interface ResizedImage {
 export interface ResizedPhotoSet {
   thumbnail: ResizedImage
   full: ResizedImage
-  /** Content-Type thực tế của blob được trả về — 'image/jpeg' hoặc 'image/gif' (GIF không qua resize). */
-  outputType: 'image/jpeg' | 'image/gif'
-  /** Đuôi file tương ứng để dùng khi xin presigned URL. */
-  outputExt: '.jpg' | '.gif'
 }
 
 const THUMBNAIL_MAX_WIDTH = 400
@@ -59,29 +55,16 @@ function sourceToBlob(
 
 /** Nén 1 ảnh gốc thành 2 bản: thumbnail (lưới/list) + full (xem chi tiết). */
 export async function resizePhotoForUpload(file: File): Promise<ResizedPhotoSet> {
-  // GIF passthrough — giữ nguyên để bảo toàn animation; canvas chỉ lấy frame đầu tiên.
-  const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')
-  if (isGif) {
-    const gifImage: ResizedImage = { blob: file, width: 0, height: 0 }
-    return { thumbnail: gifImage, full: gifImage, outputType: 'image/gif', outputExt: '.gif' }
-  }
-
   // Path 1: createImageBitmap — tự xử lý EXIF rotation, hỗ trợ HEIC trên Safari iOS
   if (typeof createImageBitmap === 'function') {
     try {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions)
-      // Một số browser trả về bitmap 0×0 thay vì throw khi file không phải ảnh hợp lệ —
-      // nếu để qua, sourceToBlob sẽ tạo JPEG 1×1 từ Math.max(1, NaN).
-      if (bmp.width === 0 || bmp.height === 0) {
-        bmp.close()
-        throw new Error('Ảnh không hợp lệ (kích thước 0×0)')
-      }
       try {
         const [thumbnail, full] = await Promise.all([
           sourceToBlob(bmp, bmp.width, bmp.height, THUMBNAIL_MAX_WIDTH, THUMBNAIL_QUALITY),
           sourceToBlob(bmp, bmp.width, bmp.height, FULL_MAX_WIDTH, FULL_QUALITY),
         ])
-        return { thumbnail, full, outputType: 'image/jpeg', outputExt: '.jpg' }
+        return { thumbnail, full }
       } finally {
         bmp.close()
       }
@@ -110,7 +93,7 @@ export async function resizePhotoForUpload(file: File): Promise<ResizedPhotoSet>
       sourceToBlob(img, img.naturalWidth, img.naturalHeight, THUMBNAIL_MAX_WIDTH, THUMBNAIL_QUALITY),
       sourceToBlob(img, img.naturalWidth, img.naturalHeight, FULL_MAX_WIDTH, FULL_QUALITY),
     ])
-    return { thumbnail, full, outputType: 'image/jpeg', outputExt: '.jpg' }
+    return { thumbnail, full }
   } finally {
     URL.revokeObjectURL(objectUrl)
   }

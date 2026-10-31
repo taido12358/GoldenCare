@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Card } from '../../components/Card'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { healthService, Medication, TodayMedLog, AdherenceResult, PrescriptionMedication } from '../../services/healthService'
 import { useCurrentPlan } from '../../hooks/usePlanGate'
 import { memoryService } from '../../services/memoryService'
@@ -12,10 +11,9 @@ import { Button } from '../../components/Button'
 import { Input, Textarea } from '../../components/Input'
 import { Modal } from '../../components/Modal'
 import { ConfirmModal } from '../../components/ConfirmModal'
-import { Badge } from '../../components/Badge'
-import { PageLoader } from '../../components/Spinner'
-import { PageHeader } from '../../components/PageHeader'
-import { EmptyState } from '../../components/EmptyState'
+import { SubPageHeader } from '../../components/SubPageHeader'
+import { Skeleton } from '../../components/Skeleton'
+import { StateEmpty, StateError } from '../../components/StateBlocks'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -98,20 +96,21 @@ export default function MedicationPage() {
     healthService.getMedicationsToday(selectedUserId, today).then(r => setTodayLogs(r.data.data.logs)).catch(() => setTodayLogs([]))
   }, [selectedUserId, today])
 
-  useEffect(() => {
+  // Lỗi tải ≠ "chưa có thuốc": hiện trạng thái lỗi có nút Thử lại thay vì danh sách rỗng.
+  const [medsError, setMedsError] = useState(false)
+  const reloadMeds = useCallback(() => {
     if (!selectedUserId) { setLoading(false); return }
     setLoading(true)
-    healthService.getMedications(selectedUserId).then(r => setMeds(r.data.data.medications)).catch(() => setMeds([])).finally(() => setLoading(false))
+    healthService.getMedications(selectedUserId)
+      .then(r => { setMeds(r.data.data.medications); setMedsError(false) })
+      .catch(() => { setMeds([]); setMedsError(true) })
+      .finally(() => setLoading(false))
     loadToday()
   }, [selectedUserId, loadToday])
 
+  useEffect(() => { reloadMeds() }, [reloadMeds])
+
   const isOwnSchedule = !!user && selectedUserId === user.id
-  // Ông bà tự vào đây tick lịch của chính mình vẫn dùng chung UI "chữ gọn" với Con cháu quản lý hộ
-  // — trong khi trang chủ riêng cho Ông bà đã có chữ/nút to hơn hẳn (VoiceReminderCard cũng theo
-  // đúng pattern bật/tắt cỡ chữ qua prop `elder`). Theo góp ý Gemini UI/UX: phóng to riêng khu vực
-  // "Hôm nay" — nơi Ông bà thật sự bấm "Đã uống"/"Bỏ qua" — khi người đang xem CHÍNH LÀ Ông bà và
-  // đang xem lịch của chính mình, không đổi gì cho Con cháu hay khi xem lịch người khác.
-  const isElderSelf = isOwnSchedule && user?.role === 'elder'
 
   const handleLog = async (logId: string, status: 'taken' | 'skipped') => {
     if (!isOwnSchedule || busy === logId) return
@@ -129,13 +128,13 @@ export default function MedicationPage() {
       let photoUrl: string | null = null
       if (photoFile && currentFamily) {
         try {
-          const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(photoFile)
+          const { thumbnail } = await resizePhotoForUpload(photoFile)
           const presigned = await memoryService.getPresignedUrl({
-            family_id: currentFamily.id, file_name: `medication${outputExt}`,
-            file_size_bytes: thumbnail.blob.size, content_type: outputType,
+            family_id: currentFamily.id, file_name: 'medication.jpg',
+            file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
           })
           const { upload_url, public_url } = presigned.data.data
-          await putToPresignedUrl(upload_url, thumbnail.blob, outputType)
+          await putToPresignedUrl(upload_url, thumbnail.blob)
           photoUrl = public_url
         } catch { /* ảnh hỏng không chặn việc lưu lịch thuốc */ }
       }
@@ -210,13 +209,13 @@ export default function MedicationPage() {
     if (!scanFile || !currentFamily || !user) return
     setScanLoading(true)
     try {
-      const { thumbnail, outputType, outputExt } = await resizePhotoForUpload(scanFile)
+      const { thumbnail } = await resizePhotoForUpload(scanFile)
       const presigned = await memoryService.getPresignedUrl({
-        family_id: currentFamily.id, file_name: `prescription${outputExt}`,
-        file_size_bytes: thumbnail.blob.size, content_type: outputType,
+        family_id: currentFamily.id, file_name: 'prescription.jpg',
+        file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg',
       })
       const { upload_url, public_url } = presigned.data.data
-      await putToPresignedUrl(upload_url, thumbnail.blob, outputType)
+      await putToPresignedUrl(upload_url, thumbnail.blob)
       const res = await healthService.scanPrescriptionImage(selectedUserId, public_url, currentFamily.id)
       const { scan_id, medications } = res.data.data
       setScanResult({ scanId: scan_id })
@@ -247,249 +246,256 @@ export default function MedicationPage() {
     }
   }
 
+  // Ông bà dùng màn "Sức khoẻ của tôi" chữ lớn (ràng buộc ii) — trang quản lý này dành cho con cháu/phụ huynh.
+  if (user?.role === 'elder') return <Navigate to="/health" replace />
+
+  const card = 'bg-surface border border-border rounded-4xl p-5 md:p-6'
+  const taken = todayLogs.filter(l => l.status === 'taken').length
+
+  // Thiết kế `08 · Sức khoẻ` → "Quản lý thuốc": hai cột, [Danh sách thuốc] ↓ g12 r28; khối Quét đơn thuốc có điều kiện.
   return (
-    <div className="page-container animate-fade-in space-y-6">
-      <PageHeader
-        icon={<Icon name="pill" size={22} />}
-        title="Quản lý uống thuốc"
-        subtitle="Lên lịch nhắc nhở uống thuốc và theo dõi tiến độ của gia đình"
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <SubPageHeader
         backTo="/health"
-        backLabel="Quay lại Sức khỏe"
-        actions={
-          <div className="flex gap-2">
-            {scanAvailable && (
-              <Button size="sm" variant="outline" onClick={() => setShowScan(true)}>
-                📷 Quét đơn thuốc
-              </Button>
-            )}
-            <Button size="sm" onClick={() => setShowAdd(true)} disabled={atMedLimit}>
-              <span>+</span> Thêm
-            </Button>
-          </div>
-        }
+        backLabel="Quay lại Sức khoẻ"
+        icon="pill"
+        title="Quản lý uống thuốc"
+        subtitle="Lên lịch nhắc uống thuốc và theo dõi việc uống thuốc của gia đình"
+        actions={<Button size="sm" onClick={() => setShowAdd(true)} disabled={atMedLimit}><Icon name="plus" size={18} /> Thêm lịch thuốc</Button>}
       />
 
       {atMedLimit && (
-        <div className="rounded-2xl bg-warning-light border border-warning/30 px-4 py-3 flex items-start gap-3">
-          <Icon name="lock" size={18} className="text-warning flex-shrink-0 mt-0.5" />
-          <p className="text-sm font-semibold text-warning-dark flex-1">
-            Gói Miễn phí chỉ cho phép 1 lịch uống thuốc.{' '}
-            <button onClick={() => navigate('/subscription')} className="underline font-bold">Nâng cấp lên BASIC</button> để thêm không giới hạn.
+        <div className="rounded-2.5xl bg-secondary-light px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+          <p className="flex-1 text-sm font-semibold text-secondary-dark flex items-start gap-2">
+            <Icon name="lock" size={18} className="flex-shrink-0 mt-px" /> Gói Miễn phí có 1 lịch uống thuốc. Lịch đã có vẫn nhắc bình thường.
           </p>
+          <button type="button" onClick={() => navigate('/subscription')} className="self-start sm:self-auto min-h-[40px] px-4 rounded-full bg-primary text-on-primary text-sm font-extrabold">Xem gói</button>
         </div>
       )}
 
-      {/* Member selector */}
+      {/* Chọn người */}
       {members.length > 1 && (
-        <div className="flex gap-2.5 mb-2 overflow-x-auto pb-2 scrollbar-none">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" role="group" aria-label="Xem lịch thuốc của">
           {members.map(m => (
-            <button 
-              key={m.user_id} 
+            <button
+              key={m.user_id}
+              type="button"
               onClick={() => setSelectedUserId(m.user_id)}
-              className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold border-2 transition-[transform,background-color,border-color,color,box-shadow] duration-200 active:scale-95 cursor-pointer ${
-                selectedUserId === m.user_id 
-                  ? 'bg-primary border-primary text-white shadow-sm shadow-primary/10' 
-                  : 'border-border bg-surface text-ink-soft hover:bg-warm-50'
+              aria-pressed={selectedUserId === m.user_id}
+              className={`flex-shrink-0 min-h-[40px] px-4 rounded-full text-sm font-bold transition-colors ${
+                selectedUserId === m.user_id ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-surface border border-border text-ink-soft hover:bg-warm-50'
               }`}
             >
-              <Icon name="user" size={13} className="inline mr-1 -mt-0.5" /> {m.name}
+              {m.user_id === user?.id ? 'Tôi' : m.name}
             </button>
           ))}
         </div>
       )}
 
-      {/* ── Biểu đồ tuân thủ 7/30 ngày ── */}
-      {adherence && adherence.daily.some(d => d.total > 0) && (
-        <Card padding="lg" className="bg-surface border border-border/60">
-          <div className="flex items-center justify-between mb-3">
-            <p className="font-extrabold text-ink">Tuân thủ uống thuốc</p>
-            <div className="flex gap-1.5">
-              {([7, 30] as const).map(d => (
-                <button
-                  key={d}
-                  onClick={() => setAdherenceDays(d)}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold border transition-colors ${
-                    adherenceDays === d
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-surface text-ink-soft border-border hover:bg-warm-50'
-                  }`}
-                >
-                  {d} ngày
-                </button>
-              ))}
-            </div>
-          </div>
-          {adherence.overall_percent !== null && (
-            <p className="text-3xl font-black text-ink mb-3">
-              {adherence.overall_percent}<span className="text-lg font-bold text-muted">%</span>
-            </p>
-          )}
-          <div className="flex items-end gap-0.5 h-14" role="img" aria-label={`Biểu đồ tuân thủ uống thuốc ${adherence.days} ngày`}>
-            {adherence.daily.map(d => (
-              <div key={d.date} className="flex-1 flex flex-col justify-end h-full" title={`${d.date.slice(8, 10)}/${d.date.slice(5, 7)}: ${d.percent === null ? 'không có lịch' : `${d.percent}% (${d.taken}/${d.total} liều)`}`}>
-                {d.percent === null ? (
-                  <div className="h-1 bg-warm-200 rounded-full" />
-                ) : (
-                  <div className="bg-primary rounded-t" style={{ height: `${Math.max(7, d.percent)}%` }} />
-                )}
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-between mt-1.5">
-            <span className="text-[11px] font-semibold text-muted">{adherence.from.slice(8, 10)}/{adherence.from.slice(5, 7)}</span>
-            <span className="text-[11px] font-semibold text-muted">{adherence.to.slice(8, 10)}/{adherence.to.slice(5, 7)}</span>
-          </div>
-          {(() => {
-            const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0)
-            return missedTotal > 0 ? (
-              <p className="text-xs font-bold text-danger mt-2.5 inline-flex items-center gap-1"><Icon name="warning" size={13} /> {missedTotal} liều bỏ lỡ trong {adherence.days} ngày qua</p>
-            ) : null
-          })()}
-        </Card>
-      )}
-
-      {/* ── Lịch uống thuốc HÔM NAY ── */}
-      {todayLogs.length > 0 && (() => {
-        const taken = todayLogs.filter(l => l.status === 'taken').length
-        const pct = Math.round((taken / todayLogs.length) * 100)
-        return (
-          <Card padding="lg" className="bg-surface border border-border/60">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="calendar" size={16} /> Hôm nay</p>
-                <p className="text-xs font-bold text-muted mt-0.5">Đã uống {taken}/{todayLogs.length} liều · tuân thủ {pct}%</p>
-              </div>
-              <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${taken >= todayLogs.length ? 'bg-success-light text-success border-success/20' : 'bg-secondary-light text-secondary-dark border-secondary/20'}`}>
-                {taken >= todayLogs.length ? <><Icon name="check" size={12} /> Hoàn thành</> : `Còn ${todayLogs.length - taken} liều`}
-              </span>
-            </div>
-            <div className="w-full bg-warm-100 rounded-full h-2 overflow-hidden mb-4">
-              {/* scaleX thay vì animate width — width đổi gây reflow mỗi frame trong suốt 500ms,
-                  scaleX chỉ tốn compositor (GPU) nên mượt hơn. */}
-              <div className="h-full w-full origin-left bg-success rounded-full transition-transform duration-500" style={{ transform: `scaleX(${pct / 100})` }} />
-            </div>
-            <div className="grid gap-2.5">
-              {todayLogs.map(l => (
-                <div key={l.id} className={`flex items-center gap-3 rounded-2xl border ${isElderSelf ? 'p-4' : 'p-3'} ${l.status === 'taken' ? 'bg-success-light/50 border-success/20' : l.status === 'skipped' ? 'bg-warm-50 border-border/50 opacity-70' : l.status === 'missed' ? 'bg-danger-light/40 border-danger/30' : 'bg-surface border-border/60'}`}>
-                  <span className={`w-12 text-center font-black text-ink-soft flex-shrink-0 ${isElderSelf ? 'text-lg' : 'text-sm'}`}>{l.scheduled_time}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className={`font-bold text-ink truncate ${isElderSelf ? 'text-lg' : 'text-sm'}`}>{l.medication_name}</p>
-                    {l.dosage && <p className={`font-semibold text-muted ${isElderSelf ? 'text-sm' : 'text-xs'}`}>{l.dosage}</p>}
-                  </div>
-                  <div className={`flex flex-shrink-0 ${isElderSelf ? 'gap-3' : 'gap-2'}`}>
-                    {isOwnSchedule ? (
-                      <>
-                        <button
-                          onClick={() => handleLog(l.id, 'skipped')}
-                          disabled={busy === l.id}
-                          className={`rounded-xl font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${isElderSelf ? 'px-4 py-2.5 text-sm' : 'px-3 py-1.5 text-xs'} ${l.status === 'skipped' ? 'bg-warm-300 text-ink' : 'bg-warm-100 text-muted hover:bg-warm-200'}`}
-                        >
-                          Bỏ qua
-                        </button>
-                        <button
-                          onClick={() => handleLog(l.id, 'taken')}
-                          disabled={busy === l.id}
-                          className={`rounded-xl font-bold transition-[transform,background-color,color] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${isElderSelf ? 'px-4 py-2.5 text-sm' : 'px-3 py-1.5 text-xs'} ${l.status === 'taken' ? 'bg-success text-white' : 'bg-success/10 text-success hover:bg-success/20'}`}
-                        >
-                          <Icon name="check" size={12} className="inline -mt-0.5" /> Đã uống
-                        </button>
-                      </>
-                    ) : (
-                      <span className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 ${l.status === 'taken' ? 'bg-success/10 text-success' : l.status === 'skipped' ? 'bg-warm-100 text-muted' : l.status === 'missed' ? 'bg-danger-light text-danger' : 'bg-secondary-light text-secondary-dark'}`}>
-                        {l.status === 'taken' ? <><Icon name="check" size={12} /> Đã uống</> : l.status === 'skipped' ? 'Đã bỏ qua' : l.status === 'missed' ? <><Icon name="warning" size={12} /> Bỏ lỡ</> : 'Chưa uống'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        )
-      })()}
-
       {loading ? (
-        <PageLoader />
-      ) : meds.length === 0 ? (
-        <EmptyState
-          icon={<Icon name="pill" size={36} />}
-          title="Chưa có lịch uống thuốc nào"
-          message="Hãy lên lịch để hệ thống tự động nhắc nhở uống thuốc đúng giờ."
-          action={<Button onClick={() => setShowAdd(true)} size="sm" disabled={atMedLimit}>Thêm lịch thuốc đầu tiên</Button>}
-        />
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5" aria-busy="true">
+          <div className="space-y-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-28 w-full !rounded-4xl" />)}</div>
+          <Skeleton className="h-64 w-full !rounded-4xl" />
+        </div>
+      ) : medsError ? (
+        <StateError title="Chưa tải được lịch thuốc" onRetry={reloadMeds} />
       ) : (
-        <div className="grid gap-4">
-          {meds.map(m => (
-            <div 
-              key={m.id} 
-              className={`bg-surface rounded-3xl border border-border/70 p-5 shadow-card transition-[transform,box-shadow,border-color,opacity,background-color] duration-300 flex items-start gap-4 hover-lift ${
-                !m.is_active ? 'opacity-60 bg-warm-50/50' : ''
-              }`}
-            >
-              {m.photo_url ? (
-                <img src={m.photo_url} alt={`Ảnh thuốc ${m.medication_name}`} className="w-12 h-12 rounded-2xl object-cover flex-shrink-0 border border-border/60" loading="lazy" />
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
+          {/* Cột trái: Hôm nay + Danh sách thuốc */}
+          <div className="space-y-5 min-w-0">
+            {todayLogs.length > 0 && (
+              <section className={`${card} space-y-4`} aria-labelledby="med-today">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 id="med-today" className="font-sans text-lg font-extrabold text-ink">Hôm nay</h2>
+                    <p className="text-xs font-bold text-ink-soft mt-0.5">Đã uống {taken}/{todayLogs.length} liều</p>
+                  </div>
+                  <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${taken >= todayLogs.length ? 'bg-sage-light text-sage-dark' : 'bg-secondary-light text-secondary-dark'}`}>
+                    {taken >= todayLogs.length ? 'Đã uống đủ' : `Còn ${todayLogs.length - taken} liều`}
+                  </span>
+                </div>
+                <ul className="space-y-2">
+                  {todayLogs.map(l => (
+                    <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+                      <span className="font-display text-lg font-extrabold text-ink w-14 flex-shrink-0">{l.scheduled_time.slice(0, 5)}</span>
+                      <span className="flex-1 min-w-[120px]">
+                        <span className="block text-[15px] font-bold text-ink truncate">{l.medication_name}</span>
+                        {l.dosage && <span className="block text-xs text-ink-soft">{l.dosage}</span>}
+                      </span>
+                      {isOwnSchedule ? (
+                        <span className="flex gap-2 flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleLog(l.id, 'skipped')}
+                            disabled={busy === l.id}
+                            aria-pressed={l.status === 'skipped'}
+                            className={`min-h-[40px] px-3 rounded-full text-xs font-bold disabled:opacity-50 ${l.status === 'skipped' ? 'bg-ink-soft text-surface' : 'bg-surface border border-border text-ink-soft hover:bg-warm-100'}`}
+                          >
+                            Bỏ qua
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleLog(l.id, 'taken')}
+                            disabled={busy === l.id}
+                            aria-pressed={l.status === 'taken'}
+                            className={`min-h-[40px] px-3 rounded-full text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-50 ${l.status === 'taken' ? 'bg-sage text-white' : 'bg-sage-light text-sage-dark hover:brightness-95'}`}
+                          >
+                            <Icon name="check" size={14} weight="bold" /> Đã uống
+                          </button>
+                        </span>
+                      ) : (
+                        <span className={`px-3 py-1 rounded-full text-xs font-extrabold flex-shrink-0 ${l.status === 'taken' ? 'bg-sage-light text-sage-dark' : l.status === 'skipped' ? 'bg-warm-100 text-ink-soft' : l.status === 'missed' ? 'bg-danger-light text-danger' : 'bg-secondary-light text-secondary-dark'}`}>
+                          {l.status === 'taken' ? 'Đã uống' : l.status === 'skipped' ? 'Đã bỏ qua' : l.status === 'missed' ? 'Đã lỡ' : 'Chưa uống'}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="space-y-3" aria-labelledby="med-list">
+              <h2 id="med-list" className="font-sans text-lg font-extrabold text-ink">Danh sách thuốc{meds.length > 0 && <span className="text-ink-soft font-bold"> · {meds.length}</span>}</h2>
+              {meds.length === 0 ? (
+                <StateEmpty
+                  icon="pill"
+                  title="Chưa có lịch uống thuốc nào"
+                  message="Thêm lịch để ứng dụng nhắc uống thuốc đúng giờ."
+                  actionLabel="Thêm lịch thuốc đầu tiên"
+                  onAction={atMedLimit ? undefined : () => setShowAdd(true)}
+                />
               ) : (
-                <div className="w-12 h-12 rounded-2xl bg-success-light text-success flex items-center justify-center flex-shrink-0">
-                  <Icon name="pill" size={24} />
-                </div>
+                <ul className="space-y-3">
+                  {meds.map(m => {
+                    const dosesPerDay = m.reminder_times.length || 1
+                    const daysLeft = m.quantity_remaining !== null ? Math.floor(m.quantity_remaining / dosesPerDay) : null
+                    const isLow = daysLeft !== null && daysLeft <= 3
+                    return (
+                      <li key={m.id} className={`${card} flex items-start gap-4 ${!m.is_active ? 'opacity-70' : ''}`}>
+                        {m.photo_url ? (
+                          <img src={m.photo_url} alt={`Ảnh thuốc ${m.medication_name}`} className="w-12 h-12 rounded-2xl object-cover flex-shrink-0 border border-border" loading="lazy" />
+                        ) : (
+                          <span className="w-12 h-12 rounded-2xl bg-sage-light text-sage-dark flex items-center justify-center flex-shrink-0"><Icon name="pill" size={24} /></span>
+                        )}
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <h3 className="font-sans font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
+                            {isOwnSchedule ? (
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={m.is_active}
+                                  aria-label={m.is_active ? 'Tắt nhắc thuốc' : 'Bật nhắc thuốc'}
+                                  onClick={() => handleToggle(m)}
+                                  disabled={busy === m.id}
+                                  className={`w-11 h-6 rounded-full transition-colors relative disabled:opacity-50 ${m.is_active ? 'bg-sage' : 'bg-warm-200'}`}
+                                >
+                                  <span className={`w-4 h-4 rounded-full bg-white shadow absolute top-1 left-1 transition-transform ${m.is_active ? 'translate-x-5' : ''}`} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(m.id)}
+                                  disabled={busy === m.id}
+                                  aria-label={`Xoá ${m.medication_name}`}
+                                  className="w-9 h-9 rounded-xl hover:bg-danger-light text-ink-soft hover:text-danger flex items-center justify-center disabled:opacity-50"
+                                >
+                                  <Icon name="trash" size={18} />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex-shrink-0 ${m.is_active ? 'bg-sage-light text-sage-dark' : 'bg-warm-100 text-ink-soft'}`}>
+                                {m.is_active ? 'Đang dùng' : 'Đã tắt'}
+                              </span>
+                            )}
+                          </div>
+                          {m.dosage && <p className="text-sm font-semibold text-ink-soft">Liều lượng: {m.dosage}</p>}
+                          {m.quantity_remaining !== null && daysLeft !== null && (
+                            <p className={`text-sm font-bold flex items-center gap-1.5 ${isLow ? 'text-danger' : 'text-ink-soft'}`}>
+                              {isLow && <Icon name="warning" size={16} className="flex-shrink-0" />}
+                              Còn {m.quantity_remaining}{m.quantity_total ? ` / ${m.quantity_total}` : ''} liều · {m.quantity_remaining === 0 ? 'đã hết thuốc' : daysLeft > 0 ? `khoảng ${daysLeft} ngày` : 'sắp hết'}
+                              {isLow && m.quantity_remaining > 0 ? ' — nhớ mua thêm' : ''}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {m.reminder_times.map(t => (
+                              <span key={t} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info-light text-info text-xs font-bold">
+                                <Icon name="clock" size={14} /> {t}
+                              </span>
+                            ))}
+                          </div>
+                          {m.notes && (
+                            <p className="text-xs text-ink-soft bg-warm-50 p-2.5 rounded-xl mt-2 leading-relaxed flex items-start gap-1.5">
+                              <Icon name="note" size={14} className="flex-shrink-0 mt-0.5" /> {m.notes}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
               )}
-              <div className="flex-1 min-w-0 space-y-1.5">
-                <div className="flex items-start justify-between gap-4">
-                  <h3 className="font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
-                  {isOwnSchedule ? (
-                    <div className="flex items-center gap-3.5 flex-shrink-0">
-                      <button
-                        onClick={() => handleToggle(m)}
-                        disabled={busy === m.id}
-                        className={`w-11 h-6 rounded-full transition-colors relative flex items-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                          m.is_active ? 'bg-success' : 'bg-warm-200'
-                        }`}
-                      >
-                        <div className={`w-4 h-4 rounded-full bg-white shadow absolute transition-transform top-1 left-1 ${
-                          m.is_active ? 'translate-x-5' : 'translate-x-0'
-                        }`} />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(m.id)}
-                        disabled={busy === m.id}
-                        className="w-7 h-7 rounded-lg bg-warm-50 hover:bg-danger-light text-muted hover:text-danger flex items-center justify-center transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Icon name="x" size={14} />
-                      </button>
-                    </div>
-                  ) : (
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex-shrink-0 ${m.is_active ? 'bg-success-light text-success' : 'bg-warm-100 text-muted'}`}>
-                      {m.is_active ? 'Đang dùng' : 'Đã tắt'}
-                    </span>
-                  )}
-                </div>
-                {m.dosage && <p className="text-sm font-bold text-ink-soft">Liều lượng: {m.dosage}</p>}
-                {m.quantity_remaining !== null && (() => {
-                  const dosesPerDay = m.reminder_times.length || 1
-                  const daysLeft = Math.floor(m.quantity_remaining / dosesPerDay)
-                  const isLow = daysLeft <= 3
-                  return (
-                    <p className={`text-sm font-bold ${isLow ? 'text-danger' : 'text-ink-soft'}`}>
-                      Còn {m.quantity_remaining} liều {m.quantity_total ? `/ ${m.quantity_total}` : ''} · {daysLeft > 0 ? `~${daysLeft} ngày` : 'hết rồi'}
-                      {isLow && m.quantity_remaining > 0 ? ' ⚠️ Sắp hết, nhớ mua thêm!' : ''}
-                      {m.quantity_remaining === 0 ? ' — Đã hết thuốc!' : ''}
-                    </p>
-                  )
-                })()}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {m.reminder_times.map(t => (
-                    <Badge key={t} color="blue">
-                      <Icon name="clock" size={12} /> Nhắc uống lúc {t}
-                    </Badge>
+            </section>
+          </div>
+
+          {/* Cột phải: Tuân thủ + Quét đơn thuốc */}
+          <div className="space-y-5 min-w-0">
+            <section className={card} aria-labelledby="med-adh">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h2 id="med-adh" className="font-sans text-lg font-extrabold text-ink">Tuân thủ uống thuốc</h2>
+                <div className="flex gap-1" role="group" aria-label="Khoảng thời gian">
+                  {([7, 30] as const).map(d => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setAdherenceDays(d)}
+                      aria-pressed={adherenceDays === d}
+                      className={`min-h-[32px] px-2.5 rounded-xl text-xs font-extrabold transition-colors ${adherenceDays === d ? 'bg-primary text-on-primary' : 'bg-warm-50 text-ink-soft hover:bg-warm-100'}`}
+                    >
+                      {d} ngày
+                    </button>
                   ))}
                 </div>
-                {m.notes && (
-                  <p className="text-xs text-ink-soft bg-warm-50 p-2.5 rounded-xl border border-dashed border-border/60 mt-2 leading-relaxed inline-flex items-start gap-1">
-                    <Icon name="note" size={13} className="flex-shrink-0 mt-0.5" /> Ghi chú: {m.notes}
-                  </p>
-                )}
               </div>
-            </div>
-          ))}
+              {adherence && adherence.daily.some(d => d.total > 0) ? (
+                <>
+                  {adherence.overall_percent !== null && (
+                    <p className="font-display text-[32px] font-extrabold text-ink leading-none mb-3">
+                      {adherence.overall_percent}<span className="text-lg font-bold text-ink-soft">%</span>
+                    </p>
+                  )}
+                  <div className="flex items-end gap-0.5 h-14" role="img" aria-label={`Biểu đồ tuân thủ uống thuốc ${adherence.days} ngày`}>
+                    {adherence.daily.map(d => (
+                      <div key={d.date} className="flex-1 flex flex-col justify-end h-full" title={`${d.date.slice(8, 10)}/${d.date.slice(5, 7)}: ${d.percent === null ? 'không có lịch' : `${d.percent}% (${d.taken}/${d.total} liều)`}`}>
+                        {d.percent === null ? <div className="h-1 bg-warm-200 rounded-full" /> : <div className="bg-sage rounded-t" style={{ height: `${Math.max(7, d.percent)}%` }} />}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-between mt-1.5 text-[11px] font-semibold text-ink-soft">
+                    <span>{adherence.from.slice(8, 10)}/{adherence.from.slice(5, 7)}</span>
+                    <span>{adherence.to.slice(8, 10)}/{adherence.to.slice(5, 7)}</span>
+                  </div>
+                  {(() => {
+                    const missedTotal = adherence.daily.reduce((s, d) => s + d.missed, 0)
+                    return missedTotal > 0 ? (
+                      <p className="text-xs font-bold text-danger mt-2.5 flex items-center gap-1"><Icon name="warning" size={14} /> {missedTotal} liều đã lỡ trong {adherence.days} ngày qua</p>
+                    ) : null
+                  })()}
+                </>
+              ) : (
+                <p className="rounded-2.5xl bg-warm-50 px-4 py-4 text-sm text-ink-soft">Chưa có liều nào trong {adherenceDays} ngày qua để tính.</p>
+              )}
+            </section>
+
+            {/* Chỉ render khi ai.prescription_scan === true (production đang tắt). Kết quả quét luôn là bản nháp. */}
+            {scanAvailable && (
+              <section className="rounded-2.5xl bg-secondary-light px-5 py-5 space-y-2" aria-labelledby="med-scan">
+                <h2 id="med-scan" className="font-sans text-base font-extrabold text-secondary-dark flex items-center gap-2"><Icon name="scan" size={22} /> Quét đơn thuốc</h2>
+                <p className="text-sm text-ink-soft">Chụp đơn thuốc để điền nhanh. Kết quả luôn là <b>bản nháp</b> — bạn xem lại từng dòng rồi mới lưu.</p>
+                <Button size="sm" variant="outline" onClick={() => setShowScan(true)}><Icon name="camera" size={18} /> Chụp đơn thuốc</Button>
+              </section>
+            )}
+          </div>
         </div>
       )}
 
@@ -574,7 +580,7 @@ export default function MedicationPage() {
               onChange={e => setScanFile(e.target.files?.[0] ?? null)}
               className="block w-full text-sm text-ink-soft file:mr-3 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-primary-light file:text-primary file:font-bold file:cursor-pointer"
             />
-            {scanFile && <p className="text-xs text-success mt-1 font-semibold">✓ {scanFile.name}</p>}
+            {scanFile && <p className="text-xs text-sage-dark mt-1 font-semibold inline-flex items-center gap-1"><Icon name="check" size={14} /> {scanFile.name}</p>}
           </div>
           <p className="text-xs text-ink-faint">Ảnh chỉ dùng để nhận dạng thuốc, không lưu trên hồ sơ sức khỏe.</p>
           <div className="flex gap-3 pt-2">

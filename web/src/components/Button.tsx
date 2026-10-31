@@ -1,46 +1,40 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react'
-import { motion } from 'framer-motion'
 
 // 'dark' = nút CTA đen của màn Đăng ký/Tạo tài khoản trong Figma.
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'dark'
 type Size = 'sm' | 'md' | 'lg'
 
-type SafeButtonHTMLAttributes = Omit<
-  ButtonHTMLAttributes<HTMLButtonElement>,
-  'onDrag' | 'onDragStart' | 'onDragEnd' | 'onDragEnter' | 'onDragLeave' | 'onDragOver' | 'onAnimationStart'
->
-
-interface ButtonProps extends SafeButtonHTMLAttributes {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
   size?: Size
   loading?: boolean
   children: ReactNode
 }
 
+// Theo `01 · Components` (thiết kế đã nghiệm thu): primary cam đặc · secondary nền kem chữ cam đậm ·
+// outline viền cam · ghost chữ nâu · danger đỏ đặc. Kiểu khối học từ Duolingo: nút có "môi" dưới tối hơn
+// (`btn-3d` + `--lip`, token `--color-*-lip` trong index.css), bấm thì lún xuống 3px. Ghost giữ phẳng.
 const variantStyles: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-dark shadow-md',
-  secondary: 'bg-secondary-light text-secondary hover:brightness-95',
-  outline: 'border border-primary text-primary bg-transparent hover:bg-primary-light',
-  ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary bg-transparent',
-  danger:  'bg-danger text-white hover:brightness-110 shadow-md',
-  dark:    'bg-ink text-white hover:bg-ink-soft shadow-md',
+  primary: 'btn-3d [--lip:rgb(var(--color-primary-lip))] bg-primary text-on-primary hover:bg-primary-dark',
+  secondary: 'btn-3d [--lip:rgb(var(--color-primary)/0.35)] bg-primary-light text-primary-dark',
+  outline: 'btn-3d [--lip:rgb(var(--color-primary)/0.35)] border-2 border-primary text-primary-dark bg-surface hover:bg-primary-light',
+  ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary-dark bg-transparent active:scale-95',
+  danger:  'btn-3d [--lip:rgb(var(--color-danger-lip))] bg-danger text-white',
+  dark:    'btn-3d [--lip:rgb(var(--color-ink-lip)/0.45)] bg-ink text-surface hover:bg-ink-soft',
 }
 
-// Bo góc nút 16px theo Figma.
+// Nút bo tròn (999) theo thiết kế; 3 cỡ cao ~40 / 48 / 56px.
 const sizeStyles: Record<Size, string> = {
-  sm: 'px-4 py-2 text-xs font-semibold rounded-[12px]',
-  md: 'px-5 py-2.5 text-sm font-semibold rounded-[16px]',
-  lg: 'px-7 py-3.5 text-base font-semibold rounded-[16px]',
+  sm: 'px-4 py-2 text-sm rounded-full',
+  md: 'px-6 py-3 text-[15px] rounded-full',
+  lg: 'px-8 py-4 text-lg rounded-full',
 }
 
 export function Button({ variant = 'primary', size = 'md', loading, children, disabled, className = '', ...props }: ButtonProps) {
-  const isDisabled = disabled || loading
   return (
-    <motion.button
-      disabled={isDisabled}
-      whileTap={isDisabled ? undefined : { scale: 0.95 }}
-      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-[box-shadow,filter,opacity,background-color] duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+    <button
+      disabled={disabled || loading}
+      className={`inline-flex items-center justify-center gap-2 font-extrabold tracking-[0.02em] leading-tight transition-[transform,box-shadow,filter,opacity,background-color] duration-150 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
       {...props}
     >
       {loading && (
@@ -50,6 +44,6 @@ export function Button({ variant = 'primary', size = 'md', loading, children, di
         </svg>
       )}
       {children}
-    </motion.button>
+    </button>
   )
 }

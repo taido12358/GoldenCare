@@ -11,10 +11,8 @@ import { palette } from './src/config/theme'
 // phổ biến nhất) đổi theo dark mode — định nghĩa bằng CSS variable (xem `:root`/`.dark` trong
 // src/styles/index.css) thay vì hex tĩnh, để vẫn hỗ trợ modifier độ trong suốt (`bg-primary/20`)
 // qua cú pháp `rgb(var(...) / <alpha-value>)` chuẩn của Tailwind. Token còn lại (status:
-// success/danger/warning/info, các biến thể light/dark/mid, warm-200 trở lên, tint-*) CHƯA có
-// giá trị dark chuẩn bị sẵn (palette.dark chỉ định nghĩa 9 token lõi) nên giữ nguyên hex tĩnh —
-// không tự đoán giá trị, để chúng luôn giữ màu sắc thật kể cả ở dark mode (chấp nhận được cho
-// badge/accent/viền, xem docs/project/ui-ux-upgrade-plan.md mục 3.2).
+// success/danger/warning/info + light, secondary/sage light/dark, warm-200/300, tint-*) có bản tối từ bước 10
+// (thiết kế `12 · Giao diện tối`, xem src/styles/index.css). Còn lại (mid, warm-400+, info.dark/mid…) giữ hex tĩnh.
 function withOpacity(cssVar: string) {
   return ({opacityValue}: {opacityValue?: string}) =>
     opacityValue === undefined ? `rgb(var(${cssVar}))` : `rgb(var(${cssVar}) / ${opacityValue})`
@@ -25,6 +23,7 @@ const adaptiveColors = {
   surface: withOpacity('--color-surface'),
   border: withOpacity('--color-border'),
   muted: withOpacity('--color-muted'),
+  'on-primary': withOpacity('--color-on-primary'),
   ink: {
     DEFAULT: withOpacity('--color-ink'),
     soft: withOpacity('--color-ink-soft'),
@@ -33,19 +32,47 @@ const adaptiveColors = {
   primary: {
     ...palette.primary,
     DEFAULT: withOpacity('--color-primary'),
+    dark: withOpacity('--color-primary-dark'),
+    light: withOpacity('--color-primary-light'),
   },
   secondary: {
     ...palette.secondary,
     DEFAULT: withOpacity('--color-secondary'),
+    light: withOpacity('--color-secondary-light'),
+    dark: withOpacity('--color-secondary-dark'),
   },
   sage: {
     ...palette.sage,
     DEFAULT: withOpacity('--color-sage'),
+    light: withOpacity('--color-sage-light'),
+    dark: withOpacity('--color-sage-dark'),
+  },
+  // Bước 10: trạng thái + tint thích ứng giao diện tối (giá trị sáng không đổi — xem src/styles/index.css).
+  success: { ...palette.success, DEFAULT: withOpacity('--color-success'), light: withOpacity('--color-success-light') },
+  danger: { ...palette.danger, DEFAULT: withOpacity('--color-danger'), light: withOpacity('--color-danger-light') },
+  warning: { ...palette.warning, DEFAULT: withOpacity('--color-warning'), light: withOpacity('--color-warning-light') },
+  info: { ...palette.info, DEFAULT: withOpacity('--color-info'), light: withOpacity('--color-info-light') },
+  tint: {
+    blue: withOpacity('--color-tint-blue'),
+    green: withOpacity('--color-tint-green'),
+    yellow: withOpacity('--color-tint-yellow'),
+    red: withOpacity('--color-tint-red'),
+    purple: withOpacity('--color-tint-purple'),
+    cyan: withOpacity('--color-tint-cyan'),
   },
   warm: {
     ...palette.warm,
     50: withOpacity('--color-warm-50'),
     100: withOpacity('--color-warm-100'),
+    200: withOpacity('--color-warm-200'),
+    300: withOpacity('--color-warm-300'),
+  },
+  tree: {
+    male: withOpacity('--color-tree-male'),
+    female: withOpacity('--color-tree-female'),
+    unknown: withOpacity('--color-tree-unknown'),
+    deceased: withOpacity('--color-tree-deceased'),
+    edge: withOpacity('--color-tree-edge'),
   },
 }
 
@@ -60,14 +87,19 @@ export default {
       colors: {...palette, ...adaptiveColors},
       // Font của thiết kế Figma: Montserrat Alternates cho toàn bộ giao diện.
       fontFamily: {
-        sans: ['"Montserrat Alternates"', 'system-ui', 'sans-serif'],
-        display: ['"Montserrat Alternates"', 'system-ui', 'sans-serif'],
+        // Thiết kế đã nghiệm thu: Nunito cho chữ thân, Baloo 2 cho tiêu đề.
+        sans: ['Nunito', 'system-ui', 'sans-serif'],
+        display: ['"Baloo 2"', 'Nunito', 'system-ui', 'sans-serif'],
       },
+      // Thang bo góc của thiết kế: 8/12/16/20/24/28/32 + 999 (nút bo tròn = rounded-full).
+      // lg 8 · xl 12 · 2xl 16 · [20] · 3xl 24 · 4xl 28 · 5xl 32. Thẻ dùng 24.
       borderRadius: {
-        '2xl': '1.125rem',
-        '3xl': '1.4375rem', // 23px — bo góc thẻ/card trong Figma
-        '4xl': '1.4375rem', // giữ tên cũ, cùng 23px cho nhất quán với Figma
-        card: '1.4375rem',
+        '2xl': '1rem',
+        '2.5xl': '1.25rem',
+        '3xl': '1.5rem',
+        '4xl': '1.75rem',
+        '5xl': '2rem',
+        card: '1.5rem',
       },
       boxShadow: {
         // Đổ bóng của Figma: offset y 12, blur 2×18.35px, spread −18 (feMorphology erode 18), đen 25%.
@@ -76,7 +108,7 @@ export default {
         // Banner (Figma: blur 2×10.1px, spread −6)
         md: '0 12px 20.2px -6px rgba(0, 0, 0, 0.25)',
         lg: '0 16px 40px -14px rgba(0, 0, 0, 0.3)',
-        premium: '0 12px 20.2px -6px rgba(226, 92, 49, 0.35)',
+        premium: '0 12px 20.2px -6px rgba(244, 123, 32, 0.35)',
         gold: '0 12px 36.7px -18px rgba(180, 83, 9, 0.35)',
         sage: '0 12px 36.7px -18px rgba(47, 107, 68, 0.3)',
       },
@@ -102,7 +134,6 @@ export default {
         'glow-pulse': 'glowPulse 3s ease-in-out infinite',
         'marquee': 'marquee 26s linear infinite',
         'heart-beat': 'heartBeat 1.6s ease-in-out infinite',
-        'bounce-subtle': 'bounceSubtle 2s ease-in-out infinite',
         // Scroll-reveal animations
         'reveal-up': 'revealUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'reveal-fade': 'revealFade 0.55s ease-out forwards',
@@ -110,21 +141,6 @@ export default {
         'reveal-right': 'revealRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'reveal-scale': 'revealScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
         'count-up': 'countUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        // New reveal variants
-        'reveal-blur-up': 'revealBlurUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'reveal-zoom-fade': 'revealZoomFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        // Ambient background blobs
-        'blob-move-1': 'blobMove1 18s ease-in-out infinite',
-        'blob-move-2': 'blobMove2 22s ease-in-out infinite',
-        'blob-move-3': 'blobMove3 26s ease-in-out infinite',
-        // Stats counter pop
-        'stat-pop': 'statPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
-        // Connector line draw
-        'line-draw': 'lineDraw 0.8s ease-out forwards',
-        // Shimmer for pricing
-        'shimmer': 'shimmer 2.2s linear infinite',
-        // Confetti pieces
-        'confetti-fall': 'confettiFall var(--dur, 2s) ease-out forwards',
       },
       keyframes: {
         fadeIn: {
@@ -215,10 +231,6 @@ export default {
           '42%': { transform: 'scale(1.16)' },
           '70%': { transform: 'scale(1)' },
         },
-        bounceSubtle: {
-          '0%, 100%': { transform: 'translateY(0)' },
-          '50%': { transform: 'translateY(-10px)' },
-        },
         // Scroll-reveal keyframes
         revealUp: {
           '0%': { opacity: '0', transform: 'translateY(28px)' },
@@ -243,44 +255,6 @@ export default {
         countUp: {
           '0%': { opacity: '0', transform: 'translateY(12px) scale(0.9)' },
           '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
-        },
-        revealBlurUp: {
-          '0%': { opacity: '0', transform: 'translateY(20px)', filter: 'blur(12px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)', filter: 'blur(0)' },
-        },
-        revealZoomFade: {
-          '0%': { opacity: '0', transform: 'scale(0.92)' },
-          '100%': { opacity: '1', transform: 'scale(1)' },
-        },
-        blobMove1: {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '33%': { transform: 'translate(40px, -30px) scale(1.08)' },
-          '66%': { transform: 'translate(-20px, 20px) scale(0.95)' },
-        },
-        blobMove2: {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '40%': { transform: 'translate(-50px, 30px) scale(1.05)' },
-          '70%': { transform: 'translate(30px, -20px) scale(0.97)' },
-        },
-        blobMove3: {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '50%': { transform: 'translate(20px, 40px) scale(1.06)' },
-        },
-        statPop: {
-          '0%': { opacity: '0', transform: 'scale(0.7) translateY(12px)' },
-          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
-        },
-        lineDraw: {
-          '0%': { strokeDashoffset: '1' },
-          '100%': { strokeDashoffset: '0' },
-        },
-        shimmer: {
-          '0%': { backgroundPosition: '-200% center' },
-          '100%': { backgroundPosition: '200% center' },
-        },
-        confettiFall: {
-          '0%': { opacity: '1', transform: 'translateY(0) rotate(0deg)' },
-          '100%': { opacity: '0', transform: 'translateY(120px) rotate(var(--spin, 360deg))' },
         },
       },
     },

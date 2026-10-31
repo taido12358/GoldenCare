@@ -58,23 +58,23 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
   // sẽ bị thanh bên (z-10/z-20) vẽ đè lên nếu không thoát ra ngoài.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className={`absolute inset-0 bg-ink/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
+      <div className={`absolute inset-0 bg-scrim/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
-        className={`relative bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg w-full ${sizes[size]} max-h-[90vh] overflow-y-auto ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}
+        className={`relative bg-surface rounded-4xl shadow-lg w-full ${sizes[size]} max-h-[90vh] overflow-y-auto ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}
         onClick={e => e.stopPropagation()}
       >
         {title && (
-          <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-border/70 bg-surface/80 backdrop-blur-md rounded-t-3xl">
-            <h2 id={titleId} className="font-bold text-ink tracking-tight">{title}</h2>
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-6 pt-6 pb-2 bg-surface rounded-t-4xl">
+            <h2 id={titleId} className="text-xl font-extrabold text-ink leading-tight">{title}</h2>
             <button
               onClick={onClose}
               aria-label="Đóng"
-              className="text-muted hover:text-ink p-1.5 bg-warm-100 hover:bg-warm-200 rounded-xl transition-colors active:scale-95"
+              className="text-ink-soft hover:text-ink p-1.5 hover:bg-warm-50 rounded-full transition-colors active:scale-95"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>

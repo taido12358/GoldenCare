@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PageHeader } from '../../components/PageHeader'
-import { Card } from '../../components/Card'
-import { Button } from '../../components/Button'
-import { PageLoader } from '../../components/Spinner'
-import { EmptyState } from '../../components/EmptyState'
+import { StateEmpty, StateError } from '../../components/StateBlocks'
+import { Skeleton, SkeletonText } from '../../components/Skeleton'
 import { Icon, IconName } from '../../components/Icon'
 import { notificationService, AppNotification, NotificationType } from '../../services/notificationService'
 import { useNotificationStore } from '../../store/useNotificationStore'
@@ -30,6 +27,7 @@ export default function NotificationsPage() {
   const [items, setItems] = useState<AppNotification[]>([])
   const [loading, setLoading] = useState(true)
   const [unread, setUnread] = useState(0)
+  const [failed, setFailed] = useState(false)
   // Bug thật: trước đây unread ở đây và ở NotificationBell.tsx (chuông, hiện ở Layout trên MỌI
   // trang) là 2 state cục bộ độc lập — đọc/đánh dấu đã đọc ở trang này không hề báo cho chuông,
   // badge vẫn hiện số cũ tới tận lượt poll 60s kế tiếp. Đồng bộ qua useNotificationStore dùng chung.
@@ -37,11 +35,12 @@ export default function NotificationsPage() {
   const decrementSharedUnread = useNotificationStore(s => s.decrementUnread)
 
   const load = useCallback(() => {
+    setFailed(false)
     notificationService.list(1, 50).then(r => {
       setItems(r.data.data.notifications)
       setUnread(r.data.data.unread_count)
       setSharedUnread(r.data.data.unread_count)
-    }).catch(() => {}).finally(() => setLoading(false))
+    }).catch(() => setFailed(true)).finally(() => setLoading(false))
   }, [setSharedUnread])
 
   useEffect(() => { load() }, [load])
@@ -82,51 +81,102 @@ export default function NotificationsPage() {
     notificationService.markAllRead().catch(() => {})
   }
 
-  if (loading) return <PageLoader />
+  const groups = groupByDay(items)
 
+  // Thiết kế `04 · Trang chủ & 2 vai` → "Thông báo": banner cam + danh sách nhóm theo thời gian.
   return (
-    <div className="page-container max-w-2xl space-y-6 animate-fade-in">
-      <PageHeader
-        icon={<Icon name="bell" size={22} />}
-        title="Thông báo"
-        subtitle={unread > 0 ? `Bạn có ${unread} thông báo chưa đọc` : 'Bạn đã xem hết thông báo'}
-        backTo="/home"
-        backLabel="Quay lại Trang chủ"
-        actions={unread > 0 ? <Button variant="outline" size="sm" onClick={markAllRead}>Đánh dấu tất cả đã đọc</Button> : undefined}
-      />
+    <div className="max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-4">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-bold uppercase tracking-[0.12em]">Thông báo</p>
+          <h1 className="mt-1 font-display text-[26px] md:text-[32px] font-extrabold leading-tight">
+            {loading ? 'Đang tải thông báo…' : failed && items.length === 0 ? 'Chưa tải được thông báo' : unread > 0 ? `Bạn có ${unread} thông báo chưa đọc` : 'Bạn đã xem hết thông báo'}
+          </h1>
+          <p className="mt-1 text-sm text-white/90">Lời chúc, trái tim, kỷ niệm mới và nhắc thuốc của gia đình đều hiện ở đây.</p>
+        </div>
+        {unread > 0 && (
+          <button type="button" onClick={markAllRead} className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+            Đánh dấu tất cả đã đọc
+          </button>
+        )}
+      </section>
 
-      {items.length === 0 ? (
-        <EmptyState icon={<Icon name="bell" size={36} />} title="Chưa có thông báo nào" message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây." />
-      ) : (
-        <div className="space-y-3 stagger-list">
-          {items.map(n => (
-            <Card
-              key={n.id}
-              padding="md"
-              hoverLift
-              onClick={() => openItem(n)}
-              // Theo góp ý Gemini UI/UX: dấu hiệu "chưa đọc" trước đây chỉ là 1 chấm nhỏ ở góc PHẢI
-              // xa — mắt đọc trái→phải dễ bỏ qua, nhất là khi nền thẻ "hơi nhấn màu" khó phân biệt.
-              // Thêm viền trái đậm màu — tín hiệu đầu tiên mắt chạm vào khi lướt danh sách.
-              className={`flex items-start gap-3.5 cursor-pointer ${!n.is_read ? 'bg-primary-light/25 border-primary/20 border-l-4 !border-l-primary' : ''}`}
-            >
-              <div className="w-11 h-11 rounded-2xl bg-warm-50 flex items-center justify-center flex-shrink-0">
-                <Icon name={TYPE_ICON[n.type]} size={20} className="text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={`text-sm ${!n.is_read ? 'font-extrabold text-ink' : 'font-bold text-ink-soft'}`}>{n.title}</p>
-                {n.body && <p className="text-sm text-muted mt-0.5 line-clamp-2">{n.body}</p>}
-                {/* Bỏ giây — toLocaleString('vi-VN') mặc định in cả giây (vd "14:30:00"), rối mắt và
-                    không cần thiết cho 1 thông báo, đặc biệt khó đọc nhanh với người lớn tuổi. */}
-                <p className="text-xs font-semibold text-ink-faint mt-1.5">
-                  {new Date(n.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                </p>
-              </div>
-              {!n.is_read && <span className="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0 mt-1.5" />}
-            </Card>
+      {loading ? (
+        <div className="bg-surface border border-border rounded-3xl divide-y divide-border" aria-busy="true">
+          {[0, 1, 2].map(i => (
+            <div key={i} className="flex gap-4 px-5 py-4">
+              <Skeleton className="h-10 w-10 !rounded-full flex-shrink-0" />
+              <div className="flex-1"><SkeletonText lines={2} /></div>
+            </div>
           ))}
         </div>
+      ) : failed && items.length === 0 ? (
+        <StateError onRetry={() => { setLoading(true); load() }} />
+      ) : items.length === 0 ? (
+        <StateEmpty
+          icon="bell"
+          title="Chưa có thông báo nào"
+          message="Lời chúc, trái tim và kỷ niệm mới của gia đình sẽ hiện ở đây."
+          actionLabel="Gửi lời chúc cho ông bà"
+          onAction={() => navigate('/greetings/send')}
+        />
+      ) : (
+        groups.map(g => (
+          <section key={g.label} className="space-y-2">
+            <h2 className="font-sans text-xs font-extrabold uppercase tracking-[0.12em] text-ink-soft">{g.label}</h2>
+            <ul className="bg-surface border border-border rounded-3xl overflow-hidden divide-y divide-border">
+              {g.items.map(n => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    onClick={() => openItem(n)}
+                    className={`w-full flex items-start gap-4 px-5 py-4 text-left transition-colors ${n.is_read ? 'hover:bg-warm-50' : 'bg-primary-light hover:brightness-[0.98]'}`}
+                  >
+                    <span className="inline-flex h-8 w-11 flex-shrink-0 items-center justify-center rounded-full bg-surface text-primary-dark border border-border">
+                      <Icon name={TYPE_ICON[n.type]} size={20} />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[15px] font-bold text-ink">{n.title}</span>
+                      {n.body && <span className="block text-sm text-ink-soft mt-0.5 line-clamp-2">{n.body}</span>}
+                      <span className="block text-xs text-ink-soft mt-1">{timeLabel(n.created_at)}</span>
+                    </span>
+                    {!n.is_read && <span className="flex-shrink-0 px-2.5 py-0.5 rounded-full bg-primary text-on-primary text-[11px] font-bold">Chưa đọc</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       )}
     </div>
   )
+}
+
+/** Nhóm theo ngày: Hôm nay / Hôm qua / Tuần này / Cũ hơn (giữ thứ tự mới nhất trước). */
+function groupByDay(items: AppNotification[]) {
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+  const day = 86400000
+  const buckets: { label: string; items: AppNotification[] }[] = [
+    { label: 'Hôm nay', items: [] }, { label: 'Hôm qua', items: [] }, { label: 'Tuần này', items: [] }, { label: 'Cũ hơn', items: [] },
+  ]
+  for (const n of items) {
+    const t = new Date(n.created_at).getTime()
+    const idx = t >= startOfToday.getTime() ? 0 : t >= startOfToday.getTime() - day ? 1 : t >= startOfToday.getTime() - 6 * day ? 2 : 3
+    buckets[idx].items.push(n)
+  }
+  return buckets.filter(b => b.items.length > 0)
+}
+
+/** "20 phút trước" trong ngày, còn lại "Hôm qua, 20:14" / "28/10, 08:00". Không in giây. */
+function timeLabel(iso: string) {
+  const d = new Date(iso)
+  const mins = Math.floor((Date.now() - d.getTime()) / 60000)
+  if (mins < 60) return mins < 1 ? 'Vừa xong' : `${mins} phút trước`
+  const hm = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  const today = new Date()
+  if (d.toDateString() === today.toDateString()) return `Hôm nay, ${hm}`
+  const y = new Date(today.getTime() - 86400000)
+  if (d.toDateString() === y.toDateString()) return `Hôm qua, ${hm}`
+  return `${d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}, ${hm}`
 }
