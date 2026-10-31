@@ -35,10 +35,15 @@ const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
 let _googleCertsCache: { data: Record<string, string>; expiresAt: number } | null = null
 async function fetchGooglePublicCerts(): Promise<Record<string, string>> {
   if (_googleCertsCache && Date.now() < _googleCertsCache.expiresAt) return _googleCertsCache.data
-  const resp = await fetch('https://www.googleapis.com/oauth2/v1/certs')
-  const maxAge = parseInt(resp.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1] ?? '3600')
-  _googleCertsCache = { data: await resp.json() as Record<string, string>, expiresAt: Date.now() + maxAge * 1000 }
-  return _googleCertsCache.data
+  try {
+    const resp = await fetch('https://www.googleapis.com/oauth2/v1/certs')
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+    const maxAge = parseInt(resp.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1] ?? '3600')
+    _googleCertsCache = { data: await resp.json() as Record<string, string>, expiresAt: Date.now() + maxAge * 1000 }
+    return _googleCertsCache.data
+  } catch (err) {
+    throw new Error(`Không lấy được Google public certs: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
 
 // Verify Google ID token. Falls back to manual jwt.verify with 10-minute clock tolerance when
