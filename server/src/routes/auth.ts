@@ -322,7 +322,8 @@ router.post('/google', googleLoginLimiter, async (req: Request, res: Response): 
   try {
     const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID })
     payload = ticket.getPayload()
-  } catch {
+  } catch (err) {
+    console.error('[AUTH/GOOGLE] verifyIdToken failed:', err instanceof Error ? err.message : String(err))
     res.status(401).json({ success: false, error: 'Token Google không hợp lệ' }); return
   }
   if (!payload?.sub) { res.status(401).json({ success: false, error: 'Token Google không hợp lệ' }); return }
