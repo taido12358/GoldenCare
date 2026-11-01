@@ -6,7 +6,7 @@ import { familyGroupService, FamilyBranch } from '../../services/familyGroupServ
 import { AddRelativeMode, TreeHealth, TreePerson, familyTreeService } from '../../services/familyTreeService'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { toast } from '../../store/useToastStore'
-import { PageHeader } from '../../components/PageHeader'
+import { SubPageHeader } from '../../components/SubPageHeader'
 import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/Button'
@@ -66,8 +66,8 @@ export default function BuildTreePage() {
   const connected = health.persons - health.isolated_total
 
   return (
-    <div className="page-container max-w-3xl space-y-5 animate-fade-in">
-      <PageHeader title="Dựng cây gia đình" subtitle={`${health.persons} người trong cây · ${health.isolated_total} người chưa nối với ai`} backTo="/family-tree" backLabel="Cây gia đình" icon={<Icon name="users" size={26} />} />
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5">
+      <SubPageHeader backTo="/family-tree" backLabel="Quay lại Cây gia phả" icon="users" title="Xây dựng cây" subtitle={`${health.persons} người trong cây · ${health.isolated_total} người chưa nối với ai`} />
 
       <ol className="grid grid-cols-4 gap-2" aria-label="Các bước">
         {STEPS.map((s, i) => (

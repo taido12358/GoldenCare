@@ -5,35 +5,192 @@
 @layer base {
   /* Token màu lõi thích ứng dark mode — dùng bởi tailwind.config.ts (bg-*, text-ink, border-*,
      bg-primary...) qua `rgb(var(--color-x) / <alpha-value>)`. Giá trị dark lấy từ
-     `palette.dark` (src/config/theme.ts) — đã chuẩn bị sẵn từ trước, giờ mới thật sự bật UI. */
+     `palette.dark` (src/config/theme.ts). Phải khớp từng giá trị với theme.ts (hợp đồng, Phụ lục 2). */
   :root {
-    --color-bg: 248 245 241;       /* #f8f5f1 — warm cream */
+    --color-bg: 248 245 241;
     --color-surface: 255 255 255;
-    --color-border: 232 221 214;   /* #e8ddd6 — warm card border */
-    --color-muted: 133 112 94;     /* #85705e — cement */
-    --color-ink: 31 23 18;         /* #1f1712 — oil */
-    --color-ink-soft: 133 112 94;  /* #85705e — cement */
-    --color-ink-faint: 185 174 164; /* #b9aea4 — silk */
-    --color-primary: 244 123 32;   /* #f47b20 — tango orange */
+    --color-border: 232 221 214;
+    --color-muted: 60 60 60;
+    --color-ink: 31 23 18;
+    --color-ink-soft: 133 112 94;
+    --color-ink-faint: 60 60 60;
+    --color-primary: 244 123 32;
+    --color-primary-dark: 226 96 58;
+    /* Môi dưới của nút/khung kiểu khối (học từ Duolingo, giữ màu thương hiệu) — luôn TỐI hơn mặt nút. */
+    --color-primary-lip: 196 84 18;
+    --color-line-lip: 214 199 188;
+    --color-danger-lip: 138 18 18;
+    --color-ink-lip: 0 0 0;
+    --color-primary-light: 255 240 220;
+    --color-on-primary: 255 255 255;
     --color-secondary: 180 83 9;
     --color-sage: 47 107 68;
-    --color-warm-50: 255 249 241;  /* #fff9f1 */
-    --color-warm-100: 255 240 220; /* #fff0dc — peach cream */
+    --color-warm-50: 252 239 234;
+    --color-warm-100: 249 222 214;
+    /* Cây gia phả — khớp palette.tree / palette.dark.tree (docs/design/cay-gia-pha.md mục 2). */
+    --color-tree-male: 62 107 143;
+    --color-tree-female: 176 92 122;
+    --color-tree-unknown: 154 135 120;
+    --color-tree-deceased: 244 239 233;
+    --color-tree-edge: 211 192 177;
+    /* Bản đồ dòng họ (BAN_DO_DONG_HO.md §8, biến Figma "Bản đồ dòng họ") — dùng rgb(var(--map-*)). */
+    --map-grass: 207 224 166;
+    --map-grass-2: 191 212 143;
+    --map-paddy: 169 201 110;
+    --map-paddy-row: 147 184 90;
+    --map-bund: 227 235 194;
+    --map-water: 156 202 216;
+    --map-water-light: 191 224 232;
+    --map-lotus: 110 159 78;
+    --map-road-edge: 201 174 132;
+    --map-road: 233 215 180;
+    --map-pebble: 184 154 108;
+    --map-tree-dark: 94 140 58;
+    --map-tree-mid: 121 166 74;
+    --map-tree-light: 163 199 106;
+    --map-trunk: 122 85 54;
+    --map-bamboo: 108 154 60;
+    --map-wall: 255 243 223;
+    --map-wall-shade: 235 217 188;
+    --map-wood: 138 90 54;
+    --map-wood-dark: 107 66 38;
+    --map-tile: 201 86 58;
+    --map-tile-dark: 158 60 38;
+    --map-tile-light: 224 119 90;
+    --map-yard: 230 201 162;
+    --map-window: 255 230 166;
+    --map-sign: 255 253 248;
+    --map-sign-line: 227 210 190;
+    --map-sign-text: 42 29 20;
+    --map-sign-subtext: 122 102 86;
+    --map-route: 244 123 32;
+    --map-shadow: 60 40 20;
+    --map-dead: 168 152 138;
+    --map-plaque: 142 42 30;
+    --map-gold: 247 210 122;
+    --map-lotus-flower: 242 163 184;
+    --map-on-route: 255 255 255;
+    /* Nền nhạt / chữ đậm của trạng thái — giá trị sáng đúng bằng palette (theme.ts), bước 10 thêm bản tối. */
+    --color-secondary-light: 254 243 199;
+    --color-secondary-dark: 146 64 14;
+    --color-sage-light: 220 238 223;
+    --color-sage-dark: 31 78 48;
+    --color-success: 2 122 72;
+    --color-success-light: 209 250 223;
+    --color-danger: 186 26 26;
+    --color-danger-light: 255 218 214;
+    --color-warning: 180 83 9;
+    --color-warning-light: 254 243 199;
+    --color-info: 14 165 233;
+    --color-info-light: 240 249 255;
+    --color-tint-blue: 239 246 255;
+    --color-tint-green: 240 253 244;
+    --color-tint-yellow: 254 243 199;
+    --color-tint-red: 255 218 214;
+    --color-tint-purple: 250 245 255;
+    --color-tint-cyan: 236 254 255;
+    --color-warm-200: 235 216 203;
+    --color-warm-300: 244 196 181;
   }
 
   .dark {
     --color-bg: 32 26 20;
     --color-surface: 46 35 24;
     --color-border: 78 59 42;
-    --color-muted: 176 144 112;
+    --color-muted: 183 154 139;
     --color-ink: 253 246 238;
-    --color-ink-soft: 232 213 190;
-    --color-ink-faint: 176 144 112;
+    --color-ink-soft: 230 211 200;
+    --color-ink-faint: 183 154 139;
     --color-primary: 245 144 46;
+    /* Bước 10 (thiết kế `12 · Giao diện tối`): nền nhạt → nâu ấm, chữ "đậm" → cam sáng để đọc được trên nền tối.
+       Tương phản #F5A65B trên #3C2418 ≈ 7:1. */
+    --color-primary-dark: 245 166 91;
+    --color-primary-lip: 150 72 14;
+    --color-line-lip: 34 25 17;
+    --color-danger-lip: 170 70 60;
+    --color-ink-lip: 120 105 92;
+    --color-primary-light: 60 36 24;
+    --color-on-primary: 32 26 20;
     --color-secondary: 224 160 59;
     --color-sage: 95 174 121;
+    /* warm-50/100 (chip/track nền) — chưa có giá trị "surfaceAlt" thứ 2 chuẩn bị sẵn ngoài
+       palette.dark.surfaceAlt, dùng lại cho cả 2 mức (khác biệt 50 vs 100 ở light mode rất nhỏ
+       — 2 màu kem gần nhau — không đáng tạo thêm 1 token dark riêng cho khác biệt không thấy rõ). */
     --color-warm-50: 32 26 20;
-    --color-warm-100: 61 46 32;
+    --color-warm-100: 58 42 35;
+    --color-tree-male: 122 168 201;
+    --color-tree-female: 217 146 171;
+    --color-tree-unknown: 179 160 145;
+    --color-tree-deceased: 39 30 22;
+    --color-tree-edge: 92 72 51;
+    /* Bản đồ dòng họ — ban đêm: cửa sổ sáng vàng. */
+    --map-grass: 45 58 37;
+    --map-grass-2: 52 68 42;
+    --map-paddy: 59 81 41;
+    --map-paddy-row: 69 96 47;
+    --map-bund: 74 88 56;
+    --map-water: 33 65 76;
+    --map-water-light: 46 86 99;
+    --map-lotus: 78 122 56;
+    --map-road-edge: 90 73 52;
+    --map-road: 110 91 66;
+    --map-pebble: 133 112 85;
+    --map-tree-dark: 38 60 28;
+    --map-tree-mid: 49 77 36;
+    --map-tree-light: 67 102 47;
+    --map-trunk: 74 52 36;
+    --map-bamboo: 62 95 38;
+    --map-wall: 74 62 51;
+    --map-wall-shade: 59 49 41;
+    --map-wood: 94 62 39;
+    --map-wood-dark: 69 41 26;
+    --map-tile: 142 61 42;
+    --map-tile-dark: 106 42 28;
+    --map-tile-light: 169 84 64;
+    --map-yard: 87 72 58;
+    --map-window: 255 196 107;
+    --map-sign: 46 38 32;
+    --map-sign-line: 74 61 49;
+    --map-sign-text: 246 236 226;
+    --map-sign-subtext: 188 168 152;
+    --map-route: 245 138 58;
+    --map-shadow: 0 0 0;
+    --map-dead: 133 117 103;
+    --map-plaque: 106 42 28;
+    --map-gold: 232 188 90;
+    --map-lotus-flower: 201 122 144;
+    --map-on-route: 32 26 20;
+    --color-secondary-light: 58 44 18;
+    --color-secondary-dark: 242 196 107;
+    --color-sage-light: 30 53 39;
+    --color-sage-dark: 147 214 169;
+    --color-success: 111 211 154;
+    --color-success-light: 28 51 38;
+    --color-danger: 255 138 122;
+    --color-danger-light: 68 32 27;
+    --color-warning: 242 196 107;
+    --color-warning-light: 58 44 18;
+    --color-info: 93 183 232;
+    --color-info-light: 23 48 61;
+    --color-tint-blue: 23 40 61;
+    --color-tint-green: 28 51 38;
+    --color-tint-yellow: 58 44 18;
+    --color-tint-red: 68 32 27;
+    --color-tint-purple: 46 34 56;
+    --color-tint-cyan: 18 51 58;
+    --color-warm-200: 78 59 42;
+    --color-warm-300: 92 71 51;
+  }
+
+  /* Chữ trên nền primary ở chế độ tối: #201A14 thay cho trắng (trắng trên #F5902E chỉ 2,42:1).
+     Bắt luôn các nút tự viết `bg-primary text-white` chưa chuyển sang `text-on-primary`. */
+  .dark .bg-primary.text-white,
+  .dark .bg-sage.text-white,
+  .dark .bg-secondary.text-white,
+  .dark .bg-danger.text-white,
+  .dark .bg-success.text-white,
+  .dark .bg-info.text-white {
+    color: rgb(var(--color-on-primary));
   }
 
   /* Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx (normal/large/x-large) đã có UI chọn, đã lưu được
@@ -55,6 +212,11 @@
   body {
     @apply font-sans bg-bg text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Tiêu đề dùng Baloo 2 theo thiết kế. */
+  h1, h2, h3 {
+    @apply font-display;
   }
 
   input, textarea, select {
@@ -91,29 +253,57 @@
     .shimmer::after, .skeleton::after { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
     /* Marquee ảnh là nội dung trực quan người dùng yêu cầu — giữ lại dù reduced-motion bật. */
     .photos-marquee-track { animation-duration: var(--marquee-duration, 40s) !important; animation-iteration-count: infinite !important; }
-    /* Banner 20/10 và success-bounce — animation marketing/decorative luôn hiển thị để thu hút
-       sự chú ý, kể cả khi hệ điều hành bật "giảm chuyển động". Phải liệt kê explicit vì rule
-       `* { animation-duration: 0.01ms !important }` ở trên có specificity cao hơn class đơn. */
-    .animate-bg-shift     { animation-duration: 14s   !important; animation-iteration-count: infinite !important; }
-    .animate-marquee      { animation-duration: 26s   !important; animation-iteration-count: infinite !important; }
-    .animate-env-bob      { animation-duration: 3.6s  !important; animation-iteration-count: infinite !important; }
-    .animate-flap-open    { animation-duration: 3.6s  !important; animation-iteration-count: infinite !important; }
-    .animate-card-rise    { animation-duration: 3.6s  !important; animation-iteration-count: infinite !important; }
-    .animate-glow-pulse   { animation-duration: 3s    !important; animation-iteration-count: infinite !important; }
-    .animate-petal-fall   { animation-duration: 9s    !important; animation-iteration-count: infinite !important; }
-    .animate-sheen        { animation-duration: 2.8s  !important; animation-iteration-count: infinite !important; }
-    .animate-ring-pulse   { animation-duration: 1.8s  !important; animation-iteration-count: infinite !important; }
-    .animate-heart-beat   { animation-duration: 1.6s  !important; animation-iteration-count: infinite !important; }
-    .animate-bounce-subtle { animation-duration: 2s   !important; animation-iteration-count: infinite !important; }
-    /* Landing page ambient blobs & looping effects — decorative, không gây khó chịu, giữ lại. */
-    .animate-blob-move-1   { animation-duration: 18s  !important; animation-iteration-count: infinite !important; }
-    .animate-blob-move-2   { animation-duration: 22s  !important; animation-iteration-count: infinite !important; }
-    .animate-blob-move-3   { animation-duration: 26s  !important; animation-iteration-count: infinite !important; }
-    .animate-shimmer       { animation-duration: 2.2s !important; animation-iteration-count: infinite !important; }
   }
 }
 
 @layer components {
+
+  /* ── Nút & khung kiểu khối (tham khảo Duolingo: nút có "môi" dưới, bấm thì lún xuống; khung viền dày đáy) ── */
+  .btn-3d { box-shadow: 0 4px 0 0 var(--lip, transparent); }
+  .btn-3d:not(:disabled):hover { filter: brightness(1.05); }
+  .btn-3d:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 0 var(--lip, transparent); }
+  /* Khung/thẻ nội dung dùng chung mẫu "bg-surface border border-border rounded-3xl|4xl": viền 2px, đáy 4px. */
+  .bg-surface.border.border-border.rounded-3xl,
+  .bg-surface.border.border-border.rounded-4xl { border-width: 2px; border-bottom-width: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-3d:not(:disabled):active { transform: none; }
+  }
+
+  /* ── Bản đồ dòng họ (features/family-map, BAN_DO_DONG_HO.md §6–§9) ── */
+  .fm-road .fm-edge { fill: none; stroke: rgb(var(--map-road-edge)); stroke-width: 20; stroke-linecap: round; }
+  .fm-road .fm-core { fill: none; stroke: rgb(var(--map-road)); stroke-width: 14; stroke-linecap: round; }
+  .fm-road .fm-peb { fill: none; stroke: rgb(var(--map-pebble)); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: .1 11; opacity: .8; }
+  .fm-road .fm-trail { fill: none; stroke: rgb(var(--map-route)); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 9 9; opacity: 0; transition: opacity .25s; }
+  /* Đường vẽ từ nhà bố mẹ → nhà con; vạch chạy NGƯỢC (về phía nhà tổ). */
+  .fm-road.fm-on .fm-trail { opacity: 1; animation: fm-walk 1.2s linear infinite; }
+  .fm-road.fm-fresh .fm-edge, .fm-road.fm-fresh .fm-core { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fm-draw 1s ease-out forwards; }
+  .fm-road.fm-fresh .fm-peb { opacity: 0; animation: fm-fade .4s 1s forwards; }
+  .fm-house { cursor: pointer; outline: none; }
+  .fm-house .fm-glow { fill: rgb(var(--map-route)); opacity: 0; transition: opacity .25s; }
+  .fm-house.fm-sel .fm-glow { opacity: .28; }
+  .fm-house .fm-sign { fill: rgb(var(--map-sign)); stroke: rgb(var(--map-sign-line)); stroke-width: 1.2; }
+  .fm-house:hover .fm-sign { stroke: rgb(var(--map-route)); }
+  .fm-house.fm-sel .fm-sign { stroke: rgb(var(--map-route)); stroke-width: 2; }
+  .fm-house .fm-focus { fill: none; stroke: rgb(var(--map-route)); stroke-width: 3; opacity: 0; }
+  .fm-house:focus-visible .fm-focus { opacity: 1; }
+  .fm-name { font: 800 13px Nunito, sans-serif; fill: rgb(var(--map-sign-text)); }
+  .fm-sub { font: 600 11px Nunito, sans-serif; fill: rgb(var(--map-sign-subtext)); }
+  .fm-gen { font: 800 11px Nunito, sans-serif; letter-spacing: .1em; fill: rgb(var(--map-sign-subtext)); }
+  .fm-pin { font: 800 10px Nunito, sans-serif; fill: rgb(var(--map-on-route)); }
+  .dark .fm-blotch { opacity: .45; }
+  .fm-slot { fill: none; stroke: rgb(var(--map-sign-text)); stroke-width: 1.6; stroke-dasharray: 4 6; opacity: .35; }
+  .fm-house.fm-fresh .fm-body { transform-box: fill-box; transform-origin: 50% 100%; animation: fm-pop .6s .8s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .fm-house.fm-fresh .fm-lbl { animation: fm-fadein .4s 1.1s both; }
+  @keyframes fm-walk { to { stroke-dashoffset: 18; } }
+  @keyframes fm-draw { to { stroke-dashoffset: 0; } }
+  @keyframes fm-fade { to { opacity: .8; } }
+  @keyframes fm-pop { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes fm-fadein { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .fm-road.fm-on .fm-trail, .fm-house.fm-fresh .fm-body, .fm-house.fm-fresh .fm-lbl { animation: none; }
+    .fm-road.fm-fresh .fm-edge, .fm-road.fm-fresh .fm-core { animation: none; stroke-dashoffset: 0; }
+    .fm-road.fm-fresh .fm-peb { animation: none; opacity: .8; }
+  }
   .page-container {
     @apply max-w-5xl mx-auto px-4 py-8 animate-slide-up;
   }
@@ -159,9 +349,9 @@
     @apply text-xs font-bold uppercase tracking-wider text-muted;
   }
 
-  /* Skeleton block using the shimmer animation */
+  /* Skeleton: thanh xám bo 8px thay cho từng dòng chữ (thiết kế "Đang tải"). Dùng qua <Skeleton />. */
   .skeleton {
-    @apply rounded-2xl shimmer;
+    @apply rounded-lg shimmer;
   }
 
   /* Shimmer Loading — warm-toned sweep, used for image placeholders. Dải sáng chạy bằng
@@ -199,10 +389,16 @@
   .stagger-list > *:nth-child(7) { animation-delay: 240ms; }
   .stagger-list > *:nth-child(n+8) { animation-delay: 280ms; }
 
-  /* Gradient banner của Figma: cam đặc ở bên trái → cam 20% ở bên phải (linearGradient x1→x2, stop
-     #E25C31 alpha 1 → alpha 0.2). Dùng cho banner chào, PageHeader hero, thẻ gradient màn xác thực. */
+  /* Gradient cam đặc của thiết kế mới (thẻ CTA cuối trang, <Auth Brand Panel>, icon 404, banner chào):
+     primary ở góc trên trái → primary-dark ở góc dưới phải. Trước đây là cam nhạt dần về 20% theo Figma cũ. */
   .bg-figma-gradient {
-    background-image: linear-gradient(90deg, rgb(var(--color-primary)) 0%, rgb(var(--color-primary) / 0.2) 100%);
+    background-image: linear-gradient(120deg, rgb(var(--color-primary)) 0%, rgb(var(--color-primary-dark)) 100%);
+  }
+  /* Thiết kế `12 · Giao diện tối`: banner gradient chuyển sang nâu ấm, chữ sáng (không giữ nền cam chói).
+     Ghi đè cả `text-on-primary`/`text-white` đặt cùng phần tử (độ ưu tiên .dark .x > .x). */
+  .dark .bg-figma-gradient {
+    background-image: linear-gradient(120deg, #4a2c18 0%, #2e2318 100%);
+    color: rgb(var(--color-ink));
   }
   /* Thẻ gradient dọc của màn Đăng ký (Figma): trắng-ấm ở trên → cam đặc ở dưới. */
   .bg-figma-auth {
@@ -211,6 +407,37 @@
       linear-gradient(180deg, rgb(var(--color-primary) / 0.55) 0%, rgb(var(--color-primary)) 100%);
   }
 }
+
+/* ── Lớp chuyển động tự động (hooks/useAutoMotion.ts) — chỉ luồng con cháu + trang công khai. ──
+   Dùng thuộc tính `translate`/`scale` riêng để cộng dồn với `transform` của Tailwind. */
+[data-gm="pending"] { opacity: 0; }
+[data-gm="pending"][data-gm-kind="rise"] { translate: 0 18px; }
+[data-gm="pending"][data-gm-kind="fade"] { translate: 0 10px; }
+[data-gm="in"][data-gm-kind="rise"] { animation: gmRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) var(--gm-delay, 0ms) both; }
+[data-gm="in"][data-gm-kind="fade"] { animation: gmFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+img[data-gm-img="loading"] { opacity: 0; }
+img[data-gm-img="loaded"] { animation: gmImg 0.5s ease-out both; }
+@keyframes gmRise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes gmFade { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes gmImg { from { opacity: 0; scale: 1.03; } to { opacity: 1; scale: 1; } }
+
+/* Thanh đầu trang có bóng nhẹ khi đã cuộn. */
+html[data-gm-motion] header.sticky { transition: box-shadow 0.25s ease; }
+html[data-gm-motion][data-gm-scrolled] header.sticky { box-shadow: 0 8px 24px -18px rgb(var(--color-ink) / 0.45); }
+
+/* Thẻ bấm được (link dạng thẻ bo góc lớn): nhấc nhẹ khi rê chuột, lún nhẹ khi bấm. */
+html[data-gm-motion] main a:is([class*="rounded-2.5xl"], [class*="rounded-3xl"], [class*="rounded-4xl"], [class*="rounded-5xl"]) {
+  transition: translate 0.2s ease, scale 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+}
+@media (hover: hover) {
+  html[data-gm-motion] main a:is([class*="rounded-2.5xl"], [class*="rounded-3xl"], [class*="rounded-4xl"], [class*="rounded-5xl"]):hover {
+    translate: 0 -2px;
+    box-shadow: 0 14px 30px -20px rgb(var(--color-ink) / 0.45);
+  }
+}
+html[data-gm-motion] main a:is([class*="rounded-2.5xl"], [class*="rounded-3xl"], [class*="rounded-4xl"], [class*="rounded-5xl"]):active { scale: 0.985; }
+/* Nút: lún nhẹ khi bấm (tức thì, không đè transition màu sẵn có). */
+html[data-gm-motion] main button:not(:disabled):active { scale: 0.97; }
 
 @keyframes loading-shimmer {
   100% { transform: translateX(100%); }

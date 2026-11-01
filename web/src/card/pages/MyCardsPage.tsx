@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button } from '../../components/Button'
+import { Button } from '../legacy/Button'
 import { Spinner } from '../../components/Spinner'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { cardApi, MyCard } from '../api'

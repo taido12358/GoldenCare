@@ -37,29 +37,29 @@ export function OnThisDayCard({ familyId }: Props) {
   if (loading || memories.length === 0) return null
 
   return (
-    <Card padding="md" className="bg-secondary-light/40 border border-secondary/20 space-y-3.5">
-      <div className="flex items-center gap-2">
-        <Icon name="calendar" size={20} className="text-secondary-dark" />
-        <h3 className="font-display font-bold text-secondary-dark text-lg">Ngày này năm xưa</h3>
+    <Card padding="md" className="bg-secondary-light border border-secondary space-y-3.5 !shadow-none">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-sans text-lg font-extrabold text-secondary-dark">Ngày này năm xưa</h2>
+        <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline">Xem tất cả kỷ niệm</button>
       </div>
-      <div className="flex gap-3.5 overflow-x-auto pb-1 -mx-1 px-1">
-        {memories.map(m => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {memories.slice(0, 3).map(m => (
           <button
             key={m.id}
             onClick={() => navigate(`/memories/${m.id}`)}
-            className="group flex-shrink-0 w-32 text-left"
+            className="group text-left min-w-0"
           >
             <LazyImage
               src={m.cover_photo_url}
-              wrapperClassName="w-32 h-32 rounded-3xl shadow-card"
+              wrapperClassName="w-full aspect-[2/1] rounded-3xl"
               imgClassName="object-cover group-hover:scale-105 transition-transform duration-300"
-              fallback={<div className="w-32 h-32 rounded-3xl bg-secondary-light flex items-center justify-center"><Icon name="camera" size={28} className="text-secondary" /></div>}
+              fallback={<div className="w-full aspect-[2/1] rounded-3xl bg-surface flex items-center justify-center"><Icon name="camera" size={28} className="text-secondary" /></div>}
             >
               <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/55 text-white text-[11px] font-bold backdrop-blur-sm">
                 {yearsAgoLabel(m.years_ago)}
               </span>
             </LazyImage>
-            <p className="mt-1.5 text-xs font-bold text-ink truncate group-hover:text-primary transition-colors">{m.title}</p>
+            <p className="mt-1.5 text-sm font-bold text-secondary-dark truncate group-hover:underline">{m.title}</p>
           </button>
         ))}
       </div>

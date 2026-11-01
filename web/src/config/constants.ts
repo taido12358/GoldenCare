@@ -8,6 +8,9 @@ export const APP_NAME = 'Golden Memories'
 // Email hỗ trợ/quyền riêng tư hiển thị trên trang Chính sách, Điều khoản, Hỗ trợ. Đặt qua biến build
 // VITE_SUPPORT_EMAIL (docker-compose → web build arg) — KHÔNG hardcode địa chỉ chưa chắc tồn tại.
 export const SUPPORT_EMAIL = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || ''
+// Số điện thoại hỗ trợ ở chân trang. Thiết kế có ghi một số, nhưng repo không có nguồn chính thức — đặt qua
+// biến build VITE_SUPPORT_PHONE; để trống thì ẩn (giống SUPPORT_EMAIL).
+export const SUPPORT_PHONE = (import.meta.env.VITE_SUPPORT_PHONE as string | undefined) || ''
 export const APP_TAGLINE = 'Kết nối yêu thương nhiều thế hệ'
 // Fanpage Facebook chính thức, hiển thị ở footer các trang công khai.
 export const FACEBOOK_PAGE_URL = 'https://www.facebook.com/profile.php?id=61594396847139'
@@ -77,6 +80,8 @@ export const LIMITS = {
   fullWidthPx: 1080,
   otpLengthDigits: 6,
   otpResendCooldownSec: 60,
+  // Phải khớp MAX_GREETING_CHARS ở server/src/routes/greetingChat.ts.
+  greetingMaxChars: 2000,
   maxFamilyMembers: 20,
   paginationDefault: 20,
   calendarUpcomingDays: 30,
@@ -119,10 +124,11 @@ export const EVENT_TYPES = {
 
 // Kích thước font cho chế độ Ông bà
 export const FONT_SIZES = {
-  normal: { label: 'Bình thường', base: '14px', body: 'text-sm' },
+  // Nhãn theo thiết kế (Hoàn thiện hồ sơ): Vừa · Lớn · Rất lớn · Cực lớn.
+  normal: { label: 'Vừa', base: '14px', body: 'text-sm' },
   large: { label: 'Lớn', base: '16px', body: 'text-base' },
   'x-large': { label: 'Rất lớn', base: '18px', body: 'text-lg' },
-  'xx-large': { label: 'Siêu to', base: '20px', body: 'text-xl' },
+  'xx-large': { label: 'Cực lớn', base: '20px', body: 'text-xl' },
 } as const
 
 // Reaction lời chúc

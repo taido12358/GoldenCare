@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { authService } from '../../services/authService'
 import { calcAge } from '../../utils/age'
-import { useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { AvatarUploader } from '../../components/AvatarUploader'
-import { Card } from '../../components/Card'
-import { PageHeader } from '../../components/PageHeader'
+import { SubPageHeader } from '../../components/SubPageHeader'
+import { useHeaderStore } from '../../store/useHeaderStore'
+import { useFamilyStore } from '../../store/useFamilyStore'
 import { Icon } from '../../components/Icon'
 import { FONT_SIZES } from '../../config/constants'
 
@@ -16,10 +17,10 @@ function ymdToday() { const d = new Date(); return `${d.getFullYear()}-${String(
 
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore()
-  const navigate = useNavigate()
+  const openPicker = useHeaderStore(s => s.openPicker)
+  const myRole = useFamilyStore(s => s.currentFamily?.my_role)
   const [name, setName] = useState(user?.name ?? '')
   const [birthDate, setBirthDate] = useState(user?.birth_date ?? '')
-  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'x-large' | 'xx-large'>(user?.font_size ?? 'normal')
   // Vai trò không còn hỏi/đổi ở giao diện: người tự đăng ký là thành viên thường, người lớn tuổi được thêm qua mã QR.
   const role = user?.role ?? null
   const [loading, setLoading] = useState(false)
@@ -45,7 +46,8 @@ export default function ProfilePage() {
     setError('')
     setLoading(true)
     try {
-      const res = await authService.updateProfile({ name: name.trim(), role, font_size: fontSize, birth_date: birthDate || null })
+      // Cỡ chữ chọn ở Cài đặt — màn này gửi lại font_size hiện tại (thiết kế "Hồ sơ cá nhân").
+      const res = await authService.updateProfile({ name: name.trim(), role, font_size: user.font_size ?? 'normal', birth_date: birthDate || null })
       setUser(res.data.data.user)
       setSaved(true)
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current)
@@ -54,115 +56,96 @@ export default function ProfilePage() {
     finally { setLoading(false) }
   }
 
+  // Ông bà không có Cài đặt / Hồ sơ cá nhân (ràng buộc i) — chặn cả khi render.
+  if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
+
+  const card = 'bg-surface border border-border rounded-4xl p-5 md:p-6'
+  const bmi = user?.bmi != null ? Number(user.bmi) : null
+
+  // Thiết kế `10 · Cài đặt & Gói dịch vụ` → "Hồ sơ cá nhân": hai cột.
   return (
-    <div className="page-container max-w-xl animate-fade-in space-y-6">
-      <PageHeader
-        icon={<Icon name="user" size={22} />}
-        title="Hồ sơ cá nhân"
-        subtitle="Cập nhật tên hiển thị và cỡ chữ phù hợp với bạn"
-        backTo="/settings"
-      />
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <SubPageHeader backTo="/settings" backLabel="Quay lại Cài đặt" icon="user" title="Hồ sơ cá nhân" subtitle="Tên, ảnh đại diện và ngày sinh của bạn" />
 
-      {user?.bmi && (
-        <Card padding="lg" className="bg-surface">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-bold text-ink">Chỉ số sức khỏe</p>
-            {user.bmi_updated_at && (
-              <span className="text-xs text-ink-faint">
-                Cập nhật {new Date(user.bmi_updated_at).toLocaleDateString('vi-VN')}
-              </span>
-            )}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
+        <section className={`${card} space-y-5`} aria-label="Thông tin cá nhân">
+          <div className="flex flex-col items-center gap-3 pb-2">
+            <AvatarUploader size={96} />
+            <p className="font-display text-xl font-extrabold text-ink">{user?.name}</p>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-warm-50 rounded-2xl p-3 text-center border border-border/60">
-              <p className="text-lg font-extrabold text-ink">{Number(user.weight_kg).toFixed(1)}</p>
-              <p className="text-xs text-ink-soft mt-0.5">kg</p>
-            </div>
-            <div className="bg-warm-50 rounded-2xl p-3 text-center border border-border/60">
-              <p className="text-lg font-extrabold text-ink">{Number(user.height_cm).toFixed(0)}</p>
-              <p className="text-xs text-ink-soft mt-0.5">cm</p>
-            </div>
-            <div className="bg-warm-50 rounded-2xl p-3 text-center border border-border/60">
-              <p className={`text-lg font-extrabold ${Number(user.bmi) < 18.5 ? 'text-warning' : Number(user.bmi) < 25 ? 'text-success' : Number(user.bmi) < 30 ? 'text-warning' : 'text-danger'}`}>
-                {Number(user.bmi).toFixed(1)}
-              </p>
-              <p className="text-xs text-ink-soft mt-0.5">BMI</p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${Number(user.bmi) < 18.5 ? 'bg-warning/10 text-warning' : Number(user.bmi) < 25 ? 'bg-success/10 text-success' : Number(user.bmi) < 30 ? 'bg-warning/10 text-warning' : 'bg-danger/10 text-danger'}`}>
-                {user.bmi_category}
-              </span>
-              {user.gender && (
-                <span className="text-xs text-ink-soft">{user.gender === 'male' ? '♂ Nam' : '♀ Nữ'}</span>
-              )}
-            </div>
-            {user.tdee_kcal && (
-              <span className="text-xs text-ink-soft">{Number(user.tdee_kcal).toLocaleString()} kcal/ngày</span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/health/bmi')}
-            className="mt-3 w-full text-xs font-semibold text-primary text-center py-2 rounded-xl hover:bg-primary-light/40 transition-colors"
-          >
-            Cập nhật chỉ số →
-          </button>
-        </Card>
-      )}
 
-      <Card padding="lg" className="bg-surface space-y-5">
-        <div className="flex flex-col items-center gap-3 pb-2">
-          <AvatarUploader size={96} />
-          <p className="text-base font-extrabold text-ink">{user?.name}</p>
+          <Input label="Họ và tên" value={name} onChange={e => setName(e.target.value)} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm font-semibold text-ink-soft mb-1.5 ml-0.5">Số điện thoại</p>
+              <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3">{user?.phone ?? 'Chưa liên kết'}</p>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-ink-soft mb-1.5 ml-0.5">Email</p>
+              <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 truncate">{user?.email ?? 'Chưa liên kết'}</p>
+            </div>
+          </div>
+
+          <Input
+            label="Ngày sinh"
+            type="date"
+            max={ymdToday()}
+            value={birthDate ?? ''}
+            onChange={e => setBirthDate(e.target.value)}
+            hint={age !== null ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI` : 'Dùng để tự tính tuổi cho trang BMI'}
+          />
+
+          {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+          {saved && (
+            <p role="status" className="text-sm font-bold text-sage-dark bg-sage-light rounded-2xl px-4 py-3 flex items-center justify-center gap-1.5">
+              <Icon name="check" size={16} /> Đã lưu thành công
+            </p>
+          )}
+
+          <Button onClick={handleSave} loading={loading} size="lg" className="w-full">Lưu thay đổi</Button>
+        </section>
+
+        <div className="space-y-5 min-w-0">
+          <section className={`${card} space-y-3`} aria-labelledby="pf-family">
+            <h2 id="pf-family" className="font-sans text-lg font-extrabold text-ink">Trong gia đình</h2>
+            <dl className="space-y-2 text-sm">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3">
+                <dt className="text-ink-soft font-semibold">Vai trò</dt>
+                <dd className="font-extrabold text-ink">{myRole === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3">
+                <dt className="text-ink-soft font-semibold">Cỡ chữ</dt>
+                <dd className="font-extrabold text-ink flex items-center gap-2">{FONT_SIZES[user?.font_size ?? 'normal'].label} <Link to="/settings" className="text-[13px] text-primary-dark hover:underline">Đổi</Link></dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3">
+                <dt className="text-ink-soft font-semibold">Ảnh bìa</dt>
+                <dd><button type="button" onClick={openPicker} className="text-[13px] font-extrabold text-primary-dark hover:underline">Đổi ảnh bìa</button></dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* Chỉ số sức khoẻ của chính mình — chỉ khi đã có BMI; giá trị và phân loại lấy từ server. */}
+          {user && bmi !== null && (
+            <section className={`${card} space-y-3`} aria-labelledby="pf-health">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="pf-health" className="font-sans text-lg font-extrabold text-ink">Chỉ số sức khoẻ</h2>
+                {user.bmi_updated_at && <span className="text-xs text-ink-soft">Cập nhật {new Date(user.bmi_updated_at).toLocaleDateString('vi-VN')}</span>}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-warm-50 rounded-2xl p-3 text-center"><p className="font-display text-lg font-extrabold text-ink">{Number(user.weight_kg).toFixed(1)}</p><p className="text-xs text-ink-soft">kg</p></div>
+                <div className="bg-warm-50 rounded-2xl p-3 text-center"><p className="font-display text-lg font-extrabold text-ink">{Number(user.height_cm).toFixed(0)}</p><p className="text-xs text-ink-soft">cm</p></div>
+                <div className="bg-warm-50 rounded-2xl p-3 text-center"><p className="font-display text-lg font-extrabold text-ink">{bmi.toFixed(1)}</p><p className="text-xs text-ink-soft">BMI</p></div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-full bg-primary-light text-primary-dark font-bold">{user.bmi_category}</span>
+                {user.tdee_kcal && <span className="text-ink-soft">{Number(user.tdee_kcal).toLocaleString('vi-VN')} kcal/ngày</span>}
+              </div>
+              <Link to="/health/bmi" className="inline-flex items-center gap-1 text-[13px] font-extrabold text-primary-dark hover:underline">Cập nhật chỉ số <Icon name="chevron-right" size={16} /></Link>
+            </section>
+          )}
         </div>
-
-        <Input label="Họ và tên" value={name} onChange={e => setName(e.target.value)} />
-
-        <div>
-          <label className="text-sm font-semibold text-ink-soft block mb-1.5 ml-0.5">Số điện thoại</label>
-          <p className="text-sm font-bold text-ink-soft bg-warm-50 rounded-2xl px-4 py-3 border border-border/60">{user?.phone ?? 'Chưa liên kết'}</p>
-        </div>
-
-        <Input
-          label="Ngày sinh"
-          type="date"
-          max={ymdToday()}
-          value={birthDate ?? ''}
-          onChange={e => setBirthDate(e.target.value)}
-          hint={age !== null ? `${age} tuổi — dùng để tự tính tuổi cho trang BMI/TDEE` : 'Dùng để tự tính tuổi cho trang BMI/TDEE'}
-        />
-
-        <div>
-          <label className="text-sm font-semibold text-ink-soft block mb-2 ml-0.5">Cỡ chữ hiển thị</label>
-          <div className="grid grid-cols-3 gap-3">
-            {Object.entries(FONT_SIZES).map(([k, v]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setFontSize(k as 'normal' | 'large' | 'x-large' | 'xx-large')}
-                className={`py-3 rounded-2xl border-2 font-bold transition-[transform,border-color,background-color,color,box-shadow] duration-200 active:scale-95
-                  ${k === 'normal' ? 'text-sm' : k === 'large' ? 'text-base' : k === 'x-large' ? 'text-lg' : 'text-xl'}
-                  ${fontSize === k
-                    ? 'border-primary bg-primary-light/60 text-primary shadow-sm shadow-primary/5'
-                    : 'border-border bg-surface hover:border-ink-faint/50 hover:bg-warm-50 text-ink-soft'}`}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-        {saved && (
-          <p className="text-sm font-bold text-success bg-success-light rounded-2xl px-4 py-3 text-center animate-fade-in">
-            ✓ Đã lưu thành công
-          </p>
-        )}
-
-        <Button onClick={handleSave} loading={loading} size="lg" className="w-full">Lưu thay đổi</Button>
-      </Card>
+      </div>
     </div>
   )
 }

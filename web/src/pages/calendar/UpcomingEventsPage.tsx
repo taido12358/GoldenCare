@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
-import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { Select } from '../../components/Input'
-import { PageLoader } from '../../components/Spinner'
-import { PageHeader } from '../../components/PageHeader'
-import { EmptyState } from '../../components/EmptyState'
+import { StateEmpty, StateError } from '../../components/StateBlocks'
+import { Skeleton } from '../../components/Skeleton'
 import { Icon } from '../../components/Icon'
-import { EVENT_TYPES, LIMITS } from '../../config/constants'
+import { CalendarSubHeader, EventListRow } from '../../components/EventDateBadge'
+import { LIMITS } from '../../config/constants'
 import { downloadBlob } from '../../utils/downloadBlob'
 import { toast } from '../../store/useToastStore'
 
@@ -20,6 +19,8 @@ export default function UpcomingEventsPage() {
   const [loading, setLoading] = useState(true)
   const [days, setDays] = useState(String(LIMITS.calendarUpcomingDays))
   const [exporting, setExporting] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   // Bỏ qua phản hồi cũ hơn nếu đã có phản hồi mới hơn về trước — đổi bộ lọc "số ngày" liên tục
   // trước đây có thể khiến kết quả của lựa chọn CŨ hiện đè lên kết quả của lựa chọn MỚI.
   const requestSeqRef = useRef(0)
@@ -28,14 +29,15 @@ export default function UpcomingEventsPage() {
     if (!currentFamily) { setLoading(false); return }
     const seq = ++requestSeqRef.current
     setLoading(true)
+    setFailed(false)
     calendarService.getUpcomingEvents(currentFamily.id, parseInt(days))
       .then(r => { if (seq === requestSeqRef.current) setEvents(r.data.data.events) })
       // Bug thật: trước đây lỗi bị nuốt mà không xoá `events` cũ — đổi bộ lọc "số ngày" rồi
       // request đó lỗi mạng sẽ để nguyên danh sách của lựa chọn TRƯỚC hiển thị, trông như đang
       // khớp với lựa chọn mới vừa chọn.
-      .catch(() => { if (seq === requestSeqRef.current) setEvents([]) })
+      .catch(() => { if (seq === requestSeqRef.current) { setEvents([]); setFailed(true) } })
       .finally(() => { if (seq === requestSeqRef.current) setLoading(false) })
-  }, [currentFamily, days])
+  }, [currentFamily, days, retry])
 
   const handleExportAll = async () => {
     if (!currentFamily) return
@@ -51,85 +53,51 @@ export default function UpcomingEventsPage() {
     }
   }
 
+  const rangeLabel = days === '90' ? '3 tháng tới' : `${days} ngày tới`
+
+  // Thiết kế `06 · Lịch & Sự kiện` → "Sự kiện sắp tới". Mỗi hàng có ngày dương + âm (ràng buộc iv).
   return (
-    <div className="page-container animate-fade-in space-y-6">
-      <PageHeader
-        icon={<Icon name="calendar" size={22} />}
-        title="Sự kiện sắp tới"
-        subtitle="Danh sách sự kiện, ngày giỗ chạp trong gia đình"
-        backTo="/calendar"
-        backLabel="Quay lại Lịch Âm"
-        actions={
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-ink-soft whitespace-nowrap">Bộ lọc:</span>
-            <Select
-              value={days}
-              onChange={e => setDays(e.target.value)}
-              options={[
-                { value: '7', label: '7 ngày tới' },
-                { value: '14', label: '14 ngày tới' },
-                { value: '30', label: '30 ngày tới' },
-                { value: '90', label: '3 tháng tới' }
-              ]}
-              className="w-40"
-            />
-            <Button variant="outline" size="sm" loading={exporting} onClick={handleExportAll}>📆 Xuất lịch (.ics)</Button>
-          </div>
-        }
-      />
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <CalendarSubHeader icon="calendar" title="Sự kiện sắp tới" subtitle="Ngày giỗ, sinh nhật và các dịp của cả gia đình" />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Select
+          aria-label="Khoảng thời gian"
+          value={days}
+          onChange={e => setDays(e.target.value)}
+          options={[
+            { value: '7', label: '7 ngày tới' },
+            { value: '14', label: '14 ngày tới' },
+            { value: '30', label: '30 ngày tới' },
+            { value: '90', label: '3 tháng tới' },
+          ]}
+          className="!w-44 !bg-warm-50"
+        />
+        <Button variant="outline" size="sm" loading={exporting} onClick={handleExportAll}>
+          <Icon name="download" size={18} /> Xuất lịch (.ics)
+        </Button>
+      </div>
 
       {loading ? (
-        <PageLoader />
+        <div className="space-y-3" aria-busy="true">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-[72px] w-full !rounded-3xl" />)}</div>
+      ) : failed ? (
+        <StateError title="Chưa tải được sự kiện" onRetry={() => setRetry(r => r + 1)} />
       ) : events.length === 0 ? (
-        <EmptyState
-          icon="🎉"
-          title="Thảnh thơi rồi!"
-          message={`Không có sự kiện gia đình nào trong ${days} ngày tới.`}
-          action={<Button onClick={() => navigate('/calendar/add')}>Thêm ngày đặc biệt</Button>}
+        <StateEmpty
+          icon="calendar"
+          title={`Không có sự kiện nào trong ${rangeLabel}`}
+          message="Thêm ngày giỗ, sinh nhật — ứng dụng tự nhắc cả nhà trước nhiều ngày."
+          actionLabel="Thêm ngày đặc biệt"
+          onAction={() => navigate('/calendar/add')}
         />
       ) : (
-        <div className="grid gap-4 stagger-list">
-          {events.map(ev => {
-            const et = EVENT_TYPES[ev.event_type]
-            return (
-              <button
-                key={ev.id}
-                type="button"
-                onClick={() => navigate(`/calendar/event/${ev.id}`)}
-                className="w-full text-left bg-surface rounded-3xl border border-border/70 p-5 shadow-card hover:border-primary/20 flex items-center gap-4 hover-lift active:scale-[0.99] transition-transform"
-              >
-                <div className="text-center min-w-[4rem] px-2 py-1 bg-warm-50 rounded-2xl border border-warm-200">
-                  <p className={`text-2xl font-black ${ev.days_until === 0 ? 'text-danger animate-pulse' : 'text-primary'}`}>
-                    {ev.days_until}
-                  </p>
-                  <p className="text-[10px] font-bold text-muted uppercase tracking-wider">ngày nữa</p>
-                </div>
-                <div className="w-px h-12 bg-border/60 self-center hidden sm:block" />
-                <div className="flex-1 min-w-0 space-y-1">
-                  <p className="font-extrabold text-ink text-base md:text-lg leading-snug flex items-center gap-2 flex-wrap">
-                    {ev.title}
-                    {ev.family_id !== currentFamily?.id && ev.family_name && (
-                      <Badge color="gray">{ev.family_name}</Badge>
-                    )}
-                  </p>
-                  <p className="text-xs font-bold text-muted flex items-center gap-2">
-                    <span>{et.icon} {et.label}</span>
-                    <span>•</span>
-                    <span>Dương: {new Date(ev.solar_date).toLocaleDateString('vi-VN')}</span>
-                  </p>
-                  {ev.lunar_month && (
-                    <p className="text-[11px] font-extrabold text-secondary-dark">
-                      ☯️ Âm lịch: {ev.lunar_day}/{ev.lunar_month}{ev.is_leap_month ? ' (nhuận)' : ''}
-                    </p>
-                  )}
-                </div>
-                <Badge color={ev.days_until === 0 ? 'red' : ev.days_until <= 3 ? 'yellow' : 'blue'}>
-                  {ev.days_until === 0 ? 'Hôm nay' : `Còn ${ev.days_until}d`}
-                </Badge>
-              </button>
-            )
-          })}
-        </div>
+        <ul className="space-y-3">
+          {events.map(ev => (
+            <li key={ev.id + ev.solar_date}>
+              <EventListRow ev={ev} otherBranch={ev.family_id !== currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} />
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

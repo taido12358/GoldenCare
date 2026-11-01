@@ -48,24 +48,24 @@ export function VoiceReminderCard({ familyId, elder = false }: Props) {
   const canPlay = !!reminder.audio_url || canSpeak()
 
   return (
-    <Card padding="none" className="px-6 md:px-9 py-6 md:py-[30px] flex items-center gap-5">
-      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
-        <Icon name="speaker-high" size={26} />
+    <Card padding="none" className="border border-border p-5 md:p-6 space-y-3 !shadow-none">
+      <div className="flex items-center gap-3">
+        <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark flex-shrink-0">
+          <Icon name="speaker-high" size={22} />
+        </span>
+        <h2 className={`flex-1 font-sans font-extrabold text-ink leading-tight ${elder ? 'text-2xl' : 'text-lg'}`}>Nhắc bằng giọng nói hôm nay</h2>
+        {canPlay && (
+          <button
+            onClick={play}
+            disabled={playing}
+            aria-label={playing ? 'Đang đọc' : 'Nghe đọc'}
+            className="flex-shrink-0 text-primary-dark hover:text-primary transition-colors disabled:opacity-60"
+          >
+            <Icon name="play-circle" size={elder ? 48 : 40} />
+          </button>
+        )}
       </div>
-      <div className="flex-1 min-w-0">
-        <h3 className={`font-semibold text-ink ${elder ? 'text-2xl' : 'text-lg md:text-xl'} leading-tight`}>Nhắc bằng giọng nói hôm nay</h3>
-        <p className={`text-ink-soft mt-1.5 leading-snug ${elder ? 'text-xl' : 'text-sm'}`}>{reminder.text}</p>
-      </div>
-      {canPlay && (
-        <button
-          onClick={play}
-          disabled={playing}
-          aria-label={playing ? 'Đang đọc' : 'Nghe đọc'}
-          className={`flex-shrink-0 text-primary hover:text-primary-dark transition-colors disabled:opacity-60 ${playing ? 'animate-pulse-subtle' : ''}`}
-        >
-          <Icon name="play-circle" size={elder ? 48 : 40} />
-        </button>
-      )}
+      <p className={`text-ink-soft leading-relaxed ${elder ? 'text-2xl' : 'text-sm'}`}>{reminder.text}</p>
     </Card>
   )
 }

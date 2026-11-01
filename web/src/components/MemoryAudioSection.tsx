@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AudioPlayerBar } from './AudioPlayerBar'
 import { Button } from './Button'
 import { ConfirmModal } from './ConfirmModal'
 import { Icon } from './Icon'
@@ -16,15 +17,13 @@ interface MemoryAudioSectionProps {
   audio: MemoryAudio[]
   /** Gọi khi danh sách đổi (thêm/sửa/xoá) — trang cha tải lại chi tiết kỷ niệm. */
   onChanged: () => void
-  /** Mở sẵn giao diện ghi âm ngay khi mount (dùng khi trigger từ task card). */
-  autoOpen?: boolean
 }
 
 /** "Kể chuyện" của một kỷ niệm: nghe lại lời kể, đọc/sửa văn bản (tay), ghi âm thêm, xoá (ADR-0010). Không có AI chép lời. */
-export function MemoryAudioSection({ memoryId, audio, onChanged, autoOpen }: MemoryAudioSectionProps) {
+export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSectionProps) {
   const { user } = useAuthStore()
   const { currentFamily } = useFamilyStore()
-  const [recording, setRecording] = useState(autoOpen ?? false)
+  const [recording, setRecording] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -79,23 +78,27 @@ export function MemoryAudioSection({ memoryId, audio, onChanged, autoOpen }: Mem
 
   return (
     <section aria-label="Kể chuyện" className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-          <Icon name="microphone" size={18} className="text-primary" /> Kể chuyện
-          <span className="text-sm font-semibold text-muted bg-warm-100 px-2.5 py-0.5 rounded-full">{audio.length}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className={`font-bold text-ink flex items-center gap-2 ${isElder ? 'text-[28px]' : 'text-lg'}`}>
+          <Icon name="microphone" size={isElder ? 28 : 18} className="text-primary" /> Kể chuyện
+          <span className={`font-semibold text-ink-soft bg-warm-100 px-2.5 py-0.5 rounded-full ${isElder ? 'text-2xl' : 'text-sm'}`}>{audio.length}</span>
         </h2>
-        {!recording && <Button variant="outline" size="sm" onClick={() => setRecording(true)}><Icon name="plus" size={15} /> Ghi âm thêm</Button>}
+        {!recording && (
+          <Button variant="outline" size={isElder ? 'lg' : 'sm'} onClick={() => setRecording(true)} className={isElder ? 'min-h-[64px] !text-2xl' : ''}>
+            <Icon name="plus" size={isElder ? 24 : 15} /> Ghi âm thêm
+          </Button>
+        )}
       </div>
 
       {recording && (
         <div className="rounded-3xl border border-border bg-surface p-5 space-y-3">
           <VoiceRecorder onSave={onSave} saving={saving} large={isElder} />
-          <Button variant="ghost" size="sm" onClick={() => setRecording(false)} disabled={saving}>Đóng</Button>
+          <Button variant="ghost" size={isElder ? 'lg' : 'sm'} onClick={() => setRecording(false)} disabled={saving} className={isElder ? 'min-h-[64px] !text-2xl' : ''}>Đóng</Button>
         </div>
       )}
 
       {audio.length === 0 && !recording && (
-        <p className="text-sm font-medium text-ink-soft">Chưa có câu chuyện nào. Ghi âm lời kể của người thân để cả nhà cùng nghe lại nhé.</p>
+        <p className={`font-medium text-ink-soft ${isElder ? 'text-2xl' : 'text-sm'}`}>Chưa có câu chuyện nào. Ghi âm lời kể của người thân để cả nhà cùng nghe lại nhé.</p>
       )}
 
       {audio.map(a => {
@@ -106,31 +109,31 @@ export function MemoryAudioSection({ memoryId, audio, onChanged, autoOpen }: Mem
         return (
           <article key={a.id} className="rounded-3xl border border-border bg-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-3">
-              <p className="text-sm font-bold text-ink">{a.created_by.name ?? 'Người thân'} kể <span className="font-medium text-muted">· {formatDuration(a.duration_sec)}</span></p>
+              <p className={`font-bold text-ink ${isElder ? 'text-2xl' : 'text-sm'}`}>{a.created_by.name ?? 'Người thân'} kể <span className="font-medium text-ink-soft">· {formatDuration(a.duration_sec)}</span></p>
               {canDelete && (
-                <button type="button" onClick={() => setDeleteId(a.id)} aria-label="Xoá bản ghi âm" className="text-muted hover:text-danger transition-colors p-1"><Icon name="trash" size={18} /></button>
+                <button type="button" onClick={() => setDeleteId(a.id)} aria-label="Xoá bản ghi âm" className={`text-ink-soft hover:text-danger transition-colors flex items-center justify-center ${isElder ? 'w-16 h-16' : 'p-1'}`}><Icon name="trash" size={isElder ? 28 : 18} /></button>
               )}
             </div>
-            <audio controls preload="none" src={a.audio_url} className="w-full" />
+            <AudioPlayerBar src={a.audio_url} durationSec={a.duration_sec} big={isElder} />
             {editingId === a.id ? (
               <div className="space-y-2">
                 <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={6} maxLength={20000}
-                  className="w-full rounded-2xl border border-border bg-surface p-3 text-sm text-ink focus:border-primary focus:ring-4 focus:ring-primary/10" />
-                <div className="flex gap-2">
-                  <Button size="sm" loading={savingText} onClick={() => saveText(a)}>Lưu văn bản</Button>
-                  <Button size="sm" variant="ghost" disabled={savingText} onClick={() => setEditingId(null)}>Huỷ</Button>
+                  className={`w-full rounded-2xl border border-border bg-surface p-3 text-ink focus:border-primary focus:ring-4 focus:ring-primary/10 ${isElder ? 'text-2xl' : 'text-sm'}`} />
+                <div className="flex flex-wrap gap-2">
+                  <Button size={isElder ? 'lg' : 'sm'} loading={savingText} onClick={() => saveText(a)} className={isElder ? 'min-h-[64px] !text-2xl' : ''}>Lưu văn bản</Button>
+                  <Button size={isElder ? 'lg' : 'sm'} variant="ghost" disabled={savingText} onClick={() => setEditingId(null)} className={isElder ? 'min-h-[64px] !text-2xl' : ''}>Huỷ</Button>
                 </div>
               </div>
             ) : (
               <>
                 {a.transcript
-                  ? <p className="text-ink-soft leading-relaxed whitespace-pre-wrap text-[15px]">{a.transcript}</p>
-                  : <p className="text-sm text-muted italic">Chưa có văn bản cho lời kể này.</p>}
-                {a.transcript && src === 'ai' && <p className="text-xs font-medium text-muted">Do AI tạo — có thể sai, hãy kiểm tra lại.</p>}
-                {a.transcript && src === 'browser' && <p className="text-xs font-medium text-muted">Do máy nhận dạng — có thể sai, hãy kiểm tra lại.</p>}
+                  ? <p className={`text-ink-soft leading-relaxed whitespace-pre-wrap ${isElder ? 'text-2xl' : 'text-[15px]'}`}>{a.transcript}</p>
+                  : <p className={`text-ink-soft italic ${isElder ? 'text-2xl' : 'text-sm'}`}>Chưa có văn bản cho lời kể này.</p>}
+                {a.transcript && src === 'ai' && <p className={`font-medium text-ink-soft ${isElder ? 'text-2xl' : 'text-xs'}`}>Do AI tạo — có thể sai, hãy kiểm tra lại.</p>}
+                {a.transcript && src === 'browser' && <p className={`font-medium text-ink-soft ${isElder ? 'text-2xl' : 'text-xs'}`}>Do máy nhận dạng — có thể sai, hãy kiểm tra lại.</p>}
                 {canEdit && (
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-                    <button type="button" className="text-sm font-semibold text-primary underline underline-offset-4" onClick={() => { setDraft(a.transcript ?? ''); setEditingId(a.id) }}>
+                    <button type="button" className={`font-semibold text-primary-dark underline underline-offset-4 ${isElder ? 'text-2xl min-h-[56px]' : 'text-sm'}`} onClick={() => { setDraft(a.transcript ?? ''); setEditingId(a.id) }}>
                       {a.transcript ? 'Sửa văn bản' : 'Thêm văn bản'}
                     </button>
                   </div>

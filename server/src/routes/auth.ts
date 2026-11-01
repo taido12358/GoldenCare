@@ -30,6 +30,45 @@ const JWT_EXPIRES = (process.env.JWT_EXPIRES_IN || '7d') as jwt.SignOptions['exp
 const REFRESH_DAYS = parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30')
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || ''
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID)
+
+// Cache Google public certs (PEM keyed by kid) — reused across requests.
+let _googleCertsCache: { data: Record<string, string>; expiresAt: number } | null = null
+async function fetchGooglePublicCerts(): Promise<Record<string, string>> {
+  if (_googleCertsCache && Date.now() < _googleCertsCache.expiresAt) return _googleCertsCache.data
+  try {
+    const resp = await fetch('https://www.googleapis.com/oauth2/v1/certs')
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+    const maxAge = parseInt(resp.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1] ?? '3600')
+    _googleCertsCache = { data: await resp.json() as Record<string, string>, expiresAt: Date.now() + maxAge * 1000 }
+    return _googleCertsCache.data
+  } catch (err) {
+    throw new Error(`Không lấy được Google public certs: ${err instanceof Error ? err.message : String(err)}`)
+  }
+}
+
+// Verify Google ID token. Falls back to manual jwt.verify with 10-minute clock tolerance when
+// the server clock drifts (NTP out of sync), which would otherwise cause "Token used too early".
+async function verifyGoogleIdToken(credential: string, clientId: string) {
+  try {
+    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: clientId })
+    return ticket.getPayload()
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
+    if (!msg.includes('Token used too early')) throw err
+
+    logger.warn('[AUTH/GOOGLE] Clock skew detected — falling back to manual verify with 10min tolerance')
+    const decoded = jwt.decode(credential, { complete: true })
+    if (!decoded?.header?.kid) throw new Error('JWT kid missing')
+    const certs = await fetchGooglePublicCerts()
+    const cert = certs[decoded.header.kid as string]
+    if (!cert) throw new Error('Unknown kid')
+    return jwt.verify(credential, cert, {
+      audience: clientId,
+      issuer: ['accounts.google.com', 'https://accounts.google.com'],
+      clockTolerance: 600,
+    }) as jwt.JwtPayload
+  }
+}
 const WEB_BASE_URL = process.env.WEB_BASE_URL || 'http://localhost:5175'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // SĐT Việt Nam: 10 số, bắt đầu bằng 0 (đầu số di động 03/05/07/08/09) — chấp nhận rộng đầu số
@@ -318,11 +357,11 @@ router.post('/google', googleLoginLimiter, async (req: Request, res: Response): 
   if (!credential) { res.status(400).json({ success: false, error: 'credential là bắt buộc' }); return }
   if (!GOOGLE_CLIENT_ID) { res.status(500).json({ success: false, error: 'Server chưa cấu hình GOOGLE_CLIENT_ID' }); return }
 
-  let payload: { sub: string; email?: string; email_verified?: boolean; name?: string; picture?: string } | undefined
+  let payload: { sub?: string; email?: string; email_verified?: boolean; name?: string; picture?: string } | undefined
   try {
-    const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID })
-    payload = ticket.getPayload()
-  } catch {
+    payload = await verifyGoogleIdToken(credential, GOOGLE_CLIENT_ID) as typeof payload
+  } catch (err) {
+    logger.error('[AUTH/GOOGLE] verifyIdToken failed:', err instanceof Error ? err.message : String(err))
     res.status(401).json({ success: false, error: 'Token Google không hợp lệ' }); return
   }
   if (!payload?.sub) { res.status(401).json({ success: false, error: 'Token Google không hợp lệ' }); return }

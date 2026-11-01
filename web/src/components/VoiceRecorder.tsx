@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AudioPlayerBar } from './AudioPlayerBar'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import {
@@ -117,10 +118,11 @@ export function VoiceRecorder({ onSave, saving = false, large = false, maxSecond
     await onSave({ blob: preview.blob, mimeType: preview.mime, durationSec: preview.duration, transcript: transcript.trim() })
   }
 
-  const big = large ? 'min-h-[64px] text-xl' : 'min-h-[48px] text-base'
+  // `!` vì Button size="lg" tự đặt cỡ chữ và đè text-2xl (đo được 20,25px ở cỡ chữ large) — ràng buộc (ii).
+  const big = large ? 'min-h-[64px] !text-2xl' : 'min-h-[48px] text-base'
   return (
     <section aria-label="Ghi âm kể chuyện" className="space-y-4">
-      {error && <p role="alert" className={`font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3 ${large ? 'text-lg' : 'text-sm'}`}>{error}</p>}
+      {error && <p role="alert" className={`font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3 ${large ? 'text-2xl' : 'text-sm'}`}>{error}</p>}
 
       {phase === 'idle' && (
         <Button onClick={start} size="lg" className={`w-full ${big}`}>
@@ -133,26 +135,26 @@ export function VoiceRecorder({ onSave, saving = false, large = false, maxSecond
           <div className="flex items-center justify-center gap-3 rounded-3xl bg-danger-light px-4 py-5" role="status" aria-live="polite">
             <span className="w-4 h-4 rounded-full bg-danger" aria-hidden />
             <span className={`font-bold text-danger tabular-nums ${large ? 'text-4xl' : 'text-2xl'}`}>{formatDuration(seconds)}</span>
-            <span className={`font-semibold text-danger ${large ? 'text-xl' : 'text-sm'}`}>Đang nghe…</span>
+            <span className={`font-semibold text-danger ${large ? 'text-2xl' : 'text-sm'}`}>Đang nghe…</span>
           </div>
-          {transcript && <p className={`text-ink-soft leading-relaxed rounded-2xl bg-surface border border-border p-4 ${large ? 'text-lg' : 'text-sm'}`}>{transcript}</p>}
+          {transcript && <p className={`text-ink-soft leading-relaxed rounded-2xl bg-surface border border-border p-4 ${large ? 'text-2xl' : 'text-sm'}`}>{transcript}</p>}
           <Button onClick={stop} variant="danger" size="lg" className={`w-full ${big}`}>Dừng lại</Button>
         </div>
       )}
 
       {phase === 'review' && preview && (
         <div className="space-y-4">
-          <audio controls src={preview.url} className="w-full" />
-          <p className={`font-semibold text-ink-soft ${large ? 'text-lg' : 'text-sm'}`}>Đã ghi {formatDuration(preview.duration)}. {you} nghe lại rồi bấm Lưu nhé.</p>
+          <AudioPlayerBar src={preview.url} durationSec={preview.duration} big={large} />
+          <p className={`font-semibold text-ink-soft ${large ? 'text-2xl' : 'text-sm'}`}>Đã ghi {formatDuration(preview.duration)}. {you} nghe lại rồi bấm Lưu nhé.</p>
           <label className="block space-y-1.5">
-            <span className={`font-semibold text-ink ${large ? 'text-lg' : 'text-sm'}`}>Lời kể bằng chữ (không bắt buộc — có thể sửa cho đúng)</span>
+            <span className={`font-semibold text-ink ${large ? 'text-2xl' : 'text-sm'}`}>Lời kể bằng chữ (không bắt buộc — có thể sửa cho đúng)</span>
             <textarea
               value={transcript}
               onChange={e => setTranscript(e.target.value)}
               rows={5}
               maxLength={20000}
               placeholder="Máy có thể tự ghi lại lời kể. Nếu chưa đúng, bác hoặc con cháu gõ sửa ở đây."
-              className={`w-full rounded-2xl border border-border bg-surface p-4 text-ink focus:border-primary focus:ring-4 focus:ring-primary/10 ${large ? 'text-lg' : 'text-sm'}`}
+              className={`w-full rounded-2xl border border-border bg-surface p-4 text-ink focus:border-primary focus:ring-4 focus:ring-primary/10 ${large ? 'text-2xl' : 'text-sm'}`}
             />
           </label>
           <div className="flex flex-col sm:flex-row gap-3">

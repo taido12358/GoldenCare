@@ -197,40 +197,43 @@ interface WidgetEventRow extends RecurringEvent { title: string; event_type: str
 cron.schedule('0 23 * * *', guarded('widget', async () => {
   logger.info('[CRON] Đang cập nhật widget state...')
   try {
-    // 1 truy vấn cho TOÀN BỘ sự kiện công khai (thay vì 1 truy vấn cho mỗi gia đình) rồi gom theo
-    // gia đình trong bộ nhớ; ghi widget_state bằng upsert gộp theo lô.
     const families = await query<{ id: string }>('SELECT id FROM families')
     const today = todayISO()
     const rangeEnd = addDaysISO(today, 7)
-    const allRows = await query<WidgetEventRow & { family_id: string }>(
-      `SELECT family_id, title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, lunar_month, lunar_day,
-              is_leap_month, recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month,
-              DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date
-       FROM calendar_events WHERE is_private=0`
-    )
-    const byFamily = new Map<string, (WidgetEventRow & { family_id: string })[]>()
-    for (const r of allRows) {
-      const list = byFamily.get(r.family_id)
-      if (list) list.push(r); else byFamily.set(r.family_id, [r])
-    }
     const nowIso = new Date().toISOString()
-    const upserts: string[][] = families.map(f => {
-      const events = (byFamily.get(f.id) ?? [])
-        .map(r => {
-          const occ = expandOccurrences(r, today, rangeEnd)[0]
-          return occ ? { title: r.title, event_type: r.event_type, solar_date: occ } : null
-        })
-        .filter((e): e is { title: string; event_type: string; solar_date: string } => e !== null)
-        .sort((a, b) => (a.solar_date < b.solar_date ? -1 : a.solar_date > b.solar_date ? 1 : 0))
-        .slice(0, 3)
-      return [f.id, JSON.stringify({ upcoming_events: events, updated_at: nowIso })]
-    })
-    for (let i = 0; i < upserts.length; i += 500) {
-      const batch = upserts.slice(i, i + 500)
+    // Xử lý theo lô 200 gia đình — tránh load toàn bộ calendar_events vào RAM một lúc.
+    // Mỗi lô dùng IN(...) nên không có N+1, nhưng vẫn giới hạn bộ nhớ mỗi lần.
+    const FAMILY_BATCH = 200
+    for (let fi = 0; fi < families.length; fi += FAMILY_BATCH) {
+      const batch = families.slice(fi, fi + FAMILY_BATCH)
+      const ids = batch.map(f => f.id)
+      const rows = await query<WidgetEventRow & { family_id: string }>(
+        `SELECT family_id, title, event_type, DATE_FORMAT(solar_date,'%Y-%m-%d') AS solar_date, lunar_month, lunar_day,
+                is_leap_month, recurrence, recurrence_interval, recurrence_weekday, recurrence_week_of_month,
+                DATE_FORMAT(recurrence_end_date,'%Y-%m-%d') AS recurrence_end_date
+         FROM calendar_events WHERE is_private=0 AND family_id IN (${ids.map(() => '?').join(',')})`,
+        ids
+      )
+      const byFamily = new Map<string, (WidgetEventRow & { family_id: string })[]>()
+      for (const r of rows) {
+        const list = byFamily.get(r.family_id)
+        if (list) list.push(r); else byFamily.set(r.family_id, [r])
+      }
+      const upserts: string[][] = batch.map(f => {
+        const events = (byFamily.get(f.id) ?? [])
+          .map(r => {
+            const occ = expandOccurrences(r, today, rangeEnd)[0]
+            return occ ? { title: r.title, event_type: r.event_type, solar_date: occ } : null
+          })
+          .filter((e): e is { title: string; event_type: string; solar_date: string } => e !== null)
+          .sort((a, b) => (a.solar_date < b.solar_date ? -1 : a.solar_date > b.solar_date ? 1 : 0))
+          .slice(0, 3)
+        return [f.id, JSON.stringify({ upcoming_events: events, updated_at: nowIso })]
+      })
       await query(
-        `INSERT INTO widget_state (id, family_id, data) VALUES ${batch.map(() => '(UUID(),?,?)').join(',')}
+        `INSERT INTO widget_state (id, family_id, data) VALUES ${upserts.map(() => '(UUID(),?,?)').join(',')}
          ON DUPLICATE KEY UPDATE data=VALUES(data), updated_at=NOW()`,
-        batch.flat()
+        upserts.flat()
       )
     }
     logger.info('[CRON] Xong — đã cập nhật', families.length, 'gia đình')

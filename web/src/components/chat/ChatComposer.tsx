@@ -28,13 +28,17 @@ interface Props {
   onSend: (msg: OutgoingMessage) => Promise<void> | void
   /** Gửi nhanh một trái tim (không cần gõ). */
   onHeart?: () => Promise<void> | void
+  /** Ông bà: ô nhập và nút to, chữ ≥ 24px (ràng buộc ii). */
+  large?: boolean
 }
 
 /**
  * Ô soạn tin cố định ở đáy màn trò chuyện: gõ rồi Enter là gửi (Shift+Enter xuống dòng), nút ảnh, nút ❤ gửi nhanh,
  * và khay "Gợi ý" (câu có sẵn, mẫu theo dịp lễ, soạn bằng AI nếu hệ thống bật).
  */
-export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nhắn gì đó cho người thân…', onSend, onHeart }: Props) {
+export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nhắn gì đó cho người thân…', onSend, onHeart, large = false }: Props) {
+  const btn = large ? 'w-16 h-16' : 'w-11 h-11'
+  const ic = large ? 28 : 20
   const [text, setText] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -98,7 +102,7 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
         <div className="px-3 sm:px-4 pt-3 pb-1 space-y-3 max-h-[45vh] overflow-y-auto animate-fade-in">
           <div className="flex flex-wrap gap-2">
             {QUICK_PHRASES.map(p => (
-              <button key={p} type="button" onClick={() => pick(p)} className="px-3.5 py-2 rounded-full bg-primary-light/60 text-primary text-sm font-semibold hover:bg-primary-light transition-colors">{p}</button>
+              <button key={p} type="button" onClick={() => pick(p)} className={`px-3.5 py-2 rounded-full bg-primary-light text-primary-dark ${large ? 'text-2xl min-h-[56px]' : 'text-sm'} font-semibold hover:brightness-95 transition-colors`}>{p}</button>
             ))}
           </div>
           <div>
@@ -115,7 +119,7 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
               <ul className="mt-2 space-y-1.5">
                 {templates.map(t => (
                   <li key={t.id}>
-                    <button type="button" onClick={() => pick(t.content)} className="w-full text-left text-sm text-ink bg-warm-50 hover:bg-warm-100 rounded-2xl px-3.5 py-2.5 transition-colors">{t.content}</button>
+                    <button type="button" onClick={() => pick(t.content)} className={`w-full text-left ${large ? 'text-2xl' : 'text-sm'} text-ink bg-warm-50 hover:bg-warm-100 rounded-2xl px-3.5 py-2.5 transition-colors`}>{t.content}</button>
                   </li>
                 ))}
               </ul>
@@ -137,23 +141,26 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
         </div>
       )}
 
-      <div className="flex items-end gap-1.5 sm:gap-2 p-2.5 sm:p-3">
+      <div className={`flex items-end gap-1.5 sm:gap-2 p-2.5 sm:p-3 ${large ? 'flex-wrap' : ''}`}>
         <button type="button" onClick={() => setTray(t => !t)} aria-label="Gợi ý lời chúc" aria-expanded={tray}
-          className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${tray ? 'bg-primary text-white' : 'bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary'}`}>
-          <Icon name="sparkle" size={20} />
+          className={`${btn} rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${tray ? 'bg-primary text-white' : 'bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary'}`}>
+          <Icon name="sparkle" size={ic} />
         </button>
         <button type="button" onClick={() => fileRef.current?.click()} aria-label="Gửi ảnh"
-          className="w-11 h-11 rounded-full bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary flex items-center justify-center flex-shrink-0 transition-colors">
-          <Icon name="camera" size={20} />
+          className={`${btn} rounded-full bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary flex items-center justify-center flex-shrink-0 transition-colors`}>
+          <Icon name="camera" size={ic} />
         </button>
-        <button
+        {/* Ông bà không thấy nút chưa dùng được — giữ hàng soạn tin vừa 375px với nút 64px. */}
+        {!large && <button
           type="button"
           aria-label="Gửi tin nhắn thoại (sắp có)"
-          onClick={() => toast.info('Nhắn thoại sắp ra mắt — đang phát triển 🎙️')}
-          className="w-11 h-11 rounded-full bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary flex items-center justify-center flex-shrink-0 transition-colors"
+          onClick={() => toast.info('Nhắn thoại sắp ra mắt — đang phát triển.')}
+          className={`${btn} rounded-full bg-warm-100 text-ink-soft hover:bg-primary-light hover:text-primary flex items-center justify-center flex-shrink-0 transition-colors`}
         >
           <Icon name="microphone" size={20} />
-        </button>
+        </button>}
+        {/* Ông bà: nút công cụ một hàng, ô nhập + nút gửi hàng dưới — ô nhập đủ rộng cho chữ 24px. */}
+        {large && <span aria-hidden="true" className="basis-full h-0" />}
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { setPhoto(e.target.files?.[0] ?? null); e.target.value = '' }} />
 
         <textarea
@@ -168,18 +175,18 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
           }}
           placeholder={placeholder}
           aria-label="Nội dung tin nhắn"
-          className="flex-1 min-w-0 resize-none rounded-3xl border border-border bg-surface px-4 py-3 text-[15px] text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary max-h-[132px]"
+          className={`flex-1 min-w-0 resize-none rounded-3xl border-2 border-border bg-surface px-4 py-3 ${large ? 'text-2xl max-h-[180px]' : 'text-[15px] max-h-[132px]'} text-ink placeholder:text-ink-soft focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary`}
         />
 
         {canSend || !onHeart ? (
           <button type="button" onClick={() => void send()} disabled={!canSend} aria-label="Gửi"
-            className="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40 hover:bg-primary-dark active:scale-95 transition-[background-color,transform]">
-            <Icon name="paper-plane" size={20} weight="fill" />
+            className={`${btn} rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 disabled:opacity-40 hover:bg-primary-dark active:scale-95 transition-[background-color,transform] btn-3d [--lip:rgb(var(--color-primary-lip))]`}>
+            <Icon name="paper-plane" size={ic} weight="fill" />
           </button>
         ) : (
           <button type="button" onClick={() => void onHeart()} disabled={busy || disabled} aria-label="Gửi trái tim"
-            className="w-11 h-11 rounded-full bg-primary-light text-primary flex items-center justify-center flex-shrink-0 hover:bg-primary hover:text-white active:scale-95 transition-[background-color,color,transform] disabled:opacity-40">
-            <Icon name="heart" size={22} weight="fill" />
+            className={`${btn} rounded-full bg-primary-light text-primary flex items-center justify-center flex-shrink-0 hover:bg-primary hover:text-white active:scale-95 transition-[background-color,color,transform] disabled:opacity-40`}>
+            <Icon name="heart" size={large ? 30 : 22} weight="fill" />
           </button>
         )}
       </div>

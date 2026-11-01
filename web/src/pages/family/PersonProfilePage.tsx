@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useFamilyStore } from '../../store/useFamilyStore'
+import { useAuthStore } from '../../store/useAuthStore'
 import { useAppConfig } from '../../hooks/useAppConfig'
 import { familyGroupService, FamilyBranch } from '../../services/familyGroupService'
 import { familyService, FamilyMember } from '../../services/familyService'
@@ -39,6 +40,7 @@ const lunar = (d: number | null, m: number | null, leap: boolean): string | null
 export default function PersonProfilePage() {
   const { pid = '' } = useParams()
   const navigate = useNavigate()
+  const isElder = useAuthStore(s => s.user?.role === 'elder')
   const cfg = useAppConfig()
   const currentFamily = useFamilyStore(s => s.currentFamily)
   const gid = currentFamily?.family_group_id
@@ -262,7 +264,9 @@ export default function PersonProfilePage() {
               <ul className="text-sm text-ink-soft space-y-1">
                 {pEvents.map(e => (
                   <li key={e.id} className="flex justify-between gap-3">
-                    <Link to={`/calendar/event/${e.id}`} className="font-semibold text-primary hover:underline">{e.title}</Link>
+                    {isElder
+                      ? <span className="font-semibold text-ink">{e.title}</span>
+                      : <Link to={`/calendar/event/${e.id}`} className="font-semibold text-primary hover:underline">{e.title}</Link>}
                     <span className="text-xs text-muted">{e.recurrence === 'lunar_yearly' && e.lunar_day && e.lunar_month ? `${e.lunar_day}/${e.lunar_month}${e.is_leap_month ? ' nhuận' : ''} âm lịch hằng năm` : e.solar_date ? `${formatViDate(e.solar_date.slice(5))} hằng năm`.replace(/^(\d{2})-(\d{2})/, '$2/$1') : ''}</span>
                   </li>
                 ))}

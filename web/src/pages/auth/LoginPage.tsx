@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
 import { GoogleSignInButton } from '../../components/GoogleSignInButton'
 import { AuthSplitLayout } from '../../components/AuthSplitLayout'
+import { Icon } from '../../components/Icon'
 import { authService } from '../../services/authService'
 import { usePostLogin } from '../../hooks/usePostLogin'
 import { getFriendlyErrorMessage, getRetryAfterSeconds } from '../../utils/errorMessage'
@@ -50,8 +51,8 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      await authService.requestOtp(cleaned)
-      navigate('/otp', { state: { phone: cleaned } })
+      const res = await authService.requestOtp(cleaned)
+      navigate('/otp', { state: { phone: cleaned, expiresIn: res.data.data.expires_in_seconds } })
     } catch (err) {
       // Đọc thông điệp thật từ server (vd 429 rate-limit) thay vì chuỗi cứng — trước đây
       // luôn hiện "Không thể gửi OTP..." kể cả khi lỗi là do gửi quá nhiều lần.
@@ -71,8 +72,8 @@ export default function LoginPage() {
     setError('')
     setLoading(true)
     try {
-      await authService.requestEmailOtp(cleaned)
-      navigate('/email-otp', { state: { email: cleaned } })
+      const res = await authService.requestEmailOtp(cleaned)
+      navigate('/email-otp', { state: { email: cleaned, expiresIn: res.data.data.expires_in_seconds } })
     } catch (err) {
       setError(getFriendlyErrorMessage(err, 'Không thể gửi email. Vui lòng thử lại.'))
       const retryAfter = getRetryAfterSeconds(err)
@@ -99,82 +100,74 @@ export default function LoginPage() {
   // không áp dụng cho bên kia.
   const switchMethod = (m: Method) => { setMethod(m); setError(''); setCooldown(0) }
 
+  const tabClass = (on: boolean) =>
+    `flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full text-sm font-bold transition-colors ${on ? 'bg-surface text-primary-dark shadow-sm' : 'text-ink-soft hover:text-ink'}`
+
+  // Thiết kế `03 · Xác thực & Onboarding` → "Đăng nhập" (Default + "Lỗi & giới hạn gửi lại").
   return (
-    <AuthSplitLayout
-      eyebrow="Bạn có thể dễ dàng"
-      headline="Thiết lập các sự kiện thân mật của gia đình và lưu giữ kỷ niệm."
-    >
-      <h2 className="text-2xl font-extrabold text-ink tracking-tight mb-2">Xin chào! 👋</h2>
-      <p className="text-sm font-medium text-ink-soft mb-6">
-        {method === 'phone' ? 'Nhập số điện thoại để kết nối cùng gia đình' : 'Nhập email để nhận mã đăng nhập'}
+    <AuthSplitLayout showSocial>
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Đăng nhập hoặc tạo tài khoản</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+        {smsEnabled ? 'Nhập email hoặc số điện thoại, chúng tôi gửi mã gồm 6 số.' : 'Nhập email, chúng tôi gửi mã gồm 6 số.'} Không cần đặt mật khẩu.
       </p>
 
-      {/* Toggle SĐT / Email — py-3.5 để vùng chạm đạt tối thiểu ~48px, dễ bấm hơn cho người lớn tuổi
-          (đề xuất từ Gemini UI/UX review, xem logs/ai-agent). */}
+      {/* Tab Email / Số điện thoại — chỉ khi server bật đăng nhập SMS (production đang tắt). */}
       {smsEnabled && (
-        <div className="flex gap-1 p-1 bg-warm-50 rounded-2xl mb-6 border border-border/60">
-          <button
-            type="button"
-            onClick={() => switchMethod('phone')}
-            className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'phone' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
-          >
-            📱 Số điện thoại
+        <div role="tablist" className="mt-5 flex gap-1 p-1 rounded-full bg-primary-light">
+          <button type="button" role="tab" aria-selected={method === 'email'} onClick={() => switchMethod('email')} className={tabClass(method === 'email')}>
+            <Icon name="envelope" size={18} /> Email
           </button>
-          <button
-            type="button"
-            onClick={() => switchMethod('email')}
-            className={`flex-1 py-3.5 rounded-xl text-sm font-bold active:scale-95 transition-[background-color,color,box-shadow,transform] ${method === 'email' ? 'bg-surface text-primary shadow-sm' : 'text-ink-faint hover:text-ink-soft'}`}
-          >
-            ✉️ Email
+          <button type="button" role="tab" aria-selected={method === 'phone'} onClick={() => switchMethod('phone')} className={tabClass(method === 'phone')}>
+            <Icon name="phone" size={18} /> Số điện thoại
           </button>
         </div>
       )}
 
       {method === 'phone' ? (
-        <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handlePhoneSubmit} className="mt-5 flex flex-col gap-4">
           <Input
-            label="Số điện thoại"
+            label="Số điện thoại của bạn"
             type="tel"
             placeholder="0912 345 678"
             value={phone}
-            onChange={e => setPhone(e.target.value)}
-            error={error}
-            leftIcon={<span className="text-base font-semibold mr-1">🇻🇳</span>}
+            onChange={e => { setPhone(e.target.value); setError('') }}
+            error={cooldown > 0 ? undefined : error}
+            hint="Chúng tôi chỉ dùng số này để nhắn mã đăng nhập."
             autoFocus
             uiSize="lg"
           />
-          <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full mt-2">
-            {cooldown > 0 ? `Thử lại sau ${cooldown} giây` : 'Gửi mã xác thực OTP'}
-          </Button>
+          <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full">Gửi mã đăng nhập</Button>
         </form>
       ) : (
-        <form onSubmit={handleEmailSubmit} className="flex flex-col gap-5">
+        <form onSubmit={handleEmailSubmit} className="mt-5 flex flex-col gap-4">
           <Input
-            label="Email"
+            label="Email của bạn"
             type="email"
             placeholder="ban@example.com"
             value={email}
-            onChange={e => setEmail(e.target.value)}
-            error={error}
-            leftIcon={<span className="text-base mr-1">✉️</span>}
+            onChange={e => { setEmail(e.target.value); setError('') }}
+            error={cooldown > 0 ? undefined : error}
+            hint="Chúng tôi chỉ dùng email này để gửi mã đăng nhập. Chưa có tài khoản thì sẽ tự tạo."
             autoFocus
             uiSize="lg"
           />
-          <p className="text-xs text-ink-soft -mt-2">Chưa có tài khoản? Nhập email — tài khoản sẽ được tạo tự động, không cần mật khẩu.</p>
-          <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full mt-2">
-            {cooldown > 0 ? `Thử lại sau ${cooldown} giây` : 'Gửi mã qua email'}
-          </Button>
+          <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full">Gửi mã đăng nhập</Button>
         </form>
+      )}
+
+      {cooldown > 0 && (
+        <p role="alert" className="mt-4 flex items-center gap-3 rounded-2xl border-2 border-danger bg-danger-light px-4 py-3 text-sm font-bold text-danger">
+          <Icon name="warning" size={20} className="flex-shrink-0" /> Bạn thử lại sau {cooldown} giây nữa
+        </p>
       )}
 
       {hasGoogleAuth && (
         <>
-          <div className="flex items-center gap-3 my-6">
+          <div className="flex items-center gap-3 my-5">
             <div className="flex-1 h-px bg-border" />
-            <span className="text-xs font-bold text-ink-faint uppercase tracking-wider">hoặc</span>
+            <span className="text-xs font-bold text-ink-soft uppercase tracking-wider">hoặc</span>
             <div className="flex-1 h-px bg-border" />
           </div>
-
           <div className="relative">
             {googleLoading && (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface/70 rounded-full">
@@ -187,16 +180,22 @@ export default function LoginPage() {
         </>
       )}
 
-      {/* text-sm thay vì text-xs — chữ 12px quá nhỏ để đọc rõ với người lớn tuổi (Gemini UI/UX review). */}
-      <p className="text-sm text-center text-ink-faint font-medium mt-6 leading-relaxed">
-        Bằng cách tiếp tục, bạn đồng ý với{' '}
-        <a href="/privacy" className="text-primary hover:text-primary-dark font-semibold underline underline-offset-2">
-          Chính sách bảo mật
-        </a>{' '}và{' '}
-        <a href="/terms" className="text-primary hover:text-primary-dark font-semibold underline underline-offset-2">
-          Điều khoản sử dụng
-        </a>
-      </p>
+      {/* Ông bà không tự đăng nhập bằng email — con cháu tạo tài khoản và đưa mã QR (trang /pair). */}
+      <div className="mt-5 flex gap-3 rounded-2xl bg-primary-light px-4 py-4">
+        <Icon name="qr-code" size={24} className="text-primary-dark flex-shrink-0" />
+        <div>
+          <p className="text-sm font-bold text-primary-dark">Ông bà đăng nhập ở đây?</p>
+          <p className="mt-1 text-sm text-ink">Không cần nhớ mật khẩu — nhờ con cháu mở mục Gia đình và đưa mã QR để quét.</p>
+        </div>
+      </div>
+
+      {cooldown <= 0 && (
+        <p className="mt-5 text-xs font-semibold text-center text-ink-soft leading-relaxed">
+          Tiếp tục nghĩa là bạn đồng ý với{' '}
+          <Link to="/terms" className="underline underline-offset-2 hover:text-primary-dark">Điều khoản sử dụng</Link> và{' '}
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-primary-dark">Chính sách bảo mật</Link>.
+        </p>
+      )}
     </AuthSplitLayout>
   )
 }

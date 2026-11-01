@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Card } from './Card'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { authService } from '../services/authService'
@@ -44,7 +43,7 @@ export function HealthSharingToggle() {
   }
 
   return (
-    <Card padding="lg" className="bg-surface border border-border/60 space-y-3">
+    <div className="py-4 space-y-3">
       <div className="flex items-center gap-3">
         <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="shield" size={22} /></span>
         <div className="min-w-0">
@@ -75,6 +74,6 @@ export function HealthSharingToggle() {
           </div>
         </div>
       )}
-    </Card>
+    </div>
   )
 }

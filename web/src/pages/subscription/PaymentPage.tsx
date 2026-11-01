@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { subscriptionService } from '../../services/subscriptionService'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
-import { PageHeader } from '../../components/PageHeader'
+import { SubPageHeader } from '../../components/SubPageHeader'
 import { Icon } from '../../components/Icon'
 import { PLANS, PAYMENT_METHODS } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
@@ -45,49 +44,44 @@ export default function PaymentPage() {
   }
 
   // Ông bà (role: elder) không bao giờ thấy thông báo thanh toán
-  if (user?.role === 'elder') return (
-    <div className="page-container text-center py-12">
-      <p className="text-muted">Tính năng này không khả dụng.</p>
-    </div>
-  )
+  if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
 
   return (
-    <div className="page-container max-w-md animate-fade-in space-y-6">
-      <PageHeader
-        icon={<Icon name="wallet" size={22} />}
-        title="Thanh toán"
-        subtitle="Hoàn tất nâng cấp gói lưu trữ cho gia đình"
-        backTo="/subscription"
-        backLabel="Quay lại Gói dịch vụ"
-      />
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <SubPageHeader backTo="/subscription" backLabel="Quay lại Gói dịch vụ" icon="wallet" title="Thanh toán" subtitle="Chuyển khoản qua mã QR — gói kích hoạt ngay khi ngân hàng xác nhận" />
 
-      {/* Summary */}
-      <div className="bg-gradient-to-r from-primary to-primary-mid text-white rounded-3xl p-5 shadow-premium">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+      <div className="space-y-4">
+      {/* Gói đã chọn */}
+      <div className="bg-figma-gradient text-on-primary rounded-4xl p-5 md:p-6">
         <div className="flex justify-between items-center">
           <div>
             <p className="font-extrabold text-lg">Gói {plan.label}</p>
             <p className="text-sm font-medium text-white/85">{plan.storageGb} GB lưu trữ / tháng</p>
           </div>
-          <p className="text-2xl font-black">{formatVnd(plan.price)}</p>
+          <p className="font-display text-2xl font-extrabold">{formatVnd(plan.price)}</p>
         </div>
-        <p className="text-xs font-medium text-white/80 mt-2 pt-2 border-t border-white/20">
-          Tự động gia hạn hàng tháng · Huỷ bất kỳ lúc nào trong Cài đặt
+        {/* Server không tự trừ tiền định kỳ: mỗi lần thanh toán cộng thêm 30 ngày (routes/subscription.ts). */}
+        <p className="text-xs font-semibold opacity-90 mt-2 pt-2 border-t border-surface/30">
+          Thanh toán một lần cho 30 ngày · Không tự động trừ tiền · Gia hạn ở trang Gói dịch vụ
         </p>
       </div>
 
       {currentFamily && (
-        <p className="text-xs font-medium text-muted text-center -mt-2">
+        <p className="text-sm text-ink-soft">
           Nâng cấp cho gia đình: <span className="font-bold text-ink-soft">{currentFamily.name}</span>
         </p>
       )}
 
-      {/* Payment methods */}
-      <Card padding="md" className="bg-surface space-y-3">
+      </div>
+
+      {/* Phương thức thanh toán */}
+      <section className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3" aria-label="Phương thức thanh toán">
         <p className="font-bold text-ink ml-0.5">Phương thức thanh toán</p>
         {PAYMENT_METHODS.map(pm => (
           <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-[transform,border-color,background-color] active:scale-98 ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-warm-50'}`}>
             <input type="radio" name="payment" value={pm.id} checked={method === pm.id} onChange={() => setMethod(pm.id)} className="sr-only" />
-            <span className="text-2xl">{pm.icon}</span>
+            <span className="w-10 h-10 rounded-xl bg-surface text-primary-dark flex items-center justify-center flex-shrink-0"><Icon name="qr-code" size={22} /></span>
             <span className="font-bold text-ink-soft">{pm.label}</span>
             <span className={`ml-auto w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${method === pm.id ? 'border-primary' : 'border-border'}`}>
               {method === pm.id && <span className="w-2.5 h-2.5 rounded-full bg-primary" />}
@@ -100,8 +94,9 @@ export default function PaymentPage() {
         <Button onClick={handleCheckout} loading={loading} size="lg" className="w-full mt-2">
           Thanh toán {formatVnd(plan.price)}
         </Button>
-        <p className="text-xs text-center font-medium text-muted">🔒 Giao dịch được mã hoá và bảo mật</p>
-      </Card>
+        <p className="text-xs text-center font-semibold text-ink-soft flex items-center justify-center gap-1.5"><Icon name="lock" size={14} /> Giao dịch được mã hoá và bảo mật</p>
+      </section>
+      </div>
     </div>
   )
 }

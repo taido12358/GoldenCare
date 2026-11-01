@@ -11,7 +11,10 @@ import { Button } from '../../components/Button'
 import { Input, Select } from '../../components/Input'
 import { Card } from '../../components/Card'
 import { Avatar } from '../../components/Avatar'
-import { PageHeader } from '../../components/PageHeader'
+import { SubPageHeader } from '../../components/SubPageHeader'
+import { Skeleton } from '../../components/Skeleton'
+import { StateEmpty, StateError } from '../../components/StateBlocks'
+import { Navigate } from 'react-router-dom'
 import { LineChart } from '../../components/Charts'
 import { Icon } from '../../components/Icon'
 import { toast } from '../../store/useToastStore'
@@ -55,8 +58,12 @@ export default function BMIPage() {
       .then(r => setHistory(r.data.data.records)).catch(() => {})
   }
 
+  // Trạng thái cột lịch sử: đang tải · lỗi (có Thử lại) · rỗng — không để lỗi trông như "chưa có lần đo".
+  const [bmiState, setBmiState] = useState<'loading' | 'ok' | 'error'>('loading')
   const loadBmiHistory = () => {
-    healthService.getBMIHistory(50).then(r => setBmiHistory(r.data.data.records)).catch(() => {})
+    healthService.getBMIHistory(50)
+      .then(r => { setBmiHistory(r.data.data.records); setBmiState('ok') })
+      .catch(() => setBmiState(s => s === 'ok' ? 'ok' : 'error'))
   }
 
   useEffect(() => { loadHistory() }, [chartDays]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -203,15 +210,22 @@ export default function BMIPage() {
 
   const bmiColor = result ? result.bmi < 18.5 ? 'text-info' : result.bmi < 25 ? 'text-success' : result.bmi < 30 ? 'text-warning' : 'text-danger' : ''
 
+  // Ông bà dùng màn "Sức khoẻ của tôi" chữ lớn (ràng buộc ii).
+  if (user?.role === 'elder') return <Navigate to="/health" replace />
+
+  // Thiết kế `08 · Sức khoẻ` → "BMI": hai cột — trái nhập & kết quả, phải xu hướng & lịch sử.
   return (
-    <div className="page-container max-w-xl animate-fade-in space-y-6">
-      <PageHeader
-        icon={<Icon name="scale" size={22} />}
-        title="Tính chỉ số BMI & TDEE"
-        subtitle="Đánh giá cân nặng cơ thể và tính lượng năng lượng tiêu thụ hàng ngày"
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <SubPageHeader
         backTo="/health"
-        backLabel="Quay lại Sức khỏe"
+        backLabel="Quay lại Sức khoẻ"
+        icon="scale"
+        title="Chỉ số cơ thể BMI"
+        subtitle="Tính BMI và nhu cầu năng lượng mỗi ngày — chỉ để tham khảo, không phải chẩn đoán"
       />
+
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,352fr)_minmax(0,340fr)] lg:grid-cols-2 gap-5 items-start">
+      <div className="space-y-5 min-w-0">
 
       <Card padding="lg" className="bg-surface space-y-5">
         {/* Ảnh đại diện + tuổi — cá nhân hoá chỉ số tính bên dưới */}
@@ -224,7 +238,7 @@ export default function BMIPage() {
             aria-label="Đổi ảnh đại diện"
           >
             <Avatar src={user?.avatar_url} name={user?.name} size="xl" ring className="ring-4 ring-primary/10" />
-            <span className="absolute inset-0 rounded-full bg-ink/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center leading-tight px-1">
+            <span className="absolute inset-0 rounded-full bg-scrim/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold text-center leading-tight px-1">
               {avatarUploading ? 'Đang tải...' : <><Icon name="camera" size={12} className="inline -mt-0.5" /> Đổi ảnh</>}
             </span>
           </button>
@@ -291,7 +305,7 @@ export default function BMIPage() {
         />
 
         {errors.form && <p className="text-sm font-semibold text-danger">{errors.form}</p>}
-        <Button onClick={handleCalc} loading={loading} className="w-full mt-2">
+        <Button onClick={handleCalc} loading={loading} className="w-full md:w-auto lg:w-full mt-2">
           Tính toán ngay chỉ số cơ thể
         </Button>
       </Card>
@@ -334,7 +348,7 @@ export default function BMIPage() {
                 </span>
                 {bmiDelta !== null && bmiDelta !== 0 && (
                   <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${bmiDelta < 0 ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>
-                    {bmiDelta > 0 ? '▲' : '▼'} {Math.abs(bmiDelta)} so với lần trước
+                    {bmiDelta > 0 ? 'Tăng' : 'Giảm'} {Math.abs(bmiDelta)} so với lần trước
                   </span>
                 )}
               </div>
@@ -429,6 +443,19 @@ export default function BMIPage() {
         )
       })()}
 
+      </div>
+
+      <div className="space-y-5 min-w-0">
+      {bmiState === 'loading' && bmiHistory.length === 0 && (
+        <div className="space-y-5" aria-busy="true"><Skeleton className="h-56 w-full !rounded-4xl" /><Skeleton className="h-40 w-full !rounded-4xl" /></div>
+      )}
+      {bmiState === 'error' && (
+        <StateError title="Chưa tải được lịch sử đo" onRetry={() => { setBmiState('loading'); loadBmiHistory(); loadHistory() }} />
+      )}
+      {bmiState === 'ok' && bmiHistory.length === 0 && weightPoints.length < 2 && (
+        <StateEmpty icon="scale" title="Chưa có lần đo nào" message="Nhập cân nặng, chiều cao rồi bấm Tính để xem chỉ số và theo dõi thay đổi theo thời gian." />
+      )}
+
       {/* Xu hướng cân nặng + mục tiêu */}
       {weightPoints.length >= 2 && (
         <Card padding="lg" className="bg-surface space-y-4">
@@ -468,7 +495,7 @@ export default function BMIPage() {
                   <div className="flex items-center justify-between text-xs font-bold text-muted mb-1.5">
                     <span>Mục tiêu: {goalKg} kg</span>
                     <span className={goalDelta! <= 0 ? 'text-success' : 'text-warning'}>
-                      {goalDelta! <= 0 ? `Đã đạt! ▼ ${Math.abs(goalDelta!)} kg` : `Cần giảm ${goalDelta} kg nữa`}
+                      {goalDelta! <= 0 ? `Đã đạt mục tiêu (thấp hơn ${Math.abs(goalDelta!)} kg)` : `Cần giảm ${goalDelta} kg nữa`}
                     </span>
                   </div>
                   <div className="h-2 bg-warm-100 rounded-full overflow-hidden">
@@ -487,7 +514,7 @@ export default function BMIPage() {
 
           {weightDelta !== 0 && (
             <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-extrabold border ${weightDelta < 0 ? 'bg-success-light text-success border-success/20' : 'bg-warning-light text-warning border-warning/20'}`}>
-              {weightDelta > 0 ? '▲ Tăng' : '▼ Giảm'} {Math.abs(weightDelta)} kg trong {chartDays} ngày
+              {weightDelta > 0 ? 'Tăng' : 'Giảm'} {Math.abs(weightDelta)} kg trong {chartDays} ngày
             </span>
           )}
           <LineChart data={weightPoints} />
@@ -559,7 +586,7 @@ export default function BMIPage() {
                     </div>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
                       <span className={`font-extrabold text-sm ${wChanged ? 'text-ink' : 'text-muted'}`}>
-                        {wChanged && prevW !== null && <span className={`text-[10px] mr-0.5 ${w < prevW ? 'text-success' : 'text-warning'}`}>{w < prevW ? '▼' : '▲'}</span>}
+                        {wChanged && prevW !== null && <span className={`text-[10px] mr-0.5 ${w < prevW ? 'text-success' : 'text-warning'}`}>{w < prevW ? 'Giảm' : 'Tăng'}</span>}
                         {w} kg
                       </span>
                       {hChanged && (
@@ -580,6 +607,8 @@ export default function BMIPage() {
           </div>
         </Card>
       )}
+      </div>
+      </div>
     </div>
   )
 }

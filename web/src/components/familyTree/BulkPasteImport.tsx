@@ -4,6 +4,7 @@ import { Badge } from '../Badge'
 import { ImportResult, familyTreeService } from '../../services/familyTreeService'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { toast } from '../../store/useToastStore'
+import { ImportConfirmBox } from './ImportConfirmBox'
 
 interface BranchOpt { id: string; name: string }
 interface BulkPasteImportProps {
@@ -54,6 +55,10 @@ export function BulkPasteImport({ gid, branches, defaultFamilyId, onDone }: Bulk
   }
 
   const errors = result?.issues.filter(i => i.level === 'error') ?? []
+  // Server trả 409 kèm `ok: false` + `needs_confirmation` khi chỉ còn quan hệ bất thường cần xác nhận —
+  // đó KHÔNG phải lỗi: hiện hộp "Cần bạn xác nhận" rồi mới gửi lại với force=true.
+  const needsConfirm = !!result?.needs_confirmation && errors.length === 0
+  const valid = !!result && errors.length === 0
   const warnings = [...(result?.issues.filter(i => i.level === 'warning') ?? []), ...(result?.confirmations ?? [])]
 
   return (
@@ -76,14 +81,14 @@ export function BulkPasteImport({ gid, branches, defaultFamilyId, onDone }: Bulk
       )}
       <div className="flex gap-2">
         <Button type="button" variant="outline" loading={busy === 'check'} disabled={!text.trim()} onClick={() => void run(true)}>Kiểm tra</Button>
-        <Button type="button" loading={busy === 'save'} disabled={!result?.ok || (result.needs_confirmation ?? false)} onClick={() => void run(false)}>Lưu vào cây</Button>
+        <Button type="button" loading={busy === 'save'} disabled={!valid || needsConfirm} onClick={() => void run(false)}>Lưu vào cây</Button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
       {result && (
         <div className="space-y-2" aria-live="polite">
           <p className="text-sm font-semibold text-ink">
-            {result.ok ? `Hợp lệ: ${result.summary.people} người, ${result.summary.parents} quan hệ cha/mẹ, ${result.summary.unions} cặp vợ chồng.` : `Có ${errors.length} lỗi — chưa lưu được. Sửa các dòng bên dưới rồi bấm Kiểm tra lại.`}
+            {errors.length > 0 ? `Có ${errors.length} lỗi — chưa lưu được. Sửa các dòng bên dưới rồi bấm Kiểm tra lại.` : `Hợp lệ: ${result.summary.people} người, ${result.summary.parents} quan hệ cha/mẹ, ${result.summary.unions} cặp vợ chồng.`}
           </p>
           {(errors.length > 0 || warnings.length > 0) && (
             <ul className="max-h-60 overflow-auto rounded-xl border border-border divide-y divide-border text-sm">
@@ -95,12 +100,7 @@ export function BulkPasteImport({ gid, branches, defaultFamilyId, onDone }: Bulk
               ))}
             </ul>
           )}
-          {result.ok && result.needs_confirmation && (
-            <div className="rounded-xl bg-secondary-light p-3 text-sm space-y-2">
-              <p className="font-semibold text-secondary">Có quan hệ bất thường (ví dụ cha/mẹ nhỏ tuổi hơn con). Nếu đúng như vậy, bạn có thể vẫn lưu.</p>
-              <Button type="button" size="sm" variant="danger" loading={busy === 'save'} onClick={() => void run(false, true)}>Vẫn lưu</Button>
-            </div>
-          )}
+          {needsConfirm && <ImportConfirmBox source="list" busy={busy === 'save'} onConfirm={() => void run(false, true)} />}
         </div>
       )}
     </div>

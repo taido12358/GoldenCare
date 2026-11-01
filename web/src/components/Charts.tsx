@@ -22,18 +22,24 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
   const max = Math.max(goal ?? 0, ...data.map(d => d.value), 1)
   // 6px = gap-1.5 giữa các cột.
   const minWidth = minBarWidth ? data.length * minBarWidth + Math.max(data.length - 1, 0) * 6 : undefined
+  // Cột cột và hàng nhãn dùng CHUNG một lưới n cột bằng nhau (minmax(0,1fr)): nhãn dài ("30/10") không được nới
+  // rộng cột của nó như flex-1 trước đây — làm hàng nhãn lệch dần sang phải so với cột và tràn mép.
+  const cols = { gridTemplateColumns: `repeat(${Math.max(data.length, 1)}, minmax(0, 1fr))` }
+  // Nhiều cột (14 ngày) mà không cuộn ngang: hiện nhãn cách một, luôn giữ nhãn đang nổi bật (hôm nay).
+  const sparse = !minWidth && data.length > 10
+  const showLabel = (i: number, d: Bar): boolean => !sparse || !!d.highlight || (data.length - 1 - i) % 2 === 0
   return (
     // p-1 -m-1: overflow-x-auto cũng cắt theo trục dọc — chừa 4px để vòng ring-2 của cột nổi bật (+offset 1px)
     // không bị cắt ở mép, âm margin để bố cục bên ngoài không đổi.
     <div className={minWidth ? 'overflow-x-auto p-1 -m-1' : undefined}>
       <div style={minWidth ? { minWidth } : undefined}>
         {/* mt-5: chừa chỗ cho số liệu của cột cao nhất, không để bị cắt ở mép trên khung. */}
-        <div className={`relative flex items-end gap-1.5 ${showValues ? 'mt-5' : ''}`} style={{ height }}>
+        <div className={`relative grid items-end gap-1.5 ${showValues ? 'mt-5' : ''}`} style={{ height, ...cols }}>
           {goal && goal > 0 && (
-            <div className="absolute left-0 right-0 border-t-2 border-dashed border-amber-300 z-10" style={{ bottom: `${Math.min((goal / max) * 100, 100)}%` }}>
+            <div className="absolute left-0 right-0 border-t-2 border-dashed border-secondary/60 z-10" style={{ bottom: `${Math.min((goal / max) * 100, 100)}%` }}>
               {/* text-xs (rem) thay vì text-[10px] (px cố định) — nhãn trục cần co giãn theo cỡ chữ
                   người dùng chọn (data-font-scale ở :root, xem index.css), px cố định thì không. */}
-              <span className="absolute -top-4 right-0 text-xs font-bold text-amber-500">🎯 {fmt(goal)}</span>
+              <span className="absolute -top-[11px] right-0 px-1.5 rounded-md bg-surface/90 text-xs font-bold leading-5 text-secondary">Mục tiêu {fmt(goal)}</span>
             </div>
           )}
           {data.map((d, i) => {
@@ -43,7 +49,7 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
             return (
               <div
                 key={i}
-                className="relative flex-1 h-full flex flex-col justify-end items-center"
+                className="relative min-w-0 h-full flex flex-col justify-end items-center"
                 title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
               >
                 {showValues && (
@@ -66,9 +72,11 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
             )
           })}
         </div>
-        <div className="flex gap-1.5 mt-1.5">
+        <div className="grid gap-1.5 mt-1.5" style={cols}>
           {data.map((d, i) => (
-            <div key={i} className={`flex-1 text-center text-xs font-bold ${d.highlight ? 'text-primary' : 'text-muted'}`}>{d.label}</div>
+            <div key={i} className={`min-w-0 text-center text-xs font-bold whitespace-nowrap ${d.highlight ? 'text-primary' : 'text-muted'}`}>
+              {showLabel(i, d) ? d.label : ''}
+            </div>
           ))}
         </div>
       </div>

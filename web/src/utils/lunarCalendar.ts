@@ -206,6 +206,13 @@ export function lunarToSolar(
   return jdToDate(monthStart + lunarDay - 1)
 }
 
+/** Tên năm Âm lịch theo Can Chi, vd 2026 → "Bính Ngọ". */
+export function getCanChiYear(lunarYear: number): string {
+  const CAN = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ']
+  const CHI = ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi']
+  return `${CAN[lunarYear % 10]} ${CHI[lunarYear % 12]}`
+}
+
 /** Tên tháng Âm lịch tiếng Việt. */
 export function getLunarMonthName(month: number): string {
   const names = ['', 'Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Mười Một', 'Chạp']

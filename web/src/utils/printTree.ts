@@ -1,4 +1,5 @@
 import { layoutTree } from './treeLayout'
+import { palette } from '../config/theme'
 
 /**
  * In gia phả (TASK-047) — sinh HTML tĩnh ở CLIENT để in/lưu PDF bằng hộp thoại in của trình duyệt (dữ liệu không đi ra dịch vụ ngoài).
@@ -51,11 +52,11 @@ const STYLE = `
   @page { size: A4 portrait; margin: 16mm }
   body { font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #222; line-height: 1.45 }
   h1 { font-size: 22pt; margin: 0 0 4pt } .sub { color: #666; font-size: 10pt; margin-bottom: 14pt }
-  h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid #e25c31; break-after: avoid }
+  h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid ${palette.primary.DEFAULT}; break-after: avoid }
   .p { break-inside: avoid; margin: 0 0 7pt; font-size: 11pt } .p b { font-size: 12pt } .meta { color: #555; font-size: 10pt }
   .dead::before { content: '† ' } @media print { .noprint { display: none } }
   .bar { position: sticky; top: 0; background: #fff; padding: 8pt 0; border-bottom: 1px solid #ddd; margin-bottom: 10pt }
-  .bar button { font-size: 11pt; padding: 6pt 14pt; border: 0; border-radius: 8pt; background: #e25c31; color: #fff; cursor: pointer }`
+  .bar button { font-size: 11pt; padding: 6pt 14pt; border: 0; border-radius: 8pt; background: ${palette.primary.DEFAULT}; color: ${palette.onPrimary}; cursor: pointer }`
 
 /** "Sổ gia phả": danh sách theo đời, mỗi người kèm cha mẹ và vợ/chồng. */
 export function buildBookHtml(data: PrintData, today: string): string {
@@ -101,7 +102,7 @@ export function buildDiagramHtml(data: PrintData, today: string): string {
       `<text x="${n.x + 7}" y="${n.y + 19}" font-size="12" font-weight="700" fill="#111">${p.is_deceased ? '† ' : ''}${esc(name)}</text>` +
       `<text x="${n.x + 7}" y="${n.y + 36}" font-size="10.5" fill="#555">${esc(lifeText(p))}</text></g>`
   }).join('')
-  const lines = layout.edges.map(e => `<path d="${e.d}" fill="none" stroke="${e.kind === 'union' ? '#e25c31' : '#999'}" stroke-width="${e.kind === 'union' ? 1.8 : 1.2}"${e.secondary || e.ended ? ' stroke-dasharray="4 3"' : ''}/>`).join('')
+  const lines = layout.edges.map(e => `<path d="${e.d}" fill="none" stroke="${e.kind === 'union' ? palette.primary.DEFAULT : '#999'}" stroke-width="${e.kind === 'union' ? 1.8 : 1.2}"${e.secondary || e.ended ? ' stroke-dasharray="4 3"' : ''}/>`).join('')
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Sơ đồ ${esc(data.group_name)}</title><style>${STYLE.replace('A4 portrait', 'A3 landscape')} svg{width:100%;height:auto}</style></head><body>
 <div class="bar noprint"><button onclick="window.print()">In / Lưu PDF</button></div>
 <h1>Sơ đồ dòng họ ${esc(data.group_name)}</h1><div class="sub">${data.persons.length} người · xuất ngày ${esc(today)}</div>

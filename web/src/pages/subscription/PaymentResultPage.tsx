@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { PairQr } from '../../components/PairQr'
 import { PLANS, SUPPORT_EMAIL } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 import { useFamilyStore } from '../../store/useFamilyStore'
+import { useAuthStore } from '../../store/useAuthStore'
 import { subscriptionService } from '../../services/subscriptionService'
 import type { PayosQr } from '../../services/subscriptionService'
 import { toast } from '../../store/useToastStore'
@@ -20,6 +21,7 @@ interface PendingPayment { transactionId?: string; plan?: string; isPending?: bo
 function formatVnd(n: number) { return `${n.toLocaleString('vi-VN')}đ` }
 
 export default function PaymentResultPage() {
+  const isElder = useAuthStore(s => s.user?.role === 'elder')
   const navigate    = useNavigate()
   const location    = useLocation()
   const { currentFamily } = useFamilyStore()
@@ -118,6 +120,9 @@ export default function PaymentResultPage() {
   const isFailed  = status === 'failed'
   const showQr    = isWaiting && !!payos
 
+  // Trang nằm ngoài vùng đăng nhập (PayOS chuyển hướng về) — vẫn chặn ông bà khi render (ràng buộc i).
+  if (isElder) return <Navigate to="/elder-home" replace />
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-bg p-4 relative overflow-hidden">
       <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl animate-float-slow -z-10" />
@@ -145,7 +150,7 @@ export default function PaymentResultPage() {
             : showQr ? 'Quét mã để thanh toán'
             : isWaiting ? 'Đang chờ xác nhận...'
             : isTimeout ? 'Đang xử lý'
-            : 'Thanh toán thất bại'}
+            : 'Thanh toán chưa hoàn tất'}
         </h1>
 
         {/* Mô tả */}
@@ -217,7 +222,7 @@ export default function PaymentResultPage() {
         )}
         {isFailed && (
           <p className="text-sm font-medium text-muted mb-6">
-            Giao dịch không thành công. Vui lòng thử lại.
+            Mã thanh toán đã hết hạn hoặc giao dịch đã bị huỷ. Bạn có thể tạo mã mới ở trang Thanh toán.
           </p>
         )}
 
@@ -232,8 +237,11 @@ export default function PaymentResultPage() {
         {!isWaiting && (
           <div className="flex flex-col gap-3">
             <Button onClick={() => navigate('/home')} size="lg" className="w-full">Về trang chủ</Button>
+            {/* Mã hết hạn / đã huỷ: luôn có đường quay lại Thanh toán đúng gói (navigate(-1) sau khi PayOS chuyển hướng sẽ ra khỏi ứng dụng). */}
             {isFailed && (
-              <Button variant="outline" onClick={() => navigate(-1)} className="w-full">Thử lại</Button>
+              <Button variant="outline" onClick={() => navigate('/subscription/payment', { state: { planId } })} className="w-full">
+                <Icon name="arrow-left" size={16} /> Quay lại Thanh toán
+              </Button>
             )}
             {isTimeout && (
               <Button variant="outline" onClick={handleRecheck} loading={rechecking} className="w-full">

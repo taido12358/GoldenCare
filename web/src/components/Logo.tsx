@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icon } from './Icon'
 import { APP_NAME } from '../config/constants'
 
 interface LogoProps {
@@ -25,7 +26,7 @@ export function Logo({ sizeClass = 'w-10 h-10', boxClass = '', rounded = 'rounde
       className={`${sizeClass} ${rounded} overflow-hidden flex items-center justify-center bg-primary text-white font-extrabold ${boxClass}`}
     >
       {broken ? (
-        <span className="text-[0.9em]">🏡</span>
+        <Icon name="home" size={20} />
       ) : (
         <img
           src="/logo-gm-256.webp"

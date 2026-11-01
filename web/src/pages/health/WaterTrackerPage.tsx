@@ -1,21 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card } from '../../components/Card'
+import { Navigate } from 'react-router-dom'
 import { CountUp } from '../../components/CountUp'
 import { healthService, HealthRecord } from '../../services/healthService'
 import { useAuthStore } from '../../store/useAuthStore'
-import { Button } from '../../components/Button'
-import { PageHeader } from '../../components/PageHeader'
-import { BarChart, Ring } from '../../components/Charts'
+import { SubPageHeader } from '../../components/SubPageHeader'
+import { Skeleton } from '../../components/Skeleton'
+import { StateError } from '../../components/StateBlocks'
 import { Icon } from '../../components/Icon'
 import { HEALTH_DEFAULTS } from '../../config/constants'
-import { palette } from '../../config/theme'
 import { usePlanGate } from '../../hooks/usePlanGate'
 import { UpgradePrompt } from '../../components/UpgradePrompt'
+import { toast } from '../../store/useToastStore'
 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 function addDays(base: Date, n: number) { const d = new Date(base); d.setDate(d.getDate() + n); return d }
 
+const header = <SubPageHeader backTo="/health" backLabel="Quay lại Sức khoẻ" icon="droplet" title="Uống nước" subtitle={`Mỗi lần bấm ghi thêm một cốc ${HEALTH_DEFAULTS.waterPortionMl} ml`} />
+const wrap = 'max-w-[820px] mx-auto px-4 md:px-6 py-6 md:py-7 space-y-5'
+const card = 'bg-surface border border-border rounded-4xl p-5'
+const GOAL_CHOICES = [1500, 2000, 2500]
+const CHART_DAYS = 7
+
+// Thiết kế `08 · Sức khoẻ` → "Uống nước".
 export default function WaterTrackerPage() {
   const { user } = useAuthStore()
   const hasAccess = usePlanGate('basic')
@@ -23,50 +30,45 @@ export default function WaterTrackerPage() {
   const [intake, setIntake] = useState(0)
   const [goal, setGoal] = useState<number>(HEALTH_DEFAULTS.waterGoalMl)
   const [loading, setLoading] = useState(false)
+  const [pageLoading, setPageLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [history, setHistory] = useState<HealthRecord[]>([])
-  const [chartDays, setChartDays] = useState<7|14|30>(14)
 
   const loadHistory = useCallback(() => {
     if (!user) return
-    healthService.getRecordsRange(ymd(addDays(new Date(), -(chartDays - 1))), today, user.id)
+    healthService.getRecordsRange(ymd(addDays(new Date(), -(CHART_DAYS - 1))), today, user.id)
       .then(r => setHistory(r.data.data.records)).catch(() => {})
-  }, [user, today, chartDays])
+  }, [user, today])
 
-  useEffect(() => {
-    if (!user) return
+  const loadToday = useCallback(() => {
+    if (!user) { setPageLoading(false); return }
     healthService.getRecord(today, user.id).then(r => {
       setIntake(r.data.data.water_intake_ml)
       setGoal(r.data.data.water_goal_ml)
-    }).catch(() => {})
-    loadHistory()
-  }, [user, today, loadHistory])
+      setFailed(false)
+    }).catch(() => setFailed(true)).finally(() => setPageLoading(false))
+  }, [user, today])
 
-  const add = async (ml: number) => {
+  useEffect(() => { if (hasAccess) loadToday() }, [hasAccess, loadToday])
+  useEffect(() => { if (hasAccess) loadHistory() }, [hasAccess, loadHistory])
+
+  // Thiết kế "Uống nước": bấm cốc trống = ghi thêm một cốc, bấm cốc đã tô = bỏ một cốc ghi nhầm.
+  const save = async (patch: { water_intake_ml?: number; water_goal_ml?: number }, failMsg: string) => {
     if (loading) return
-    const next = Math.min(intake + ml, goal * 1.5)
     setLoading(true)
     try {
-      await healthService.upsertRecord(today, { water_intake_ml: next, water_goal_ml: goal })
-      setIntake(next)
+      await healthService.upsertRecord(today, patch)
+      if (patch.water_intake_ml !== undefined) setIntake(patch.water_intake_ml)
+      if (patch.water_goal_ml !== undefined) setGoal(patch.water_goal_ml)
       loadHistory()
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
+    } catch {
+      toast.error(failMsg)
+    } finally { setLoading(false) }
   }
-
-  // Trước đây nút "Hoàn tác" không có guard nào (không disabled, không chia sẻ `loading`
-  // với các nút +ml) — bấm liên tục bắn nhiều request upsertRecord chồng nhau, và vì
-  // `intake` được chụp theo closure lúc bấm (không phải giá trị mới nhất từ lần bấm
-  // trước), kết quả cuối cùng có thể sai.
-  const undo = async () => {
-    if (loading) return
-    const next = Math.max(0, intake - HEALTH_DEFAULTS.waterPortionMl)
-    setLoading(true)
-    try {
-      await healthService.upsertRecord(today, { water_intake_ml: next })
-      setIntake(next)
-      loadHistory()
-    } catch { /* ignore */ }
-    finally { setLoading(false) }
+  const tapCup = (filled: boolean) => {
+    const portion = HEALTH_DEFAULTS.waterPortionMl
+    const next = filled ? Math.max(0, intake - portion) : Math.min(intake + portion, goal * 1.5)
+    save({ water_intake_ml: next, water_goal_ml: goal }, filled ? 'Chưa bỏ được cốc này. Vui lòng thử lại.' : 'Chưa ghi được. Vui lòng thử lại.')
   }
 
   const recMap = useMemo(() => {
@@ -74,109 +76,98 @@ export default function WaterTrackerPage() {
     for (const r of history) m.set((r.record_date ?? '').slice(0, 10), r)
     return m
   }, [history])
-  const days = useMemo(() => Array.from({ length: chartDays }, (_, i) => {
-    const d = addDays(new Date(), -(chartDays - 1 - i)); const key = ymd(d); const r = recMap.get(key)
-    const label = chartDays <= 7 ? WD[d.getDay()] : `${d.getDate()}/${d.getMonth() + 1}`
-    return { label, value: key === today ? intake : (r?.water_intake_ml ?? 0), highlight: key === today }
-  }), [recMap, today, intake, chartDays])
-  const avg = Math.round(days.reduce((s, d) => s + d.value, 0) / chartDays)
+  const days = useMemo(() => Array.from({ length: CHART_DAYS }, (_, i) => {
+    const d = addDays(new Date(), -(CHART_DAYS - 1 - i)); const key = ymd(d); const r = recMap.get(key)
+    return { label: WD[d.getDay()], value: key === today ? intake : (r?.water_intake_ml ?? 0), today: key === today }
+  }), [recMap, today, intake])
+  const chartMax = Math.max(goal, ...days.map(d => d.value), 1)
 
   const glasses = Math.round(intake / HEALTH_DEFAULTS.waterPortionMl)
   const goalGlasses = Math.round(goal / HEALTH_DEFAULTS.waterPortionMl)
 
+  // Ông bà dùng màn "Sức khoẻ của tôi" chữ lớn (ràng buộc ii).
+  if (user?.role === 'elder') return <Navigate to="/health" replace />
+
   if (!hasAccess) return (
-    <div className="page-container max-w-xl animate-fade-in">
-      <PageHeader icon={<Icon name="droplet" size={22} />} title="Nước uống hôm nay" subtitle="Uống đủ nước để duy trì sức khoẻ và năng lượng mỗi ngày" backTo="/health" backLabel="Quay lại Sức khỏe" />
-      <div className="mt-6"><UpgradePrompt feature="Theo dõi nước uống" minPlan="basic" /></div>
+    <div className={wrap}>
+      {header}
+      <UpgradePrompt feature="Theo dõi nước uống chi tiết" minPlan="basic" />
     </div>
   )
 
   return (
-    <div className="page-container max-w-xl animate-fade-in space-y-6">
-      <PageHeader
-        icon={<Icon name="droplet" size={22} />}
-        title="Nước uống hôm nay"
-        subtitle="Cung cấp đủ nước để duy trì năng lượng và thanh lọc cơ thể"
-        backTo="/health"
-        backLabel="Quay lại Sức khỏe"
-      />
+    <div className={wrap}>
+      {header}
 
-      <Card padding="lg" className="bg-surface space-y-6">
-        <div className="flex flex-col items-center">
-          <Ring value={intake} max={goal} color={palette.info.DEFAULT} size={200}>
-            <div className="text-center">
-              <p className="text-4xl font-black text-ink leading-none"><CountUp value={intake} /></p>
-              <p className="text-xs font-bold text-muted mt-1.5">/ {goal} ml</p>
+      {pageLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] gap-4" aria-busy="true"><Skeleton className="h-[340px] w-full !rounded-4xl" /><Skeleton className="h-64 w-full !rounded-4xl" /></div>
+      ) : failed ? (
+        <StateError title="Chưa tải được lượng nước hôm nay" onRetry={() => { setPageLoading(true); loadToday(); loadHistory() }} />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] gap-5 md:gap-4 items-start">
+          <section className={`${card} space-y-3`} aria-labelledby="water-today">
+            <h2 id="water-today" className="font-display text-lg font-bold text-ink">Hôm nay</h2>
+            <div className="rounded-3xl bg-info-light py-5 text-center text-info">
+              <p className="font-display text-[32px] md:text-[40px] font-extrabold leading-[1.4]"><CountUp value={intake} /> ml</p>
+              <p className="text-sm font-extrabold">
+                trên mục tiêu {goal.toLocaleString('vi-VN')} ml{glasses < goalGlasses ? ` · còn ${goalGlasses - glasses} cốc` : ' · đã đủ'}
+              </p>
             </div>
-          </Ring>
-          <p className="text-sm font-bold text-muted mt-3 tracking-wide uppercase">{glasses} / {goalGlasses} cốc nước</p>
-        </div>
+            <ul className="grid grid-cols-4 md:grid-cols-8 gap-2" aria-label={`Cốc ${HEALTH_DEFAULTS.waterPortionMl} ml`}>
+              {Array.from({ length: Math.max(goalGlasses, glasses) }, (_, i) => {
+                const filled = i < glasses
+                return (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => tapCup(filled)}
+                      aria-label={filled ? `Cốc ${i + 1}: đã uống — bấm để bỏ` : `Cốc ${i + 1}: ghi thêm ${HEALTH_DEFAULTS.waterPortionMl} ml`}
+                      className={`w-full h-[72px] rounded-[20px] flex flex-col items-center justify-center gap-1 transition-colors disabled:opacity-60
+                        ${filled ? 'bg-info-light border-[1.5px] border-info text-info' : 'bg-warm-50 border border-border text-ink-soft hover:border-info'}`}
+                    >
+                      <Icon name="droplet" size={22} className={filled ? '' : 'text-ink'} />
+                      <span className="text-[11px] font-extrabold leading-[15px]">{filled ? 'Đã uống' : `${HEALTH_DEFAULTS.waterPortionMl} ml`}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="text-sm text-ink-soft leading-[21px]">
+              Bấm vào cốc trống để ghi thêm {HEALTH_DEFAULTS.waterPortionMl} ml. Bấm lại cốc đã tô để bỏ ghi nhầm.
+            </p>
+          </section>
 
-        {/* Cup visual icons */}
-        <div className="bg-warm-50/50 p-4 rounded-2xl border border-dashed border-border/80 flex flex-wrap gap-2.5 justify-center">
-          {Array.from({ length: goalGlasses }).map((_, i) => (
-            <Icon
-              key={i}
-              name="droplet"
-              size={28}
-              weight={i < glasses ? 'fill' : 'regular'}
-              className={`text-info transition-[opacity,transform] duration-300 drop-shadow-sm ${
-                i < glasses ? 'opacity-100 scale-105' : 'opacity-15'
-              }`}
-            />
-          ))}
-        </div>
+          <div className="space-y-4">
+            <section className={`${card} space-y-2`} aria-labelledby="water-goal">
+              <h2 id="water-goal" className="font-display text-[17px] font-bold text-ink">Mục tiêu mỗi ngày</h2>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Mục tiêu mỗi ngày">
+                {GOAL_CHOICES.map(g => (
+                  <button key={g} type="button" disabled={loading} aria-pressed={goal === g}
+                    onClick={() => { if (goal !== g) save({ water_goal_ml: g }, 'Chưa đổi được mục tiêu. Vui lòng thử lại.') }}
+                    className={`px-3 py-2 rounded-2xl text-[13px] font-bold transition-colors disabled:opacity-60 ${goal === g ? 'bg-info-light border-2 border-info text-info' : 'bg-surface border border-border text-ink-soft hover:border-info'}`}>
+                    {g.toLocaleString('vi-VN')} ml
+                  </button>
+                ))}
+              </div>
+            </section>
 
-        {/* Quick add */}
-        <div className="space-y-3">
-          <label className="text-sm font-bold text-ink-soft block ml-0.5">Thêm nhanh lượng nước uống</label>
-          <div className="grid grid-cols-4 gap-3">
-            {[150, 200, 250, 500].map(ml => (
-              <Button 
-                key={ml} 
-                variant="outline" 
-                size="sm" 
-                loading={loading} 
-                onClick={() => add(ml)}
-                className="hover-lift rounded-xl"
-              >
-                +{ml}ml
-              </Button>
-            ))}
+            <section className={`${card} space-y-2`} aria-labelledby="water-hist">
+              <h2 id="water-hist" className="font-display text-[17px] font-bold text-ink">{CHART_DAYS} ngày gần đây</h2>
+              <ul className="flex items-end gap-3 h-[156px] pt-1" aria-label={`Lượng nước ${CHART_DAYS} ngày gần đây`}>
+                {days.map((d, i) => (
+                  <li key={i} className="flex-1 h-full flex flex-col justify-end items-center gap-1">
+                    <span className="sr-only">{d.label}: {d.value.toLocaleString('vi-VN')} ml</span>
+                    <div aria-hidden className={`w-full rounded-lg ${d.today ? 'bg-info' : 'bg-info-light'}`} style={{ height: `${Math.max(d.value > 0 ? 4 : 2, (d.value / chartMax) * 135)}px` }} />
+                    <span aria-hidden className="text-[11px] font-extrabold text-ink-soft leading-[15px]">{d.label}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-ink-soft">Cột đậm là hôm nay.</p>
+            </section>
           </div>
         </div>
-
-        {intake > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={loading}
-            className="w-full text-danger border-t border-warm-100 pt-4 hover:bg-danger-light"
-            onClick={undo}
-          >
-            ↩️ Hoàn tác cốc nước vừa uống
-          </Button>
-        )}
-      </Card>
-
-      {/* Lịch sử */}
-      <Card padding="lg" className="bg-surface">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={16} className="text-info" /> {chartDays} ngày gần đây</p>
-            <p className="text-xs font-bold text-muted mt-0.5">TB {avg} ml/ngày</p>
-          </div>
-          <div className="flex gap-1">
-            {([7, 14, 30] as const).map(d => (
-              <button key={d} onClick={() => setChartDays(d)}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold border transition-colors ${chartDays === d ? 'bg-info text-white border-info' : 'bg-surface text-ink-soft border-border hover:bg-warm-50'}`}>
-                {d}n
-              </button>
-            ))}
-          </div>
-        </div>
-        <BarChart data={days} goal={goal} unit="ml" color="bg-info" height={150} />
-      </Card>
+      )}
     </div>
   )
 }

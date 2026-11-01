@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Card } from './Card'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { aiService, AiSettings } from '../services/aiService'
@@ -41,7 +40,7 @@ export function AiSettingsCard() {
   }
 
   return (
-    <Card padding="lg" className="bg-surface border border-border/60 space-y-3">
+    <div className="py-4 space-y-3">
       <div className="flex items-center gap-3">
         <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="sparkles" size={22} /></span>
         <div className="min-w-0">
@@ -63,6 +62,6 @@ export function AiSettingsCard() {
       ) : (
         <p className="text-xs font-semibold text-muted">Chỉ quản trị gia đình mới thay đổi được mục này.</p>
       )}
-    </Card>
+    </div>
   )
 }

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
-import { Card } from '../../components/Card'
 import { Button } from '../../components/Button'
-import { Badge } from '../../components/Badge'
 import { Input } from '../../components/Input'
-import { PageLoader } from '../../components/Spinner'
-import { EmptyState } from '../../components/EmptyState'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { Icon } from '../../components/Icon'
+import { StateError } from '../../components/StateBlocks'
+import { Skeleton } from '../../components/Skeleton'
+import { eventLunarLabel } from '../../components/EventDateBadge'
+import { EVENT_TYPES } from '../../config/constants'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import {
   calendarService, CalendarEvent, EventTodo, EventInvitee, Recurrence,
@@ -63,7 +63,6 @@ export default function EventDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [linkedMemories, setLinkedMemories] = useState<Memory[]>([])
   const [linkedGreetings, setLinkedGreetings] = useState<LinkedGreeting[]>([])
-  const [creatingMemory, setCreatingMemory] = useState(false)
 
   useEffect(() => {
     if (!currentFamily || isHoliday) { setLoading(false); return }
@@ -83,22 +82,29 @@ export default function EventDetailPage() {
     }).catch(() => setNotFound(true)).finally(() => setLoading(false))
   }, [currentFamily, id, isHoliday])
 
-  if (loading) return <PageLoader />
+  if (loading) {
+    return (
+      <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6" aria-busy="true" aria-label="Đang tải sự kiện">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-36 w-full !rounded-4xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6">
+          <Skeleton className="h-56 w-full !rounded-4xl" />
+          <Skeleton className="h-40 w-full !rounded-4xl" />
+        </div>
+      </div>
+    )
+  }
 
   if (notFound) {
     return (
-      <div className="page-container max-w-3xl animate-fade-in space-y-6">
-        <button
-          onClick={() => navigate('/calendar')}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink transition-colors group"
-        >
-          <span className="transition-transform group-hover:-translate-x-0.5">←</span> Quay lại Lịch
-        </button>
-        <EmptyState
-          icon={<Icon name="search" size={36} className="text-primary" />}
-          title="Không tìm thấy sự kiện"
-          message="Sự kiện này có thể đã bị xoá hoặc bạn không có quyền xem."
-          action={<Button onClick={() => navigate('/calendar')}>Về trang Lịch</Button>}
+      <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+        <Link to="/calendar" className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline">
+          <Icon name="arrow-left" size={18} /> Quay lại Lịch
+        </Link>
+        <StateError
+          title="Chưa xem được sự kiện"
+          message="Sự kiện có thể đã bị xoá, bạn không có quyền xem, hoặc mạng đang chập chờn. Bấm Thử lại, hoặc quay về Lịch."
+          onRetry={() => window.location.reload()}
         />
       </div>
     )
@@ -106,25 +112,6 @@ export default function EventDetailPage() {
 
   const fid = currentFamily?.id ?? ''
   const doneCount = todos.filter(isDone).length
-
-  // Thêm ảnh nhanh: tự tạo kỷ niệm gắn với sự kiện này → trang upload ngay, không hiện form.
-  const quickAddMemory = async () => {
-    if (!currentFamily || creatingMemory) return
-    setCreatingMemory(true)
-    try {
-      const date = event?.solar_date?.slice(0, 10) ?? ''
-      const res = await memoryService.createMemory(currentFamily.id, {
-        title: event?.title ?? `Ảnh ${date}`,
-        event_date: date,
-        event_id: id,
-        visibility_scope: 'family',
-      })
-      navigate(`/memories/${res.data.data.memory.id}`, { state: { justCreated: true } })
-    } catch (err) {
-      toast.error(getFriendlyErrorMessage(err, 'Không thể tạo, vui lòng thử lại.'))
-      setCreatingMemory(false)
-    }
-  }
 
   const addTodo = async () => {
     if (!newTodo.trim()) return
@@ -216,201 +203,185 @@ export default function EventDetailPage() {
     }
   }
 
-  return (
-    <div className="page-container max-w-3xl animate-fade-in space-y-6">
-      <button
-        onClick={() => navigate('/calendar')}
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-muted hover:text-ink transition-colors group"
-      >
-        <span className="transition-transform group-hover:-translate-x-0.5">←</span> Quay lại Lịch
-      </button>
+  // Thiết kế `06 · Lịch & Sự kiện` → "Chi tiết sự kiện". Banner luôn có ngày âm song song (ràng buộc iv).
+  const et = event ? EVENT_TYPES[event.event_type] : null
+  const solarText = event ? new Date(`${event.solar_date.slice(0, 10)}T00:00:00`).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : ''
+  const card = 'bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-4'
+  const bannerBtn = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl border-2 border-white/60 text-sm font-bold hover:bg-white/15'
 
-      <div className="bg-figma-gradient relative overflow-hidden rounded-4xl p-6 md:p-8 text-white shadow-premium animate-fade-in">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-dark via-primary to-primary-mid opacity-80" />
-        <div className="absolute right-0 top-0 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/15 flex items-center justify-center text-3xl flex-shrink-0 shadow-sm">
-              {event?.category_icon || <Icon name="calendar" size={26} />}
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-white/80 mb-1">
-                {event ? `${new Date(event.solar_date).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })}${event.lunar_month ? ` · Âm lịch ${event.lunar_day}/${event.lunar_month}${event.is_leap_month ? ' (nhuận)' : ''}` : ''}` : ''}
-              </p>
-              <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2 flex-wrap">
-                {event?.title || 'Sự kiện'}
-                {event && event.family_id !== currentFamily?.id && event.family_name && (
-                  <Badge color="gray">{event.family_name}</Badge>
-                )}
-              </h1>
-              {event?.category_name && <p className="text-sm font-medium text-white/90 mt-1.5">{event.category_name}</p>}
-            </div>
-          </div>
-          {(event || isHoliday) && (
-            <div className="flex flex-wrap gap-2 flex-shrink-0">
-              {!isHoliday && (
-                <Button size="sm" onClick={() => navigate(`/greetings/send?event_id=${id}&event_title=${encodeURIComponent(event?.title ?? '')}&occasion=${encodeURIComponent(event?.event_type ?? '')}`)} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
-                  <Icon name="mail-heart" size={15} /> Gửi lời chúc
-                </Button>
-              )}
-              <Button size="sm" onClick={handleExportIcs} className="!bg-white/15 !border !border-white/40 !text-white hover:!bg-white/25">
-                <Icon name="calendar" size={15} /> Thêm vào lịch (.ics)
-              </Button>
-            </div>
+  return (
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+      <Link to="/calendar" className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline">
+        <Icon name="arrow-left" size={18} /> Quay lại Lịch
+      </Link>
+
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+        <div className="flex-1 min-w-0 space-y-1.5">
+          {et && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold">
+              {event?.category_icon ? <span aria-hidden>{event.category_icon}</span> : <Icon name={et.iconName} size={16} />}
+              {event?.category_name || et.label}
+            </span>
+          )}
+          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight break-words">{event?.title || 'Sự kiện'}</h1>
+          {event && (
+            <p className="text-sm font-bold">
+              <span className="capitalize">{solarText}</span> · {eventLunarLabel(event).replace(' âm', '')} âm lịch
+              {event.family_id !== currentFamily?.id && event.family_name ? ` · ${event.family_name}` : ''}
+            </p>
           )}
         </div>
-      </div>
-
-      {event && (event.recurrence !== 'none' || event.is_private || event.notes) && (
-        <Card padding="md" className="bg-surface flex flex-wrap items-center gap-2">
-          <Badge color="blue"><span className="inline-flex items-center gap-1"><Icon name="refresh" size={12} /> {RECURRENCE_LABELS[event.recurrence || 'none']}</span></Badge>
-          {event.is_private && <Badge color="yellow"><span className="inline-flex items-center gap-1"><Icon name="lock" size={12} /> Riêng tư</span></Badge>}
-          {event.notes && <p className="w-full text-sm text-ink-soft bg-warm-50 p-3 rounded-xl mt-2">{event.notes}</p>}
-        </Card>
-      )}
+        {(event || isHoliday) && (
+          <div className="self-start md:self-auto flex flex-wrap gap-2">
+            {!isHoliday && (
+              <Link to={`/calendar/add?edit=${id}`} className={bannerBtn}><Icon name="edit" size={18} /> Sửa</Link>
+            )}
+            <button type="button" onClick={handleExportIcs} className={bannerBtn}><Icon name="download" size={18} /> Xuất .ics</button>
+            {!isHoliday && (
+              <button
+                type="button"
+                onClick={() => navigate(`/greetings/send?event_id=${id}&event_title=${encodeURIComponent(event?.title ?? '')}&occasion=${encodeURIComponent(event?.event_type ?? '')}`)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-surface text-sm font-bold text-primary-dark hover:brightness-95"
+              >
+                <Icon name="mail-heart" size={18} /> Gửi lời chúc
+              </button>
+            )}
+          </div>
+        )}
+      </section>
 
       {isHoliday ? (
-        <Card padding="lg" className="bg-surface">
-          <p className="text-sm text-muted italic">Đây là ngày lễ truyền thống được thêm tự động — không thể chỉnh sửa.</p>
-        </Card>
+        <p className="rounded-3xl bg-surface border border-border px-5 py-4 text-sm text-ink-soft">Đây là ngày lễ truyền thống được thêm tự động — không thể chỉnh sửa.</p>
       ) : (
-        <>
-          <div className="grid md:grid-cols-2 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+          <div className="space-y-5 min-w-0">
             {/* Việc cần làm */}
-            <Card padding="lg" className="bg-surface space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-ink flex items-center gap-2 !mb-0">
-                  <Icon name="check" size={16} className="text-success" /> Việc cần làm {todos.length > 0 && <span className="text-muted font-bold">({doneCount}/{todos.length})</span>}
-                </h3>
-                {todos.length === 0 && (
-                  <button onClick={applyTemplate} className="text-sm font-bold text-primary hover:text-primary-dark">+ Dùng mẫu</button>
-                )}
+            <section className={card}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-sans text-lg font-extrabold text-ink">Việc cần làm {todos.length > 0 && <span className="text-ink-soft font-bold">· {doneCount}/{todos.length}</span>}</h2>
+                {todos.length === 0 && <button onClick={applyTemplate} className="text-sm font-bold text-primary-dark hover:underline">Dùng danh sách mẫu</button>}
               </div>
-              <div className="space-y-2">
-                {todos.length === 0 && <p className="text-sm text-muted">Chưa có việc nào. Thêm mới hoặc dùng danh sách mẫu gợi ý.</p>}
-                {todos.map(t => (
-                  <div key={t.id} className="flex items-center gap-3 py-2 border-b border-warm-100 last:border-0">
-                    <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)}
-                      className="rounded border-border w-5 h-5 text-success focus:ring-success/20 cursor-pointer" />
-                    <span className={`flex-1 text-sm font-medium ${isDone(t) ? 'line-through text-ink-faint' : 'text-ink'}`}>{t.title}</span>
-                    <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="text-muted hover:text-danger transition-colors"><Icon name="x" size={14} /></button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-3">
-                <Input className="flex-1" placeholder="Thêm việc cần làm..." value={newTodo}
+              {todos.length === 0 ? (
+                <p className="text-sm text-ink-soft">Chưa có việc nào. Thêm mới hoặc dùng danh sách mẫu gợi ý.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {todos.map(t => (
+                    <li key={t.id} className="flex items-center gap-3 py-2.5">
+                      <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)} aria-label={`Đã xong: ${t.title}`}
+                        className="rounded border-border w-5 h-5 text-sage focus:ring-sage/20 cursor-pointer" />
+                      <span className={`flex-1 text-sm ${isDone(t) ? 'line-through text-ink-soft' : 'font-semibold text-ink'}`}>{t.title}</span>
+                      <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger"><Icon name="x" size={16} /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex gap-2">
+                <Input className="flex-1" aria-label="Việc cần làm mới" placeholder="Thêm việc cần làm…" value={newTodo}
                   onChange={e => setNewTodo(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTodo() } }} />
                 <Button type="button" onClick={addTodo}>Thêm</Button>
               </div>
-            </Card>
+            </section>
 
-            {/* Người cần mời */}
-            <Card padding="lg" className="bg-surface space-y-4">
-              <h3 className="text-base font-bold text-ink flex items-center gap-2 !mb-0">
-                <Icon name="users" size={16} className="text-primary" /> Người cần mời ({invitees.length})
-              </h3>
-              <div className="space-y-2">
-                {invitees.length === 0 && <p className="text-sm text-muted">Chưa có ai trong danh sách mời.</p>}
-                {invitees.map(inv => (
-                  <div key={inv.id} className="flex items-center gap-3 py-2 border-b border-warm-100 last:border-0">
-                    <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0 ${STATUS_RING[inv.status]}`}>
-                      {initial(inv.name)}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-ink truncate">{inv.name}</p>
-                      {inv.phone && <p className="text-xs text-muted">{inv.phone}</p>}
-                    </div>
-                    <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 flex-shrink-0">
-                      {STATUS_LABELS[inv.status]}
-                    </button>
-                    <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="text-muted hover:text-danger transition-colors flex-shrink-0"><Icon name="x" size={14} /></button>
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-3">
-                <Input className="flex-1" placeholder="Thêm người cần mời..." value={newInvitee}
+            {/* Người được mời */}
+            <section className={card}>
+              <h2 className="font-sans text-lg font-extrabold text-ink">Người được mời · {invitees.length}</h2>
+              {invitees.length === 0 ? (
+                <p className="text-sm text-ink-soft">Chưa có ai trong danh sách mời.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {invitees.map(inv => (
+                    <li key={inv.id} className="flex items-center gap-3 py-2.5">
+                      <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0 ${STATUS_RING[inv.status]}`}>{initial(inv.name)}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-bold text-ink truncate">{inv.name}</span>
+                        {inv.phone && <span className="block text-xs text-ink-soft">{inv.phone}</span>}
+                      </span>
+                      <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 flex-shrink-0">{STATUS_LABELS[inv.status]}</button>
+                      <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger flex-shrink-0"><Icon name="x" size={16} /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex gap-2">
+                <Input className="flex-1" aria-label="Người cần mời mới" placeholder="Thêm người cần mời…" value={newInvitee}
                   onChange={e => setNewInvitee(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addInvitee() } }} />
                 <Button type="button" onClick={addInvitee}>Thêm</Button>
               </div>
-            </Card>
+            </section>
+
+            {/* Kỷ niệm gắn với sự kiện */}
+            <section className={card}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-sans text-lg font-extrabold text-ink">Kỷ niệm gắn với sự kiện {linkedMemories.length > 0 && <span className="text-ink-soft font-bold">· {linkedMemories.length}</span>}</h2>
+                <Button size="sm" variant="outline" onClick={() => navigate(`/calendar/add?tab=memory&event_id=${id}&date=${event?.solar_date?.slice(0, 10) ?? ''}`)}>
+                  <Icon name="plus" size={16} /> Thêm kỷ niệm
+                </Button>
+              </div>
+              {linkedMemories.length === 0 ? (
+                <p className="text-sm text-ink-soft">Chưa có kỷ niệm nào được gắn. Sau sự kiện, hãy lưu lại những khoảnh khắc của gia đình.</p>
+              ) : (
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {linkedMemories.map(m => (
+                    <li key={m.id}>
+                      <button onClick={() => navigate(`/memories/${m.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 p-3 text-left hover:brightness-[0.98]">
+                        <LazyImage src={m.cover_photo_url} alt={m.title} wrapperClassName="w-14 h-14 rounded-xl flex-shrink-0" imgClassName="object-cover"
+                          fallback={<span className="w-14 h-14 rounded-xl bg-primary-light flex items-center justify-center text-primary-dark"><Icon name="image" size={22} /></span>} />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-bold text-ink truncate">{m.title}</span>
+                          <span className="block text-xs text-ink-soft">{new Date(m.event_date).toLocaleDateString('vi-VN')}{m.photo_count > 0 ? ` · ${m.photo_count} ảnh` : ''}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           </div>
 
-          {/* Kỷ niệm gắn với sự kiện này */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                <Icon name="image" size={16} className="text-danger" />
-                Kỷ niệm gắn với sự kiện này
-                {linkedMemories.length > 0 && <span className="text-muted font-bold">({linkedMemories.length})</span>}
-              </h3>
-              <Button size="sm" loading={creatingMemory} onClick={quickAddMemory}>
-                <Icon name="camera" size={14} /> Thêm ảnh
-              </Button>
-            </div>
-            {linkedMemories.length === 0 ? (
-              <div className="bg-warm-50 rounded-2xl border border-border/60 p-5 text-center space-y-2">
-                <span className="w-12 h-12 mx-auto rounded-2xl bg-primary-light flex items-center justify-center"><Icon name="camera" size={22} className="text-primary" /></span>
-                <p className="text-sm font-bold text-ink">Chưa có kỷ niệm nào được gắn</p>
-                <p className="text-xs text-muted">Sau sự kiện, hãy lưu lại những khoảnh khắc gia đình.</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {linkedMemories.map(m => (
-                  <button
-                    key={m.id}
-                    onClick={() => navigate(`/memories/${m.id}`)}
-                    className="flex items-center gap-3 bg-surface hover:bg-primary-light/30 rounded-2xl border border-border/60 p-3 text-left transition-colors group"
-                  >
-                    {m.cover_photo_url ? (
-                      <LazyImage
-                        src={m.cover_photo_url}
-                        alt={m.title}
-                        wrapperClassName="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0"
-                        imgClassName="object-cover"
-                      />
-                    ) : (
-                      <div className="w-14 h-14 rounded-xl bg-primary-light flex items-center justify-center flex-shrink-0">
-                        <Icon name="image" size={22} className="text-primary/40" />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm text-ink group-hover:text-primary truncate transition-colors">{m.title}</p>
-                      <p className="text-xs text-muted">{new Date(m.event_date).toLocaleDateString('vi-VN')}{m.photo_count > 0 ? ` · ${m.photo_count} ảnh` : ''}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
+          <div className="space-y-5 min-w-0">
+            {/* Lời nhắc */}
+            {event && (
+              <section className={card}>
+                <h2 className="font-sans text-lg font-extrabold text-ink">Lời nhắc</h2>
+                <ul className="space-y-2 text-sm text-ink">
+                  <li className="flex items-center gap-2"><Icon name="refresh" size={18} className="text-primary-dark" /> Lặp lại: {RECURRENCE_LABELS[event.recurrence || 'none']}</li>
+                  <li className="flex items-center gap-2"><Icon name="bell" size={18} className="text-primary-dark" /> {event.remind_days_before ? `Nhắc trước ${event.remind_days_before} ngày` : 'Không nhắc trước'}</li>
+                  {event.is_private && <li className="flex items-center gap-2"><Icon name="lock" size={18} className="text-primary-dark" /> Riêng tư</li>}
+                </ul>
+                {event.notes && <p className="rounded-2xl bg-bg px-4 py-3 text-sm text-ink-soft whitespace-pre-wrap">{event.notes}</p>}
+              </section>
             )}
+
+            {/* Lời chúc gắn với sự kiện */}
+            <section className={card}>
+              <h2 className="font-sans text-lg font-extrabold text-ink">Lời chúc {linkedGreetings.length > 0 && <span className="text-ink-soft font-bold">· {linkedGreetings.length}</span>}</h2>
+              {linkedGreetings.length === 0 ? (
+                <p className="text-sm text-ink-soft">Chưa có lời chúc nào cho dịp này.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {linkedGreetings.map(g => (
+                    <li key={g.id} className="flex items-start gap-3">
+                      <Avatar src={g.sender.avatar_url} name={g.sender.name} size="sm" className="mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs text-ink-soft"><span className="font-bold text-ink">{g.sender.name}</span> → {g.receiver.name} · {new Date(g.created_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}</p>
+                        <p className="text-sm text-ink leading-relaxed line-clamp-3">{g.content}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Vùng nguy hiểm */}
+            <section className="bg-surface border border-danger/40 rounded-4xl p-5 md:p-6 space-y-3">
+              <h2 className="font-sans text-lg font-extrabold text-danger">Xoá sự kiện</h2>
+              <p className="text-sm text-ink-soft">Xoá sự kiện này khỏi lịch của gia đình. Không thể hoàn tác.</p>
+              <Button variant="danger" size="sm" onClick={() => setPendingDelete(true)}><Icon name="trash" size={16} /> Xoá sự kiện</Button>
+            </section>
           </div>
-
-          {/* P1 #14: Lời chúc gắn với sự kiện */}
-          {linkedGreetings.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                <Icon name="mail-heart" size={16} className="text-primary" /> Lời chúc cho sự kiện này <span className="text-muted font-bold">({linkedGreetings.length})</span>
-              </h3>
-              <div className="space-y-2">
-                {linkedGreetings.map(g => (
-                  <div key={g.id} className="flex items-start gap-3 bg-surface rounded-2xl border border-border/60 p-3">
-                    <Avatar src={g.sender.avatar_url} name={g.sender.name} size="sm" className="flex-shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-muted mb-1">
-                        <span className="text-ink">{g.sender.name}</span> → {g.receiver.name}
-                        {g.occasion && <span className="ml-1 text-primary">· {g.occasion}</span>}
-                        <span className="ml-1.5">{new Date(g.created_at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
-                      </p>
-                      <p className="text-sm text-ink leading-relaxed line-clamp-2">{g.content}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <Button variant="danger" onClick={() => setPendingDelete(true)}>Xoá sự kiện</Button>
-        </>
+        </div>
       )}
 
       <ConfirmModal

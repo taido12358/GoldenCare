@@ -11,7 +11,8 @@ import axios from 'axios'
  * - Token nằm ở URL fragment: không gửi lên server/nginx, không lọt vào Referer; đọc xong xoá khỏi thanh địa chỉ ngay.
  * - Phải CHẠM nút mới đổi link lấy phiên (link dùng 1 lần): chặn công cụ xem trước link / quét bảo mật
  *   của ứng dụng chat vô tình "ăn" mất link trước khi ông bà mở.
- * Giao diện theo Rule/05: chữ lớn, 1 nút to, lời lẽ ấm áp, không trang trí.
+ * Đây là màn của ÔNG BÀ — ràng buộc (ii): chữ ≥ 24px, nút ≥ 64px, nền sáng, không trang trí.
+ * (Khung "Ghép cặp ông bà" trong thiết kế là màn con cháu hiện mã QR = AddElderPage, làm ở cụm Cài đặt.)
  */
 export default function PairPage() {
   const postLogin = usePostLogin()
@@ -22,7 +23,8 @@ export default function PairPage() {
 
   useEffect(() => {
     const m = /(?:^#|&)t=([^&]+)/.exec(window.location.hash)
-    tokenRef.current = m ? decodeURIComponent(m[1]) : ''
+    // StrictMode (dev) chạy effect 2 lần: lần 2 hash đã bị xoá → giữ token đã đọc ở lần 1
+    if (m) tokenRef.current = decodeURIComponent(m[1])
     setHasToken(!!tokenRef.current)
     // Xoá token khỏi thanh địa chỉ/lịch sử ngay lập tức
     window.history.replaceState(null, '', window.location.pathname)
@@ -52,23 +54,23 @@ export default function PairPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-bg p-5">
-      <div className="w-full max-w-md bg-surface rounded-3xl border border-border shadow-card p-8 text-center space-y-6">
+      <div className="w-full max-w-lg bg-surface rounded-4xl border border-border p-8 md:p-10 text-center space-y-6">
         <div className="flex justify-center"><Logo sizeClass="w-20 h-20" /></div>
-        <h1 className="text-3xl font-bold text-ink leading-snug">Chào mừng bác đến với {APP_NAME}</h1>
+        <h1 className="text-[32px] font-extrabold text-ink leading-tight">Chào mừng bác đến với {APP_NAME}</h1>
 
         {hasToken ? (
           <>
-            <p className="text-xl text-ink-soft leading-relaxed">
+            <p className="text-2xl text-ink-soft leading-relaxed">
               Con cháu đã chuẩn bị sẵn cho bác rồi ạ. Chạm nút bên dưới để vào.
             </p>
-            {error && <p role="alert" className="text-lg font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3">{error}</p>}
-            <Button onClick={enter} loading={loading} size="lg" className="w-full min-h-[64px] text-xl">
+            {error && <p role="alert" className="text-2xl font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3">{error}</p>}
+            <Button onClick={enter} loading={loading} size="lg" className="w-full min-h-[72px] !text-2xl">
               Vào {APP_NAME}
             </Button>
           </>
         ) : (
           <>
-            <p className="text-xl text-ink-soft leading-relaxed">
+            <p className="text-2xl text-ink-soft leading-relaxed">
               {error || 'Đường dẫn này chưa đầy đủ. Bác nhờ con cháu gửi lại mã hoặc quét lại mã QR nhé.'}
             </p>
           </>

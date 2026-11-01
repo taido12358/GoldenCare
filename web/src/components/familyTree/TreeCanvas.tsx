@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { TreeLayout } from '../../utils/treeLayout'
 import type { AddRelativeMode, TreePerson } from '../../services/familyTreeService'
-import { PersonCard } from './PersonCard'
+import { PersonCard, type TreeRelation } from './PersonCard'
 import { Icon, type IconName } from '../Icon'
 
 interface TreeCanvasProps {
@@ -26,6 +26,8 @@ interface TreeCanvasProps {
   pulseId?: string | null
   /** chiều cao (px) bảng thông tin dạng ngăn kéo phía dưới (màn hình hẹp) — chừa chỗ để thẻ đang chọn không bị che */
   reserveBottom?: number
+  /** quan hệ trực tiếp với người xem (trang tính từ parents/unions so với người của tôi) */
+  relations?: Map<string, TreeRelation>
   className?: string
 }
 
@@ -41,7 +43,7 @@ const CULL_ABOVE = 250
  * Thẻ là phần tử HTML (dễ truy cập), đường nối là một SVG chung. Trong lúc kéo chỉ đổi `transform` bằng ref (không render lại
  * React); cây lớn (> 250 thẻ) chỉ dựng các thẻ đang trong khung nhìn.
  */
-export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, reserveRight = 0, reserveBottom = 0, addBar = null, pulseId = null, className = '' }: TreeCanvasProps) {
+export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, childCount, onSelect, onToggle, fit, focus, homeId, reserveRight = 0, reserveBottom = 0, addBar = null, pulseId = null, relations, className = '' }: TreeCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
   const view = useRef<View>({ x: 0, y: 0, k: 1 })
@@ -49,7 +51,6 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
   const [visible, setVisible] = useState<Set<string> | null>(null)
   const rafRef = useRef<number | null>(null)
   const culling = layout.nodes.length > CULL_ABOVE
-  const homeGen = homeId ? (people.get(homeId)?.generation ?? null) : null
   // Dùng ref (không đưa vào deps): bảng thông tin mở/đóng KHÔNG được làm cây tự căn lại giữa người cũ.
   const reserveRef = useRef(reserveRight)
   reserveRef.current = reserveRight
@@ -275,7 +276,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
               const m = /^M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+)/.exec(e.d)
               return (
                 <g key={e.key}>
-                  <path d={e.d} fill="none" stroke="rgb(var(--color-primary))" strokeWidth={3} strokeLinecap="round" strokeDasharray={e.ended ? '4 4' : undefined} />
+                  <path d={e.d} fill="none" stroke="rgb(var(--color-tree-edge))" strokeWidth={3} strokeLinecap="round" strokeDasharray={e.ended ? '5 4' : undefined} />
                   {m && (
                     <g transform={`translate(${(Number(m[1]) + Number(m[3])) / 2} ${Number(m[2])})`}>
                       <circle r={11} fill="rgb(var(--color-surface))" stroke="rgb(var(--color-primary))" strokeWidth={2.5} strokeDasharray={e.ended ? '3 3' : undefined} />
@@ -285,7 +286,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
                 </g>
               )
             }
-            return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-ink-soft) / 0.5)" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={e.secondary || e.soft ? '6 5' : undefined} />
+            return <path key={e.key} d={e.d} fill="none" stroke="rgb(var(--color-tree-edge))" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={e.secondary || e.soft ? '6 5' : undefined} />
           })}
         </svg>
         {addBar && (() => {
@@ -329,7 +330,7 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
               childCount={childCount.get(n.personId) ?? 0}
               hasHidden={n.hasHidden}
               collapsed={n.collapsed}
-              relativeGen={homeGen !== null && p.generation !== undefined ? p.generation - homeGen : undefined}
+              relation={relations?.get(n.personId)}
               onSelect={onSelect}
               onToggle={onToggle}
             />

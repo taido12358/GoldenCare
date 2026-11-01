@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { authService } from '../../services/authService'
 import { familyGroupService, FamilyBranch } from '../../services/familyGroupService'
 import { AddRelativeMode, familyTreeService, mergeTree, TreeData, TreeDirection, TreePerson } from '../../services/familyTreeService'
 import { layoutTree } from '../../utils/treeLayout'
-import { PageHeader } from '../../components/PageHeader'
 import { PageLoader } from '../../components/Spinner'
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/Button'
-import { Modal } from '../../components/Modal'
+import { StateEmptyElder } from '../../components/StateBlocks'
+import type { TreeRelation } from '../../components/familyTree/PersonCard'
 import { Icon } from '../../components/Icon'
 import { TreeCanvas } from '../../components/familyTree/TreeCanvas'
 import { TreeToolbar } from '../../components/familyTree/TreeToolbar'
@@ -21,8 +21,12 @@ import { ElderTreeView } from '../../components/familyTree/ElderTreeView'
 import { PersonForm } from '../../components/familyTree/PersonForm'
 import { ExportDialog } from '../../components/familyTree/ExportDialog'
 import { toast } from '../../store/useToastStore'
+import { FamilyMapView } from '../../features/family-map/FamilyMapView'
 
 const DEFAULT_DEPTH = 4
+/** Bản đồ dòng họ dựng từ cả dòng họ: gốc mặc định, theo chiều con cháu, tối đa 6 đời (giới hạn của API). */
+const MAP_QUERY = { root: null, direction: 'descendants' as TreeDirection, depth: 6 }
+type ViewMode = 'map' | 'diagram'
 const PEEK_HEIGHT = 216
 
 function errText(e: unknown, fallback: string): string {
@@ -30,6 +34,57 @@ function errText(e: unknown, fallback: string): string {
   // 404 từ cổng tính năng: đang thử nghiệm có kiểm soát (beta), gia đình này chưa nằm trong danh sách
   if (r?.status === 404 && r.data?.error === 'Không tìm thấy') return 'Cây gia đình đang thử nghiệm và chưa mở cho gia đình của bạn. Vui lòng quay lại sau.'
   return r?.data?.error || fallback
+}
+
+/** 404 "Không tìm thấy" từ cổng tính năng khi đang beta = dòng họ này chưa nằm trong nhóm thử nghiệm. */
+function isBetaGate(e: unknown): boolean {
+  const r = (e as { response?: { status?: number; data?: { error?: string } } })?.response
+  return r?.status === 404 && r.data?.error === 'Không tìm thấy'
+}
+
+/** Thẻ nét đứt nền primary-light: "Sắp có (beta)" / "sắp ra mắt" / chưa có dòng họ — kèm nút "Về trang Gia đình". */
+function SoonCard({ title, message, to = '/family-group', cta = 'Về trang Gia đình' }: { title: string; message: string; to?: string; cta?: string }) {
+  return (
+    <div className="max-w-[720px] mx-auto px-4 md:px-6 py-10">
+      <section className="rounded-4xl border-2 border-dashed border-primary/40 bg-primary-light px-6 md:px-10 py-10 text-center space-y-4">
+        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-primary-dark"><Icon name="share" size={28} /></span>
+        <h1 className="font-display text-[24px] md:text-[28px] font-extrabold text-ink">{title}</h1>
+        <p className="text-[15px] text-ink-soft max-w-md mx-auto">{message}</p>
+        <Link to={to} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark btn-3d [--lip:rgb(var(--color-primary-lip))]">
+          <Icon name="arrow-left" size={18} /> {cta}
+        </Link>
+      </section>
+    </div>
+  )
+}
+
+/** Chú giải (thiết kế: "Chú giải" + các mục; nút Trợ giúp trên thanh công cụ cuộn tới đây). */
+function TreeLegend() {
+  const item = 'flex items-center gap-2.5 text-sm text-ink-soft'
+  const swatch = 'inline-block w-7 h-5 rounded-md border border-border flex-shrink-0'
+  return (
+    <section id="tree-legend" tabIndex={-1} aria-labelledby="tree-legend-title" className="bg-surface border border-border rounded-2.5xl p-5 md:p-6 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <h2 id="tree-legend-title" className="font-sans text-lg font-bold text-ink">Chú giải</h2>
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3">
+        <li className={item}><span className={`${swatch} bg-surface border-l-[6px] border-l-tree-male`} aria-hidden="true" />Viền xanh: Nam</li>
+        <li className={item}><span className={`${swatch} bg-surface border-l-[6px] border-l-tree-female`} aria-hidden="true" />Viền hồng: Nữ</li>
+        <li className={item}><span className={`${swatch} bg-tree-deceased`} aria-hidden="true" />Thẻ nền xám, nhãn "Đã mất": người đã mất</li>
+        <li className={item}><span className={`${swatch} bg-primary-light`} aria-hidden="true" />Thẻ nền cam nhạt, nhãn "Tôi": bạn</li>
+        <li className={item}><svg width="28" height="10" aria-hidden="true" className="flex-shrink-0"><line x1="1" y1="5" x2="27" y2="5" stroke="rgb(var(--color-tree-edge))" strokeWidth="3" strokeLinecap="round" /></svg>Hai thẻ nối nhau: vợ chồng</li>
+        <li className={item}><svg width="28" height="10" aria-hidden="true" className="flex-shrink-0"><line x1="1" y1="5" x2="27" y2="5" stroke="rgb(var(--color-tree-edge))" strokeWidth="3" strokeDasharray="5 4" /></svg>Nét rời giữa hai thẻ: đã ly hôn / đã kết thúc</li>
+        <li className={item}><svg width="28" height="10" aria-hidden="true" className="flex-shrink-0"><line x1="1" y1="5" x2="27" y2="5" stroke="rgb(var(--color-tree-edge))" strokeWidth="2" /></svg>Nét liền xuống: con ruột</li>
+        <li className={item}><svg width="28" height="10" aria-hidden="true" className="flex-shrink-0"><line x1="1" y1="5" x2="27" y2="5" stroke="rgb(var(--color-tree-edge))" strokeWidth="2" strokeDasharray="6 5" /></svg>Nét đứt xuống: con nuôi / con riêng</li>
+        <li className={item}><span className="inline-flex items-center h-6 px-2 rounded-full bg-primary text-on-primary text-[11px] font-bold flex-shrink-0" aria-hidden="true">+3</span>Nút cam dưới thẻ: mở thêm người đang ẩn</li>
+        <li className={item}><span className="inline-flex items-center justify-center h-6 w-6 rounded-full border border-border bg-surface text-ink-soft text-sm font-bold flex-shrink-0" aria-hidden="true">−</span>Nút trắng: thu gọn nhánh</li>
+        <li className={item}><span className="inline-flex items-center h-6 px-2 rounded-md border border-border bg-bg text-[11px] font-bold text-ink-soft flex-shrink-0" aria-hidden="true">Đời 2</span>Dải màu bên trái: thế hệ thứ N</li>
+      </ul>
+      <div className="rounded-2xl bg-warm-50 px-4 py-3 text-sm text-ink-soft space-y-1.5">
+        <p className="font-bold text-ink">Cách dùng</p>
+        <p><strong className="text-ink">Bấm vào một người</strong> để xem thông tin; dùng các nút <strong className="text-ink">+ Cha mẹ · + Vợ/chồng · + Con · + Anh chị em</strong> ngay dưới thẻ để thêm người thân.</p>
+        <p><strong className="text-ink">Kéo</strong> để di chuyển; <strong className="text-ink">cuộn chuột</strong> hoặc <strong className="text-ink">chụm hai ngón</strong> để phóng to, thu nhỏ.</p>
+      </div>
+    </section>
+  )
 }
 
 /** true khi màn hình từ cỡ `query` trở lên (dùng chọn bố cục ngăn kéo / bảng nổi). */
@@ -60,6 +115,8 @@ export default function FamilyTreePage() {
   const isDesktop = useMedia('(min-width: 1024px)')
 
   const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [beta, setBeta] = useState(false)
+  const [betaLocked, setBetaLocked] = useState(false)
   const [data, setData] = useState<TreeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -78,7 +135,6 @@ export default function FamilyTreePage() {
   const [notice, setNotice] = useState('')
   const [addFirst, setAddFirst] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
-  const [helpOpen, setHelpOpen] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [add, setAdd] = useState<{ anchorId: string; mode: AddRelativeMode } | null>(null)
   const [pulseId, setPulseId] = useState<string | null>(null)
@@ -88,10 +144,15 @@ export default function FamilyTreePage() {
   const [hintHidden, setHintHidden] = useState<boolean>(() => { try { return localStorage.getItem('gm-tree-hint-v2') === '1' } catch { return false } })
   const hideHint = (): void => { setHintHidden(true); try { localStorage.setItem('gm-tree-hint-v2', '1') } catch { /* không lưu được cũng không sao */ } }
   const pulseTimer = useRef<number | null>(null)
+  // "Bản đồ" (BAN_DO_DONG_HO.md) là chế độ mặc định; "Sơ đồ" = cây gia phả cũ, giữ để so sánh. Nhớ lựa chọn trên máy.
+  const [mode, setModeState] = useState<ViewMode>(() => { try { return localStorage.getItem('gm-tree-mode') === 'diagram' ? 'diagram' : 'map' } catch { return 'map' } })
+  const setMode = (m: ViewMode): void => { setModeState(m); try { localStorage.setItem('gm-tree-mode', m) } catch { /* không lưu được cũng không sao */ } }
+  const [marriedPersonId, setMarriedPersonId] = useState<string | null>(null)
+  const onMarriedShown = useCallback(() => setMarriedPersonId(null), [])
 
   useEffect(() => {
     let alive = true
-    authService.getConfig().then(r => { if (alive) setEnabled(!!r.data.data.family_tree) }).catch(() => { if (alive) setEnabled(false) })
+    authService.getConfig().then(r => { if (alive) { setEnabled(!!r.data.data.family_tree); setBeta(!!r.data.data.family_tree_beta) } }).catch(() => { if (alive) setEnabled(false) })
     return () => { alive = false }
   }, [])
 
@@ -103,6 +164,7 @@ export default function FamilyTreePage() {
       setData(r.data.data); setCollapsed(new Set()); setFetched(new Set())
       setFit(f => ({ nonce: f.nonce + 1 }))
     } catch (e) {
+      if (isBetaGate(e)) setBetaLocked(true)
       setError(errText(e, 'Không tải được cây gia đình. Kiểm tra mạng rồi thử lại.'))
     } finally { setLoading(false) }
   }, [gid])
@@ -117,8 +179,8 @@ export default function FamilyTreePage() {
   // Nạp lần đầu + khi đổi hướng/số đời/gốc tập trung
   useEffect(() => {
     if (!gid || enabled !== true || isElder) return
-    void load({ root: focusRoot, direction, depth })
-  }, [gid, enabled, isElder, focusRoot, direction, depth, load])
+    void load(mode === 'map' ? MAP_QUERY : { root: focusRoot, direction, depth })
+  }, [gid, enabled, isElder, focusRoot, direction, depth, load, mode])
 
   useEffect(() => {
     if (!gid || enabled !== true || isElder) return
@@ -134,6 +196,25 @@ export default function FamilyTreePage() {
     for (const e of data?.parents ?? []) m.set(e.parent_id, (m.get(e.parent_id) ?? 0) + 1)
     return m
   }, [data])
+  // Quan hệ đọc trực tiếp được từ dữ liệu (cay-gia-pha.md mục 3) — thay cho đoán danh xưng theo đời.
+  const relations = useMemo(() => {
+    const m = new Map<string, TreeRelation>()
+    if (!data || !myPersonId) return m
+    const parentIds = data.parents.filter(e => e.child_id === myPersonId).map(e => e.parent_id)
+    for (const e of data.parents) {
+      if (e.parent_id === myPersonId) m.set(e.child_id, 'Con')
+      if (parentIds.includes(e.parent_id) && e.child_id !== myPersonId && !m.has(e.child_id)) m.set(e.child_id, 'Anh chị em')
+    }
+    for (const id of parentIds) {
+      const g = data.persons.find(p => p.id === id)?.gender
+      if (g === 'male') m.set(id, 'Bố'); else if (g === 'female') m.set(id, 'Mẹ')
+    }
+    for (const u of data.unions) {
+      if (u.person_a_id === myPersonId) m.set(u.person_b_id, 'Vợ/chồng')
+      else if (u.person_b_id === myPersonId) m.set(u.person_a_id, 'Vợ/chồng')
+    }
+    return m
+  }, [data, myPersonId])
   const expandable = useMemo(() => new Set((data?.expandable ?? []).filter(id => !fetched.has(id))), [data, fetched])
 
   const layout = useMemo(() => {
@@ -164,10 +245,10 @@ export default function FamilyTreePage() {
   // Esc bỏ chọn (khi không có hộp thoại nào đang mở)
   useEffect(() => {
     if (!selectedId) return
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !add && !helpOpen && !addFirst && !exportOpen) setSelectedId(null) }
+    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !add && !addFirst && !exportOpen) setSelectedId(null) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selectedId, add, helpOpen, addFirst, exportOpen])
+  }, [selectedId, add, addFirst, exportOpen])
 
   const onToggle = useCallback(async (id: string) => {
     if (!gid) return
@@ -236,18 +317,21 @@ export default function FamilyTreePage() {
 
   // ── Trạng thái ngoài cây ─────────────────────────────────────────────────
   if (enabled === null) return <PageLoader />
-  if (!enabled) {
-    return <EmptyState icon={<Icon name="share" size={40} />} title="Cây gia đình sắp ra mắt" message="Tính năng này chưa được mở cho gia đình của bạn. Chúng tôi sẽ thông báo khi sẵn sàng." action={<Button variant="outline" onClick={() => navigate('/family-group')}>Về trang Gia đình</Button>} />
-  }
-  if (!gid) return <EmptyState icon={<Icon name="share" size={40} />} title="Chưa có gia đình" message="Hãy tạo hoặc tham gia một gia đình trước khi xem cây gia đình." action={<Button onClick={() => navigate('/create-family')}>Tạo / tham gia gia đình</Button>} />
+  // Ông bà (thiết kế "Gia phả — Ông bà"): không canvas, liệt kê theo đời, chữ ≥ 24px; thanh trên chỉ có "Về trang chính" (khung Layout).
   if (isElder) {
+    const xung = user?.gender === 'female' ? 'bà' : user?.gender === 'male' ? 'ông' : 'bác'
     return (
-      <div className="space-y-4">
-        <PageHeader title="Cây gia đình" backTo="/elder-home" backLabel="Về trang chủ" />
-        <ElderTreeView gid={gid} />
+      <div className="max-w-[960px] mx-auto px-4 md:px-8 py-8 md:py-11 space-y-6">
+        <h1 className="font-display text-[36px] md:text-[44px] font-extrabold text-ink leading-tight">Gia phả nhà mình</h1>
+        {!enabled || !gid
+          ? <StateEmptyElder icon="share" title="Gia phả chưa mở" message={`Con cháu sẽ dựng gia phả giúp ${xung}. Khi xong, ${xung} sẽ thấy ở đây.`} />
+          : <ElderTreeView gid={gid} xung={xung} />}
       </div>
     )
   }
+  if (!enabled) return <SoonCard title="Cây gia phả sắp ra mắt" message="Tính năng này chưa được mở cho gia đình của bạn. Chúng tôi sẽ thông báo khi sẵn sàng." />
+  if (!gid) return <SoonCard title="Nhà mình chưa thuộc dòng họ nào" message="Cây gia phả gắn với một dòng họ. Tạo dòng họ mới hoặc nhập mã dòng họ ở trang Gia đình." to="/family-group?tab=group" cta="Mở tab Dòng họ" />
+  if (beta && betaLocked) return <SoonCard title="Cây gia phả đang trong giai đoạn thử nghiệm" message="Hiện chỉ một số dòng họ được dùng thử. Dòng họ của bạn sẽ được mở khi tính năng sẵn sàng — dữ liệu gia đình không bị ảnh hưởng." />
 
   const selected = selectedId ? people.get(selectedId) ?? null : null
   const selectedCanEdit = selected ? !!canEditById[selected.id] : false
@@ -278,22 +362,48 @@ export default function FamilyTreePage() {
   ) : null
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Cây gia đình"
-        subtitle={data ? `${data.total_persons} người${genCount > 1 ? ` · ${genCount} đời` : ''}${branches.length > 1 ? ` · ${branches.length} nhánh` : ''}${data.truncated ? ' · đang hiện một phần' : ''}` : undefined}
-        backTo="/family-group"
-        backLabel="Gia đình"
-        icon={<Icon name="users" size={28} />}
-        actions={
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>Xuất / In</Button>
-            {isGroupAdmin && <Button variant="outline" size="sm" onClick={() => navigate('/family-tree/build')}>Thêm nhiều người</Button>}
-          </div>
-        }
-      />
+    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-4">
+      <Link to="/family-group" className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-surface border border-border text-sm font-bold text-ink hover:bg-warm-50">
+        <Icon name="arrow-left" size={18} /> Về trang Gia đình
+      </Link>
 
-      <TreeToolbar
+      {/* Thiết kế `09 · Gia đình & Gia phả` → "Cây gia phả": banner số người / số đời / số nhánh + hành động. */}
+      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4">
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-extrabold tracking-[0.12em] opacity-90">CÂY GIA PHẢ</p>
+          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight">Cây gia phả dòng họ</h1>
+          {data && (
+            <ul className="mt-2 flex flex-wrap gap-2 text-sm font-bold">
+              <li className="px-3 py-1 rounded-full bg-surface/20">{data.total_persons} người</li>
+              {genCount > 0 && <li className="px-3 py-1 rounded-full bg-surface/20">{genCount} đời</li>}
+              {branches.length > 0 && <li className="px-3 py-1 rounded-full bg-surface/20">{branches.length} nhánh</li>}
+              {data.total_persons > data.persons.length && <li className="px-3 py-1 rounded-full bg-surface/20">{data.total_persons - data.persons.length} người đang ẩn</li>}
+            </ul>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2 flex-shrink-0">
+          {isGroupAdmin && (
+            <button type="button" onClick={() => navigate('/family-tree/build')} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95">
+              <Icon name="user-plus" size={18} /> Thêm nhiều người
+            </button>
+          )}
+          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface/20 border border-surface/40 text-sm font-extrabold hover:bg-surface/30">
+            <Icon name="download" size={18} /> Xuất / In
+          </button>
+        </div>
+      </section>
+
+      {/* Chuyển chế độ xem: Bản đồ (mỗi gia đình một ngôi nhà) / Sơ đồ (cây gia phả dạng nhánh). */}
+      <div role="tablist" aria-label="Kiểu xem cây gia phả" className="inline-flex gap-1 rounded-full bg-primary-light p-1">
+        {([['map', 'Bản đồ', 'map-trifold'], ['diagram', 'Sơ đồ', 'share']] as const).map(([m, label, icon]) => (
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+            className={`inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full text-sm font-extrabold transition-colors ${mode === m ? 'bg-surface text-primary-dark shadow-sm' : 'text-ink-soft hover:text-ink'}`}>
+            <Icon name={icon} size={18} /> {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'diagram' && <TreeToolbar
         gid={gid}
         direction={direction}
         onDirection={setDirection}
@@ -306,11 +416,16 @@ export default function FamilyTreePage() {
         onHome={goHome}
         onMe={myPersonId ? () => { if (layout?.byPerson.has(myPersonId)) { setSelectedId(myPersonId); ensureCanEdit(myPersonId); centerOn(myPersonId) } else focusOn(myPersonId) } : undefined}
         focusMode={!!focusRoot}
-        onHelp={() => setHelpOpen(true)}
-      />
+        onHelp={() => { const el = document.getElementById('tree-legend'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.focus({ preventScroll: true }) }}
+      />}
 
       {notice && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">{notice}</p>}
-      {data?.truncated && <p role="status" className="text-sm font-medium text-secondary bg-secondary-light rounded-xl px-3 py-2">Cây rất lớn nên chỉ hiện một phần. Chọn một người rồi bấm “Xem quanh người này” để xem kỹ từng nhánh.</p>}
+      {data?.truncated && (
+        <p role="status" className="rounded-2xl bg-secondary-light px-4 py-3 text-sm font-semibold text-secondary-dark flex items-start gap-2">
+          <Icon name="info" size={18} className="flex-shrink-0 mt-px" />
+          <span>Đang xem một phần: còn {Math.max(0, data.total_persons - data.persons.length)} người chưa hiện. {mode === 'map' ? 'Bản đồ hiện tối đa 6 đời tính từ khởi tổ — chuyển sang “Sơ đồ” để xem quanh từng người.' : 'Tăng số đời trong “Tuỳ chọn”, bấm nút cam “+N người” dưới thẻ, hoặc chọn một người rồi bấm “Xem quanh người này”.'}</span>
+        </p>
+      )}
 
       {loading && !data && <PageLoader message="Đang vẽ cây gia đình…" />}
       {error && (
@@ -332,23 +447,32 @@ export default function FamilyTreePage() {
         />
       )}
 
-      {!error && layout && layout.nodes.length > 0 && (
+      {mode === 'map' && !error && data && data.persons.length > 0 && gid && (
+        <div className="relative">
+          {loading && <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 rounded-[20px]"><PageLoader /></div>}
+          <FamilyMapView
+            data={data}
+            gid={gid}
+            myPersonId={myPersonId}
+            canEdit={canEditById}
+            ensureCanEdit={ensureCanEdit}
+            onMarry={pid => setAdd({ anchorId: pid, mode: 'add-spouse' })}
+            marriedPersonId={marriedPersonId}
+            onMarriedShown={onMarriedShown}
+            onOpenPerson={id => navigate(`/family-tree/people/${id}`)}
+          />
+        </div>
+      )}
+
+      {mode === 'diagram' && !error && layout && layout.nodes.length > 0 && (
         <div className="space-y-3">
-          <AnimatePresence>
-            {!hintHidden && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8, height: 0, marginBottom: 0 }}
-                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="flex items-start gap-3 rounded-2xl bg-primary-light/60 border border-primary/20 px-4 py-3 text-[15px] text-ink overflow-hidden"
-              >
-                <Icon name="sparkle" size={20} className="text-primary mt-0.5 flex-shrink-0" />
-                <p className="flex-1"><strong>Bấm vào một người</strong>, rồi bấm <strong>+ Cha mẹ, + Vợ/chồng, + Con</strong> hoặc <strong>+ Anh chị em</strong> hiện ngay dưới thẻ để thêm người thân.</p>
-                <button type="button" onClick={hideHint} className="min-h-[44px] px-3 -my-2 text-sm font-bold text-primary flex-shrink-0">Đã hiểu</button>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {!hintHidden && (
+            <div className="flex items-start gap-3 rounded-2xl bg-primary-light/60 border border-primary/20 px-4 py-3 text-[15px] text-ink">
+              <Icon name="sparkle" size={20} className="text-primary mt-0.5 flex-shrink-0" />
+              <p className="flex-1"><strong>Bấm vào một người</strong>, rồi bấm <strong>+ Cha mẹ, + Vợ/chồng, + Con</strong> hoặc <strong>+ Anh chị em</strong> hiện ngay dưới thẻ để thêm người thân.</p>
+              <button type="button" onClick={hideHint} className="min-h-[44px] px-3 -my-2 text-sm font-bold text-primary flex-shrink-0">Đã hiểu</button>
+            </div>
+          )}
           <div className={`relative ${fullscreen ? 'fixed inset-0 z-50 bg-bg rounded-none' : ''}`}>
             {loading && <div className="absolute inset-0 z-20 grid place-items-center bg-bg/60 rounded-2xl"><PageLoader /></div>}
             <TreeCanvas
@@ -366,22 +490,12 @@ export default function FamilyTreePage() {
               reserveBottom={reserveBottom}
               addBar={addBarActive && selected ? { personId: selected.id, onAdd: mode => openAdd(selected.id, mode) } : null}
               pulseId={pulseId}
+              relations={relations}
               className={fullscreen ? 'h-screen w-screen' : 'h-[62vh] lg:h-[70vh] min-h-[380px]'}
             />
-            <AnimatePresence>
-              {panel && isDesktop && (
-                <motion.div
-                  key={selectedId}
-                  initial={{ opacity: 0, x: 24 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 24 }}
-                  transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                  className="absolute right-3 top-3 bottom-3 z-30 w-[22rem] overflow-auto rounded-2xl"
-                >
-                  {panel}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {panel && isDesktop && (
+              <div className="absolute right-3 top-3 bottom-3 z-30 w-[22rem] overflow-auto rounded-2xl">{panel}</div>
+            )}
             {/* Fullscreen toggle — góc trái dưới cạnh zoom buttons */}
             <button
               onClick={() => setFullscreen(v => !v)}
@@ -395,27 +509,20 @@ export default function FamilyTreePage() {
         </div>
       )}
 
-      {/* Điện thoại: ngăn kéo từ dưới lên, có tay nắm — gọn (tên + nút chính) hoặc mở rộng (đủ thông tin) */}
-      <AnimatePresence>
-        {panel && !isDesktop && (
-          <motion.div
-            key={selectedId}
-            role="dialog"
-            aria-label={`Thông tin ${selected?.display_name ?? ''}`}
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-            className={`fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-bg shadow-[0_-10px_30px_rgba(0,0,0,0.18)] flex flex-col ${sheetOpen ? 'max-h-[72vh]' : ''}`}
-            style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-          >
-            <button type="button" onClick={() => setSheetOpen(v => !v)} aria-label={sheetOpen ? 'Thu nhỏ bảng thông tin' : 'Mở rộng bảng thông tin'} aria-expanded={sheetOpen} className="w-full h-7 flex items-center justify-center flex-shrink-0">
-              <span className="block w-12 h-1.5 rounded-full bg-border" />
-            </button>
-            <div className="overflow-auto px-3 pb-3">{panel}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {mode === 'diagram' && !error && data && data.persons.length > 0 && <TreeLegend />}
+
+      {/* Điện thoại: ngăn kéo từ dưới lên, có tay nắm — gọn (tên + nút chính) hoặc mở rộng (đủ thông tin).
+          Render qua portal: khung trang có transform (hiệu ứng chuyển trang) làm `fixed` bám theo trang thay vì màn hình
+          (ngăn kéo rơi xuống dưới đáy trang); dưới 1024 đặt ngay trên thanh điều hướng dưới (72px). */}
+      {mode === 'diagram' && panel && !isDesktop && createPortal(
+        <div role="dialog" aria-label={`Thông tin ${selected?.display_name ?? ''}`} className={`fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 rounded-t-3xl border-t border-border bg-bg shadow-[0_-10px_30px_rgba(0,0,0,0.18)] flex flex-col ${sheetOpen ? 'max-h-[calc(100vh-160px)]' : ''}`}>
+          <button type="button" onClick={() => setSheetOpen(v => !v)} aria-label={sheetOpen ? 'Thu nhỏ bảng thông tin' : 'Mở rộng bảng thông tin'} aria-expanded={sheetOpen} className="w-full h-7 flex items-center justify-center flex-shrink-0">
+            <span className="block w-12 h-1.5 rounded-full bg-border" />
+          </button>
+          <div className="overflow-auto px-3 pb-3">{panel}</div>
+        </div>,
+        document.body,
+      )}
 
       <ExportDialog open={exportOpen} gid={gid} isGroupAdmin={isGroupAdmin} onClose={() => setExportOpen(false)} />
       <PersonForm open={addFirst} gid={gid} branches={branches.map(b => ({ id: b.id, name: b.name }))} defaultFamilyId={currentFamily?.id} onClose={() => setAddFirst(false)} onSaved={() => void load({ root: null, direction, depth })} />
@@ -426,30 +533,14 @@ export default function FamilyTreePage() {
           anchor={addAnchor}
           mode={add.mode}
           onClose={() => setAdd(null)}
-          onDone={newId => void afterAdd(add.anchorId, add.mode, newId)}
+          onDone={newId => {
+            if (mode === 'map') { const anchorId = add.anchorId; void load(MAP_QUERY).then(() => { if (add.mode === 'add-spouse') setMarriedPersonId(anchorId) }); return }
+            void afterAdd(add.anchorId, add.mode, newId)
+          }}
           onOpenProfile={id => navigate(`/family-tree/people/${id}`)}
         />
       )}
 
-      <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="Cách dùng cây gia đình" size="md">
-        <div className="space-y-4 text-[15px] text-ink-soft">
-          <ul className="space-y-2.5">
-            <li><strong className="text-ink">Bấm vào một người</strong> để xem thông tin và biết mình gọi người đó là gì.</li>
-            <li><strong className="text-ink">Thêm người thân:</strong> sau khi bấm vào một người, dùng các nút <strong>+ Cha mẹ · + Vợ/chồng · + Con · + Anh chị em</strong> ngay dưới thẻ.</li>
-            <li><strong className="text-ink">Kéo</strong> để di chuyển; <strong className="text-ink">cuộn chuột</strong> hoặc <strong className="text-ink">chụm hai ngón</strong> để phóng to, thu nhỏ.</li>
-            <li>Nút <strong className="text-ink">+3</strong> dưới thẻ: mở thêm con cháu; <strong className="text-ink">−</strong> để thu gọn.</li>
-          </ul>
-          <div className="rounded-2xl bg-warm-50 p-3.5 space-y-1.5 text-sm" aria-label="Chú giải">
-            <p className="font-bold text-ink">Chú giải</p>
-            <p><span className="inline-block w-3 h-3 rounded-sm bg-sky-500 align-middle mr-1.5" aria-hidden="true" />Viền xanh: Nam · <span className="inline-block w-3 h-3 rounded-sm bg-rose-400 align-middle mx-1.5" aria-hidden="true" />viền hồng: Nữ</p>
-            <p><span aria-hidden="true" className="text-primary font-bold">♥</span> Hai thẻ nối nhau: vợ chồng · <span aria-hidden="true" className="font-bold">×</span> đã kết thúc (nét đứt)</p>
-            <p>Dải màu và chữ <strong>Đời N</strong> bên trái: thế hệ thứ N</p>
-            <p>Nét liền: con ruột · nét đứt: con nuôi / con riêng</p>
-            <p>Thẻ nền xám nhạt và chữ “Đã mất”: người đã mất</p>
-          </div>
-          <div className="flex justify-end"><Button onClick={() => setHelpOpen(false)}>Đã hiểu</Button></div>
-        </div>
-      </Modal>
     </div>
   )
 }

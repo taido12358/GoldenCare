@@ -19,35 +19,30 @@ interface PersonCardProps {
   childCount?: number
   hasHidden?: boolean
   collapsed?: boolean
-  /** đời tương đối so với người xem (âm = trên, dương = dưới, 0 = cùng đời) */
-  relativeGen?: number
+  /** quan hệ với người xem — chỉ những quan hệ đọc trực tiếp được từ dữ liệu (cha mẹ, con, vợ chồng, anh chị em) */
+  relation?: TreeRelation
   onSelect: (id: string, ghost: boolean) => void
   onToggle: (id: string) => void
 }
 
+export type TreeRelation = 'Bố' | 'Mẹ' | 'Con' | 'Vợ/chồng' | 'Anh chị em'
+
 const GENDER_LABEL: Record<string, string> = { male: 'Nam', female: 'Nữ' }
 
 /**
- * Thẻ người trên cây — chữ lớn, thân thiện: tên đầy đủ (tối đa 2 dòng), "1950 – nay · 76 tuổi" / "1930 – 2005 · thọ 75".
- * Không phụ thuộc màu để phân biệt: giới tính có chữ (♂ Nam / ♀ Nữ) + viền màu, người đã mất có "Đã mất" và nền xám nhạt,
- * người của tôi có huy hiệu "Tôi". Là <button> để dùng được bằng bàn phím + đọc được bằng trình đọc màn hình.
+ * Thẻ người trên cây (docs/design/cay-gia-pha.md mục 3): tên đầy đủ (tối đa 2 dòng), "1950 – nay · 76 tuổi" / "1930 – 2005 · thọ 75".
+ * Giới tính: viền trái theo token `tree.*` + `aria-label` (không còn ♂/♀ trên hàng nhãn); đã mất: nền `tree.deceased` + nhãn "Đã mất".
+ * Hàng nhãn tối đa 2, ưu tiên: Tôi → Đã mất → quan hệ → Vợ/chồng. Là <button> để dùng được bằng bàn phím + trình đọc màn hình.
  */
-/** Xấp xỉ danh xưng theo đời tương đối — chỉ hiện khi delta rõ ràng và không phải chính mình */
-function genLabel(delta: number, gender: string): string {
-  if (delta <= -3) return 'Cụ'
-  if (delta === -2) return gender === 'female' ? 'Bà' : 'Ông'
-  if (delta === -1) return gender === 'female' ? 'Mẹ/Cô/Dì' : 'Bố/Chú/Bác'
-  if (delta === 1) return 'Con'
-  if (delta === 2) return 'Cháu'
-  if (delta >= 3) return 'Chắt'
-  return ''
-}
-
-function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, dimmed, hasChildren, childCount = 0, hasHidden, collapsed, relativeGen, onSelect, onToggle }: PersonCardProps) {
+function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, dimmed, hasChildren, childCount = 0, hasHidden, collapsed, relation, onSelect, onToggle }: PersonCardProps) {
   const life = lifeText(person)
-  const genderMark = person.gender === 'male' ? '♂ Nam' : person.gender === 'female' ? '♀ Nữ' : ''
-  const border = person.gender === 'male' ? 'border-l-sky-500' : person.gender === 'female' ? 'border-l-rose-400' : 'border-l-stone-400'
-  const label = [person.display_name, GENDER_LABEL[person.gender], life, person.is_deceased ? 'đã mất' : '', person.is_me ? 'là bạn' : '', ghost ? 'xuất hiện lần nữa, bấm để tới thẻ chính' : ''].filter(Boolean).join(', ')
+  const border = person.gender === 'male' ? 'border-l-tree-male' : person.gender === 'female' ? 'border-l-tree-female' : 'border-l-tree-unknown'
+  const label = [person.display_name, GENDER_LABEL[person.gender], life, relation ? `quan hệ: ${relation}` : '', person.is_deceased ? 'đã mất' : '', person.is_me ? 'là bạn' : '', ghost ? 'xuất hiện lần nữa, bấm để tới thẻ chính' : ''].filter(Boolean).join(', ')
+  const tags: { text: string; cls: string }[] = []
+  if (person.is_me) tags.push({ text: 'Tôi', cls: 'bg-primary text-on-primary' })
+  if (person.is_deceased) tags.push({ text: 'Đã mất', cls: 'bg-tree-deceased text-ink-soft border border-border' })
+  if (relation && !person.is_me) tags.push({ text: relation, cls: 'bg-secondary-light text-secondary-dark' })
+  if (spouse && relation !== 'Vợ/chồng') tags.push({ text: 'Vợ/chồng', cls: 'bg-warm-100 text-ink-soft' })
   const expanded = !(collapsed || hasHidden)
   return (
     <div style={{ position: 'absolute', left: x, top: y, width: w, height: h }} data-person-id={person.id}>
@@ -57,30 +52,25 @@ function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, di
         aria-pressed={!!selected}
         onClick={() => onSelect(person.id, !!ghost)}
         className={[
-          'w-full h-full flex items-center gap-3 pl-3 pr-2.5 pb-1.5 text-left rounded-2xl border border-l-[6px] bg-surface shadow-sm transition-[box-shadow,transform]',
+          'w-full h-full flex items-center gap-[11px] pl-3 pr-2.5 py-[11px] text-left rounded-[17px] border border-l-[6px] shadow-sm transition-[box-shadow,transform]',
           'hover:shadow-md hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
           border,
           selected ? 'ring-4 ring-primary/40 border-primary shadow-md' : 'border-border',
           pulse ? 'ring-4 ring-secondary animate-pulse' : '',
-          person.is_me ? 'bg-primary-light' : '',
+          person.is_me ? 'bg-primary-light' : person.is_deceased ? 'bg-tree-deceased' : 'bg-surface',
           ghost ? 'border-dashed opacity-70' : '',
           dimmed ? 'opacity-30' : '',
-          person.is_deceased ? 'bg-stone-50 dark:bg-surface' : '',
         ].join(' ')}
       >
         <Avatar src={person.avatar_url} name={person.display_name} size="md" ring={person.is_me} className={person.is_deceased ? 'grayscale' : ''} />
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-bold text-ink leading-snug line-clamp-2">{person.display_name}</span>
-          {life && <span className="mt-0.5 block text-[13.5px] font-medium text-ink-soft truncate">{life}</span>}
-          <span className="mt-1 flex flex-wrap items-center gap-1">
-            {person.is_me && <span className="text-[11px] font-bold px-2 rounded-full bg-primary text-white">Tôi</span>}
-            {!person.is_me && relativeGen !== undefined && relativeGen !== 0 && genLabel(relativeGen, person.gender) && (
-              <span className="text-[11px] font-semibold px-2 rounded-full bg-secondary-light/70 text-secondary-dark">{genLabel(relativeGen, person.gender)}</span>
-            )}
-            {spouse && <span className="text-[11px] font-semibold px-2 rounded-full bg-warm-100 text-ink-soft">Vợ/chồng</span>}
-            {person.is_deceased && <span className="text-[11px] font-semibold px-2 rounded-full bg-stone-200 text-stone-700">Đã mất</span>}
-            {!person.is_me && !spouse && !person.is_deceased && genderMark && <span aria-hidden="true" className="text-[11px] text-muted">{genderMark}</span>}
-          </span>
+          <span className="block text-[15.5px] leading-[1.28] font-extrabold text-ink line-clamp-2">{person.display_name}</span>
+          {life && <span className="mt-0.5 block text-[12.5px] font-semibold text-ink-soft truncate">{life}</span>}
+          {tags.length > 0 && (
+            <span aria-hidden="true" className="mt-1 flex items-center gap-1 h-[18px] overflow-hidden">
+              {tags.slice(0, 2).map(t => <span key={t.text} className={`text-[10.5px] font-extrabold leading-[18px] px-2 rounded-full whitespace-nowrap ${t.cls}`}>{t.text}</span>)}
+            </span>
+          )}
         </span>
       </button>
       {!ghost && (hasChildren || hasHidden) && (
@@ -93,7 +83,7 @@ function PersonCardImpl({ person, x, y, w, h, selected, pulse, ghost, spouse, di
           {expanded ? (
             <span className="h-7 w-7 inline-flex items-center justify-center rounded-full border border-border bg-surface text-ink-soft text-sm font-bold shadow-sm group-hover:bg-primary-light group-hover:text-primary group-focus-visible:ring-2 group-focus-visible:ring-primary transition-colors">−</span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-primary border border-primary text-white text-[12px] font-bold shadow-sm group-hover:brightness-110 group-focus-visible:ring-2 group-focus-visible:ring-primary transition-colors whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-primary border border-primary text-on-primary text-[12px] font-bold shadow-sm group-hover:brightness-110 group-focus-visible:ring-2 group-focus-visible:ring-primary transition-colors whitespace-nowrap">
               +{childCount > 0 ? childCount : ''} <span className="font-medium opacity-80">người</span>
             </span>
           )}

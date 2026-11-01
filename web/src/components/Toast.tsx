@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useToastStore, ToastItem, ToastVariant } from '../store/useToastStore'
+import { Icon, type IconName } from './Icon'
 
 const EXIT_MS = 180
 
-const VARIANT_STYLE: Record<ToastVariant, { bg: string; icon: string }> = {
-  success: { bg: 'bg-success', icon: '✓' },
-  error: { bg: 'bg-danger', icon: '✕' },
-  warning: { bg: 'bg-warning', icon: '!' },
-  info: { bg: 'bg-info', icon: 'i' },
+// Thiết kế `01 · Components`: nền nhạt, viền và chữ cùng sắc đậm, icon line + nút đóng.
+const VARIANT_STYLE: Record<ToastVariant, { box: string; icon: IconName }> = {
+  success: { box: 'bg-sage-light border-sage text-sage-dark', icon: 'check-circle' },
+  error: { box: 'bg-danger-light border-danger text-danger', icon: 'warning' },
+  warning: { box: 'bg-warning-light border-warning text-warning', icon: 'clock' },
+  info: { box: 'bg-info-light border-info text-info-dark', icon: 'info' },
 }
 
 // Lỗi/cảnh báo cần đọc lâu hơn thông báo thành công thoáng qua.
@@ -38,16 +40,16 @@ function ToastCard({ item }: { item: ToastItem }) {
   }, [item.id, item.variant])
 
   return (
-    <button
-      onClick={close}
+    <div
       role="alert"
-      className={`${style.bg} pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl px-4 py-3.5 text-left text-white shadow-lg ${isExiting ? 'animate-fade-out' : 'animate-slide-up'}`}
+      className={`${style.box} pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border-2 px-4 py-3 shadow-md ${isExiting ? 'animate-fade-out' : 'animate-slide-up'}`}
     >
-      <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-white/25 text-xs font-extrabold">
-        {style.icon}
-      </span>
-      <span className="text-sm font-semibold leading-snug">{item.message}</span>
-    </button>
+      <Icon name={style.icon} size={22} className="flex-shrink-0" />
+      <span className="flex-1 text-sm font-bold leading-snug">{item.message}</span>
+      <button type="button" onClick={close} aria-label="Đóng thông báo" className="flex-shrink-0 rounded-full p-1 hover:bg-ink/5 transition-colors">
+        <Icon name="x" size={18} />
+      </button>
+    </div>
   )
 }
 

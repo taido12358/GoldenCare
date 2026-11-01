@@ -1,0 +1,28 @@
+/*
+ * Thiệp QR dùng chung styles/index.css và tailwind.config.ts với web chính. Hợp đồng 01/2026/HĐKV-GM ghi
+ * thiệp "đẹp, GIỮ NGUYÊN", nên khi web chính đổi sang bảng màu/font/bo góc của thiết kế mới, entry thiệp
+ * ghim lại đúng giá trị trước redesign ở đây. Chỉ nạp trong src/card/main.tsx, sau index.css.
+ */
+:root {
+  --color-bg: 243 243 243;
+  --color-border: 235 216 203;
+  --color-ink: 0 0 0;
+  --color-ink-soft: 48 48 48;
+  --color-primary: 226 92 49;
+  --color-primary-dark: 193 74 36;
+  --color-primary-light: 249 222 214;
+  --color-on-primary: 255 255 255;
+  --color-warm-50: 252 239 234;
+}
+
+html,
+body,
+.font-sans,
+.font-display,
+h1, h2, h3 {
+  font-family: "Montserrat Alternates", system-ui, sans-serif;
+}
+
+.rounded-2xl { border-radius: 1.125rem; }
+.rounded-3xl, .rounded-4xl, .rounded-card { border-radius: 1.4375rem; }
+.skeleton { border-radius: 1.125rem; }

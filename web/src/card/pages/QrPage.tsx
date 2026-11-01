@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import qrcode from 'qrcode-generator'
-import { Button } from '../../components/Button'
+import { Button } from '../legacy/Button'
 import { Spinner } from '../../components/Spinner'
 import { cardApi, cardLink, MyCard } from '../api'
 import { CardShell } from '../CardShell'

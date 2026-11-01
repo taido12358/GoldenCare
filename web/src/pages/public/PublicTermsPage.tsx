@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { Icon } from '../../components/Icon'
-import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
+import { LegalShell, LegalSection, LegalNote } from '../../components/public/LegalShell'
 import { APP_NAME } from '../../config/constants'
 
 type Section = {
@@ -108,135 +107,52 @@ const SECTIONS: Section[] = [
 ]
 
 export default function PublicTermsPage() {
-  const [activeId, setActiveId] = useState(SECTIONS[0].id)
-
-  const scrollTo = (id: string) => {
-    setActiveId(id)
-    const el = document.getElementById(`section-${id}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   return (
-    <div className="min-h-screen bg-surface">
-      <PublicHeader />
-      <main>
-        {/* Hero */}
-        <section className="bg-surface pt-[100px] pb-12 border-b border-border/40">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="flex items-center gap-2 mb-5">
-              <Icon name="lock" size={13} className="text-primary" />
-              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Pháp lý</span>
-              <span className="mx-2 text-border">·</span>
-              <span className="text-xs text-ink-faint">Cập nhật lần cuối: 29 tháng 9, 2026</span>
-            </div>
-            <h1 className="font-display text-3xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-5">
-              Điều khoản <span className="text-primary">sử dụng</span>
-            </h1>
-            <p className="text-base md:text-[15.5px] text-ink-soft font-medium leading-relaxed max-w-2xl">
-              {APP_NAME} là ứng dụng lưu giữ kỷ niệm gia đình, giúp các thành viên gia đình kết nối và đồng hành mỗi ngày — dù sống gần hay xa. Bằng việc sử dụng ứng dụng này, bạn đồng ý với những điều khoản được nêu dưới đây. Vui lòng đọc kỹ trước khi sử dụng dịch vụ của chúng tôi.
-            </p>
-          </div>
-        </section>
-
-        {/* Content */}
-        <section className="py-10 md:py-16">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="flex flex-col md:flex-row gap-8 md:gap-12">
-              {/* Sidebar TOC */}
-              <aside className="md:w-56 flex-shrink-0">
-                <nav className="md:sticky md:top-24 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
-                  <p className="hidden md:block text-[10px] font-bold text-ink-faint uppercase tracking-widest mb-2 px-3">Nội dung</p>
-                  {SECTIONS.map((s, i) => (
-                    <button
-                      key={s.id}
-                      onClick={() => scrollTo(s.id)}
-                      className={`text-left text-xs font-semibold px-3 py-2.5 rounded-xl whitespace-nowrap md:whitespace-normal transition-colors flex-shrink-0 md:flex-shrink flex items-center gap-2 ${
-                        activeId === s.id
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-ink-soft hover:text-primary hover:bg-primary/5'
-                      }`}
-                    >
-                      <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${activeId === s.id ? 'bg-primary text-white' : 'bg-warm-50 text-ink-faint'}`}>{i+1}</span>
-                      <span className="hidden md:inline">{s.title.replace(/^\d+\. /, '')}</span>
-                    </button>
-                  ))}
-                </nav>
-              </aside>
-
-              {/* Main content */}
-              <div className="flex-1 flex flex-col gap-10">
-                {SECTIONS.map((s, idx) => (
-                  <div key={s.id} id={`section-${s.id}`} className="scroll-mt-24">
-                    <div className="flex items-center gap-3 mb-4">
-                      <span className="text-xs font-bold text-primary/60">{String(idx+1)} —</span>
-                      <h2 className="font-display text-xl md:text-[24px] font-bold text-ink">{s.title.replace(/^\d+\. /, '')}</h2>
-                    </div>
-                    {s.intro && (
-                      <p className="text-sm md:text-[17px] text-ink-soft font-medium leading-relaxed mb-4">{s.intro}</p>
-                    )}
-
-                    {/* Numbered items */}
-                    {s.items && s.items.length > 0 && (
-                      <ol className="flex flex-col gap-3 mb-4">
-                        {s.items.map((item, j) => (
-                          <li key={j} className="flex items-start gap-3">
-                            <span className="w-5 h-5 rounded-full bg-warm-50 text-ink-faint text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">{j+1}</span>
-                            <p className="text-sm md:text-[17px] text-ink-soft font-medium leading-relaxed">{item}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-
-                    {/* Allowed/Forbidden lists */}
-                    {'allowed' in s && s.allowed && (
-                      <div className="mb-4">
-                        <p className="text-sm font-bold text-ink mb-2">Bạn được phép sử dụng {APP_NAME} để:</p>
-                        <ul className="flex flex-col gap-2">
-                          {s.allowed.map((item, j) => (
-                            <li key={j} className="flex items-start gap-2.5">
-                              <span className="w-4 h-4 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                                <Icon name="check" size={10} className="text-green-600" weight="bold" />
-                              </span>
-                              <p className="text-sm md:text-[17px] text-ink-soft font-medium leading-relaxed">{item}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {'forbidden' in s && s.forbidden && (
-                      <div className="bg-warm-50 rounded-xl p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                          <span className="text-base">⚠️</span>
-                          <p className="text-sm font-bold text-ink">Nghiêm cấm tuyệt đối: Đăng tải nội dung có tính chất bạo lực, khiêu dâm hoặc vi phạm quyền riêng tư. Hành vi vi phạm sẽ dẫn đến khóa tài khoản ngay lập tức.</p>
-                        </div>
-                        <p className="text-sm font-bold text-ink mb-2">Các hành vi bị cấm bao gồm:</p>
-                        <ul className="flex flex-col gap-2">
-                          {s.forbidden.map((item, j) => (
-                            <li key={j} className="flex items-start gap-2.5">
-                              <span className="w-4 h-4 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                                <Icon name="x" size={10} className="text-red-500" weight="bold" />
-                              </span>
-                              <p className="text-sm md:text-[17px] text-ink-soft font-medium leading-relaxed">{item}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {s.warning && (
-                      <div className="flex items-start gap-3 bg-warm-50 rounded-xl p-4 mt-2">
-                        <span className="text-base flex-shrink-0">⚠️</span>
-                        <p className="text-sm md:text-[15.5px] text-ink-soft font-medium leading-relaxed">{s.warning}</p>
-                      </div>
-                    )}
-                  </div>
+    <LegalShell
+      title="Điều khoản sử dụng"
+      updated="29/09/2026"
+      intro={`${APP_NAME} là ứng dụng lưu giữ kỷ niệm gia đình, giúp các thành viên gia đình kết nối và đồng hành mỗi ngày — dù sống gần hay xa. Bằng việc sử dụng ứng dụng này, bạn đồng ý với những điều khoản được nêu dưới đây. Vui lòng đọc kỹ trước khi sử dụng dịch vụ của chúng tôi.`}
+      toc={SECTIONS.map(s => ({ id: s.id, title: s.title.replace(/^\d+\. /, '') }))}
+    >
+      {SECTIONS.map((s, idx) => (
+        <LegalSection key={s.id} id={s.id} index={idx + 1} title={s.title.replace(/^\d+\. /, '')}>
+          {s.intro && <p>{s.intro}</p>}
+          {s.items && s.items.length > 0 && (
+            <ol className="list-decimal pl-5 space-y-2 marker:font-bold marker:text-primary-dark">
+              {s.items.map((item, j) => <li key={j}>{item}</li>)}
+            </ol>
+          )}
+          {s.allowed && (
+            <div>
+              <p className="font-bold text-ink mb-2">Bạn được phép sử dụng {APP_NAME} để:</p>
+              <ul className="space-y-2">
+                {s.allowed.map((item, j) => (
+                  <li key={j} className="flex items-start gap-2.5">
+                    <Icon name="check" size={18} className="text-sage flex-shrink-0 mt-0.5" /> {item}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
-          </div>
-        </section>
-      </main>
-      <PublicFooter />
-    </div>
+          )}
+          {s.forbidden && (
+            <div className="rounded-2xl bg-danger-light px-4 py-4 space-y-3">
+              <p className="flex items-start gap-2 font-bold text-danger">
+                <Icon name="warning" size={20} className="flex-shrink-0 mt-0.5" />
+                Nghiêm cấm tuyệt đối: Đăng tải nội dung có tính chất bạo lực, khiêu dâm hoặc vi phạm quyền riêng tư. Hành vi vi phạm sẽ dẫn đến khóa tài khoản ngay lập tức.
+              </p>
+              <p className="font-bold text-ink">Các hành vi bị cấm bao gồm:</p>
+              <ul className="space-y-2">
+                {s.forbidden.map((item, j) => (
+                  <li key={j} className="flex items-start gap-2.5 text-ink">
+                    <Icon name="x" size={18} className="text-danger flex-shrink-0 mt-0.5" /> {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {s.warning && <LegalNote>{s.warning}</LegalNote>}
+        </LegalSection>
+      ))}
+    </LegalShell>
   )
 }

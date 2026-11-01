@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card } from './Card'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { digestService } from '../services/digestService'
@@ -34,7 +33,7 @@ export function DigestToggle() {
   }
 
   return (
-    <Card padding="lg" className="bg-surface border border-border/60 space-y-3">
+    <div className="py-4 space-y-3">
       <div className="flex items-center gap-3">
         <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="file-text" size={22} /></span>
         <div className="min-w-0">
@@ -48,6 +47,6 @@ export function DigestToggle() {
         <Button onClick={toggle} loading={busy} variant={on ? 'outline' : 'primary'}>{on ? 'Tắt bản tin tuần' : 'Bật bản tin tuần'}</Button>
         <Button variant="ghost" onClick={() => navigate('/digest')}>Xem các bản tin</Button>
       </div>
-    </Card>
+    </div>
   )
 }

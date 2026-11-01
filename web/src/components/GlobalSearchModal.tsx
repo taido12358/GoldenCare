@@ -86,7 +86,7 @@ export function GlobalSearchModal() {
 
   return (
     <div className="fixed inset-0 z-[200] flex items-start justify-center pt-24 px-4" onClick={close}>
-      <div className={`absolute inset-0 bg-ink/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
+      <div className={`absolute inset-0 bg-scrim/50 backdrop-blur-sm ${isExiting ? 'animate-fade-out' : 'animate-fade-in'}`} />
       <div
         className={`relative w-full max-w-xl bg-surface/95 backdrop-blur-xl border border-white/40 rounded-3xl shadow-lg overflow-hidden ${isExiting ? 'animate-scale-out' : 'animate-scale-in'}`}
         onClick={(e) => e.stopPropagation()}

@@ -1,6 +1,4 @@
-import { useState } from 'react'
-import { Icon } from '../../components/Icon'
-import { PublicHeader, PublicFooter } from '../../components/public/PublicLayout'
+import { LegalShell, LegalSection, LegalNote } from '../../components/public/LegalShell'
 import { APP_NAME, SUPPORT_EMAIL } from '../../config/constants'
 
 const SECTIONS = [
@@ -105,93 +103,23 @@ const SECTIONS = [
 ]
 
 export default function PublicPrivacyPage() {
-  const [activeId, setActiveId] = useState(SECTIONS[0].id)
-
-  const scrollTo = (id: string) => {
-    setActiveId(id)
-    const el = document.getElementById(`section-${id}`)
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   return (
-    <div className="min-h-screen bg-surface">
-      <PublicHeader />
-      <main>
-        {/* Hero */}
-        <section className="bg-surface pt-[100px] pb-12 border-b border-border/40">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="flex items-center gap-2 mb-5">
-              <Icon name="shield" size={13} className="text-primary" />
-              <span className="text-xs font-semibold text-primary uppercase tracking-wider">Pháp lý</span>
-              <span className="mx-2 text-border">·</span>
-              <span className="text-xs text-ink-faint">Cập nhật lần cuối: 6 tháng 10, 2026</span>
-            </div>
-            <h1 className="font-display text-3xl md:text-[52px] font-bold text-ink tracking-tight leading-tight mb-5">
-              Chính sách <span className="text-primary">bảo mật</span>
-            </h1>
-            <p className="text-base md:text-[18px] text-ink-soft font-medium leading-relaxed max-w-2xl">
-              Tại {APP_NAME}, chúng tôi hiểu rằng những kỷ niệm gia đình là vô giá và không thể thay thế. Chính sách này giải thích rõ ràng cách chúng tôi thu thập, sử dụng và bảo vệ thông tin cá nhân của bạn, với cam kết về sự riêng tư và tin cậy tuyệt đối.
+    <LegalShell
+      title="Chính sách bảo mật"
+      updated="06/10/2026"
+      intro={`Tại ${APP_NAME}, chúng tôi hiểu rằng những kỷ niệm gia đình là vô giá và không thể thay thế. Chính sách này giải thích rõ ràng cách chúng tôi thu thập, sử dụng và bảo vệ thông tin cá nhân của bạn, với cam kết về sự riêng tư và tin cậy tuyệt đối.`}
+      toc={SECTIONS.map(s => ({ id: s.id, title: s.title.replace(/^\d+\. /, '') }))}
+    >
+      {SECTIONS.map((s, idx) => (
+        <LegalSection key={s.id} id={s.id} index={idx + 1} title={s.title.replace(/^\d+\. /, '')}>
+          {s.items.map((item, j) => (
+            <p key={j}>
+              {item.label && <strong className="font-bold text-ink">{item.label}</strong>} {item.desc}
             </p>
-          </div>
-        </section>
-
-        {/* Content */}
-        <section className="py-10 md:py-16">
-          <div className="max-w-5xl mx-auto px-5 md:px-8">
-            <div className="flex flex-col md:flex-row gap-8 md:gap-12">
-              {/* Sidebar TOC */}
-              <aside className="md:w-56 flex-shrink-0">
-                <nav className="md:sticky md:top-24 flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-2 md:pb-0">
-                  <p className="hidden md:block text-[10px] font-bold text-ink-faint uppercase tracking-widest mb-2 px-3">Nội dung</p>
-                  {SECTIONS.map((s, i) => (
-                    <button
-                      key={s.id}
-                      onClick={() => scrollTo(s.id)}
-                      className={`text-left text-xs font-semibold px-3 py-2.5 rounded-xl whitespace-nowrap md:whitespace-normal transition-colors flex-shrink-0 md:flex-shrink flex items-center gap-2 ${
-                        activeId === s.id
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-ink-soft hover:text-primary hover:bg-primary/5'
-                      }`}
-                    >
-                      <span className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0 ${activeId === s.id ? 'bg-primary text-white' : 'bg-warm-50 text-ink-faint'}`}>{i+1}</span>
-                      <span className="hidden md:inline">{s.title.replace(/^\d+\. /, '')}</span>
-                    </button>
-                  ))}
-                </nav>
-              </aside>
-
-              {/* Main content */}
-              <div className="flex-1 flex flex-col gap-10">
-                {SECTIONS.map((s, idx) => (
-                  <div key={s.id} id={`section-${s.id}`} className="scroll-mt-24">
-                    <div className="flex items-center gap-3 mb-4">
-                      <span className="text-xs font-bold text-primary/60">{String(idx+1).padStart(2,'0')} —</span>
-                      <h2 className="font-display text-xl md:text-[26px] font-bold text-ink">{s.title.replace(/^\d+\. /, '')}</h2>
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      {s.items.map((item, j) => (
-                        <div key={j} className="flex flex-col gap-1">
-                          {item.label && (
-                            <span className="text-sm font-bold text-ink">{item.label}</span>
-                          )}
-                          <p className="text-sm md:text-[17px] text-ink-soft font-medium leading-relaxed">{item.desc}</p>
-                        </div>
-                      ))}
-                      {s.note && (
-                        <div className="flex items-start gap-3 bg-warm-50 rounded-xl p-4 mt-2">
-                          <span className="text-base flex-shrink-0">💡</span>
-                          <p className="text-sm md:text-[16px] text-ink-soft font-medium leading-relaxed">{s.note}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-      <PublicFooter />
-    </div>
+          ))}
+          {s.note && <LegalNote>{s.note}</LegalNote>}
+        </LegalSection>
+      ))}
+    </LegalShell>
   )
 }

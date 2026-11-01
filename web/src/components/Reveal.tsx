@@ -1,16 +1,14 @@
-import { ReactNode } from 'react'
+import { ReactNode, useRef } from 'react'
 import { useReveal } from '../hooks/useReveal'
 
-type RevealVariant = 'up' | 'fade' | 'left' | 'right' | 'scale' | 'blur-up' | 'zoom-fade'
+type RevealVariant = 'up' | 'fade' | 'left' | 'right' | 'scale'
 
 const animClass: Record<RevealVariant, string> = {
-  up:        'animate-reveal-up',
-  fade:      'animate-reveal-fade',
-  left:      'animate-reveal-left',
-  right:     'animate-reveal-right',
-  scale:     'animate-reveal-scale',
-  'blur-up': 'animate-reveal-blur-up',
-  'zoom-fade': 'animate-reveal-zoom-fade',
+  up:    'animate-reveal-up',
+  fade:  'animate-reveal-fade',
+  left:  'animate-reveal-left',
+  right: 'animate-reveal-right',
+  scale: 'animate-reveal-scale',
 }
 
 interface RevealProps {

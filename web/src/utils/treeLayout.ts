@@ -18,7 +18,8 @@ export interface LayoutOptions {
   groupGap: number      // khoảng cách thêm giữa nhóm con của các cặp khác nhau
   levelGap: number      // khoảng cách dọc giữa các đời
 }
-export const DEFAULT_LAYOUT: LayoutOptions = { cardW: 224, cardH: 100, spouseGap: 32, siblingGap: 28, groupGap: 40, levelGap: 108 }
+// docs/design/cay-gia-pha.md mục 1: cardH 100 → 112 (tên 2 dòng + dòng năm + hàng nhãn + padding không vừa 100px).
+export const DEFAULT_LAYOUT: LayoutOptions = { cardW: 240, cardH: 112, spouseGap: 28, siblingGap: 28, groupGap: 44, levelGap: 104 }
 
 export interface LNode {
   key: string; personId: string

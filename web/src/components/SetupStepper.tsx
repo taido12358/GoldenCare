@@ -2,46 +2,22 @@ interface SetupStepperProps {
   currentStep: 1 | 2 | 3
 }
 
-const STEP_LABELS = ['Đăng nhập', 'Về bạn', 'Gia đình']
-
 /**
- * Progress stepper 3 bước dùng chung cho luồng thiết lập tài khoản mới:
- * ProfileSetupPage (bước 2) → CreateFamilyPage (bước 3).
+ * Chỉ báo 3 bước của luồng tạo tài khoản (thiết kế `03 · Xác thực & Onboarding`): bước hiện tại là viên
+ * dài màu cam, bước đã qua chấm cam nhạt, bước sau chấm xám + chữ "Bước n/3".
+ * Bước 1 Hoàn thiện hồ sơ → 2 Tạo / tham gia gia đình → 3 Chào mừng.
  */
 export function SetupStepper({ currentStep }: SetupStepperProps) {
-  const nodes: React.ReactNode[] = []
-
-  STEP_LABELS.forEach((_, i) => {
-    const n = i + 1
-    const done = n < currentStep
-    const active = n === currentStep
-
-    nodes.push(
-      <div
-        key={`dot-${i}`}
-        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-colors
-          ${done ? 'bg-success text-white' : active ? 'bg-primary text-white' : 'bg-surface border-2 border-border text-ink-faint'}`}
-      >
-        {done ? '✓' : n}
-      </div>
-    )
-
-    if (i < STEP_LABELS.length - 1) {
-      nodes.push(
-        <div
-          key={`line-${i}`}
-          className={`flex-1 h-0.5 mx-2 rounded-full transition-colors ${done ? 'bg-success' : 'bg-border'}`}
-        />
-      )
-    }
-  })
-
   return (
-    <div className="mb-7">
-      <div className="flex items-center">{nodes}</div>
-      <p className="text-xs font-medium text-ink-faint mt-2.5">
-        Bước {currentStep}/3 · {STEP_LABELS[currentStep - 1]}
-      </p>
+    <div className="flex items-center gap-2 mb-6" aria-label={`Bước ${currentStep} trên 3`}>
+      {[1, 2, 3].map(n => (
+        <span
+          key={n}
+          aria-hidden
+          className={`h-2 rounded-full ${n === currentStep ? 'w-6 bg-primary' : n < currentStep ? 'w-2 bg-primary/50' : 'w-2 bg-border'}`}
+        />
+      ))}
+      <span className="ml-1 text-xs font-semibold text-ink-soft">Bước {currentStep}/3</span>
     </div>
   )
 }

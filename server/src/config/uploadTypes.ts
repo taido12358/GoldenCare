@@ -2,10 +2,10 @@
  * Loại file được phép upload (presigned PUT). Chỉ đuôi file thật sự cần — không nhận .svg/.html (stored XSS khi
  * phục vụ lại qua express.static). Ghi âm "Kể chuyện" (ADR-0010): webm/opus (Chrome/Android/Firefox), m4a/mp4 (Safari/iPhone), ogg.
  */
-export const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
+export const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif'])
 export const AUDIO_EXTENSIONS = new Set(['.webm', '.m4a', '.ogg'])
 
-export const IMAGE_CONTENT_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+export const IMAGE_CONTENT_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
 export const AUDIO_CONTENT_TYPES = ['audio/webm', 'audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/ogg']
 
 export type UploadKind = 'image' | 'audio'

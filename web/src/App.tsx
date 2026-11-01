@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from './store/useAuthStore'
 import { useFamilyStore } from './store/useFamilyStore'
+import { useThemeStore } from './store/useThemeStore'
 import { Layout } from './components/Layout'
 import { PageTransition } from './components/PageTransition'
 import { PageLoader } from './components/Spinner'
@@ -49,6 +50,7 @@ const FamilyTreePage = lazy(() => import('./pages/family/FamilyTreePage'))
 const PersonProfilePage = lazy(() => import('./pages/family/PersonProfilePage'))
 const BuildTreePage = lazy(() => import('./pages/family/BuildTreePage'))
 const TreePreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/dev/TreePreviewPage')) : null
+const MapPreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/dev/MapPreviewPage')) : null
 const MemberProfilePage = lazy(() => import('./pages/family/MemberProfilePage'))
 const GroupEldersTodayPage = lazy(() => import('./pages/family/GroupEldersTodayPage'))
 const CreateFamilyBranchPage = lazy(() => import('./pages/family/CreateFamilyBranchPage'))
@@ -97,10 +99,11 @@ function RequireNotElder() {
 }
 
 // "/memories" không còn là mục menu: danh sách chung nay là trang Ảnh. Riêng "/memories?person=<id>" (lọc kỷ niệm theo
-// người trên cây gia đình) vẫn dùng bản danh sách cũ để không mất tính năng đó.
+// người trên cây gia đình) và "/memories?uploader=<userId>" (kỷ niệm do một thành viên đăng — từ Hồ sơ thành viên)
+// vẫn dùng bản danh sách cũ để không mất tính năng đó.
 function MemoriesIndex() {
   const [params] = useSearchParams()
-  if (params.get('person')) return <TimelinePage />
+  if (params.get('person') || params.get('uploader')) return <TimelinePage />
   return <Navigate to="/photos" replace />
 }
 
@@ -179,6 +182,9 @@ function RootRoute() {
 
 export default function App() {
   const fontScale = useAuthStore(s => s.user?.font_size)
+  const userId = useAuthStore(s => s.user?.id)
+  const isElder = useAuthStore(s => s.user?.role === 'elder')
+  const darkPref = useThemeStore(s => (userId ? s.darkByUser[userId] === true : false))
 
   // Ghi 1 lượt truy cập web mỗi phiên trình duyệt (thống kê cho trang quản trị riêng) + làm mới
   // thông tin user để các cờ mới cập nhật vào phiên đã đăng nhập sẵn.
@@ -191,16 +197,16 @@ export default function App() {
     }
   }, [])
 
-  // Không còn chế độ giao diện tối (đã bỏ nút ở Cài đặt): luôn gỡ class `.dark` để người đã từng bật ở bản
-  // cũ không bị kẹt ở giao diện tối mà không còn cách tắt.
+  // Giao diện tối (Phụ lục 4): bật theo lựa chọn ở Cài đặt của con cháu/phụ huynh. Ông bà luôn nền sáng
+  // (ràng buộc vii) — gỡ `.dark` bất kể giá trị đã lưu. Chưa đăng nhập (trang công khai) cũng giữ sáng.
   useEffect(() => {
-    document.documentElement.classList.remove('dark')
-  }, [])
+    document.documentElement.classList.toggle('dark', darkPref && !isElder)
+  }, [darkPref, isElder])
 
   // Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx đã lưu được lên server nhưng chưa từng có nơi nào
   // đọc lại để áp dụng — xem chú thích chi tiết ở styles/index.css.
   useEffect(() => {
-    if (fontScale === 'large' || fontScale === 'x-large') {
+    if (fontScale === 'large' || fontScale === 'x-large' || fontScale === 'xx-large') {
       document.documentElement.setAttribute('data-font-scale', fontScale)
     } else {
       document.documentElement.removeAttribute('data-font-scale')
@@ -259,12 +265,14 @@ export default function App() {
                 <Route path="/assistant" element={<AssistantPage />} />
                 <Route path="/memories/:id" element={<MemoryDetailPage />} />
 
-                {/* Calendar */}
-                <Route path="/calendar" element={<CalendarPage />} />
-                <Route path="/calendar/add" element={<AddEventPage />} />
-                <Route path="/calendar/upcoming" element={<UpcomingEventsPage />} />
-                <Route path="/calendar/search" element={<SearchEventsPage />} />
-                <Route path="/calendar/event/:id" element={<EventDetailPage />} />
+                {/* Calendar — chỉ Con cháu: ông bà không có Tab Lịch (ràng buộc i) */}
+                <Route element={<RequireNotElder />}>
+                  <Route path="/calendar" element={<CalendarPage />} />
+                  <Route path="/calendar/add" element={<AddEventPage />} />
+                  <Route path="/calendar/upcoming" element={<UpcomingEventsPage />} />
+                  <Route path="/calendar/search" element={<SearchEventsPage />} />
+                  <Route path="/calendar/event/:id" element={<EventDetailPage />} />
+                </Route>
 
                 {/* Greetings */}
                 <Route path="/greetings" element={<GreetingsPage />} />
@@ -279,14 +287,18 @@ export default function App() {
                 <Route path="/health/medications" element={<MedicationPage />} />
                 <Route path="/health/bmi" element={<BMIPage />} />
 
-                {/* Settings */}
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/settings/profile" element={<ProfilePage />} />
+                {/* Settings — chỉ Con cháu: ông bà không có Tab Cài đặt (ràng buộc i) */}
+                <Route element={<RequireNotElder />}>
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/settings/profile" element={<ProfilePage />} />
+                </Route>
 
                 {/* Dòng họ (ADR-0014: gộp Dòng họ + Thành viên, đưa ra ngoài /settings) */}
                 <Route path="/family-group" element={<FamilyGroupPage />} />
                 <Route path="/family-group/members/:userId" element={<MemberProfilePage />} />
-                <Route path="/family-group/add-elder" element={<AddElderPage />} />
+                <Route element={<RequireNotElder />}>
+                  <Route path="/family-group/add-elder" element={<AddElderPage />} />
+                </Route>
                 <Route path="/family-group/create-branch" element={<CreateFamilyBranchPage />} />
                 <Route path="/family-group/elders-today" element={<GroupEldersTodayPage />} />
                 <Route path="/family-group/stats" element={<GroupStatsPage />} />
@@ -305,6 +317,7 @@ export default function App() {
           </Route>
 
           {TreePreviewPage && <Route path="/dev/tree-preview" element={<TreePreviewPage />} />}
+          {MapPreviewPage && <Route path="/dev/map-preview" element={<MapPreviewPage />} />}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>

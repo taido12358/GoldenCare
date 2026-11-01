@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
+import { useAuthStore } from '../store/useAuthStore'
 import { PLANS } from '../config/constants'
 import type { PlanId } from '../config/constants'
 
@@ -11,7 +12,11 @@ interface Props {
 
 export function UpgradePrompt({ feature, minPlan, compact = false }: Props) {
   const navigate = useNavigate()
+  const isElder = useAuthStore(s => s.user?.role === 'elder')
   const plan = PLANS[minPlan]
+
+  // Ông bà không bao giờ thấy gói/nâng cấp (ràng buộc i) — chặn ngay tại component dùng chung.
+  if (isElder) return null
 
   if (compact) {
     return (

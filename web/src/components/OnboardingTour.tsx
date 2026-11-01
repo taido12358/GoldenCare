@@ -24,10 +24,8 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { target: 'cover', title: 'Ảnh bìa của bạn', text: 'Đây là ảnh bìa hiện ở đầu mọi trang. Bấm vào nút máy ảnh để đổi sang ảnh kỷ niệm của cả nhà hoặc ảnh có sẵn.' },
   { target: 'nav', title: 'Menu chính', text: 'Lịch những ngày đặc biệt, Ảnh của cả nhà, Lời chúc để trò chuyện, và cây Gia đình đều ở đây.' },
-  { target: 'quick', title: 'Làm nhanh', text: 'Bấm một ô để đăng ảnh, gửi lời chúc, thêm ngày đặc biệt hoặc đặt lịch thuốc — chỉ vài giây.' },
-  { target: 'user', title: 'Thẻ của bạn', text: 'Bấm vào ảnh đại diện để đổi ảnh. Cài đặt và đăng xuất cũng ở đây.' },
+  { target: 'user', title: 'Tài khoản của bạn', text: 'Bấm vào ảnh đại diện để mở hồ sơ, Cài đặt và Đăng xuất.' },
   { target: 'guide', title: 'Bắt đầu cùng nhau', text: 'Làm từng việc nhỏ này là đủ để cả nhà bắt đầu. Bấm “Hướng dẫn” ở mỗi việc để xem từng bước.' },
 ]
 
@@ -40,7 +38,7 @@ function findTarget(name: string): HTMLElement | null {
 }
 
 /**
- * Hướng dẫn lần đầu ở Trang chủ: làm tối nền và chỉ vào từng chỗ (ảnh bìa, menu, làm nhanh, thẻ người dùng,
+ * Hướng dẫn lần đầu ở Trang chủ: làm tối nền và chỉ vào từng chỗ (menu, tài khoản,
  * danh sách việc đầu tiên) kèm một câu giải thích. Chỉ hiện 1 lần (cờ localStorage). Bước nào không có trên
  * màn hình hiện tại (vd thẻ người dùng ẩn ở màn hình hẹp) thì tự bỏ qua.
  */
@@ -129,7 +127,7 @@ export function OnboardingTour({ open, onDone }: { open: boolean; onDone: () => 
           }}
         />
       ) : (
-        <div aria-hidden className="absolute inset-0 bg-ink/60" />
+        <div aria-hidden className="absolute inset-0 bg-scrim/60" />
       )}
       <div className="absolute bg-surface rounded-3xl shadow-lg p-5 animate-fade-in" style={cardStyle}>
         <div className="flex items-start justify-between gap-3 mb-1.5">
