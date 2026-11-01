@@ -15,6 +15,7 @@ import { useSearchModalStore } from '../store/useSearchModalStore'
 import { RightPanelContext } from './RightPanel'
 import { useAppConfig } from '../hooks/useAppConfig'
 import { useGreetingUnreadPolling } from '../hooks/useGreetingUnreadPolling'
+import { useRefreshCurrentFamily } from '../hooks/useRefreshCurrentFamily'
 
 interface NavItem { to: string; icon: IconName; label: string; short: string; flag?: 'family_tree'; disabled?: boolean }
 
@@ -32,11 +33,14 @@ const NAV_ITEMS: (NavItem & { inBottomNav?: boolean })[] = [
 
 interface LayoutProps { children: ReactNode }
 
-function BrandLink({ to, big = false, compact = false }: { to: string; big?: boolean; compact?: boolean }) {
+// navCompact: ở 1024–1279px thanh 7 mục chỉ vừa khít với cỡ chữ Vừa — chữ "Golden Memories" (rem) to lên theo
+// cỡ chữ Lớn/Rất lớn và đẩy menu đè lên logo, nên khoảng đó chỉ hiện biểu tượng (Rất lớn: tới 1535px,
+// xem .brand-wordmark-nav trong index.css).
+function BrandLink({ to, big = false, compact = false, navCompact = false }: { to: string; big?: boolean; compact?: boolean; navCompact?: boolean }) {
   return (
     <Link to={to} aria-label="Golden Memories — trang chủ" className="flex items-center gap-2.5 flex-shrink-0">
       <Logo sizeClass={big ? 'w-12 h-12' : 'w-9 h-9'} rounded="rounded-full" />
-      <span className={`font-display font-extrabold text-primary-dark leading-[0.95] ${big ? 'text-2xl' : 'text-lg'} ${compact ? 'hidden sm:inline' : ''}`}>Golden<br />Memories</span>
+      <span className={`font-display font-extrabold text-primary-dark leading-[0.95] ${big ? 'text-2xl' : 'text-lg'} ${compact ? 'hidden sm:inline' : ''} ${navCompact ? 'brand-wordmark-nav lg:hidden xl:inline' : ''}`}>Golden<br />Memories</span>
     </Link>
   )
 }
@@ -54,6 +58,7 @@ export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation()
   const openSearch = useSearchModalStore(s => s.open)
   useGreetingUnreadPolling()
+  useRefreshCurrentFamily()
   // Panel phải đã bỏ theo thiết kế mới; giữ context (slot rỗng) cho tương thích <RightPanel>.
   const setCustom = useCallback(() => {}, [])
   const panelCtx = useMemo(() => ({ slot: null, setCustom }), [setCustom])
@@ -77,7 +82,7 @@ export function Layout({ children }: LayoutProps) {
     return (
       <RightPanelContext.Provider value={panelCtx}>
         <div className="min-h-screen bg-bg">
-          <header className="sticky top-0 z-20 bg-surface border-b border-border">
+          <header className="sticky top-0 z-40 bg-surface border-b border-border">
             <div className="max-w-[960px] mx-auto px-4 md:px-8 min-h-[80px] flex items-center justify-between gap-3 sm:gap-4">
               {/* Trang con trên màn hẹp: chỉ logo, để nút "Về trang chính" (chữ 24px) nằm vừa một dòng ở 375px. */}
               <BrandLink to="/elder-home" big compact={!atHome} />
@@ -104,18 +109,18 @@ export function Layout({ children }: LayoutProps) {
   return (
     <RightPanelContext.Provider value={panelCtx}>
       <div className="min-h-screen bg-bg">
-        <header className="sticky top-0 z-30 bg-surface border-b border-border">
+        <header className="sticky top-0 z-40 bg-surface border-b border-border">
           <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center gap-4">
             {/* Trái: logo │ nhà đang xem (ngữ cảnh). Giữa: 7 mục. Phải: tìm · chuông · + thành viên · ảnh đại diện. */}
             <div className="flex items-center gap-3 flex-shrink-0 min-w-0">
-              <BrandLink to="/home" />
+              <BrandLink to="/home" navCompact />
               <HeaderFamilySwitcher />
             </div>
 
-            <nav aria-label="Điều hướng chính" data-tour="nav" className="hidden lg:flex flex-1 items-center justify-center gap-1 min-w-0">
+            <nav aria-label="Điều hướng chính" data-tour="nav" className="hidden lg:flex flex-1 items-center justify-center gap-[4px] min-w-0">
               {navItems.map(item =>
                 item.disabled ? (
-                  <span key={item.to} aria-disabled="true" title="Sắp có" className="px-3 py-2 rounded-full text-[15px] font-bold text-ink-soft/50 cursor-not-allowed">
+                  <span key={item.to} aria-disabled="true" title="Sắp có" className="px-[12px] py-[8px] rounded-full text-[15px] font-bold text-ink-soft/50 cursor-not-allowed">
                     {item.label}
                   </span>
                 ) : (
@@ -123,7 +128,7 @@ export function Layout({ children }: LayoutProps) {
                     key={item.to}
                     to={item.to}
                     className={({ isActive }) =>
-                      `inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[15px] font-bold whitespace-nowrap transition-colors ${
+                      `inline-flex items-center gap-[6px] px-[12px] py-[8px] rounded-full text-[15px] font-bold whitespace-nowrap transition-colors ${
                         isActive ? 'bg-primary-light text-primary-dark' : 'text-ink-soft hover:text-primary-dark'
                       }`
                     }
@@ -135,8 +140,8 @@ export function Layout({ children }: LayoutProps) {
               )}
             </nav>
 
-            <div className="ml-auto lg:ml-0 flex items-center gap-1.5 md:gap-2.5 flex-shrink-0">
-              <button type="button" onClick={openSearch} aria-label="Tìm kiếm" className="p-2 rounded-full text-ink-soft hover:text-ink hover:bg-warm-50">
+            <div className="ml-auto lg:ml-0 flex items-center gap-[6px] md:gap-[10px] flex-shrink-0">
+              <button type="button" onClick={openSearch} aria-label="Tìm kiếm" className="p-[8px] rounded-full text-ink-soft hover:text-ink hover:bg-warm-50">
                 <Icon name="search" size={22} />
               </button>
               <NotificationBell />
@@ -145,7 +150,7 @@ export function Layout({ children }: LayoutProps) {
                 to="/family-group"
                 title="Thêm thành viên"
                 aria-label="Thêm thành viên"
-                className="hidden lg:inline-flex items-center justify-center h-10 w-10 rounded-full bg-primary text-on-primary text-sm font-bold hover:bg-primary-dark whitespace-nowrap btn-3d [--lip:rgb(var(--color-primary-lip))]"
+                className="hidden lg:inline-flex items-center justify-center h-[40px] w-[40px] rounded-full bg-primary text-on-primary text-sm font-bold hover:bg-primary-dark whitespace-nowrap btn-3d [--lip:rgb(var(--color-primary-lip))]"
               >
                 <Icon name="plus" size={20} />
               </Link>

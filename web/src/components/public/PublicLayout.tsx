@@ -39,7 +39,7 @@ export function PublicHeader() {
   return (
     <>
     <MotionLayer />
-    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-primary-light">
+    <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-primary-light">
       <div className="max-w-[1240px] mx-auto px-4 md:px-6 lg:px-8 h-16 lg:h-[72px] flex items-center justify-between gap-4">
         <Link to={homeHref} aria-label={`${APP_NAME} — trang chủ`}>
           <BrandMark />

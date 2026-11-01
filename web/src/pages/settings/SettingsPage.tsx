@@ -121,7 +121,7 @@ export default function SettingsPage() {
               <h2 id="st-font" className="font-sans text-lg font-extrabold text-ink">Cỡ chữ</h2>
               <p className="text-sm text-ink-soft">Áp dụng ngay cho mọi trang trên tài khoản của bạn.</p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Cỡ chữ">
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cỡ chữ">
               {(Object.keys(FONT_SIZES) as FontSize[]).map(k => (
                 <button
                   key={k}

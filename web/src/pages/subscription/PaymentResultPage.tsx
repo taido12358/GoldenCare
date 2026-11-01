@@ -7,6 +7,7 @@ import { PLANS, SUPPORT_EMAIL } from '../../config/constants'
 import type { PlanId } from '../../config/constants'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { useAuthStore } from '../../store/useAuthStore'
+import { refreshCurrentFamily } from '../../hooks/useRefreshCurrentFamily'
 import { subscriptionService } from '../../services/subscriptionService'
 import type { PayosQr } from '../../services/subscriptionService'
 import { toast } from '../../store/useToastStore'
@@ -91,6 +92,8 @@ export default function PaymentResultPage() {
     if (status === 'success' || status === 'failed') {
       try { sessionStorage.removeItem('payos_pending') } catch { /* sessionStorage bị chặn (private mode) — bỏ qua */ }
     }
+    // Gói mới có hiệu lực ngay trên web (giới hạn Lịch, Ảnh… đọc gói từ currentFamily đã lưu).
+    if (status === 'success') void refreshCurrentFamily()
   }, [status])
 
   const handleRecheck = async () => {
