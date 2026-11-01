@@ -124,11 +124,10 @@ export const EVENT_TYPES = {
 
 // Kích thước font cho chế độ Ông bà
 export const FONT_SIZES = {
-  // Nhãn theo thiết kế (Hoàn thiện hồ sơ): Vừa · Lớn · Rất lớn · Cực lớn.
+  // Nhãn theo thiết kế (Hoàn thiện hồ sơ): Vừa · Lớn · Rất lớn (đã bỏ "Cực lớn" — vỡ bố cục, DB không có giá trị này).
   normal: { label: 'Vừa', base: '14px', body: 'text-sm' },
   large: { label: 'Lớn', base: '16px', body: 'text-base' },
   'x-large': { label: 'Rất lớn', base: '18px', body: 'text-lg' },
-  'xx-large': { label: 'Cực lớn', base: '20px', body: 'text-xl' },
 } as const
 
 // Reaction lời chúc

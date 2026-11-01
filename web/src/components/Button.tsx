@@ -1,7 +1,7 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react'
 
 // 'dark' = nút CTA đen của màn Đăng ký/Tạo tài khoản trong Figma.
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'dark'
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success' | 'dark'
 type Size = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,6 +20,7 @@ const variantStyles: Record<Variant, string> = {
   outline: 'btn-3d [--lip:rgb(var(--color-primary)/0.35)] border-2 border-primary text-primary-dark bg-surface hover:bg-primary-light',
   ghost:   'text-ink-soft hover:bg-primary-light hover:text-primary-dark bg-transparent active:scale-95',
   danger:  'btn-3d [--lip:rgb(var(--color-danger-lip))] bg-danger text-white',
+  success: 'btn-3d [--lip:rgb(var(--color-success-lip))] bg-success text-white hover:brightness-110',
   dark:    'btn-3d [--lip:rgb(var(--color-ink-lip)/0.45)] bg-ink text-surface hover:bg-ink-soft',
 }
 

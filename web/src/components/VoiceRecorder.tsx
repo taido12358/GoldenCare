@@ -158,7 +158,7 @@ export function VoiceRecorder({ onSave, saving = false, large = false, maxSecond
             />
           </label>
           <div className="flex flex-col sm:flex-row gap-3">
-            <Button onClick={save} loading={saving} size="lg" className={`flex-1 ${big} !bg-success hover:!brightness-110`}>Lưu câu chuyện</Button>
+            <Button variant="success" onClick={save} loading={saving} size="lg" className={`flex-1 ${big}`}>Lưu câu chuyện</Button>
             <Button onClick={redo} disabled={saving} variant="outline" size="lg" className={`flex-1 ${big}`}>Thu lại</Button>
           </div>
         </div>

@@ -24,7 +24,7 @@ const ROLES: { value: UserRole; label: string; hint: string; icon: IconName }[] 
   { value: 'elder', label: 'Ông bà', hint: 'Giao diện chữ to', icon: 'heart' },
 ]
 
-const FONT_PREVIEW: Record<FontSize, string> = { normal: 'text-sm', large: 'text-base', 'x-large': 'text-lg', 'xx-large': 'text-xl' }
+const FONT_PREVIEW: Record<FontSize, string> = { normal: 'text-sm', large: 'text-base', 'x-large': 'text-lg' }
 
 /**
  * Thiết kế `03 · Xác thực & Onboarding` → "Hoàn thiện hồ sơ" (Bước 1/3).
@@ -136,7 +136,7 @@ export default function ProfileSetupPage() {
 
         <fieldset>
           <legend className="text-sm font-bold text-ink mb-2 ml-1">Cỡ chữ hiển thị</legend>
-          <div className="grid grid-cols-4 gap-2" role="radiogroup">
+          <div className="grid grid-cols-3 gap-2" role="radiogroup">
             {(Object.keys(FONT_SIZES) as FontSize[]).map(k => (
               <button key={k} type="button" role="radio" aria-checked={fontSize === k} onClick={() => setFontSize(k)} className={`${choiceClass(fontSize === k)} !rounded-2xl !py-3`}>
                 <span className={`font-extrabold ${FONT_PREVIEW[k]}`} aria-hidden>A</span>
