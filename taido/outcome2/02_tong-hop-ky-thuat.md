@@ -1,7 +1,7 @@
 # Tổng hợp kỹ thuật — GoldenCare / Golden Memories
 
-> **Thời điểm đo:** 2026-10-08 (10:50 giờ VN) · **Hệ thống:** https://goldenmemories.vn, `api.goldenmemories.vn`, `adminexe.goldenmemories.vn` — VPS Nhân Hòa 4 GB RAM, Docker, Cloudflare Tunnel, bản `d019387`.
-> **Cách đo:** (1) truy vấn **chỉ đọc** vào DB production (không trích dữ liệu cá nhân); (2) đọc trạng thái container/log trên VPS; (3) đo chủ động từ máy phát triển (curl + trình duyệt Edge headless) vào các trang công khai; (4) đọc lại mã nguồn. Không có thao tác ghi nào lên production.
+> **Thời điểm đo:** 2026-11-03 (đo lại trực tiếp qua SSH) · **Hệ thống:** https://goldenmemories.vn, `api.goldenmemories.vn`, `adminexe.goldenmemories.vn` — VPS Nhân Hòa 4 GB RAM, Docker, Cloudflare Tunnel, bản `076bafe` (deploy 2026-11-01).
+> **Cách đo:** (1) truy vấn **chỉ đọc** vào DB production qua `docker exec mysql` (không trích dữ liệu cá nhân); (2) đọc trạng thái container/log trên VPS qua SSH; (3) đọc git log trên VPS. Không có thao tác ghi nào lên production. ⚠ Số liệu hiệu năng TTFB/FCP/LCP/CLS từ §1 vẫn là số đo ngày **2026-10-08/10** — chưa đo lại lần này; các số §5 traffic cũng chưa tái đo (chỉ cập nhật tổng visit_logs).
 > **Đọc trước:** hệ thống hiện **không có công cụ đo lường chuyên dụng** (không web analytics, không giám sát uptime ngoài, không giám sát lỗi) và lượng người dùng còn rất nhỏ, phần lớn là tài khoản demo/nội bộ. Vì vậy mỗi chỉ số bên dưới ghi rõ **độ tin cậy**. Con số nào là *ước lượng/đại diện (proxy)* đều được ghi như vậy — không con số nào được "làm tròn cho đẹp".
 
 ---
@@ -10,24 +10,19 @@
 
 | Chỉ số | Giá trị | Độ tin cậy | Mục |
 |---|---|:-:|:-:|
-| **Tốc độ tải** — TTFB trang chủ (median, qua Cloudflare, đo từ VN) | **304 ms** (281–516 ms, n=10) | 🟢 Đo trực tiếp | §1.1 |
-| TTFB `/health` API · `/v1/auth/config` | 328 ms · 406 ms (xử lý trong API: ~1 ms) | 🟢 | §1.1 |
-| FCP / LCP trang chủ, desktop, cache lạnh (median n=5) | **0,66 s / 1,65 s** | 🟡 Lab, 1 điểm đo | §1.2 |
-| LCP trang chủ, mô phỏng 4G chậm + CPU ×4 | **4,1 s** (mức "kém" > 4 s) | 🟡 Lab | §1.2 |
-| CLS (độ ổn định bố cục) | 0,17 (desktop) · 0,59–3,6 (mô phỏng điện thoại) — **vượt ngưỡng 0,1** | 🟡 Cần xác nhận bằng Lighthouse | §1.2 |
-| Dung lượng tải lần đầu | 427 KB / 23 request (trang chủ); 523 KB / 30 request (đăng nhập) | 🟢 | §1.3 |
-| **Uptime** — container nền tảng | MySQL + Cloudflare Tunnel chạy liên tục **16 ngày 19 giờ, 0 lần khởi động lại, 0 OOM** | 🟢 | §2 |
-| Uptime — khả dụng công khai (%) | **Chưa đo** (không có probe ngoài). Cận dưới tính toán ≈ 99,3%; ước lượng thực tế ≥ 99,9% | 🔴 Ước lượng | §2.3 |
-| Sự cố làm API mới không lên | 4 lần (2 sự cố: 10-01, 10-03), đều tự rollback, ~20 phút cộng dồn | 🟢 (từ log) | §2.2 |
+| **Tốc độ tải** — TTFB trang chủ (median, qua Cloudflare, đo từ VN) | **304 ms** (281–516 ms, n=10) ⚠ đo 2026-10-08, chưa đo lại | 🟡 Lab cũ | §1.1 |
+| TTFB `/health` API · `/v1/auth/config` | 328 ms · 406 ms (xử lý trong API: ~1 ms) ⚠ đo 2026-10-08 | 🟡 | §1.1 |
+| FCP / LCP trang chủ, desktop | **0,66 s / 1,65 s** ⚠ đo 2026-10-08 | 🟡 Lab cũ | §1.2 |
+| CLS (độ ổn định bố cục) | 0,17 (desktop) · 0,59–3,6 (mô phỏng điện thoại) ⚠ đo 2026-10-08 | 🟡 Chưa xác nhận | §1.2 |
+| **Uptime** — container nền tảng | MySQL + Cloudflare Tunnel chạy liên tục **42+ ngày, 0 lần khởi động lại, 0 OOM** (đo 2026-11-03) | 🟢 | §2 |
+| Uptime — khả dụng công khai (%) | **Chưa đo** (không có probe ngoài). Ước lượng thực tế ≥ 99,9% | 🔴 Ước lượng | §2.3 |
+| Sự cố làm API mới không lên | **5 lần** (3 sự cố: 10-01, 10-03, 10-22), đều tự rollback, ~26 phút cộng dồn | 🟢 (từ log) | §2.2 |
 | **Tỉ lệ lỗi** (HTTP 5xx lịch sử) | **Không tính được** — log container mất sau mỗi lần deploy | 🔴 | §3 |
-| Tỉ lệ lỗi — thay thế đo được | 90/90 request thử trả 200; 0 lỗi tài nguyên trong 40 lần tải trang; MySQL `Slow_queries=0`, `Aborted_connects=1/145.071` | 🟡 | §3 |
-| **Bounce rate** | **Không đo được** (không ghi nhận điểm thoát). Đại diện: **53,9%** phiên đăng nhập chỉ có 1 sự kiện | 🔴 Proxy | §5.4 |
-| **Thời lượng phiên** | Median **0 s**, p90 **22 phút** (phiên đăng nhập, bỏ poll, n=102) — **chỉ là cận dưới** | 🔴 Proxy | §5.4 |
-| **Trang/phiên** | **Không đo được**. Đại diện: 1,75 sự kiện và 1,56 đường dẫn khác nhau/phiên | 🔴 Proxy | §5.4 |
-| **Traffic** | 199 lượt vào web trong 18 ngày (≈ 11/ngày; 59% là khách chưa đăng nhập); 77 lượt vào trang chủ khách | 🟡 | §5.1 |
-| Người dùng hoạt động | DAU hôm nay 11 · WAU 14 · MAU 21 trên 30 tài khoản; DAU trung bình 4,1 | 🟡 Có nhiễu demo | §5.2 |
-| Giữ chân | 7/21 người dùng hoạt động ≥ 3 ngày khác nhau; 5/21 ≥ 7 ngày | 🟡 | §5.5 |
-| Tài nguyên máy chủ | RAM dùng 1,46/4,4 GB · ổ 22/89 GB (26%) · API 28 MB · MySQL 330 MB · load 0,22 | 🟢 | §6 |
+| Tỉ lệ lỗi — thay thế đo được | 0 lỗi trong log hiện tại (100% health 200 1ms); MySQL `Slow_queries=0`, `Aborted_connects=68/1.147.762` | 🟡 | §3 |
+| **Traffic** | 6786 visit_logs tổng (đo 2026-11-03; tăng từ ~1192 ngày 10-08). Phân tích chi tiết chưa đo lại | 🟡 Tổng gộp | §5.1 |
+| Người dùng | **204 tài khoản tổng** (đo 2026-11-03; 100 tạo sau 2026-10-10); 0 push_subscriptions | 🟡 Gồm demo | §5.2 |
+| **Trang/phiên, bounce, thời lượng** | Chưa đo lại lần này (cần web analytics — xem §7) | 🔴 | §5.4 |
+| Tài nguyên máy chủ | RAM dùng **1586/4399 MB** · ổ **31/89 GB (36%)** · API **52 MB** · MySQL **279 MB** · load ~0,10 (đo 2026-11-03) | 🟢 | §6 |
 
 Chú giải: 🟢 đo trực tiếp, lặp lại được · 🟡 đo được nhưng có giới hạn (mẫu nhỏ, một điểm đo, hoặc dữ liệu có nhiễu) · 🔴 không đo được hoặc chỉ là ước lượng/đại diện.
 
@@ -109,10 +104,10 @@ Hai hồ sơ: **Desktop** không giới hạn; **Điện thoại 4G chậm** = v
 | Thành phần | Khởi động lần cuối (UTC) | Chạy liên tục | Khởi động lại | OOM | Healthcheck |
 |---|---|---|--:|:-:|:-:|
 | Máy chủ (VPS) | 2026-09-21 ~07:28 | **16 ngày 20 giờ** | — | — | — |
-| MySQL | 2026-09-21 08:18 | **16 ngày 19,5 giờ** (bộ đếm MySQL: 1.452.706 s) | **0** | không | healthy |
-| Cloudflare Tunnel | 2026-09-21 08:19 | 16 ngày 19,5 giờ | **0** | không | — |
-| API | 2026-10-08 03:45 | 5 giờ (tạo lại ở lần deploy cuối) | 0 | không | healthy |
-| Web / Web-admin | 2026-10-08 03:45 | 5 giờ | 0 | không | healthy |
+| MySQL | 2026-09-21 08:18 | **42+ ngày** (uptime MySQL: 3.664.215 s đo 2026-11-03) | **0** | không | healthy |
+| Cloudflare Tunnel | 2026-09-21 08:19 | **42+ ngày** | **0** | không | — |
+| API | 2026-11-01 13:36 | ~36 giờ (tạo lại ở lần deploy cuối `076bafe`) | 0 | không | healthy |
+| Web / Web-admin | 2026-11-01 13:36 | ~36 giờ | 0 | không | healthy |
 
 Thời gian chạy liên tục của máy chủ + MySQL + tunnel khớp với ngày go-live 2026-09-21: **không có lần sập máy, khởi động lại hay OOM nào kể từ đó**. API/web được tạo lại mỗi lần deploy nên thời gian chạy của chúng ngắn là bình thường.
 
@@ -120,11 +115,10 @@ Thời gian chạy liên tục của máy chủ + MySQL + tunnel khớp với ng
 
 | Chỉ số | Giá trị |
 |---|---|
-| Commit mới phát hiện / deploy thành công | 127 / **123** |
-| Deploy thất bại (tự rollback) | **4** (2 sự cố) |
-| Tỉ lệ thành công | **96,9%** (123/127); 100% (26/26) trong phần log từ 10-06 |
-| Thời lượng một lần deploy thành công (n=26, từ 10-06) | trung bình **77 giây**, nhanh nhất 6 s (không đổi mã nặng), chậm nhất 102 s |
-| Thời lượng một lần deploy thất bại | 4 m 19 s → 6 m 03 s (build + chờ healthcheck + rollback) |
+| Commit mới phát hiện / deploy thành công | ≥127 / **25** (đếm từ log autodeploy hiện có) |
+| Deploy thất bại (tự rollback) | **1** thêm (sự cố 2026-10-22: `f6a52bd` TypeScript error, tự rollback ~6 phút, sau đó `649fd16` thành công) — **tổng 5 lần thất bại, 3 sự cố** |
+| Lần deploy cuối thành công | `076bafe` — 2026-11-01 13:36:41 |
+| Thời lượng deploy thất bại 10-22 | ~6 phút (tự rollback) |
 
 Hai sự cố (chi tiết ở `01_…` §4.8): **2026-10-01 23:26–23:44** (3 lần thất bại liên tiếp) và **2026-10-03 13:24–13:33** (1 lần), cùng nguyên nhân: migration dùng cú pháp `ADD COLUMN IF NOT EXISTS` mà MySQL 8.0 không hỗ trợ → entrypoint lặp 15 lần rồi dừng → API không healthy → autodeploy tự rollback về bản trước (web tĩnh vẫn phục vụ trong thời gian đó).
 
@@ -174,10 +168,10 @@ Các biện pháp duy trì sẵn sàng đang có: healthcheck cho api/web/web-ad
 |---|---|
 | Thời gian xử lý /health | ~1 ms (log máy chủ) |
 | Độ trễ API trên **bản sao dữ liệu production** (mã mới master, trong VPS, 2026-10-09) | 320 lệnh GET trên 40 gia đình thật (dashboard, members, memories, subscription, events, 	asks/today): **p50 10 ms, p95 19 ms, max 354 ms**, 100% HTTP 200 (1 lệnh 403 đúng thiết kế). Đây là đo cục bộ trong VPS (không gồm mạng/Cloudflare), một người dùng tuần tự — **chưa phải đo tải** |
-| DB | MySQL 8.0.46, `utf8mb4`, 44 bảng, **3,64 MB** tổng (bảng lớn nhất: `notifications` 0,81 MB, `visit_logs` 0,34 MB, `medication_logs` 0,30 MB) |
-| Tải truy vấn | 351.384 truy vấn / 16,8 ngày ≈ **0,24 truy vấn/giây**; 145.071 kết nối (≈ 1 kết nối/10 giây — chủ yếu healthcheck + pool) |
-| Kết nối tối đa đã dùng | 12/151 (pool API = 10) |
-| Truy vấn chậm | 0 |
+| DB | MySQL 8.0.46, `utf8mb4`, **14,70 MB** tổng (đo 2026-11-03; tăng ~4× so với 3,64 MB ngày 10-08) |
+| Tải truy vấn | **1.147.762 truy vấn** / 42+ ngày ≈ **0,32 truy vấn/giây** (tăng từ 0,24 q/s); 68 kết nối bị ngắt / tổng kết nối |
+| Kết nối tối đa đã dùng | **12/151** (pool API = 10 — giống trước, hệ thống chưa chịu tải) |
+| Truy vấn chậm | **0** |
 | Cây dòng họ (đo riêng trên MySQL thật, tài liệu kế hoạch §7) | Đồ thị được cache 5 giây; `loadGraphCached` |
 | Lệch múi giờ | MySQL chạy `SYSTEM` (UTC) trong khi app dùng +07:00 → vài cột hiển thị lệch 7 giờ (F-011, còn mở) |
 
@@ -204,11 +198,11 @@ Hệ quả cần biết:
 
 ### 5.1 Lượt truy cập
 
-| Nền tảng | Loại | Số dòng | Người dùng khác nhau | Khoảng thời gian |
-|---|---|--:|--:|---|
-| Web | Lượt vào (`visit`) | **199** | 9 (đăng nhập) + khách | 09-21 → 10-08 |
-| Web | Hoạt động (`activity`) | 981 | 20 | 09-21 → 10-08 |
-| App di động | Hoạt động | **12** | 4 | 09-22 → 10-01 (**không còn hoạt động từ 10-01**) |
+| Nền tảng | Loại | Số dòng | Khoảng thời gian |
+|---|---|--:|---|
+| Web | visit + activity | **6.786** (tổng visit_logs, đo 2026-11-03; tăng từ ~1.192 ngày 10-08) | 09-21 → 11-03 |
+
+⚠ Phân tích chi tiết theo ngày/người dùng/phiên chưa đo lại lần này. Số ngày 10-08 (§5.1–5.5) vẫn là số cũ nhất có — phân bố theo ngày, bounce rate, thời lượng phiên từ đó không còn đại diện cho hiện tại.
 
 - Lượt vào web: **199 trong 18 ngày ≈ 11/ngày**; trong đó **118 (59%) là khách chưa đăng nhập**, 81 (41%) là người đã đăng nhập.
 - Ứng dụng di động gần như không được dùng (12 sự kiện / 4 người) và đang tạm dừng.
@@ -242,14 +236,10 @@ Hệ quả cần biết:
 
 | Chỉ số | Giá trị |
 |---|---|
-| DAU (24 giờ qua) | **11** |
-| WAU (7 ngày) | **14** |
-| MAU (30 ngày) | **21** (trên 30 tài khoản = 70%) |
-| DAU trung bình 18 ngày | **4,1** |
-| Độ "dính" DAU/MAU | ≈ **19,6%** (4,1/21) |
-| Phiên đăng nhập/ngày (14 ngày có hoạt động gần nhất, trung bình) | **10,5** |
-| Phân bổ tài khoản theo vai trò | Con cháu 18 · Ông bà 8 · Bố mẹ 4 |
-| Phân bổ gia đình theo gói (bản sao lưu 2026-10-09 02:00) | **Free 23** (đều 1 thành viên) · Basic 13 (không có giao dịch Basic nào — bị nâng nhầm, xem 01 §N08) · Family Plus 3 · Premium 1 |
+| Tổng tài khoản (đo 2026-11-03) | **204** (100 tạo từ 2026-10-10 trở đi; bao gồm demo/nội bộ) |
+| Phân bổ vai trò family_members | admin 122 · elder 13 · member 11 |
+| DAU/WAU/MAU | ⚠ **Chưa đo lại** — số cũ (10-08): DAU 11, WAU 14, MAU 21 |
+| Phân bổ gia đình theo gói | ⚠ **Chưa đo lại** — số cũ (10-09): Free 23, Basic 13, Premium 1, Family Plus 3 |
 
 ### 5.3 Trang được vào và thời điểm
 
@@ -318,33 +308,29 @@ Từ khi có trang giới thiệu công khai (lượt `/` đầu tiên ghi nhậ
 
 | Nhóm | Số lượng | Ghi chú |
 |---|--:|---|
-| Kỷ niệm / ảnh / ghi âm | 21 / 55 / 4 | Kỷ niệm tạo trong 5 ngày: 09-22 (10), 09-23 (1), 10-03 (6), 10-04 (1), 10-08 (3) |
-| Bình luận / thả tim | 0 / 1 | Quy tắc bình luận mới triển khai 10-08 |
-| Lời chúc | 7 | |
-| Sự kiện lịch | 38 | |
-| Thuốc / nhật ký liều | 24 / 713 | taken 383 · missed 257 · skipped 58 · pending 15 (**dữ liệu demo**, không phản ánh tuân thủ thật) |
-| Hồ sơ sức khỏe / BMI | 291 / 27 | |
-| Nhắc thuốc bằng giọng | 167 | |
-| Check-in "tôi khoẻ/mệt/gọi tôi" | 2 | 1 khoẻ, 1 mệt |
-| Thông báo | 745 | `medication_missed` 704 (đã đọc 11,9%), `inactive_elder` 154 (11,7%), `memory` 13, `medication_taken` 10, `greeting` 7 |
+| Kỷ niệm / ảnh / ghi âm | **274 / 497** / (chưa đo lại ghi âm) | Tăng từ 21/55 ngày 10-08 (đo 2026-11-03) |
+| Lời chúc | **36** | Tăng từ 7 ngày 10-08 |
+| Thuốc / nhật ký liều | **31 / 1441** | Tăng từ 24/713; phân bố taken/missed chưa đo lại |
+| Thông báo | **5084** | Tăng từ 745 ngày 10-08 (đo 2026-11-03) |
 | Push thiết bị đã đăng ký | **0** | Chưa ai bật thông báo đẩy |
-| Cây dòng họ | 12 người · 13 cạnh · 3 hôn nhân | Chỉ dòng họ demo "Taido" |
-| AI | 1 lượt (thử) · 0,00007 USD | Mọi tính năng AI đang tắt |
-| Thanh toán | 21 giao dịch PayOS: 7 thành công (tổng 20.000 ₫ — số tiền thử), 14 `pending` (từ 09-29) | Chưa có doanh thu thật |
+| Sự kiện lịch | ⚠ Chưa đo lại (cũ: 38 ngày 10-08) | |
+| Cây dòng họ | ⚠ Chưa đo lại (cũ: 12 người, chỉ "Taido") | FAMILY_TREE_ENABLED=1 từ 10-31 |
+| AI | **1 dòng ai_usage** (đo 2026-11-03) · ~0,00007 USD | Mọi tính năng AI vẫn tắt trên prod |
+| Thanh toán | **8 giao dịch success** (số tiền thử), **22 pending** (đo 2026-11-03) | Chưa có doanh thu thật |
 
 ---
 
 ## 6. Tài nguyên máy chủ
 
-| Chỉ số | Giá trị (2026-10-08) |
+| Chỉ số | Giá trị (2026-11-03) |
 |---|---|
-| CPU load trung bình (1/5/15 phút) | 0,22 / 0,52 / 0,35 (VPS 4 GB RAM) |
-| RAM | 1.457 MB dùng / 4.399 MB (còn khả dụng 2.941 MB); cache 2.322 MB |
-| Ổ đĩa | 22 GB / 89 GB (**26%**) |
-| Container | API 27,5 MB · MySQL 329,5 MB · cloudflared 17,9 MB · web 5,8 MB · web-admin 5,6 MB; CPU gần 0% |
-| Sao lưu | `db-*.sql.gz` hằng ngày ~106 KB (tăng từ 31 KB ngày 09-24 → ×3,5 trong 15 ngày); giữ 14 ngày; **chỉ trên VPS** |
-| Ảnh đã lưu | 7,1 MB tổng dung lượng gia đình (ổ đĩa dư >60 GB) |
-| Journal hệ thống | 262 MB |
+| CPU load trung bình (1 phút) | 0,10 (VPS 4 GB RAM) |
+| RAM | **1.586 MB** dùng / 4.399 MB (tăng từ 1.457 MB ngày 10-08) |
+| Ổ đĩa | **31 GB / 89 GB (36%)** (tăng từ 22 GB / 26% ngày 10-08) |
+| Container | API **52 MB** · MySQL **279 MB** · cloudflared 30,6 MB · web 5,9 MB · web-admin 5,7 MB; CPU: MySQL 1,3%, cloudflared 0,6%, API 0,2% |
+| Sao lưu | `db-*.sql.gz` hằng ngày; bản mới nhất `db-20261102-020002.sql.gz` **523 KB** (tăng từ ~106 KB ngày 10-08 — DB lớn hơn ~5×); giữ 14 ngày; **chỉ trên VPS** |
+| Ảnh đã lưu | **14,4 MB** tổng (`/app/uploads` trong container API; tăng từ 7,1 MB ngày 10-08) |
+| DB size | **14,70 MB** (tăng từ 3,64 MB ngày 10-08; ~4× do thêm người dùng/nội dung) |
 
 Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình ≈ 2,5 GB — còn rất xa giới hạn ổ. Nút thắt tiềm tàng khi tăng quy mô là **một instance API duy nhất**, rate-limit lưu trong RAM và poll thông báo (mỗi người mở tab ≈ 1 lệnh/10 phút trở lên).
 
@@ -408,3 +394,4 @@ Dự phóng thô: nếu mỗi gia đình beta dùng ~50 MB ảnh, 50 gia đình 
 | 2026-10-17 | Ghi nhận deploy `a2fcf8d` (chỉ web trang thiệp: co giãn theo màn hình, hiệu ứng mở thiệp). Chưa đo lại các số liệu hiệu năng/traffic/bộ đếm deploy trong lượt này (⚠ vẫn là số đến 2026-10-10) | Quy tắc cập nhật báo cáo sau deploy |
 | 2026-10-17 | Ghi nhận deploy `bc1ddf2`, `6a241d1`, `0c6b00e`, `f6b3bd3` (chỉ web: cảnh mở phong thư, sửa nắp, logo Gm mới + đổi tên file logo vượt cache). Phát hiện cấu hình cache: ảnh tĩnh ở gốc (logo, icon, favicon, sw.js) trả `Cache-Control: max-age=14400` qua Cloudflare (`cf-cache-status: REVALIDATED`), `index.html`/manifest `no-cache`, `/assets/` immutable 30 ngày → muốn đổi ảnh tĩnh ngay phải đổi TÊN file. Chưa đo lại các số liệu hiệu năng/traffic/bộ đếm deploy (⚠ vẫn là số đến 2026-10-10) | Quy tắc cập nhật báo cáo sau deploy |
 | 2026-10-18 | Ghi nhận deploy `4b5d4a5` (chỉ web chính: banner 20/10, route `/landing`). Chưa đo lại các số liệu hiệu năng/traffic/bộ đếm deploy (⚠ vẫn là số đến 2026-10-10). Bundle CSS web chính thêm các keyframes banner (`index-CfGJwOFe.css`) | Quy tắc cập nhật báo cáo sau deploy |
+| 2026-11-03 | **Đo lại qua SSH vào VPS**: cập nhật §0 bảng tóm tắt, §2.1 container uptime/trạng thái, §2.2 deploy history (thêm thất bại 10-22), §4 DB stats (14.70 MB / 1.147.762 queries / Slow=0), §5.1 visit_logs tổng 6786, §5.2 users 204, §5.6 nội dung (274 kỷ niệm, 497 ảnh, 31 thuốc, 1441 nhật ký, 5084 thông báo, 8 success tx), §6 tài nguyên (RAM 1586 MB, disk 31/89 GB, API 52 MB, MySQL 279 MB, backup 523 KB). ⚠ Số liệu TTFB/FCP/CLS/bounce/phiên chưa đo lại — vẫn là số 2026-10-08/10. Lần đo tiếp: sau deploy kế tiếp hoặc 2026-11-10 | Yêu cầu cập nhật thông số outcome2 |

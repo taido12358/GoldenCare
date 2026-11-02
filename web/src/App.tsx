@@ -203,8 +203,8 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkPref && !isElder)
   }, [darkPref, isElder])
 
-  // Bug thật: "Cỡ chữ hiển thị" ở ProfilePage.tsx đã lưu được lên server nhưng chưa từng có nơi nào
-  // đọc lại để áp dụng — xem chú thích chi tiết ở styles/index.css.
+  // Đã sửa: "Cỡ chữ hiển thị" (font_size) lưu được lên server nhưng chưa nơi nào áp dụng. Fix:
+  // đọc fontScale từ authStore (persist qua localStorage) và gán data-font-scale lên <html>.
   useEffect(() => {
     if (fontScale === 'large' || fontScale === 'x-large') {
       document.documentElement.setAttribute('data-font-scale', fontScale)

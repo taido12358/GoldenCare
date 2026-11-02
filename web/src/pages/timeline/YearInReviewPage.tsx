@@ -30,11 +30,8 @@ export default function YearInReviewPage() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
-  // Bug thật (cùng lớp lỗi đã sửa nhiều lần trong session này): nút ‹/› đổi năm nằm trong
-  // PageHeader.actions, render KHÔNG PHỤ THUỘC `loading` nên vẫn bấm được khi request trước chưa
-  // xong. Bấm liên tục (vd 2024→2025→2026) bắn nhiều request chồng nhau; nếu phản hồi của năm
-  // TRƯỚC (2025) về sau phản hồi của năm hiện tại (2026) — hoàn toàn có thể xảy ra do mạng —
-  // trang hiện tiêu đề "Năm nhìn lại 2026" nhưng số liệu/highlight lại là của năm 2025.
+  // requestSeqRef ngăn race condition khi đổi năm nhanh: mỗi request lấy seq riêng,
+  // response cũ bị discard nếu seq < current. Nút ‹/› cũng disabled khi loading.
   const requestSeqRef = useRef(0)
 
   useEffect(() => {
