@@ -282,6 +282,53 @@ router.patch('/users/:id', async (req: Request, res: Response): Promise<void> =>
   res.json({ success: true, data: { user } })
 })
 
+// GET /v1/admin/users/:id — chi tiết hoạt động một người dùng: thông tin cơ bản, số liệu nội dung,
+// lịch sử truy cập 30 ngày gần nhất, danh sách gia đình tham gia.
+router.get('/users/:id', async (req: Request, res: Response): Promise<void> => {
+  const targetId = req.params.id
+  const user = await queryOne<{
+    id: string; name: string | null; phone: string | null; email: string | null
+    role: string | null; avatar_url: string | null; is_locked: number
+    created_at: string; last_active_at: string | null; font_size: string | null
+  }>(
+    `SELECT id, name, phone, email, role, avatar_url, is_locked, font_size,
+            DATE_FORMAT(created_at,'%Y-%m-%d %H:%i') AS created_at,
+            DATE_FORMAT(last_active_at,'%Y-%m-%d %H:%i') AS last_active_at
+     FROM users WHERE id=?`, [targetId])
+  if (!user) { res.status(404).json({ success: false, error: 'Không tìm thấy người dùng' }); return }
+
+  const [counts, families, recentVisits] = await Promise.all([
+    // Số liệu nội dung người dùng này đã tạo
+    queryOne<{
+      memories: number; photos: number; greetings: number; events: number
+      health_records: number; bmi_records: number
+    }>(
+      `SELECT
+        (SELECT COUNT(*) FROM memories WHERE created_by=?) AS memories,
+        (SELECT COUNT(*) FROM photos WHERE uploaded_by=?) AS photos,
+        (SELECT COUNT(*) FROM greetings WHERE sender_id=?) AS greetings,
+        (SELECT COUNT(*) FROM calendar_events WHERE created_by=?) AS events,
+        (SELECT COUNT(*) FROM health_records WHERE user_id=?) AS health_records,
+        (SELECT COUNT(*) FROM bmi_records WHERE user_id=?) AS bmi_records`,
+      Array(6).fill(targetId)),
+    // Gia đình tham gia (tối đa 10)
+    query<{ id: string; name: string; role: string; plan: string | null; joined_at: string }>(
+      `SELECT f.id, f.name,
+              fm.role,
+              (SELECT s.plan FROM subscriptions s WHERE s.family_id=f.id ORDER BY s.created_at DESC LIMIT 1) AS plan,
+              DATE_FORMAT(fm.joined_at,'%Y-%m-%d') AS joined_at
+       FROM family_members fm JOIN families f ON f.id=fm.family_id
+       WHERE fm.user_id=? ORDER BY fm.joined_at DESC LIMIT 10`, [targetId]),
+    // Lịch sử truy cập 30 ngày (tối đa 100 dòng, mới nhất trước)
+    query<{ platform: string; kind: string; path: string | null; at: string }>(
+      `SELECT platform, kind, path, DATE_FORMAT(created_at,'%Y-%m-%d %H:%i') AS at
+       FROM visit_logs WHERE user_id=? AND created_at >= NOW() - INTERVAL 30 DAY
+       ORDER BY created_at DESC LIMIT 100`, [targetId]),
+  ])
+
+  res.json({ success: true, data: { user, counts: counts ?? {}, families, recent_visits: recentVisits } })
+})
+
 // GET /v1/admin/greeting-cards — thống kê thiệp lời chúc (guiyeuthuong.goldenmemories.vn)
 router.get('/greeting-cards', async (req: Request, res: Response): Promise<void> => {
   const fromISO14d = vnMidnightUTC(addDaysISO(todayISO(), -13))

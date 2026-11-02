@@ -9,6 +9,7 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { adminService, type AdminUser, type AdminUserQuery } from '../adminService'
 import { fmt } from '../adminUtils'
 import { useAdminAuth } from '../adminAuthStore'
+import { AdminUserDetailDrawer } from '../components/AdminUserDetailDrawer'
 
 type SortKey = NonNullable<AdminUserQuery['sort']>
 interface Filters {
@@ -40,6 +41,7 @@ export default function AdminUsersPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [target, setTarget] = useState<AdminUser | null>(null)
+  const [detailUser, setDetailUser] = useState<AdminUser | null>(null)
   // Tài khoản CHỈ XEM không có quyền khoá/mở khoá (server cũng từ chối) — ẩn nút, hiện nhãn.
   const canManage = useAdminAuth(s => s.role) === 'admin'
 
@@ -200,6 +202,7 @@ export default function AdminUsersPage() {
                 <SortTh k="family_count">Gia đình</SortTh>
                 <SortTh k="last_active">Hoạt động gần nhất</SortTh>
                 <th className="py-3">Thao tác</th>
+                <th className="py-3 pl-2" />
               </tr>
             </thead>
             <tbody className={loading ? 'opacity-60 transition-opacity' : ''}>
@@ -240,10 +243,19 @@ export default function AdminUsersPage() {
                       <span className="text-xs font-medium text-ink-faint">Chỉ xem</span>
                     )}
                   </td>
+                  <td className="py-3 pl-2">
+                    <button
+                      onClick={() => setDetailUser(u)}
+                      title="Xem chi tiết hoạt động"
+                      className="w-8 h-8 flex items-center justify-center rounded-full text-ink-soft hover:bg-warm-100 hover:text-primary transition-colors"
+                    >
+                      <Icon name="eye" size={16} />
+                    </button>
+                  </td>
                 </tr>
               ))}
               {!loading && users.length === 0 && !error && (
-                <tr><td colSpan={6} className="py-10 text-center text-ink-soft font-medium">Không tìm thấy người dùng nào.</td></tr>
+                <tr><td colSpan={7} className="py-10 text-center text-ink-soft font-medium">Không tìm thấy người dùng nào.</td></tr>
               )}
             </tbody>
           </table>
@@ -309,6 +321,8 @@ export default function AdminUsersPage() {
         onConfirm={confirmToggle}
         onCancel={() => setTarget(null)}
       />
+
+      <AdminUserDetailDrawer user={detailUser} onClose={() => setDetailUser(null)} />
     </div>
   )
 }

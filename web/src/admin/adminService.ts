@@ -59,6 +59,20 @@ export interface AdminFamily {
   expires_at: string | null
 }
 
+export interface AdminUserDetail {
+  user: {
+    id: string; name: string | null; phone: string | null; email: string | null
+    role: string | null; avatar_url: string | null; is_locked: number
+    created_at: string; last_active_at: string | null; font_size: string | null
+  }
+  counts: {
+    memories: number; photos: number; greetings: number; events: number
+    health_records: number; bmi_records: number
+  }
+  families: { id: string; name: string; role: string; plan: string | null; joined_at: string }[]
+  recent_visits: { platform: string; kind: string; path: string | null; at: string }[]
+}
+
 export interface AdminLoginResult { access_token: string; expires_in: number; admin: { email: string; role: 'admin' | 'viewer' } }
 
 export interface AdminGreetingStats {
@@ -90,6 +104,8 @@ export const adminService = {
       // Bỏ tham số rỗng — server coi giá trị lạ là "không lọc", nhưng gọn URL hơn.
       params: Object.fromEntries(Object.entries({ ...q, offset: q.offset ?? 0 }).filter(([, v]) => v !== '' && v !== undefined)),
     }),
+  getUserDetail: (id: string) =>
+    adminApi.get<Res<AdminUserDetail>>(`/admin/users/${id}`),
   /** Chỉ hỗ trợ khoá/mở khoá — việc cấp/thu quyền admin đã bị gỡ (admin là tài khoản cố định). */
   setLocked: (id: string, isLocked: boolean) =>
     adminApi.patch<Res<{ user: AdminUser }>>(`/admin/users/${id}`, { is_locked: isLocked }),
