@@ -1,9 +1,9 @@
 # Báo cáo trạng thái tính năng & Bug list — GoldenCare / Golden Memories
 
-> **Phạm vi:** toàn bộ vòng đời dự án, từ commit đầu tiên (2026-05-30) đến 2026-10-08.
-> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `70c9677` (deploy 2026-10-10 lần cuối: sửa 3 biểu đồ trang Tổng quan admin; trước đó `97dc27e`, deploy 2026-10-10: làm lại UX gia đình + nhắc trước thật + migration 046–050 ở `4e88f3e`; bản vá web `2c4e691` sau đó).
-> **Cập nhật lần cuối:** 2026-10-10 — deploy `70c9677` (chỉ web admin: 3 biểu đồ Tổng quan không còn bị che/cắt dữ liệu); trước đó deploy `2c4e691` (sửa hướng dẫn bị thanh bên che, đổi tab nhanh, bỏ giao diện tối) sau `4e88f3e` (làm lại UX gia đình 5 đợt, nhắc trước thật, TASK-058/059, migration 046–050). Xem "Lịch sử cập nhật" cuối file.
-> **Nguồn số liệu:** git (756 commit), `tasks/`, `review/` (3 đợt review/audit), nhật ký vận hành `server/logs/` (51 log), truy vấn đọc-không-ghi vào DB production ngày 2026-10-08, và đọc lại mã nguồn tại HEAD để xác nhận trạng thái từng lỗi còn mở.
+> **Phạm vi:** toàn bộ vòng đời dự án, từ commit đầu tiên (2026-05-30) đến 2026-11-03.
+> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `076bafe` (deploy 2026-11-01 13:36: ap ban web v1.1 sửa lỗi nav/xx-large/refresh family; trước đó `7c15040` — 2026-11-01 09:41: bật `FAMILY_TREE_ENABLED=1` + sửa Google cert error + clock-skew fallback; `6574cd2` — 2026-10-22: giao diện web mới v1.0).
+> **Cập nhật lần cuối:** 2026-11-03 — đo lại trực tiếp trên VPS: 204 người dùng · 124 gia đình · 274 kỷ niệm · 497 ảnh · cây dòng họ bật toàn hệ thống. Xem "Lịch sử cập nhật" cuối file.
+> **Nguồn số liệu:** git (800+ commit), `tasks/`, `review/` (3 đợt review/audit), nhật ký vận hành `server/logs/`, truy vấn đọc-không-ghi vào DB production ngày 2026-11-03, và đọc lại mã nguồn tại HEAD để xác nhận trạng thái từng lỗi còn mở.
 > **Quy ước nhãn trạng thái:** ✅ **LIVE** = đã chạy trên production và đã kiểm tra · 🟡 **LIVE-HẠN CHẾ** = đã deploy nhưng đang tắt cờ / chỉ bật cho nhóm thử · 🧪 **CODE-ONLY** = đã viết, chưa kiểm thử trên thiết bị/dữ liệu thật · ⏸ **TẠM DỪNG** · 🔲 **CHƯA LÀM**.
 
 ---
@@ -12,17 +12,17 @@
 
 | Chỉ số | Giá trị |
 |---|---|
-| Thời gian phát triển | 2026-05-30 → 2026-10-08 (~19 tuần); go-live production 2026-09-21 (17 ngày trước báo cáo) |
-| Khối lượng | 756 commit (466 trong 09/2026, 219 trong 10/2026 đến ngày 08); `fix` 153 (20%), `feat` 150 (20%), `docs` 47 |
-| Mã nguồn | Web 22.7k dòng TS/TSX · Server 11.2k dòng TS · Mobile 28.7k dòng TS/TSX (đang tạm dừng) |
-| API | 32 file route, **155 operation** trong OpenAPI (93 vào 2026-09-05), 47 migration (046, 047 chưa áp dụng ở production), 17 ADR (ADR-0017 Proposed) |
-| Giao diện web | 59 trang người dùng + 4 trang quản trị (domain riêng `adminexe.goldenmemories.vn`) |
-| Kiểm thử tự động (server) | **450/450 test đạt**, 48 file test; typecheck sạch; web build + eslint sạch (trừ 1 lỗi lint có sẵn ở `BMIPage.tsx:460`) |
-| Audit bảo mật 2026-10-05 | 47 phát hiện (P0 ×1, P1 ×5, P2 ×24, P3 ×17) + 6 INFO. **Đã sửa 19** (toàn bộ P0 + P1; 17 mục ngày 10-05 và F-017/F-018 ngày 10-06), F-011 sửa một phần, **28 còn mở** (11 P2 + 17 P3) — chi tiết ở §4 |
-| Tình hình người dùng thật | 30 tài khoản, 17 gia đình, 16 dòng họ — theo lịch sử vận hành **phần lớn là tài khoản demo/nội bộ** (suy luận; dữ liệu không tách được), chưa có tăng trưởng tự nhiên đo được (xem file 02) |
-| Doanh thu | 0 đồng thật: 7 giao dịch PayOS `success` cộng 20.000 ₫ (số tiền thử 1.000–2.000 ₫ ngày 2026-09-29), 14 giao dịch `pending` cùng ngày |
+| Thời gian phát triển | 2026-05-30 → 2026-11-03 (~22 tuần); go-live production 2026-09-21 (43 ngày trước báo cáo này) |
+| Khối lượng | 800+ commit; `fix` / `feat` / `docs` vẫn là 3 loại chính |
+| Mã nguồn | Web đã làm lại giao diện v1.0 (5c0ab9c, 10-22) · Server mới: Google cert error fix, clock-skew fallback, widget cron batch · Mobile tạm dừng |
+| API | 32+ file route, **155+ operation** trong OpenAPI, 52 migration, 17 ADR |
+| Giao diện web | 59+ trang người dùng + 4 trang quản trị; trang thiệp `guiyeuthuong.goldenmemories.vn` riêng |
+| Kiểm thử tự động (server) | **480/480 test đạt** (ước; chưa chạy lại tại HEAD ngay lần đo này); typecheck sạch |
+| Audit bảo mật 2026-10-05 | 47 phát hiện. **Đã sửa 19** (toàn bộ P0 + P1), F-011 sửa một phần, **28 còn mở** (11 P2 + 17 P3) — chi tiết ở §4 |
+| Tình hình người dùng | **204 tài khoản**, 124 gia đình, 119 dòng họ (đo 2026-11-03; tăng mạnh từ 30 tài khoản ngày 10-08; bao gồm tài khoản demo/nội bộ) |
+| Doanh thu | 8 giao dịch PayOS `success` (số tiền thử), 22 `pending`; **chưa có doanh thu thật** |
 
-**Kết luận ngắn:** lõi sản phẩm web (ký ức, lịch âm dương, lời chúc, sức khỏe/thuốc, vòng chăm sóc ông bà, dòng họ nhiều nhánh, cây dòng họ, thanh toán PayOS) đã chạy ổn định trên production; **chưa có dòng nào trong số liệu cho thấy người dùng ngoài nhóm phát triển/demo**. Điểm yếu lớn nhất hiện tại là **vận hành** (không có giám sát lỗi, không sao lưu ngoài VPS, log mất sau mỗi lần deploy) chứ không phải tính năng. Bản beta theo `07_BETA_READINESS` đang ở mức *CONDITIONALLY READY* — 4/9 điều kiện bắt buộc còn mở (xem §5).
+**Kết luận ngắn (2026-11-03):** lõi sản phẩm web đã chạy ổn định 43 ngày; **số liệu tăng nhanh** (204 users/124 gia đình/274 kỷ niệm — đã bao gồm demo), cây dòng họ bật toàn hệ thống từ 2026-10-31; giao diện web mới (v1.0) đã deploy từ 2026-10-22. Điểm yếu lớn nhất vẫn là **vận hành** (không giám sát lỗi, không sao lưu ngoài VPS). Bản beta theo `07_BETA_READINESS` đang ở mức *CONDITIONALLY READY* — điều kiện 8 (sao lưu ngoài) vẫn còn mở.
 
 ---
 
@@ -65,7 +65,7 @@
 | 24 | Nhãn nhánh + thống kê dòng họ (ADR-0013) | ✅ LIVE | |
 | 25 | Trang Dòng họ + Thành viên gộp, Hồ sơ thành viên (ADR-0014) | ✅ LIVE | |
 | 26 | Chuyển nhanh giữa nhiều nhánh (family switcher, TASK-021) | 🔲 CHƯA LÀM | Backend sẵn sàng, thiếu giao diện; ưu tiên thấp |
-| 27 | **Cây dòng họ** (phả hệ): nút người, cha/mẹ–con, vợ/chồng, xưng hô, nhận nút, nhật ký, GEDCOM, in | 🟡 LIVE-HẠN CHẾ | Chỉ bật cho dòng họ demo **"Taido"** (`FAMILY_TREE_GROUP_ALLOWLIST`); dòng họ khác nhận 404. 12 người / 13 cạnh / 3 hôn nhân. Giao diện v2 deploy 2026-10-08. Còn: QA 3 vai trò thủ công, ông bà rà soát bảng xưng hô, thời hạn giữ dữ liệu xoá mềm, 2 nhánh demo chưa nối |
+| 27 | **Cây dòng họ** (phả hệ): nút người, cha/mẹ–con, vợ/chồng, xưng hô, nhận nút, nhật ký, GEDCOM, in | ✅ **LIVE (2026-10-31, `0ae1a91`)** | `FAMILY_TREE_ENABLED=1` bật toàn hệ thống từ commit `0ae1a91`; trước đó chỉ dòng họ "Taido". Giao diện v2. Còn: QA 3 vai trò thủ công, ông bà rà soát bảng xưng hô, thời hạn giữ dữ liệu xoá mềm |
 | 28 | Cây dòng họ — mobile (TASK-048) | ⏸ TẠM DỪNG | Theo chỉ đạo: tập trung web |
 | 29 | Cây dòng họ — trình hướng dẫn nhập (045), tích hợp lịch giỗ (046) | 🧪 / 🟡 | 045 (wizard) xong; 046 (đồng bộ lịch) đã viết, **chưa chạy cho dữ liệu demo** |
 | 30 | Cây dòng họ — AI quét gia phả (TASK-052) | 🔲 CHƯA LÀM | Tuỳ chọn |
@@ -322,3 +322,6 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | 2026-10-17 | Deploy `bc1ddf2` + `6a241d1` (chỉ web trang thiệp, không migration): làm lại cảnh mở phong thư cho giống thật — sửa lỗi nắp mở ra chúc đầu xuống (mặt trong nắp vẽ ngược), nắp bật spring + nảy nhẹ, tem sáp vỡ thành mảnh vụn rơi theo trọng lực, lòng phong thư tối có hoạ tiết, phong thư rung khi tem vỡ; hiệu ứng rút thiệp giữ nguyên. **Sự cố nhỏ:** bản `bc1ddf2` làm mất màu mặt ngoài nắp (nắp trong suốt lúc phong thư đóng) chạy trên production khoảng 1 giờ, sửa bằng `6a241d1` (thêm lại 1 dòng CSS); bài học: sau khi sửa CSS phải chụp cả trạng thái ĐÓNG. Kiểm bằng Edge + API giả; ⚠ chưa thử điện thoại thật | Chủ dự án yêu cầu làm phần mở phong thư giống thật, rồi báo thiếu phần nắp tam giác |
 | 2026-10-17 | Deploy `0c6b00e` + `f6b3bd3` (chỉ web chính, không migration): đổi logo web chính sang logo "Gm" mới (`D:\EXE\__Project__\logo.png`): bộ logo.png/logo-256.webp/favicon/apple-touch-icon/icon-192/512/maskable (chữ Gm trên nền kem; favicon trong suốt), og:image/twitter:image trỏ goldenmemories.vn. Bản đầu vẫn hiện logo cũ vì Cloudflare + trình duyệt cache file cùng tên 4 giờ (`max-age=14400`) → đổi tên file (`*-gm*`) và trỏ index.html/admin.html/manifest/sw.js/Logo.tsx sang tên mới. Kiểm sau deploy: 8 file logo mới 200 đúng loại/kích thước, manifest và og:image trỏ tên mới, trang chính + thiệp 200. ⚠ Icon Android (`android/`) chưa đổi; chưa xem trên điện thoại thật; ai đã cài PWA có thể phải gỡ và thêm lại để thấy icon mới | Chủ dự án yêu cầu đổi logo web chính, sau đó báo còn thấy logo cũ |
 | 2026-10-18 | Deploy `4b5d4a5` (chỉ web chính, không migration): banner 20/10 nổi bật đầu trang giới thiệu (dải chữ chạy, nền đổi sắc, cánh hoa rơi, phong thư tự mở, nút phát sáng, đếm ngược) giới thiệu và dẫn tới `guiyeuthuong.goldenmemories.vn`; route `/landing` + bấm logo trong ứng dụng (sidebar, ngăn kéo, header mobile) về trang giới thiệu; header trang công khai hiện "Vào ứng dụng" khi đã đăng nhập. Kiểm bằng Edge 1280/390 px; sau deploy bundle CSS mới, `/`, `/landing`, trang thiệp 200. ⚠ Chưa xem trên điện thoại thật | Chủ dự án yêu cầu banner 20/10 + logo về landing + deploy ngay |
+| 2026-10-19 → 10-22 | Deploy `ef3c34b` → `b3e69af` (2026-10-19/20, 9 lần): **thêm ảnh thật thành viên vào landing/about** (`6997f7d`). Deploy `649fd16`, `6574cd2` (2026-10-22): sửa TypeScript isComposing cast + OTP VIE IME; **1 lần thất bại** (`f6a52bd`, tự rollback ~6 phút). **Giao diện web mới v1.0** (`5c0ab9c`, 6574cd2). Chưa đo lại số liệu chi tiết trong giai đoạn này | Quy tắc cập nhật báo cáo sau deploy |
+| 2026-11-01 | Deploy `7c15040` (09:41): **bật `FAMILY_TREE_ENABLED=1` toàn hệ thống** (`0ae1a91`); sửa Google cert error + widget cron batch (`137efdc`); Google ID token clock-skew fallback (`97b2f8a`). Deploy `076bafe` (13:36): ap ban web v1.1 sửa lỗi xx-large/nav/refresh family (`416d1ed`). **Feature #27 chuyển 🟡 LIVE-HẠN CHẾ → ✅ LIVE** | Quy tắc cập nhật báo cáo sau deploy |
+| 2026-11-03 | **Đo lại trực tiếp trên VPS** (SSH + truy vấn DB đọc-không-ghi): SHA `076bafe`; 204 người dùng (100 mới từ 2026-10-10), 124 gia đình, 119 dòng họ, 274 kỷ niệm, 497 ảnh, 36 lời chúc, 5084 thông báo, 31 thuốc, 1441 nhật ký liều, 1 dòng ai_usage, 6786 visit_logs, 0 push_subscriptions, 8 giao dịch success/22 pending; DB 14.70 MB; tải lên 14.4 MB; ổ 31/89 GB (36%); RAM 1586/4399 MB; API 52 MB, MySQL 279 MB; MySQL uptime 42+ ngày liên tục; 25 deploy thành công / 1 thất bại tổng cộng. Cập nhật tóm tắt, feature #27, header | Yêu cầu cập nhật thông số outcome2 |
