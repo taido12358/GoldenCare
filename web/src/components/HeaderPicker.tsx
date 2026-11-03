@@ -85,11 +85,12 @@ export function HeaderPicker() {
         <section>
           <h3 className="text-sm font-extrabold text-ink mb-2">Ảnh có sẵn</h3>
           <div className="grid grid-cols-2 gap-3">
-            {HEADER_PRESETS.map(p => {
+            {HEADER_PRESETS.map((p, i) => {
               const on = mode === 'default' && (user?.header_preset ?? HEADER_PRESETS[0].key) === p.key
               return (
                 <button key={p.key} type="button" disabled={saving} onClick={() => save({ header_mode: 'default', header_preset: p.key })}
-                  className={`relative rounded-2xl overflow-hidden aspect-[16/6] ${ring(on)}`} aria-pressed={on}>
+                  className={`relative rounded-2xl overflow-hidden aspect-[16/6] animate-scale-in hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ${ring(on)}`}
+                  style={{ animationDelay: `${i * 50}ms`, opacity: 0 }} aria-pressed={on}>
                   <img src={p.src} alt="" className="w-full h-full object-cover" />
                   <span className="absolute left-2 bottom-2 rounded-full bg-black/45 text-white text-xs font-bold px-2.5 py-1">{p.label}</span>
                   {on && <span className="absolute right-2 top-2 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center"><Icon name="check" size={14} weight="bold" /></span>}
@@ -124,11 +125,12 @@ export function HeaderPicker() {
             <p className="text-sm text-muted bg-warm-50 rounded-2xl px-4 py-5 text-center">Gia đình chưa có ảnh. Bạn có thể bấm “Tải ảnh mới” để dùng ảnh riêng.</p>
           ) : (
             <div className="grid grid-cols-3 gap-2">
-              {photos.map(ph => {
+              {photos.map((ph, i) => {
                 const on = mode === 'custom' && user?.header_photo_url === ph.original_url
                 return (
                   <button key={ph.id} type="button" disabled={saving} onClick={() => save({ header_mode: 'custom', header_photo_url: ph.original_url })}
-                    className={`relative rounded-xl overflow-hidden aspect-square ${ring(on)}`} aria-pressed={on} aria-label={ph.memory_title || 'Ảnh'}>
+                    className={`relative rounded-xl overflow-hidden aspect-square animate-scale-in hover:brightness-90 transition-all duration-200 ${ring(on)}`}
+                    style={{ animationDelay: `${i * 25}ms`, opacity: 0 }} aria-pressed={on} aria-label={ph.memory_title || 'Ảnh'}>
                     <img src={ph.thumbnail_url} alt="" loading="lazy" className="w-full h-full object-cover" />
                     {on && <span className="absolute right-1.5 top-1.5 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center"><Icon name="check" size={14} weight="bold" /></span>}
                   </button>
