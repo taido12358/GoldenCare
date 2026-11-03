@@ -68,7 +68,7 @@ export default function ProfilePage() {
       <SubPageHeader backTo="/settings" backLabel="Quay lại Cài đặt" icon="user" title="Hồ sơ cá nhân" subtitle="Tên, ảnh đại diện và ngày sinh của bạn" />
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
-        <section className={`${card} space-y-5`} aria-label="Thông tin cá nhân">
+        <section className={`${card} space-y-5 animate-slide-up`} style={{ animationDelay: '40ms', opacity: 0 }} aria-label="Thông tin cá nhân">
           <div className="flex flex-col items-center gap-3 pb-2">
             <AvatarUploader size={96} />
             <p className="font-display text-xl font-extrabold text-ink">{user?.name}</p>
@@ -106,7 +106,7 @@ export default function ProfilePage() {
           <Button onClick={handleSave} loading={loading} size="lg" className="w-full">Lưu thay đổi</Button>
         </section>
 
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '100ms', opacity: 0 }}>
           <section className={`${card} space-y-3`} aria-labelledby="pf-family">
             <h2 id="pf-family" className="font-sans text-lg font-extrabold text-ink">Trong gia đình</h2>
             <dl className="space-y-2 text-sm">
