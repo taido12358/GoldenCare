@@ -578,7 +578,7 @@ export default function BMIPage() {
               const dateStr = dt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
               const timeStr = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
               return (
-                <div key={r.id} className={`flex items-center gap-3 py-3 border-b border-warm-100 last:border-0 ${i === 0 ? 'bg-primary-light/20 -mx-2 px-2 rounded-2xl' : ''}`}>
+                <div key={r.id} className={`flex items-center gap-3 py-3 border-b border-warm-100 last:border-0 animate-slide-up ${i === 0 ? 'bg-primary-light/20 -mx-2 px-2 rounded-2xl' : ''}`} style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-bold text-muted">{dateStr} {timeStr}</span>

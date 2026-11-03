@@ -247,7 +247,7 @@ export default function PhotosPage() {
       ) : (
         <div className="space-y-8">
           {groups.map((g, gi) => (
-            <section key={`${g.month}-${gi}`} aria-label={monthTitle(g.month)} className="space-y-4">
+            <section key={`${g.month}-${gi}`} aria-label={monthTitle(g.month)} className="space-y-4 animate-fade-in" style={{ animationDelay: `${gi * 80}ms`, opacity: 0 }}>
               <div className="flex items-baseline gap-3">
                 <h2 className={`font-sans font-extrabold text-ink ${isElder ? 'text-[28px]' : 'text-xl'}`}>{monthTitle(g.month)}</h2>
                 <span className={`font-bold text-ink-soft ${isElder ? 'text-2xl' : 'text-sm'}`}>{g.items.length} ảnh</span>
@@ -259,7 +259,8 @@ export default function PhotosPage() {
                     key={photo.id}
                     onClick={() => setOpenIndex(index)}
                     aria-label={`Xem ảnh ${photo.memory_title || ''}`.trim()}
-                    className={`block w-full mb-2.5 md:mb-4 break-inside-avoid overflow-hidden rounded-[14px] md:rounded-2xl bg-primary-light hover:brightness-95 transition-[filter] ${MASONRY_ASPECT[index % MASONRY_ASPECT.length]}`}
+                    className={`block w-full mb-2.5 md:mb-4 break-inside-avoid overflow-hidden rounded-[14px] md:rounded-2xl bg-primary-light hover:brightness-95 transition-all duration-200 hover:scale-[1.02] hover:shadow-md animate-scale-in ${MASONRY_ASPECT[index % MASONRY_ASPECT.length]}`}
+                    style={{ animationDelay: `${(index % 8) * 35}ms`, opacity: 0 }}
                   >
                     <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </button>
