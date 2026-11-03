@@ -57,10 +57,10 @@ export function FamilySwitchList({ options, currentId, onPick, compact }: {
 }) {
   return (
     <ul className={compact ? '' : 'grid grid-cols-1 sm:grid-cols-2 gap-2'} role={compact ? 'group' : undefined}>
-      {options.map(({ family: f, groupName }) => {
+      {options.map(({ family: f, groupName }, si) => {
         const on = f.id === currentId
         return (
-          <li key={f.id}>
+          <li key={f.id} className="animate-slide-up" style={{ animationDelay: `${si * 40}ms`, opacity: 0 }}>
             <button
               type="button"
               role={compact ? 'menuitemradio' : undefined}

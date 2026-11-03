@@ -40,9 +40,9 @@ export function MemoryPeopleSection({ familyId, groupId, memoryId, canEdit }: Pr
       </div>
       {!editing && (
         <ul className="flex flex-wrap gap-2">
-          {people.map(p => (
-            <li key={p.id}>
-              <Link to={`/family-tree/people/${p.id}`} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface pl-1 pr-3 py-1 text-sm font-semibold text-ink hover:bg-primary-light">
+          {people.map((p, i) => (
+            <li key={p.id} className="animate-scale-in" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+              <Link to={`/family-tree/people/${p.id}`} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface pl-1 pr-3 py-1 text-sm font-semibold text-ink hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
                 <Avatar src={p.avatar_url} name={p.display_name} size="xs" />{p.is_deceased ? '† ' : ''}{p.display_name}
               </Link>
             </li>
