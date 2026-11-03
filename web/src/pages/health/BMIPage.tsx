@@ -392,8 +392,8 @@ export default function BMIPage() {
 
             {/* TDEE — giải thích dễ hiểu */}
             <div className="flex justify-around border-t border-border/60 pt-5">
-              <div className="text-center">
-                <p className="text-3xl font-black text-gradient-primary leading-none">
+              <div className="text-center animate-scale-in" style={{ opacity: 0 }}>
+                <p className="text-3xl font-black text-gradient-primary leading-none animate-number-pop" style={{ animationDelay: '80ms' }}>
                   {result.tdee_kcal.toLocaleString()}
                 </p>
                 <p className="text-xs font-bold text-muted mt-2">Nhu cầu năng lượng mỗi ngày (kcal)</p>
@@ -401,12 +401,12 @@ export default function BMIPage() {
               </div>
             </div>
 
-            <p className="text-sm font-medium text-success leading-relaxed text-center bg-success-light/50 rounded-2xl p-4 border border-success/20 italic">
+            <p className="text-sm font-medium text-success leading-relaxed text-center bg-success-light/50 rounded-2xl p-4 border border-success/20 italic animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
               "{result.friendly_message}"
             </p>
 
             {/* BMI scale */}
-            <div className="space-y-2.5 pt-2 border-t border-border/60">
+            <div className="space-y-2.5 pt-2 border-t border-border/60 animate-slide-up" style={{ animationDelay: '160ms', opacity: 0 }}>
               <p className="text-xs font-extrabold text-muted uppercase tracking-wider">Thang đo BMI tiêu chuẩn</p>
               <div className="flex rounded-full overflow-hidden h-3">
                 <div className="flex-1 bg-info" title="Thiếu cân < 18.5" />

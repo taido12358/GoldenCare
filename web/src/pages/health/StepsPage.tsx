@@ -138,8 +138,8 @@ export default function StepsPage() {
                 { icon: 'flame' as const, v: Math.round(curSteps * KCAL_PER_STEP), u: 'kcal' },
                 { icon: 'route' as const, v: (curSteps * KM_PER_STEP).toFixed(1), u: 'km' },
                 { icon: 'clock' as const, v: Math.round(curSteps * MIN_PER_STEP), u: 'phút' },
-              ].map(x => (
-                <div key={x.u} className="space-y-1">
+              ].map((x, xi) => (
+                <div key={x.u} className="space-y-1 animate-scale-in" style={{ animationDelay: `${200 + xi * 60}ms`, opacity: 0 }}>
                   <Icon name={x.icon} size={20} className="text-primary mx-auto" />
                   <p className="text-base font-extrabold text-ink">{x.v}</p>
                   <p className="text-[11px] font-semibold text-ink-soft">{x.u} (ước tính)</p>
