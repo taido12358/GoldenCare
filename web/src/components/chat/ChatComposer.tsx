@@ -102,7 +102,7 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
         <div className="px-3 sm:px-4 pt-3 pb-1 space-y-3 max-h-[45vh] overflow-y-auto animate-fade-in">
           <div className="flex flex-wrap gap-2">
             {QUICK_PHRASES.map(p => (
-              <button key={p} type="button" onClick={() => pick(p)} className={`px-3.5 py-2 rounded-full bg-primary-light text-primary-dark ${large ? 'text-2xl min-h-[56px]' : 'text-sm'} font-semibold hover:brightness-95 transition-colors`}>{p}</button>
+              <button key={p} type="button" onClick={() => pick(p)} className={`px-3.5 py-2 rounded-full bg-primary-light text-primary-dark ${large ? 'text-2xl min-h-[56px]' : 'text-sm'} font-semibold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>{p}</button>
             ))}
           </div>
           <div>

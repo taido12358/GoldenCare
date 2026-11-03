@@ -49,7 +49,7 @@ export function EngagementInsightCard({ familyId }: Props) {
               <p className="text-sm font-bold text-ink truncate">{m.name ?? 'Thành viên'}</p>
               <p className="text-xs text-ink-soft truncate">{statusText(m)}</p>
             </div>
-            <Link to={`/greetings/send?to=${m.user_id}`} className="flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light">
+            <Link to={`/greetings/send?to=${m.user_id}`} className="flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
               Gửi lời chúc
             </Link>
           </li>
