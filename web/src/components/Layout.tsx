@@ -128,8 +128,8 @@ export function Layout({ children }: LayoutProps) {
                     key={item.to}
                     to={item.to}
                     className={({ isActive }) =>
-                      `inline-flex items-center gap-[6px] px-[12px] py-[8px] rounded-full text-[15px] font-bold whitespace-nowrap transition-colors ${
-                        isActive ? 'bg-primary-light text-primary-dark' : 'text-ink-soft hover:text-primary-dark'
+                      `inline-flex items-center gap-[6px] px-[12px] py-[8px] rounded-full text-[15px] font-bold whitespace-nowrap transition-all duration-200 ${
+                        isActive ? 'bg-primary-light text-primary-dark scale-[1.02]' : 'text-ink-soft hover:text-primary-dark hover:bg-primary-light/60 hover:scale-[1.02]'
                       }`
                     }
                   >
