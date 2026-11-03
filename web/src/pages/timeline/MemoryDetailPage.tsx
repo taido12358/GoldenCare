@@ -376,7 +376,7 @@ export default function MemoryDetailPage() {
             {/* Gửi lời chúc từ kỷ niệm — ngữ cảnh sẵn có (tên kỷ niệm + sự kiện nếu có) */}
             <button
               onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
-              className={`${actionBtn} bg-primary-light border-primary-light text-primary-dark hover:brightness-95`}
+              className={`${actionBtn} bg-primary-light border-primary-light text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}
             >
               <Icon name="mail-heart" size={big ? 28 : 20} /> Gửi lời chúc
             </button>
@@ -447,14 +447,14 @@ export default function MemoryDetailPage() {
                   <>
                     <button
                       onClick={() => setViewPhotoIdx((viewPhotoIdx - 1 + total) % total)}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 hover:scale-105 text-white flex items-center justify-center transition-all duration-200"
                       aria-label="Ảnh trước"
                     >
                       <Icon name="caret-left" size={20} />
                     </button>
                     <button
                       onClick={() => setViewPhotoIdx((viewPhotoIdx + 1) % total)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 hover:scale-105 text-white flex items-center justify-center transition-all duration-200"
                       aria-label="Ảnh sau"
                     >
                       <Icon name="caret-left" size={20} className="rotate-180" />
