@@ -69,8 +69,8 @@ export default function PricingPage() {
                     </p>
                     <p className="text-sm text-ink-soft">{plan.storageGb} GB ảnh và audio</p>
                     <ul className="space-y-2.5 flex-1">
-                      {plan.features.filter(f => !f.includes('GB lưu trữ')).map(f => (
-                        <li key={f} className="flex items-start gap-2 text-sm text-ink">
+                      {plan.features.filter(f => !f.includes('GB lưu trữ')).map((f, fi) => (
+                        <li key={f} className="flex items-start gap-2 text-sm text-ink animate-slide-right" style={{ animationDelay: `${fi * 40}ms`, opacity: 0 }}>
                           <Icon name="check" size={18} className="text-sage flex-shrink-0 mt-0.5" /> {f}
                         </li>
                       ))}
@@ -109,8 +109,8 @@ export default function PricingPage() {
           <div className="max-w-3xl mx-auto">
             <h2 className="text-center font-display text-[28px] font-extrabold text-ink">Câu hỏi thường gặp</h2>
             <dl className="mt-7 space-y-4">
-              {FAQ.map(f => (
-                <div key={f.q} className="rounded-2xl bg-bg px-5 py-4 space-y-1">
+              {FAQ.map((f, i) => (
+                <div key={f.q} className="rounded-2xl bg-bg px-5 py-4 space-y-1 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
                   <dt className="text-base font-bold text-ink">{f.q}</dt>
                   <dd className="text-sm text-ink-soft">{f.a}</dd>
                 </div>
