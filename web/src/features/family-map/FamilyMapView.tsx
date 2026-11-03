@@ -228,7 +228,7 @@ export function FamilyMapView({ data, gid, myPersonId, canEdit, ensureCanEdit, o
   const people = model.persons.size
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start animate-fade-in">
       <section aria-label="Bản đồ dòng họ" className="min-w-0 rounded-[20px] border border-border bg-surface overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
           <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] font-semibold text-ink-soft" aria-label="Chú giải bản đồ">
@@ -236,7 +236,7 @@ export function FamilyMapView({ data, gid, myPersonId, canEdit, ensureCanEdit, o
             <li className="flex items-center gap-1.5"><svg width="26" height="8" aria-hidden><line x1="2" y1="4" x2="24" y2="4" style={{ stroke: mc('route') }} strokeWidth="4" strokeDasharray="6 4" strokeLinecap="round" /></svg>Đường về nhà tổ</li>
             <li className="flex items-center gap-1.5"><svg width="12" height="12" aria-hidden><circle cx="6" cy="6" r="4" style={{ fill: mc('route') }} /></svg>Bạn</li>
           </ul>
-          <button type="button" onClick={reset} className="min-h-[40px] rounded-full border-[1.5px] border-primary px-4 text-[13px] font-extrabold text-primary-dark hover:bg-primary-light transition-colors">Đặt lại bản đồ</button>
+          <button type="button" onClick={reset} className="min-h-[40px] rounded-full border-[1.5px] border-primary px-4 text-[13px] font-extrabold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Đặt lại bản đồ</button>
         </div>
 
         <div className="relative">
