@@ -401,7 +401,7 @@ export default function CalendarPage() {
                       ref={isThisMonth ? currentMonthRef : undefined}
                       onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
                       aria-label={`Tháng ${format(mDate, 'M')}: ${evs.length} sự kiện${photos ? `, ${photos} ảnh` : ''}`}
-                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary transition-colors ${isThisMonth ? 'border-primary' : 'border-border'}`}
+                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${isThisMonth ? 'border-primary' : 'border-border'}`}
                     >
                       <div className="flex items-center justify-between mb-3">
                         <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
@@ -462,7 +462,7 @@ export default function CalendarPage() {
                   )}
                   {selectedMemories.length > 0 && (
                     <ul className="space-y-2">
-                      {selectedMemories.map(m => <li key={m.id}><MemoryCard memory={m} onClick={() => navigate(`/memories/${m.id}`)} /></li>)}
+                      {selectedMemories.map((m, i) => <li key={m.id} className="animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}><MemoryCard memory={m} onClick={() => navigate(`/memories/${m.id}`)} /></li>)}
                     </ul>
                   )}
                   {(selectedGreetings > 0 || selectedMeds > 0) && (
