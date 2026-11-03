@@ -12,8 +12,8 @@ interface StatTileProps { icon: IconName; label: string; value: ReactNode; sub?:
 // Ô số liệu theo Figma: thẻ trắng bo 23px, tile icon 50×50 hồng đào bo 10px.
 function StatTile({ icon, label, value, sub }: StatTileProps) {
   return (
-    <Card padding="none" className="p-5 flex items-center gap-4">
-      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+    <Card padding="none" className="p-5 flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-default">
+      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-200">
         <Icon name={icon} size={26} />
       </div>
       <div className="min-w-0">

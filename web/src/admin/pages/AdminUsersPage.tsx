@@ -40,6 +40,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [flashId, setFlashId] = useState<string | null>(null)
   const [target, setTarget] = useState<AdminUser | null>(null)
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null)
   // Tài khoản CHỈ XEM không có quyền khoá/mở khoá (server cũng từ chối) — ẩn nút, hiện nhãn.
@@ -99,6 +100,8 @@ export default function AdminUsersPage() {
     try {
       await adminService.setLocked(target.id, !target.is_locked)
       toast.success(target.is_locked ? 'Đã mở khoá tài khoản.' : 'Đã khoá tài khoản.')
+      setFlashId(target.id)
+      setTimeout(() => setFlashId(null), 800)
       await load(JSON.parse(queryKey) as AdminUserQuery, page, pageSize)
     } catch {
       toast.error('Thao tác thất bại. Vui lòng thử lại.')
@@ -209,7 +212,7 @@ export default function AdminUsersPage() {
               {users.map((u, i) => (
                 <tr
                   key={u.id}
-                  className={`border-b border-border/60 animate-slide-up transition-colors duration-150 hover:bg-warm-50/60 ${u.is_locked ? 'opacity-60' : ''}`}
+                  className={`border-b border-border/60 animate-slide-up transition-colors duration-150 hover:bg-warm-50/60 ${u.is_locked ? 'opacity-60' : ''} ${flashId === u.id ? 'animate-row-flash' : ''}`}
                   style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}
                 >
                   <td className="py-3 pr-3">
@@ -237,11 +240,11 @@ export default function AdminUsersPage() {
                       <button
                         disabled={busy === u.id}
                         onClick={() => setTarget(u)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          u.is_locked ? 'bg-success-light text-success hover:brightness-95' : 'bg-danger-light text-danger hover:brightness-95'
-                        }`}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-150 disabled:opacity-50 active:scale-95 hover:scale-105 ${
+                          u.is_locked ? 'bg-success-light text-success hover:shadow-sm' : 'bg-danger-light text-danger hover:shadow-sm'
+                        } ${busy === u.id ? 'animate-pulse-subtle' : ''}`}
                       >
-                        {u.is_locked ? 'Mở khoá' : 'Khoá'}
+                        {busy === u.id ? '...' : u.is_locked ? 'Mở khoá' : 'Khoá'}
                       </button>
                     ) : (
                       <span className="text-xs font-medium text-ink-faint">Chỉ xem</span>

@@ -144,6 +144,13 @@ export default {
         'reveal-right': 'revealRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'reveal-scale': 'revealScale 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
         'count-up': 'countUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        // Admin micro-interactions
+        'row-flash': 'rowFlash 0.7s ease-out forwards',
+        'ripple-out': 'rippleOut 0.55s cubic-bezier(0, 0.2, 0.8, 1) forwards',
+        'check-draw': 'checkDraw 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'number-pop': 'numberPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+        'slide-down': 'slideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'bounce-in': 'bounceIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
       },
       keyframes: {
         drawerIn: {
@@ -270,6 +277,35 @@ export default {
         countUp: {
           '0%': { opacity: '0', transform: 'translateY(12px) scale(0.9)' },
           '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        // Admin micro-interaction keyframes
+        rowFlash: {
+          '0%':   { backgroundColor: 'rgb(var(--color-primary) / 0.12)' },
+          '60%':  { backgroundColor: 'rgb(var(--color-primary) / 0.06)' },
+          '100%': { backgroundColor: 'transparent' },
+        },
+        rippleOut: {
+          '0%':   { transform: 'scale(0)', opacity: '0.5' },
+          '100%': { transform: 'scale(2.5)', opacity: '0' },
+        },
+        checkDraw: {
+          '0%':   { strokeDashoffset: '24', opacity: '0' },
+          '40%':  { opacity: '1' },
+          '100%': { strokeDashoffset: '0', opacity: '1' },
+        },
+        numberPop: {
+          '0%':   { transform: 'scale(1.4)', opacity: '0' },
+          '60%':  { transform: 'scale(0.95)' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+        slideDown: {
+          '0%':   { opacity: '0', transform: 'translateY(-10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        bounceIn: {
+          '0%':   { opacity: '0', transform: 'scale(0.5)' },
+          '60%':  { transform: 'scale(1.1)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
         },
       },
     },
