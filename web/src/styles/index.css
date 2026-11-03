@@ -213,7 +213,6 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Tiêu đề dùng Baloo 2 theo thiết kế. */
   h1, h2, h3 {
     @apply font-display;
   }
