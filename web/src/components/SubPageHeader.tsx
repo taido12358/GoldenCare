@@ -15,7 +15,7 @@ export function SubPageHeader({ backTo, backLabel, icon, title, subtitle, action
   actions?: ReactNode
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 animate-slide-down" style={{ opacity: 0 }}>
       <Link to={backTo} className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline">
         <Icon name="arrow-left" size={18} /> {backLabel}
       </Link>

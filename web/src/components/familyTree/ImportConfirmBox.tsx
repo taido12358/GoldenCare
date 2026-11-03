@@ -8,7 +8,7 @@ import { Icon } from '../Icon'
  */
 export function ImportConfirmBox({ busy, onConfirm, source }: { busy: boolean; onConfirm: () => void; source: 'list' | 'file' }) {
   return (
-    <div role="region" aria-labelledby="import-confirm-title" className="rounded-2xl bg-secondary-light px-4 py-4 text-sm space-y-2.5">
+    <div role="region" aria-labelledby="import-confirm-title" className="rounded-2xl bg-secondary-light px-4 py-4 text-sm space-y-2.5 animate-scale-in" style={{ opacity: 0 }}>
       <p id="import-confirm-title" className="font-extrabold text-secondary-dark flex items-center gap-2">
         <Icon name="warning" size={18} /> Cần bạn xác nhận
       </p>

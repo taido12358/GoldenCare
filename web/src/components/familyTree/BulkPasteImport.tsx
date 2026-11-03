@@ -93,7 +93,7 @@ export function BulkPasteImport({ gid, branches, defaultFamilyId, onDone }: Bulk
           {(errors.length > 0 || warnings.length > 0) && (
             <ul className="max-h-60 overflow-auto rounded-xl border border-border divide-y divide-border text-sm">
               {[...errors, ...warnings].map((i, k) => (
-                <li key={k} className="flex items-start gap-2 px-3 py-2">
+                <li key={k} className="flex items-start gap-2 px-3 py-2 animate-slide-up" style={{ animationDelay: `${k * 30}ms`, opacity: 0 }}>
                   <Badge color={i.level === 'error' ? 'red' : 'yellow'}>{i.line ? `Dòng ${i.line}` : 'Chung'}</Badge>
                   <span className="text-ink-soft">{i.message}</span>
                 </li>

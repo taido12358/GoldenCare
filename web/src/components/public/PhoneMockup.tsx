@@ -4,7 +4,7 @@ type PhoneScreen = 'default' | 'register' | 'invite' | 'memories' | 'connect' | 
 
 function PhoneShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative mx-auto w-fit">
+    <div className="relative mx-auto w-fit animate-scale-in" style={{ opacity: 0 }}>
       <div className="w-[220px] md:w-[260px] h-[440px] md:h-[520px] rounded-[40px] border-[8px] border-ink/10 bg-surface shadow-2xl overflow-hidden flex flex-col">
         {/* Status bar */}
         <div className="h-7 bg-white/90 flex items-center justify-between px-4 flex-shrink-0">
