@@ -68,7 +68,7 @@ export function HouseholdPanel({ household: h, name, route, persons, nameOf, now
     const marry = staying && !p.isDeceased && age !== null && age >= ADULT_AGE && canMarry(id)
     const tooYoung = staying && !p.isDeceased && (age === null || age < ADULT_AGE)
     return (
-      <li key={id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 gap-y-1 items-center rounded-2xl bg-warm-50 p-2.5">
+      <li key={id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 gap-y-1 items-center rounded-2xl bg-warm-50 p-2.5 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0 }}>
         <span className={`row-span-2 ${p.isDeceased ? 'grayscale-[.85] opacity-70' : ''}`}><Avatar src={p.avatarUrl} name={p.fullName} size="md" /></span>
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <button type="button" onClick={() => onOpenPerson(id)} className={`font-extrabold text-left hover:underline underline-offset-2 ${p.isDeceased ? 'text-ink-soft' : 'text-ink'}`}>{p.fullName}</button>
