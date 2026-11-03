@@ -82,14 +82,16 @@ export default function AddEventPage() {
           {editId ? 'Sửa ngày đặc biệt' : 'Thêm vào nhà mình'}
         </h1>
         {!editId && (
-          <div role="tablist" aria-label="Loại cần thêm" className="inline-flex gap-1 p-1 rounded-full bg-primary-light">
+          <div role="tablist" aria-label="Loại cần thêm" className="inline-flex gap-1 p-1 rounded-full bg-primary-light animate-scale-in" style={{ animationDelay: '80ms', opacity: 0 }}>
             <button role="tab" aria-selected={tab === 'event'} onClick={() => setTab('event')} className={tabClass(tab === 'event')}>Sự kiện lịch</button>
             <button role="tab" aria-selected={tab === 'memory'} onClick={() => setTab('memory')} className={tabClass(tab === 'memory')}>Kỷ niệm có ảnh</button>
           </div>
         )}
       </div>
 
-      {tab === 'event' ? <EventForm editId={editId} /> : <MemoryForm />}
+      <div className="animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
+        {tab === 'event' ? <EventForm editId={editId} /> : <MemoryForm />}
+      </div>
     </div>
   )
 }
