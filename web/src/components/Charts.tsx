@@ -49,7 +49,8 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
             return (
               <div
                 key={i}
-                className="relative min-w-0 h-full flex flex-col justify-end items-center"
+                className="relative min-w-0 h-full flex flex-col justify-end items-center animate-fade-in"
+                style={{ animationDelay: `${i * 20}ms`, opacity: 0 }}
                 title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
               >
                 {showValues && (

@@ -156,7 +156,7 @@ export default function WaterTrackerPage() {
               <h2 id="water-hist" className="font-display text-[17px] font-bold text-ink">{CHART_DAYS} ngày gần đây</h2>
               <ul className="flex items-end gap-3 h-[156px] pt-1" aria-label={`Lượng nước ${CHART_DAYS} ngày gần đây`}>
                 {days.map((d, i) => (
-                  <li key={i} className="flex-1 h-full flex flex-col justify-end items-center gap-1">
+                  <li key={i} className="flex-1 h-full flex flex-col justify-end items-center gap-1 animate-scale-in" style={{ animationDelay: `${i * 25}ms`, opacity: 0 }}>
                     <span className="sr-only">{d.label}: {d.value.toLocaleString('vi-VN')} ml</span>
                     <div aria-hidden className={`w-full rounded-lg ${d.today ? 'bg-info' : 'bg-info-light'}`} style={{ height: `${Math.max(d.value > 0 ? 4 : 2, (d.value / chartMax) * 135)}px` }} />
                     <span aria-hidden className="text-[11px] font-extrabold text-ink-soft leading-[15px]">{d.label}</span>
