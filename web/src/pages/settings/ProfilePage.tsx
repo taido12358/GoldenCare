@@ -110,11 +110,11 @@ export default function ProfilePage() {
           <section className={`${card} space-y-3`} aria-labelledby="pf-family">
             <h2 id="pf-family" className="font-sans text-lg font-extrabold text-ink">Trong gia đình</h2>
             <dl className="space-y-2 text-sm">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3 animate-slide-right hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '120ms', opacity: 0 }}>
                 <dt className="text-ink-soft font-semibold">Vai trò</dt>
                 <dd className="font-extrabold text-ink">{myRole === 'admin' ? 'Quản trị gia đình' : 'Thành viên'}</dd>
               </div>
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3 animate-slide-right hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '160ms', opacity: 0 }}>
                 <dt className="text-ink-soft font-semibold">Cỡ chữ</dt>
                 <dd className="font-extrabold text-ink flex items-center gap-2">{FONT_SIZES[user?.font_size ?? 'normal'].label} <Link to="/settings" className="text-[13px] text-primary-dark hover:underline">Đổi</Link></dd>
               </div>
