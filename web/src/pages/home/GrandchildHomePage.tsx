@@ -240,7 +240,7 @@ export default function GrandchildHomePage() {
       <OnboardingTour open={showTour} onDone={() => setShowTour(false)} />
       <div className="max-w-[1176px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
         {/* Banner hero */}
-        <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-7">
+        <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-7 animate-fade-in">
           <div className="flex-1 min-w-0 space-y-3">
             <p className="text-sm font-bold"><span className="capitalize">{solarText}</span> · {lunarText}</p>
             <h1 className="font-display text-[28px] md:text-[36px] font-extrabold leading-tight break-words">{greeting}, {firstName}</h1>
@@ -270,7 +270,7 @@ export default function GrandchildHomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
           {/* Cột trái — feed */}
-          <div className="space-y-5 min-w-0">
+          <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
             <FeedCard
               title="Cần bạn hôm nay"
               aside={homeTasks.tasks.length > 0 && (
@@ -385,7 +385,7 @@ export default function GrandchildHomePage() {
           </div>
 
           {/* Cột phải — ở 768 thành lưới 2 cột dưới feed (Figma `Trang chủ Con cháu — Tablet 768`) */}
-          <div className="space-y-5 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start lg:block lg:space-y-5 min-w-0">
+          <div className="space-y-5 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start lg:block lg:space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
             {showChecklist && (
               <GettingStartedChecklist
                 hasAvatar={!!user?.avatar_url}

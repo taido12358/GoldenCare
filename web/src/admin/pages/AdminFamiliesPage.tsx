@@ -21,8 +21,8 @@ export default function AdminFamiliesPage() {
   if (loading) return <PageLoader />
 
   return (
-    <div className="space-y-[26px] animate-fade-in">
-      <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Gia đình ({fmt(families.length)})</h1>
+    <div className="space-y-[26px]">
+      <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight animate-slide-down">Gia đình ({fmt(families.length)})</h1>
       <Card padding="md">
         {error && <p className="text-danger font-semibold text-sm mb-4">{error}</p>}
         <div className="overflow-x-auto -mx-2 px-2">
@@ -37,12 +37,16 @@ export default function AdminFamiliesPage() {
               </tr>
             </thead>
             <tbody>
-              {families.map(f => {
+              {families.map((f, i) => {
                 // Đang trả phí = có expires_at trong tương lai (checkout thật luôn set +30 ngày) — KHÔNG dùng
                 // plan!=='free': gia đình vừa trả 129.000đ cho gói Basic vẫn có plan='free'.
                 const isPaying = !!f.expires_at && new Date(f.expires_at) > new Date()
                 return (
-                  <tr key={f.id} className="border-b border-border/60">
+                  <tr
+                    key={f.id}
+                    className="border-b border-border/60 animate-slide-up transition-colors duration-150 hover:bg-warm-50/60"
+                    style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}
+                  >
                     <td className="py-3 pr-3 font-semibold text-ink">{f.name}</td>
                     <td className="py-3 pr-3 font-semibold text-ink-soft">{f.member_count}</td>
                     <td className="py-3 pr-3">
