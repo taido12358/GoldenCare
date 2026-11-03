@@ -81,7 +81,7 @@ export default function FamilyGroupPage() {
   const elderCount = members?.filter(m => m.role === 'elder').length ?? 0
 
   return (
-    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <Link to="/join-family" className="flex items-center gap-2.5 rounded-[14px] bg-surface border border-border px-4 py-3 text-[15px] font-bold text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         <Icon name="link" size={20} className="text-primary-dark flex-shrink-0" />
         <span className="flex-1">Tham gia gia đình khác</span>

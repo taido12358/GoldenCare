@@ -193,7 +193,7 @@ export default function TimelinePage() {
 
   // Thiết kế `05 · Timeline & Kỷ niệm` → "Dòng thời gian — lọc theo người" (đường vào duy nhất: /memories?person=).
   return (
-    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         {(personFilter || uploaderFilter) && <Avatar name={personName || '?'} size="xl" className="ring-4 ring-white/40 flex-shrink-0" />}
         <div className="flex-1 min-w-0">
