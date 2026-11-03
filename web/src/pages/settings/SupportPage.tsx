@@ -1,3 +1,4 @@
+import { type CSSProperties } from 'react'
 import { Card } from '../../components/Card'
 import { PageHeader } from '../../components/PageHeader'
 import { Icon } from '../../components/Icon'
@@ -13,7 +14,7 @@ export default function SupportPage() {
         backTo="/settings"
       />
 
-      <Card padding="lg" className="bg-surface space-y-4">
+      <Card padding="lg" className="bg-surface space-y-4 animate-slide-up" style={{ animationDelay: '60ms', opacity: 0 } as CSSProperties}>
         <p className="text-sm text-ink-soft leading-relaxed">
           Nếu bạn gặp lỗi, cần khôi phục dữ liệu hoặc muốn yêu cầu xoá tài khoản, hãy gửi email cho chúng tôi
           kèm mô tả vấn đề (và ảnh chụp màn hình nếu có). Chúng tôi phản hồi trong 1–2 ngày làm việc.
