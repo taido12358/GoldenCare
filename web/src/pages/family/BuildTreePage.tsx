@@ -71,9 +71,9 @@ export default function BuildTreePage() {
 
       <ol className="grid grid-cols-4 gap-2" aria-label="Các bước">
         {STEPS.map((s, i) => (
-          <li key={s}>
+          <li key={s} className="animate-scale-in" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
             <button type="button" aria-current={step === i ? 'step' : undefined} onClick={() => setStep(i)}
-              className={`w-full rounded-xl border px-2 py-2 text-xs font-bold ${step === i ? 'bg-primary text-white border-primary' : i < step ? 'bg-primary-light text-primary border-primary/30' : 'bg-surface text-ink-soft border-border'}`}>
+              className={`w-full rounded-xl border px-2 py-2 text-xs font-bold transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm ${step === i ? 'bg-primary text-white border-primary' : i < step ? 'bg-primary-light text-primary border-primary/30' : 'bg-surface text-ink-soft border-border'}`}>
               {i + 1}. {s}
             </button>
           </li>
