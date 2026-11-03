@@ -194,7 +194,7 @@ export default function SendGreetingPage() {
                 type="button"
                 onClick={toggleAll}
                 aria-pressed={allSelected}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${allSelected ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-primary-light text-primary-dark hover:brightness-95'}`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 ${allSelected ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-primary-light text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm'}`}
               >
                 <Icon name="users" size={16} /> Cả gia đình
               </button>
@@ -243,7 +243,7 @@ export default function SendGreetingPage() {
                     key={s.id}
                     type="button"
                     onClick={() => { const t = templates.find(t => t.style === s.id); if (t) setContent(t.content) }}
-                    className="px-3.5 py-2 rounded-full bg-warm-50 text-xs font-bold text-ink-soft hover:bg-primary-light hover:text-primary-dark transition-colors"
+                    className="px-3.5 py-2 rounded-full bg-warm-50 text-xs font-bold text-ink-soft hover:bg-primary-light hover:text-primary-dark hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
                   >
                     {s.label}
                   </button>
