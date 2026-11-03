@@ -48,7 +48,7 @@ export function PageHeader({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             {icon && (
-              <div className={`${hero ? 'w-14 h-14' : 'w-11 h-11'} rounded-[10px] flex items-center justify-center flex-shrink-0 text-3xl bg-white/20 text-white`}>
+              <div className={`${hero ? 'w-14 h-14' : 'w-11 h-11'} rounded-[10px] flex items-center justify-center flex-shrink-0 text-3xl bg-white/20 text-white animate-bounce-in`} style={{ animationDelay: '60ms', opacity: 0 }}>
                 {icon}
               </div>
             )}

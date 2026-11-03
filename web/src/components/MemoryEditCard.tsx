@@ -68,7 +68,7 @@ export function MemoryEditCard({ familyId, memory, canEdit, onSaved }: Props) {
   if (!open) {
     return (
       <button type="button" onClick={openEditor}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 transition-colors">
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl border border-border/60 bg-surface text-ink-soft font-bold text-sm hover:text-primary hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         <Icon name="edit" size={16} /> Sửa tiêu đề &amp; mô tả
       </button>
     )
