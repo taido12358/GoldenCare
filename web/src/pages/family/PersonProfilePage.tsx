@@ -196,8 +196,8 @@ export default function PersonProfilePage() {
           <h2 id="rel-parents" className="text-sm font-bold text-ink">Cha mẹ</h2>
           {rel.parents.length === 0 && <p className="text-sm text-muted">Chưa có thông tin cha mẹ.</p>}
           <div className="grid gap-2 sm:grid-cols-2">
-            {rel.parents.map(x => (
-              <div key={x.person.id} className="space-y-1">
+            {rel.parents.map((x, pi) => (
+              <div key={x.person.id} className="space-y-1 animate-scale-in" style={{ animationDelay: `${pi * 40}ms`, opacity: 0 }}>
                 {personLink(x.person, x.kind !== 'biological' ? KIND_LABEL[x.kind ?? ''] : undefined)}
                 {canEdit && (
                   <details className="text-sm">
@@ -262,8 +262,8 @@ export default function PersonProfilePage() {
             <section aria-labelledby="p-events" className="space-y-2">
               <h2 id="p-events" className="text-sm font-bold text-ink">Sự kiện</h2>
               <ul className="text-sm text-ink-soft space-y-1">
-                {pEvents.map(e => (
-                  <li key={e.id} className="flex justify-between gap-3">
+                {pEvents.map((e, ei) => (
+                  <li key={e.id} className="flex justify-between gap-3 animate-slide-right" style={{ animationDelay: `${ei * 35}ms`, opacity: 0 }}>
                     {isElder
                       ? <span className="font-semibold text-ink">{e.title}</span>
                       : <Link to={`/calendar/event/${e.id}`} className="font-semibold text-primary hover:underline">{e.title}</Link>}
@@ -277,8 +277,8 @@ export default function PersonProfilePage() {
             <section aria-labelledby="p-memories" className="space-y-2">
               <div className="flex items-center justify-between"><h2 id="p-memories" className="text-sm font-bold text-ink">Kỷ niệm có {person.display_name}</h2><Link to={`/memories?person=${person.id}`} className="text-xs font-semibold text-primary hover:underline">Xem tất cả</Link></div>
               <ul className="grid gap-2 sm:grid-cols-2">
-                {pMemories.slice(0, 6).map(m => (
-                  <li key={m.id}><Link to={`/memories/${m.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2 hover:bg-primary-light"><span className="block text-sm font-semibold text-ink truncate">{m.title}</span><span className="block text-xs text-muted">{formatViDate(m.event_date)}</span></Link></li>
+                {pMemories.slice(0, 6).map((m, mi) => (
+                  <li key={m.id} className="animate-scale-in" style={{ animationDelay: `${mi * 40}ms`, opacity: 0 }}><Link to={`/memories/${m.id}`} className="block rounded-xl border border-border bg-surface px-3 py-2 hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"><span className="block text-sm font-semibold text-ink truncate">{m.title}</span><span className="block text-xs text-muted">{formatViDate(m.event_date)}</span></Link></li>
                 ))}
               </ul>
             </section>
