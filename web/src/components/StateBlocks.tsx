@@ -43,10 +43,10 @@ function StateShell({ elder, icon, title, message, className = '', children }: {
     <div
       className={`bg-surface border border-border rounded-3xl text-center flex flex-col items-center animate-fade-in ${elder ? 'px-8 py-12 gap-5' : 'px-6 py-10 gap-3'} ${className}`}
     >
-      <span className={`inline-flex items-center justify-center rounded-full bg-primary-light text-ink ${elder ? 'h-12 min-w-[96px] px-6' : 'h-10 min-w-[80px] px-5'}`}>
+      <span className={`inline-flex items-center justify-center rounded-full bg-primary-light text-ink animate-bounce-in ${elder ? 'h-12 min-w-[96px] px-6' : 'h-10 min-w-[80px] px-5'}`} style={{ opacity: 0 }}>
         <Icon name={icon} size={elder ? 32 : 26} />
       </span>
-      <h3 className={`font-display font-extrabold text-ink leading-tight ${elder ? 'text-[28px]' : 'text-lg'}`}>{title}</h3>
+      <h3 className={`font-display font-extrabold text-ink leading-tight animate-slide-up ${elder ? 'text-[28px]' : 'text-lg'}`} style={{ animationDelay: '80ms', opacity: 0 }}>{title}</h3>
       {message && (
         <p className={`text-ink-soft max-w-md leading-snug ${elder ? 'text-2xl' : 'text-[15px]'}`}>{message}</p>
       )}
