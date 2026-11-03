@@ -110,10 +110,10 @@ export default function GroupEldersTodayPage() {
         />
       )}
 
-      {elders.map(elder => {
+      {elders.map((elder, i) => {
         const meds = elder.medications
         return (
-          <Card key={`${elder.family_id}-${elder.person.id}`} padding="lg" className="bg-surface border border-border/60 space-y-4">
+          <Card key={`${elder.family_id}-${elder.person.id}`} padding="lg" className="bg-surface border border-border/60 space-y-4 animate-slide-up" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-xl font-extrabold text-ink truncate">{elder.person.name ?? 'Người thân'}</h2>
               <Badge color="gray">{elder.family_name}</Badge>
