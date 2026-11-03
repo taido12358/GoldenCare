@@ -225,9 +225,9 @@ export default function BMIPage() {
       />
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,352fr)_minmax(0,340fr)] lg:grid-cols-2 gap-5 items-start">
-      <div className="space-y-5 min-w-0">
+      <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
 
-      <Card padding="lg" className="bg-surface space-y-5">
+      <Card padding="lg" className="bg-surface space-y-5 animate-scale-in" style={{ animationDelay: '100ms', opacity: 0 }}>
         {/* Ảnh đại diện + tuổi — cá nhân hoá chỉ số tính bên dưới */}
         <div className="flex items-center gap-4 pb-4 border-b border-border/60">
           <button

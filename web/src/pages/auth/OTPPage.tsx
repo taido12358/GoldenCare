@@ -74,13 +74,13 @@ export default function OTPPage() {
       <button onClick={() => navigate('/login')} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-soft hover:text-ink mb-5">
         <Icon name="arrow-left" size={18} /> Đổi số điện thoại
       </button>
-      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Nhập mã gồm 6 số</h2>
-      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Nhập mã gồm 6 số</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>
         Chúng tôi vừa nhắn mã tới <strong className="text-ink">{formatPhone(phone)}</strong>.
         {state?.expiresIn ? ` Mã có hiệu lực trong ${Math.round(state.expiresIn / 60)} phút.` : ''}
       </p>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
         <OtpCells label="Mã OTP" value={digits} onChange={d => { setDigits(d); setError('') }} onComplete={verifyOtp} error={!!error} disabled={loading} autoFocus />
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
         {expiresLeft > 0 && (

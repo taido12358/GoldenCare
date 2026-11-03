@@ -302,7 +302,7 @@ export default function MedicationPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
           {/* Cột trái: Hôm nay + Danh sách thuốc */}
-          <div className="space-y-5 min-w-0">
+          <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
             {todayLogs.length > 0 && (
               <section className={`${card} space-y-4`} aria-labelledby="med-today">
                 <div className="flex items-center justify-between gap-3">
@@ -439,7 +439,7 @@ export default function MedicationPage() {
           </div>
 
           {/* Cột phải: Tuân thủ + Quét đơn thuốc */}
-          <div className="space-y-5 min-w-0">
+          <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '130ms', opacity: 0 }}>
             <section className={card} aria-labelledby="med-adh">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <h2 id="med-adh" className="font-sans text-lg font-extrabold text-ink">Tuân thủ uống thuốc</h2>
