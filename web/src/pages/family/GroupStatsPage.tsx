@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
@@ -85,11 +85,18 @@ export default function GroupStatsPage() {
       <Card padding="lg" className="bg-gradient-to-br from-primary-mid to-primary-dark text-white">
         <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-3">Toàn dòng họ</p>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-          <div><p className="text-2xl font-extrabold">{totals.family_count}</p><p className="text-xs text-white/70">Nhánh</p></div>
-          <div><p className="text-2xl font-extrabold">{totals.member_count}</p><p className="text-xs text-white/70">Thành viên</p></div>
-          <div><p className="text-2xl font-extrabold">{totals.elder_count}</p><p className="text-xs text-white/70">Người thân</p></div>
-          <div><p className="text-2xl font-extrabold">{totals.memory_count}</p><p className="text-xs text-white/70">Kỷ niệm</p></div>
-          <div><p className="text-2xl font-extrabold">{totals.event_count}</p><p className="text-xs text-white/70">Sự kiện</p></div>
+          {[
+            { v: totals.family_count, l: 'Nhánh' },
+            { v: totals.member_count, l: 'Thành viên' },
+            { v: totals.elder_count, l: 'Người thân' },
+            { v: totals.memory_count, l: 'Kỷ niệm' },
+            { v: totals.event_count, l: 'Sự kiện' },
+          ].map((t, i) => (
+            <div key={t.l} className="animate-scale-in" style={{ animationDelay: `${80 + i * 55}ms`, opacity: 0 }}>
+              <p className="text-2xl font-extrabold animate-number-pop" style={{ animationDelay: `${200 + i * 55}ms` }}>{t.v}</p>
+              <p className="text-xs text-white/70">{t.l}</p>
+            </div>
+          ))}
         </div>
       </Card>
 
@@ -97,8 +104,8 @@ export default function GroupStatsPage() {
         <EmptyState icon={<Icon name="users" size={36} className="text-primary" />} title="Dòng họ chưa có nhánh nào" />
       ) : (
         <div className="grid gap-3.5 stagger-list">
-          {branches.map(b => (
-            <Card key={b.id} padding="md">
+          {branches.map((b, i) => (
+            <Card key={b.id} padding="md" className="animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 } as React.CSSProperties}>
               <p className="font-extrabold text-ink truncate mb-1.5">{b.name}</p>
               <p className="text-xs font-medium text-muted inline-flex items-center flex-wrap gap-x-1">
                 {b.member_count} thành viên · <Icon name="user" size={12} /> {b.elder_count} người thân · <Icon name="camera" size={12} /> {b.memory_count} kỷ niệm · <Icon name="calendar" size={12} /> {b.event_count} sự kiện

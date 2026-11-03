@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { digestService, type WeeklyDigest } from '../../services/digestService'
 import { SubPageHeader } from '../../components/SubPageHeader'
@@ -60,8 +60,8 @@ export default function DigestPage() {
         <StateError title="Chưa tải được bản tin" onRetry={() => { setDigests(null); setReload(n => n + 1) }} />
       ) : digests.length === 0 ? (
         <StateEmpty icon="file-text" title="Chưa có bản tin nào" message="Bản tin đầu tiên gửi vào tối Chủ Nhật khi gia đình có người thân đã đồng ý chia sẻ sức khoẻ." />
-      ) : digests.map(d => (
-        <Card key={d.id} padding="lg" className="space-y-4 bg-surface border border-border/60">
+      ) : digests.map((d, i) => (
+        <Card key={d.id} padding="lg" className="space-y-4 bg-surface border border-border/60 animate-slide-up" style={{ animationDelay: `${i * 60}ms`, opacity: 0 } as React.CSSProperties}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-ink">Tuần {fmtDM(d.week_start)} – {fmtDM(addDays(d.week_start, 6))}</h2>
             {d.source === 'ai' && <span className="text-xs font-semibold text-muted">Do AI diễn đạt</span>}
