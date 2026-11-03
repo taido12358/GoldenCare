@@ -238,12 +238,13 @@ export default function SendGreetingPage() {
             <Select aria-label="Dịp lễ" value={occasion} onChange={e => setOccasion(e.target.value)} options={occasionOptions} />
             {templates.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {GREETING_STYLES.map(s => (
+                {GREETING_STYLES.map((s, si) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => { const t = templates.find(t => t.style === s.id); if (t) setContent(t.content) }}
-                    className="px-3.5 py-2 rounded-full bg-warm-50 text-xs font-bold text-ink-soft hover:bg-primary-light hover:text-primary-dark hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
+                    className="px-3.5 py-2 rounded-full bg-warm-50 text-xs font-bold text-ink-soft hover:bg-primary-light hover:text-primary-dark hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in"
+                    style={{ animationDelay: `${si * 40}ms`, opacity: 0 }}
                   >
                     {s.label}
                   </button>
