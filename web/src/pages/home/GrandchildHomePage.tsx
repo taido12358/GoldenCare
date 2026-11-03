@@ -470,7 +470,7 @@ function MemberTile({ member, dashboard, onOpen }: { member: FamilyMember; dashb
   const health = isElderMember && dashboard?.elder?.user_id === member.user_id ? dashboard : null
   const recentlyActive = !!member.last_active_at && Date.now() - new Date(member.last_active_at).getTime() < 15 * 60 * 1000
   return (
-    <button type="button" onClick={onOpen} className="w-full h-full rounded-3xl bg-warm-50 border border-border px-3 py-4 flex flex-col items-center gap-2 text-center hover:border-primary transition-colors">
+    <button type="button" onClick={onOpen} className="w-full h-full rounded-3xl bg-warm-50 border border-border px-3 py-4 flex flex-col items-center gap-2 text-center hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
       <span className="relative">
         <Avatar src={member.avatar_url} name={member.name} size="xl" />
         {recentlyActive && <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-sage border-2 border-surface" aria-label="Đang dùng ứng dụng" />}
