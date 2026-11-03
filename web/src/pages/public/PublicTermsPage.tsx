@@ -119,7 +119,7 @@ export default function PublicTermsPage() {
           {s.intro && <p>{s.intro}</p>}
           {s.items && s.items.length > 0 && (
             <ol className="list-decimal pl-5 space-y-2 marker:font-bold marker:text-primary-dark">
-              {s.items.map((item, j) => <li key={j}>{item}</li>)}
+              {s.items.map((item, j) => <li key={j} className="animate-slide-right" style={{ animationDelay: `${j * 30}ms`, opacity: 0 }}>{item}</li>)}
             </ol>
           )}
           {s.allowed && (
