@@ -265,8 +265,8 @@ export default function EventDetailPage() {
                 <p className="text-sm text-ink-soft">Chưa có việc nào. Thêm mới hoặc dùng danh sách mẫu gợi ý.</p>
               ) : (
                 <ul className="divide-y divide-border">
-                  {todos.map(t => (
-                    <li key={t.id} className="flex items-center gap-3 py-2.5">
+                  {todos.map((t, i) => (
+                    <li key={t.id} className="flex items-center gap-3 py-2.5 animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
                       <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)} aria-label={`Đã xong: ${t.title}`}
                         className="rounded border-border w-5 h-5 text-sage focus:ring-sage/20 cursor-pointer" />
                       <span className={`flex-1 text-sm ${isDone(t) ? 'line-through text-ink-soft' : 'font-semibold text-ink'}`}>{t.title}</span>
@@ -290,8 +290,8 @@ export default function EventDetailPage() {
                 <p className="text-sm text-ink-soft">Chưa có ai trong danh sách mời.</p>
               ) : (
                 <ul className="divide-y divide-border">
-                  {invitees.map(inv => (
-                    <li key={inv.id} className="flex items-center gap-3 py-2.5">
+                  {invitees.map((inv, i) => (
+                    <li key={inv.id} className="flex items-center gap-3 py-2.5 animate-slide-right" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
                       <span className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold flex-shrink-0 ${STATUS_RING[inv.status]}`}>{initial(inv.name)}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-sm font-bold text-ink truncate">{inv.name}</span>

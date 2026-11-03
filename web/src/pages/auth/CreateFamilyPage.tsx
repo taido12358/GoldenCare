@@ -53,7 +53,7 @@ export default function CreateFamilyPage() {
           hint="Ví dụ: Nhà ông bà Tâm, Gia đình họ Trần."
         />
 
-        <div className="rounded-3xl bg-primary-light px-5 py-5 space-y-3">
+        <div className="rounded-3xl bg-primary-light px-5 py-5 space-y-3 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
           <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-primary-dark">Sau khi tạo, bạn nhận được</p>
           <ul className="space-y-2.5 text-sm text-ink">
             <li className="flex items-center gap-3"><Icon name="copy" size={20} className="text-primary-dark flex-shrink-0" /> Mã mời 6 ký tự để con cháu tự tham gia</li>
