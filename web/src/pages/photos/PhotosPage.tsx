@@ -249,7 +249,7 @@ export default function PhotosPage() {
           {groups.map((g, gi) => (
             <section key={`${g.month}-${gi}`} aria-label={monthTitle(g.month)} className="space-y-4 animate-fade-in" style={{ animationDelay: `${gi * 80}ms`, opacity: 0 }}>
               <div className="flex items-baseline gap-3">
-                <h2 className={`font-sans font-extrabold text-ink ${isElder ? 'text-[28px]' : 'text-xl'}`}>{monthTitle(g.month)}</h2>
+                <h2 className={`font-display font-extrabold text-ink ${isElder ? 'text-[28px]' : 'text-xl'}`}>{monthTitle(g.month)}</h2>
                 <span className={`font-bold text-ink-soft ${isElder ? 'text-2xl' : 'text-sm'}`}>{g.items.length} ảnh</span>
               </div>
               {/* Masonry: 2 cột < 768 · 3 cột 768–1279 · 4 cột ≥ 1280 */}
@@ -284,7 +284,7 @@ export default function PhotosPage() {
               <p className={`font-bold truncate ${isElder ? 'text-2xl' : ''}`}>{current.memory_title || 'Ảnh'}</p>
               {current.date && <p className={`${isElder ? 'text-2xl' : 'text-xs'} text-white/80`}>{dayTitle(current.date)}</p>}
             </div>
-            <button onClick={() => setOpenIndex(null)} aria-label="Đóng" className={`${isElder ? 'w-16 h-16' : 'w-11 h-11'} flex-shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center`}>
+            <button onClick={() => setOpenIndex(null)} aria-label="Đóng" className={`${isElder ? 'w-16 h-16' : 'w-11 h-11'} flex-shrink-0 rounded-full bg-white/10 hover:bg-white/20 hover:scale-105 flex items-center justify-center transition-all duration-200`}>
               <Icon name="x" size={isElder ? 32 : 22} />
             </button>
           </div>
@@ -292,13 +292,13 @@ export default function PhotosPage() {
             <img src={current.original_url} alt={current.memory_title || ''} className="max-w-full max-h-full object-contain" onClick={e => e.stopPropagation()} />
             {openIndex! > 0 && (
               <button aria-label="Ảnh trước" onClick={e => { e.stopPropagation(); setOpenIndex(openIndex! - 1) }}
-                className={`absolute left-2 top-1/2 -translate-y-1/2 ${isElder ? 'w-16 h-16' : 'w-12 h-12'} rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center`}>
+                className={`absolute left-2 top-1/2 -translate-y-1/2 ${isElder ? 'w-16 h-16' : 'w-12 h-12'} rounded-full bg-white/10 hover:bg-white/25 hover:scale-105 text-white flex items-center justify-center transition-all duration-200`}>
                 <Icon name="caret-left" size={isElder ? 32 : 24} />
               </button>
             )}
             {openIndex! < photos.length - 1 && (
               <button aria-label="Ảnh sau" onClick={e => { e.stopPropagation(); setOpenIndex(openIndex! + 1) }}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 ${isElder ? 'w-16 h-16' : 'w-12 h-12'} rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center`}>
+                className={`absolute right-2 top-1/2 -translate-y-1/2 ${isElder ? 'w-16 h-16' : 'w-12 h-12'} rounded-full bg-white/10 hover:bg-white/25 hover:scale-105 text-white flex items-center justify-center transition-all duration-200`}>
                 <Icon name="chevron-right" size={isElder ? 32 : 24} />
               </button>
             )}
@@ -318,7 +318,7 @@ export default function PhotosPage() {
 /** Thẻ kỷ niệm: ảnh bìa · tiêu đề · ngày · số ảnh · người đăng · tim/bình luận · chip sự kiện · nhãn nhánh. */
 function MemoryTile({ memory: m, otherBranch, onOpen }: { memory: Memory; otherBranch: boolean; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="group w-full h-full flex flex-col text-left bg-surface border border-border rounded-3xl overflow-hidden hover:border-primary transition-colors">
+    <button type="button" onClick={onOpen} className="group w-full h-full flex flex-col text-left bg-surface border border-border rounded-3xl overflow-hidden hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
       <LazyImage
         src={m.cover_photo_url}
         wrapperClassName="w-full h-44 flex-shrink-0"

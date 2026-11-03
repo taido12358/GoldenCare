@@ -74,7 +74,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       <div className="flex items-start gap-3">
         <Avatar src={person.avatar_url} name={person.display_name} size="xl" ring={person.is_me} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold text-ink leading-tight">{person.display_name}</h2>
+          <h2 className="text-xl font-bold text-ink leading-tight animate-slide-down" style={{ animationDelay: '40ms', opacity: 0 }}>{person.display_name}</h2>
           {person.alias_names.length > 0 && <p className="text-xs text-muted">Tên gọi khác: {person.alias_names.join(', ')}</p>}
           <div className="mt-1 flex flex-wrap gap-1.5">
             {person.is_me && <Badge color="blue">Bạn</Badge>}
@@ -83,7 +83,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
             {branchName && <Badge color="yellow">{branchName}</Badge>}
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="w-11 h-11 -mr-2 -mt-1 rounded-full text-ink-faint hover:text-ink hover:bg-warm-100 text-2xl leading-none flex items-center justify-center flex-shrink-0">×</button>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="w-11 h-11 -mr-2 -mt-1 rounded-full text-ink-faint hover:text-ink hover:bg-warm-100 hover:scale-105 text-2xl leading-none flex items-center justify-center flex-shrink-0 transition-all duration-200">×</button>
       </div>
 
       {!compact && <dl className="text-sm grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
@@ -112,7 +112,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
         {onOpenProfile && <Button onClick={() => onOpenProfile(person.id)}>Xem hồ sơ</Button>}
         <Button variant="outline" onClick={() => onFocus(person.id)}>Xem quanh người này</Button>
       </div>

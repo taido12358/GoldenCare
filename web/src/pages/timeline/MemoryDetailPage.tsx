@@ -310,7 +310,7 @@ export default function MemoryDetailPage() {
           {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}
           {(mayComment || comments.length > 0 || memory.comment_count > 0) && (
             <section id="comments" className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 scroll-mt-24 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
-              <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Bình luận · {memory.comment_count}</h2>
+              <h2 className={`font-display font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Bình luận · {memory.comment_count}</h2>
               {mayComment && (
                 <div className="flex items-start gap-3">
                   <Avatar src={user?.avatar_url} name={user?.name} size="sm" />
@@ -376,7 +376,7 @@ export default function MemoryDetailPage() {
             {/* Gửi lời chúc từ kỷ niệm — ngữ cảnh sẵn có (tên kỷ niệm + sự kiện nếu có) */}
             <button
               onClick={() => navigate(`/greetings/send?occasion=${encodeURIComponent(memory.event_id && memory.event_title ? memory.event_title : memory.title)}`)}
-              className={`${actionBtn} bg-primary-light border-primary-light text-primary-dark hover:brightness-95`}
+              className={`${actionBtn} bg-primary-light border-primary-light text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}
             >
               <Icon name="mail-heart" size={big ? 28 : 20} /> Gửi lời chúc
             </button>
@@ -415,7 +415,7 @@ export default function MemoryDetailPage() {
           )}
 
           <section aria-label="Thông tin" className={`bg-surface border border-border rounded-3xl p-5 space-y-2 animate-slide-up ${big ? 'text-2xl' : 'text-sm'}`} style={{ animationDelay: '240ms', opacity: 0 }}>
-            <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Thông tin</h2>
+            <h2 className={`font-display font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Thông tin</h2>
             <p className="text-ink-soft">{memory.photos.length} ảnh · {(memory.audio ?? []).length} lời kể</p>
             <p className="text-ink-soft">Đăng bởi <span className="font-bold text-ink">{memory.created_by.name}</span></p>
             {/* Xoá cả kỷ niệm: người tạo hoặc quản trị gia đình (không hiện cho ông bà) */}
@@ -447,14 +447,14 @@ export default function MemoryDetailPage() {
                   <>
                     <button
                       onClick={() => setViewPhotoIdx((viewPhotoIdx - 1 + total) % total)}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 hover:scale-105 text-white flex items-center justify-center transition-all duration-200"
                       aria-label="Ảnh trước"
                     >
                       <Icon name="caret-left" size={20} />
                     </button>
                     <button
                       onClick={() => setViewPhotoIdx((viewPhotoIdx + 1) % total)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 hover:scale-105 text-white flex items-center justify-center transition-all duration-200"
                       aria-label="Ảnh sau"
                     >
                       <Icon name="caret-left" size={20} className="rotate-180" />

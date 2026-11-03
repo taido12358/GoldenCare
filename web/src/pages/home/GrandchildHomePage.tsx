@@ -287,13 +287,14 @@ export default function GrandchildHomePage() {
               title="Gia đình mình hôm nay"
               aside={
                 <div className="flex gap-1.5" role="tablist" aria-label="Lọc thành viên">
-                  {([['all', 'Tất cả'], ['elder', 'Ông bà'], ['young', 'Con cháu']] as const).map(([k, label]) => (
+                  {([['all', 'Tất cả'], ['elder', 'Ông bà'], ['young', 'Con cháu']] as const).map(([k, label], ki) => (
                     <button
                       key={k}
                       role="tab"
                       aria-selected={memberFilter === k}
                       onClick={() => setMemberFilter(k)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${memberFilter === k ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-primary-light text-primary-dark hover:brightness-95'}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 animate-scale-in hover:-translate-y-0.5 ${memberFilter === k ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-primary-light text-primary-dark hover:brightness-95 hover:shadow-sm'}`}
+                      style={{ animationDelay: `${ki * 40}ms`, opacity: 0 }}
                     >
                       {label}
                     </button>
@@ -353,7 +354,7 @@ export default function GrandchildHomePage() {
                         <Icon name="heart" size={16} weight={recentGreeting.reaction === 'heart' ? 'fill' : 'regular'} />
                         {recentGreeting.reaction === 'heart' ? 'Đã thả tim' : 'Thả tim'}
                       </button>
-                      <Link to={`/greetings/${recentGreeting.sender.id}`} className="px-4 py-2 rounded-full border-2 border-primary text-xs font-bold text-primary-dark hover:bg-primary-light">
+                      <Link to={`/greetings/${recentGreeting.sender.id}`} className="px-4 py-2 rounded-full border-2 border-primary text-xs font-bold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                         Trả lời
                       </Link>
                     </div>
@@ -447,7 +448,7 @@ function FeedCard({ title, aside, children }: { title: string; aside?: React.Rea
   return (
     <section className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 animate-scale-in" style={{ opacity: 0 }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-sans text-lg font-extrabold text-ink leading-tight">{title}</h2>
+        <h2 className="font-display text-lg font-extrabold text-ink leading-tight">{title}</h2>
         {aside}
       </div>
       {children}
@@ -510,7 +511,7 @@ function UpcomingRow({ ev, onOpen, style }: { ev: CalendarEvent; onOpen: () => v
           {lunarRecurring ? 'Lặp hằng năm theo âm lịch' : 'Dương lịch'} · {ev.days_until === 0 ? 'hôm nay' : `còn ${ev.days_until} ngày`}
         </span>
       </button>
-      <button type="button" onClick={onOpen} className="hidden sm:inline-flex flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light">
+      <button type="button" onClick={onOpen} className="hidden sm:inline-flex flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         Thêm việc cần làm
       </button>
     </li>

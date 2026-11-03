@@ -91,7 +91,7 @@ function ConversationList() {
           <h1 className="mt-1 font-display text-[28px] md:text-[32px] font-extrabold leading-tight">Nhắn cho người thân</h1>
           <p className="mt-1 text-[15px] text-white/90">Nhắn tin, gửi ảnh và yêu thương cho người thân.</p>
         </div>
-        <button type="button" onClick={() => navigate('/greetings/send')} className="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+        <button type="button" onClick={() => navigate('/greetings/send')} className="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
           <Icon name="gift" size={18} /> Gửi lời chúc
         </button>
       </section>
@@ -112,7 +112,7 @@ function ConversationList() {
           ) : (
             <ul className="space-y-2">
               <li>
-                <button onClick={() => navigate('/greetings/family')} className="w-full flex items-center gap-3 rounded-2.5xl bg-primary-light px-3 py-3 text-left hover:brightness-[0.98]">
+                <button onClick={() => navigate('/greetings/family')} className="w-full flex items-center gap-3 rounded-2.5xl bg-primary-light px-3 py-3 text-left hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                   <span className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0"><Icon name="users" size={24} /></span>
                   <ConvText
                     name="Cả nhà"
@@ -155,14 +155,14 @@ function ConversationList() {
 
         <div className="space-y-5 min-w-0">
           <section className="bg-surface border border-border rounded-4xl p-5 space-y-3">
-            <h2 className="font-sans text-lg font-extrabold text-ink">Gửi nhanh</h2>
+            <h2 className="font-display text-lg font-extrabold text-ink">Gửi nhanh</h2>
             <p className="text-sm text-ink-soft">Câu soạn sẵn — bấm rồi chọn người nhận.</p>
             <ul className="space-y-2">
-              {QUICK_TEXTS.map(t => (
-                <li key={t.label}>
+              {QUICK_TEXTS.map((t, ti) => (
+                <li key={t.label} className="animate-slide-right" style={{ animationDelay: `${ti * 40}ms`, opacity: 0 }}>
                   <button
                     onClick={() => navigate(`/greetings/send?text=${encodeURIComponent(t.text)}`)}
-                    className="w-full flex items-center justify-between gap-2 rounded-2xl bg-warm-50 px-4 py-2.5 text-left text-sm font-semibold text-ink hover:bg-primary-light"
+                    className="w-full flex items-center justify-between gap-2 rounded-2xl bg-warm-50 px-4 py-2.5 text-left text-sm font-semibold text-ink hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
                   >
                     {t.label} <Icon name="chevron-right" size={18} className="text-ink-soft flex-shrink-0" />
                   </button>
@@ -171,7 +171,7 @@ function ConversationList() {
             </ul>
           </section>
           <section className="bg-secondary-light rounded-4xl p-5 space-y-2">
-            <h2 className="font-sans text-lg font-extrabold text-secondary-dark">Ông bà trả lời thế nào?</h2>
+            <h2 className="font-display text-lg font-extrabold text-secondary-dark">Ông bà trả lời thế nào?</h2>
             <p className="text-sm text-ink">Ông bà thấy lời chúc của bạn bằng chữ lớn, bấm một nút to để gửi lại trái tim hoặc nhắn lại. Trả lời của ông bà hiện ngay trong khung trò chuyện.</p>
           </section>
         </div>
@@ -312,7 +312,7 @@ function ElderGreetings() {
         <section aria-label="Nhắc thuốc" className="bg-surface border border-border rounded-5xl px-6 md:px-8 py-6 space-y-4">
           <h2 className="font-display text-[28px] font-extrabold text-ink">Nhắc thuốc</h2>
           <p className="text-2xl text-ink leading-snug">{medText}</p>
-          <Link to="/health" className="inline-flex items-center gap-3 min-h-[64px] px-6 rounded-3xl bg-primary-light text-2xl font-extrabold text-primary-dark hover:brightness-95">
+          <Link to="/health" className="inline-flex items-center gap-3 min-h-[64px] px-6 rounded-3xl bg-primary-light text-2xl font-extrabold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200">
             <Icon name="pill" size={28} /> Xem nhắc thuốc
           </Link>
         </section>

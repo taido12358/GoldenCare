@@ -42,7 +42,7 @@ export function AiSettingsCard() {
   return (
     <div className="py-4 space-y-3 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex items-center gap-3">
-        <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="sparkles" size={22} /></span>
+        <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0 animate-bounce-in" style={{ animationDelay: '60ms', opacity: 0 }}><Icon name="sparkles" size={22} /></span>
         <div className="min-w-0">
           <h3 className="text-base font-bold text-ink leading-tight">Tính năng AI (thử nghiệm)</h3>
           <p className="text-sm font-medium text-ink-soft">

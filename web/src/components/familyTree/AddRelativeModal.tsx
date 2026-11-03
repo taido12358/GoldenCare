@@ -253,7 +253,7 @@ export function AddRelativeModal({ open, gid, anchor, mode, onClose, onDone, onO
 
         {conflict && (
           <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-light p-3 text-sm space-y-2">
-            {conflict.conflicts.map(c => <p key={c.code} className="text-danger font-medium">{c.message}</p>)}
+            {conflict.conflicts.map((c, ci) => <p key={c.code} className="text-danger font-medium animate-slide-up" style={{ animationDelay: `${ci * 30}ms`, opacity: 0 }}>{c.message}</p>)}
             {conflict.needsConfirmation
               ? <Button type="button" size="sm" variant="danger" loading={busy} onClick={() => void send(true)}>Vẫn lưu</Button>
               : <p className="text-xs text-ink-soft">Quan hệ này không thể lưu. Hãy kiểm tra lại người được chọn.</p>}

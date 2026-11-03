@@ -213,7 +213,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
                 <div className="px-4 pb-4 pt-1 space-y-3 animate-fade-in">
                   <ol className="space-y-1.5">
                     {item.steps.map((s, n) => (
-                      <li key={s} className="flex gap-2.5 text-sm text-ink-soft leading-snug">
+                      <li key={s} className="flex gap-2.5 text-sm text-ink-soft leading-snug animate-slide-right" style={{ animationDelay: `${n * 40}ms`, opacity: 0 }}>
                         <span className="w-5 h-5 rounded-full bg-primary-light text-primary text-[11px] font-extrabold flex items-center justify-center flex-shrink-0 mt-px">{n + 1}</span>
                         <span>{s}</span>
                       </li>

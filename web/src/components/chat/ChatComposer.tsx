@@ -102,7 +102,7 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
         <div className="px-3 sm:px-4 pt-3 pb-1 space-y-3 max-h-[45vh] overflow-y-auto animate-fade-in">
           <div className="flex flex-wrap gap-2">
             {QUICK_PHRASES.map(p => (
-              <button key={p} type="button" onClick={() => pick(p)} className={`px-3.5 py-2 rounded-full bg-primary-light text-primary-dark ${large ? 'text-2xl min-h-[56px]' : 'text-sm'} font-semibold hover:brightness-95 transition-colors`}>{p}</button>
+              <button key={p} type="button" onClick={() => pick(p)} className={`px-3.5 py-2 rounded-full bg-primary-light text-primary-dark ${large ? 'text-2xl min-h-[56px]' : 'text-sm'} font-semibold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>{p}</button>
             ))}
           </div>
           <div>
@@ -119,7 +119,7 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
               <ul className="mt-2 space-y-1.5">
                 {templates.map(t => (
                   <li key={t.id}>
-                    <button type="button" onClick={() => pick(t.content)} className={`w-full text-left ${large ? 'text-2xl' : 'text-sm'} text-ink bg-warm-50 hover:bg-warm-100 rounded-2xl px-3.5 py-2.5 transition-colors`}>{t.content}</button>
+                    <button type="button" onClick={() => pick(t.content)} className={`w-full text-left ${large ? 'text-2xl' : 'text-sm'} text-ink bg-warm-50 hover:bg-warm-100 hover:-translate-y-0.5 hover:shadow-sm rounded-2xl px-3.5 py-2.5 transition-all duration-200`}>{t.content}</button>
                   </li>
                 ))}
               </ul>

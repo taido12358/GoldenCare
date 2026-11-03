@@ -56,7 +56,7 @@ export default function PairPage() {
     <main className="min-h-screen flex items-center justify-center bg-bg p-5">
       <div className="w-full max-w-lg bg-surface rounded-4xl border border-border p-8 md:p-10 text-center space-y-6 animate-scale-in">
         <div className="flex justify-center animate-bounce-in" style={{ animationDelay: '100ms', opacity: 0 }}><Logo sizeClass="w-20 h-20" /></div>
-        <h1 className="text-[32px] font-extrabold text-ink leading-tight animate-slide-down" style={{ animationDelay: '150ms', opacity: 0 }}>Chào mừng bác đến với {APP_NAME}</h1>
+        <h1 className="text-[32px] font-display font-extrabold text-ink leading-tight animate-slide-down" style={{ animationDelay: '150ms', opacity: 0 }}>Chào mừng bác đến với {APP_NAME}</h1>
 
         {hasToken ? (
           <>

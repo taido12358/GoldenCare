@@ -34,7 +34,7 @@ export function PersonPicker({ gid, value, onChange, label = 'Ai có mặt trong
           {value.map(p => (
             <li key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-primary-light text-primary text-xs font-semibold pl-3 pr-1.5 py-1">
               {p.is_deceased && <span aria-hidden="true">†</span>}{p.display_name}
-              <button type="button" aria-label={`Bỏ ${p.display_name}`} onClick={() => onChange(value.filter(v => v.id !== p.id))} className="w-5 h-5 rounded-full hover:bg-primary/20">×</button>
+              <button type="button" aria-label={`Bỏ ${p.display_name}`} onClick={() => onChange(value.filter(v => v.id !== p.id))} className="w-5 h-5 rounded-full hover:bg-primary/20 hover:scale-110 transition-all duration-150">×</button>
             </li>
           ))}
         </ul>

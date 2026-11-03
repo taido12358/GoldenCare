@@ -118,7 +118,7 @@ export default function SettingsPage() {
         <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
           <section className={`${card} space-y-4`} aria-labelledby="st-font">
             <div>
-              <h2 id="st-font" className="font-sans text-lg font-extrabold text-ink">Cỡ chữ</h2>
+              <h2 id="st-font" className="font-display text-lg font-extrabold text-ink">Cỡ chữ</h2>
               <p className="text-sm text-ink-soft">Áp dụng ngay cho mọi trang trên tài khoản của bạn.</p>
             </div>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cỡ chữ">
@@ -141,7 +141,7 @@ export default function SettingsPage() {
 
           {/* Thông báo & chia sẻ — đúng thứ tự thiết kế: đẩy · giao diện tối · sức khoẻ · bản tin tuần · AI */}
           <section className={`${card} !py-2`} aria-labelledby="st-notify">
-            <h2 id="st-notify" className="font-sans text-lg font-extrabold text-ink pt-3">Thông báo & chia sẻ</h2>
+            <h2 id="st-notify" className="font-display text-lg font-extrabold text-ink pt-3">Thông báo & chia sẻ</h2>
             <div className="divide-y divide-border">
               <PushToggle />
               <DarkModeToggle />
@@ -157,13 +157,13 @@ export default function SettingsPage() {
               <h2 id="st-cover" className="font-sans text-base font-extrabold text-ink">Ảnh bìa</h2>
               <p className="text-sm text-ink-soft">Đang dùng: {HEADER_MODE_TEXT[user?.header_mode ?? 'default']}</p>
             </div>
-            <button type="button" onClick={openPicker} className="self-start sm:self-auto min-h-[44px] px-4 rounded-full border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50">Đổi ảnh bìa</button>
+            <button type="button" onClick={openPicker} className="self-start sm:self-auto min-h-[44px] px-4 rounded-full border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Đổi ảnh bìa</button>
           </section>
         </div>
 
         {/* Cột phải */}
         <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
-          <Link to="/settings/profile" className={`${card} flex items-center gap-4 hover:bg-warm-50 transition-colors`}>
+          <Link to="/settings/profile" className={`${card} flex items-center gap-4 hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>
             <Avatar src={user?.avatar_url} name={user?.name} size="lg" />
             <span className="flex-1 min-w-0">
               <span className="block font-display text-xl font-extrabold text-ink truncate">{user?.name}</span>
@@ -179,7 +179,7 @@ export default function SettingsPage() {
 
           <section className={`${card} space-y-3`} aria-labelledby="st-plan">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="st-plan" className="font-sans text-lg font-extrabold text-ink">Gói dịch vụ</h2>
+              <h2 id="st-plan" className="font-display text-lg font-extrabold text-ink">Gói dịch vụ</h2>
               <span className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-extrabold">{planLabel}</span>
             </div>
             {subState === 'loading' ? (
@@ -202,7 +202,7 @@ export default function SettingsPage() {
             <ul className="divide-y divide-border">
               {shortcuts.map((s, i) => (
                 <li key={s.to} className="animate-slide-right" style={{ animationDelay: `${200 + i * 40}ms`, opacity: 0 }}>
-                  <Link to={s.to} className="flex items-center gap-3 px-3 py-3 rounded-2xl hover:bg-warm-50 transition-all duration-200 hover:pl-5">
+                  <Link to={s.to} className="flex items-center gap-3 px-3 py-3 rounded-2xl hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 hover:pl-5">
                     <span className="w-9 h-9 rounded-xl bg-primary-light text-primary-dark flex items-center justify-center flex-shrink-0"><Icon name={s.icon} size={18} /></span>
                     <span className="flex-1 text-sm font-bold text-ink">{s.label}</span>
                     <Icon name="chevron-right" size={18} className="text-ink-soft" />
@@ -212,7 +212,7 @@ export default function SettingsPage() {
             </ul>
           </nav>
 
-          <button type="button" onClick={() => void handleLogout()} className={`${card} w-full flex items-center gap-3 !py-4 text-left hover:bg-warm-50`}>
+          <button type="button" onClick={() => void handleLogout()} className={`${card} w-full flex items-center gap-3 !py-4 text-left hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>
             <span className="w-9 h-9 rounded-xl bg-warm-100 text-ink-soft flex items-center justify-center flex-shrink-0"><Icon name="logout" size={18} /></span>
             <span className="flex-1 text-sm font-bold text-ink">Đăng xuất</span>
           </button>
@@ -221,7 +221,7 @@ export default function SettingsPage() {
           <section className="rounded-4xl border-2 border-danger/30 bg-surface p-5 md:p-6 space-y-2" aria-labelledby="st-danger">
             <h2 id="st-danger" className="font-sans text-base font-extrabold text-danger">Vùng nguy hiểm</h2>
             <p className="text-sm text-ink-soft">Xoá tài khoản là vĩnh viễn, không khôi phục được.</p>
-            <button type="button" onClick={() => { setDeleteError(''); setConfirmDelete(true) }} className="min-h-[44px] px-4 rounded-full bg-danger-light text-danger text-sm font-extrabold hover:brightness-95">Xoá tài khoản</button>
+            <button type="button" onClick={() => { setDeleteError(''); setConfirmDelete(true) }} className="min-h-[44px] px-4 rounded-full bg-danger-light text-danger text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Xoá tài khoản</button>
           </section>
 
           <p className="text-xs text-center font-bold text-ink-soft">Golden Memories v1.0.0</p>

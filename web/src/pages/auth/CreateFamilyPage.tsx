@@ -56,9 +56,9 @@ export default function CreateFamilyPage() {
         <div className="rounded-3xl bg-primary-light px-5 py-5 space-y-3 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
           <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-primary-dark">Sau khi tạo, bạn nhận được</p>
           <ul className="space-y-2.5 text-sm text-ink">
-            <li className="flex items-center gap-3"><Icon name="copy" size={20} className="text-primary-dark flex-shrink-0" /> Mã mời 6 ký tự để con cháu tự tham gia</li>
-            <li className="flex items-center gap-3"><Icon name="qr-code" size={20} className="text-primary-dark flex-shrink-0" /> Mã QR ghép cặp riêng cho ông bà</li>
-            <li className="flex items-center gap-3"><Icon name="shield" size={20} className="text-primary-dark flex-shrink-0" /> Quyền quản trị: mời, đổi vai trò, gỡ thành viên</li>
+            <li className="flex items-center gap-3 animate-slide-right" style={{ animationDelay: '250ms', opacity: 0 }}><Icon name="copy" size={20} className="text-primary-dark flex-shrink-0" /> Mã mời 6 ký tự để con cháu tự tham gia</li>
+            <li className="flex items-center gap-3 animate-slide-right" style={{ animationDelay: '310ms', opacity: 0 }}><Icon name="qr-code" size={20} className="text-primary-dark flex-shrink-0" /> Mã QR ghép cặp riêng cho ông bà</li>
+            <li className="flex items-center gap-3 animate-slide-right" style={{ animationDelay: '370ms', opacity: 0 }}><Icon name="shield" size={20} className="text-primary-dark flex-shrink-0" /> Quyền quản trị: mời, đổi vai trò, gỡ thành viên</li>
           </ul>
         </div>
 

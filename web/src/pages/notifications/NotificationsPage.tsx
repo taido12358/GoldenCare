@@ -95,7 +95,7 @@ export default function NotificationsPage() {
           <p className="mt-1 text-sm text-white/90">Lời chúc, trái tim, kỷ niệm mới và nhắc thuốc của gia đình đều hiện ở đây.</p>
         </div>
         {unread > 0 && (
-          <button type="button" onClick={markAllRead} className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+          <button type="button" onClick={markAllRead} className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Đánh dấu tất cả đã đọc
           </button>
         )}

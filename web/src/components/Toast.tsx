@@ -46,7 +46,7 @@ function ToastCard({ item }: { item: ToastItem }) {
     >
       <Icon name={style.icon} size={22} className="flex-shrink-0" />
       <span className="flex-1 text-sm font-bold leading-snug">{item.message}</span>
-      <button type="button" onClick={close} aria-label="Đóng thông báo" className="flex-shrink-0 rounded-full p-1 hover:bg-ink/5 transition-colors">
+      <button type="button" onClick={close} aria-label="Đóng thông báo" className="flex-shrink-0 rounded-full p-1 hover:bg-ink/5 hover:scale-110 transition-all duration-150">
         <Icon name="x" size={18} />
       </button>
     </div>

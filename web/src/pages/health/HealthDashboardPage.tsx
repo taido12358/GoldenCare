@@ -95,7 +95,7 @@ function CardTitle({ icon, title, tone = 'bg-primary-light text-primary-dark', a
   return (
     <div className="flex items-center gap-3">
       <span className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl flex-shrink-0 ${tone}`}><Icon name={icon} size={22} /></span>
-      <h2 className="flex-1 min-w-0 font-sans text-lg font-extrabold text-ink truncate">{title}</h2>
+      <h2 className="flex-1 min-w-0 font-display text-lg font-extrabold text-ink truncate">{title}</h2>
       {action}
     </div>
   )
@@ -286,7 +286,7 @@ function MyHealth() {
               <p className="text-sm text-ink-soft mt-1">{water >= waterGoal ? 'Đã đủ nước hôm nay' : `Còn khoảng ${Math.ceil((waterGoal - water) / GLASS_ML)} cốc nữa`}</p>
             </div>
           </div>
-          <button type="button" onClick={() => void drinkWater()} disabled={savingWater} className="w-full min-h-[48px] rounded-2xl bg-info-light text-info font-extrabold flex items-center justify-center gap-2 hover:brightness-95 disabled:opacity-60">
+          <button type="button" onClick={() => void drinkWater()} disabled={savingWater} className="w-full min-h-[48px] rounded-2xl bg-info-light text-info font-extrabold flex items-center justify-center gap-2 hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none">
             <Icon name="plus" size={18} /> Uống 1 cốc · {GLASS_ML} ml
           </button>
         </section>
@@ -314,8 +314,8 @@ function MyHealth() {
           {latestBmi ? (
             <>
               {/* Giá trị và phân loại lấy nguyên từ server — không tự tính lại ở client. */}
-              <div className="flex items-end gap-3 flex-wrap" id="h-bmi">
-                <p className="font-display text-[36px] font-extrabold text-ink leading-none">{Number(latestBmi.bmi).toFixed(1)}</p>
+              <div className="flex items-end gap-3 flex-wrap animate-scale-in" id="h-bmi" style={{ opacity: 0 }}>
+                <p className="font-display text-[36px] font-extrabold text-ink leading-none animate-number-pop" style={{ animationDelay: '60ms' }}>{Number(latestBmi.bmi).toFixed(1)}</p>
                 <span className="mb-1 px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-extrabold">{latestBmi.bmi_category}</span>
                 <span className="mb-1 text-sm text-ink-soft">{Number(latestBmi.weight_kg)} kg · {Number(latestBmi.height_cm)} cm · đo {(() => { const d = new Date(latestBmi.recorded_at); return `${d.getDate()}/${d.getMonth() + 1}` })()}</span>
               </div>
@@ -372,8 +372,8 @@ function MyHealth() {
           {[
             { label: 'Quản lý uống thuốc', icon: 'pill' as const, to: '/health/medications', cls: 'bg-sage-light', iconCls: 'text-sage-dark' },
             { label: 'Chỉ số cơ thể BMI', icon: 'scale' as const, to: '/health/bmi', cls: 'bg-tint-yellow', iconCls: 'text-secondary-dark' },
-          ].map(item => (
-            <Link key={item.to} to={item.to} className={`rounded-3xl p-5 min-h-[88px] flex items-center gap-3 border border-border hover:brightness-[0.98] transition-[filter] ${item.cls}`}>
+          ].map((item, ii) => (
+            <Link key={item.to} to={item.to} className={`rounded-3xl p-5 min-h-[88px] flex items-center gap-3 border border-border hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in ${item.cls}`} style={{ animationDelay: `${ii * 60}ms`, opacity: 0 }}>
               <Icon name={item.icon} size={28} className={`${item.iconCls} flex-shrink-0`} />
               <span className="text-[15px] font-extrabold text-ink leading-snug">{item.label}</span>
             </Link>
@@ -463,7 +463,7 @@ function EldersHealth() {
                 <div className="flex items-center gap-3">
                   <Avatar src={member.avatar_url} name={member.name} size="lg" />
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-sans text-lg font-extrabold text-ink truncate">{member.name}</h2>
+                    <h2 className="font-display text-lg font-extrabold text-ink truncate">{member.name}</h2>
                     <p className="text-xs font-semibold text-ink-soft">{sharingOff ? 'Chưa bật chia sẻ sức khoẻ' : 'Đang chia sẻ sức khoẻ với gia đình'}</p>
                   </div>
                 </div>
@@ -495,7 +495,7 @@ function EldersHealth() {
                       <Icon name="phone" size={16} /> Gọi điện
                     </a>
                   )}
-                  <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95">
+                  <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                     <Icon name="mail-heart" size={16} /> Gửi lời chúc
                   </Link>
                 </div>
@@ -510,7 +510,7 @@ function EldersHealth() {
 
 function ElderStat({ icon, label, value, warn }: { icon: IconName; label: string; value: string; warn?: boolean }) {
   return (
-    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0 }}>
       <Icon name={icon} size={22} className={`flex-shrink-0 ${warn ? 'text-danger' : 'text-primary-dark'}`} />
       <span className="flex-1 min-w-0">
         <span className="block text-xs font-semibold text-ink-soft">{label}</span>

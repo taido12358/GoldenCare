@@ -57,11 +57,11 @@ export default function YearInReviewPage() {
           <p className="mt-1 text-base text-white/90">Những khoảnh khắc cả gia đình đã cùng nhau trải qua.</p>
         </div>
         <div className="self-start md:self-auto flex items-center gap-1 rounded-3xl bg-white/20 p-1" aria-label="Chọn năm">
-          <button onClick={() => setYear(y => y - 1)} disabled={year <= 2020 || loading} aria-label="Năm trước" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/20 disabled:opacity-50">
+          <button onClick={() => setYear(y => y - 1)} disabled={year <= 2020 || loading} aria-label="Năm trước" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/20 hover:scale-105 disabled:opacity-50 transition-all duration-200">
             <Icon name="caret-left" size={22} />
           </button>
           <span className="px-2 font-display text-xl font-extrabold">{year}</span>
-          <button onClick={() => setYear(y => Math.min(CURRENT_YEAR, y + 1))} disabled={year >= CURRENT_YEAR || loading} aria-label="Năm sau" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/20 disabled:opacity-50">
+          <button onClick={() => setYear(y => Math.min(CURRENT_YEAR, y + 1))} disabled={year >= CURRENT_YEAR || loading} aria-label="Năm sau" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/20 hover:scale-105 disabled:opacity-50 transition-all duration-200">
             <Icon name="chevron-right" size={22} />
           </button>
         </div>
@@ -110,7 +110,7 @@ export default function YearInReviewPage() {
 
           {review.highlights.length > 0 && (
             <div className="space-y-3">
-              <h2 className="font-sans text-xl font-extrabold text-ink">Kỷ niệm nổi bật</h2>
+              <h2 className="font-display text-xl font-extrabold text-ink">Kỷ niệm nổi bật</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {review.highlights.map((h, i) => (
                   <button

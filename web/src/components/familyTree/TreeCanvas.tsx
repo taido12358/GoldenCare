@@ -354,10 +354,10 @@ export function TreeCanvas({ layout, people, selectedId, highlightFamilyId, chil
         </button>
       ))}
       <div className="absolute right-3 bottom-3 flex items-center gap-1.5 text-xs">
-        <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-11 h-11 text-xl rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">−</button>
+        <button type="button" aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1 / 1.25) }} className="w-11 h-11 text-xl rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-md transition-all duration-150">−</button>
         <span className="min-w-[3rem] text-center font-semibold text-muted tabular-nums" aria-live="off">{zoomPct}%</span>
-        <button type="button" aria-label="Phóng to" title="Phóng to" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25) }} className="w-11 h-11 text-xl rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light">+</button>
-        <button type="button" aria-label="Xem toàn bộ cây" onClick={() => fitAll(true)} className="h-11 px-3.5 text-sm rounded-xl bg-surface border border-border font-semibold text-ink-soft shadow-sm hover:bg-primary-light">Xem toàn bộ</button>
+        <button type="button" aria-label="Phóng to" title="Phóng to" onClick={() => { const r = hostRef.current!.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25) }} className="w-11 h-11 text-xl rounded-xl bg-surface border border-border font-bold text-ink-soft shadow-sm hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-md transition-all duration-150">+</button>
+        <button type="button" aria-label="Xem toàn bộ cây" onClick={() => fitAll(true)} className="h-11 px-3.5 text-sm rounded-xl bg-surface border border-border font-semibold text-ink-soft shadow-sm hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-md transition-all duration-150">Xem toàn bộ</button>
       </div>
     </div>
   )

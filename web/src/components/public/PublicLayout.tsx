@@ -67,7 +67,7 @@ export function PublicHeader() {
             <Button size="sm" className="whitespace-nowrap" onClick={() => navigate('/')}>Vào ứng dụng</Button>
           ) : (
             <>
-              <Link to="/login" className="hidden lg:block text-sm font-bold text-ink-soft hover:text-primary-dark transition-colors">
+              <Link to="/login" className="hidden lg:block text-sm font-bold text-ink-soft hover:text-primary-dark hover:-translate-y-0.5 transition-all duration-200">
                 Đăng nhập
               </Link>
               <Button size="sm" className="hidden lg:inline-flex whitespace-nowrap" onClick={() => navigate('/login')}>
@@ -222,7 +222,7 @@ export function PublicCtaSection({
         <button
           type="button"
           onClick={onClick}
-          className="mt-6 inline-flex items-center justify-center px-7 py-3 rounded-full bg-surface text-primary-dark text-[15px] font-bold hover:brightness-95 active:scale-95 transition"
+          className="mt-6 inline-flex items-center justify-center px-7 py-3 rounded-full bg-surface text-primary-dark text-[15px] font-bold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-200"
         >
           {cta}
         </button>

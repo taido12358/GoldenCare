@@ -181,12 +181,13 @@ export default function AddElderPage() {
         <section className={card} aria-labelledby="ae-next">
           <h2 id="ae-next" className="text-sm font-semibold text-ink">Trong khi chờ người thân quét mã, bạn có thể chuẩn bị sẵn:</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-            {NEXT_STEPS.map(s => (
+            {NEXT_STEPS.map((s, si) => (
               <button
                 key={s.to}
                 type="button"
                 onClick={() => navigate(s.to)}
-                className="w-full flex items-center gap-3 text-left p-3 rounded-2xl bg-primary-light/40 hover:bg-primary-light transition-colors"
+                className="w-full flex items-center gap-3 text-left p-3 rounded-2xl bg-primary-light/40 hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-slide-up"
+                style={{ animationDelay: `${si * 60}ms`, opacity: 0 }}
               >
                 <span className="w-9 h-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center flex-shrink-0">
                   <Icon name={s.icon} size={18} />

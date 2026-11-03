@@ -29,7 +29,7 @@ function lastSeen(iso: string): string {
 
 function Stat({ icon, label, value, warn }: { icon: IconName; label: string; value: string; warn?: boolean }) {
   return (
-    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0 }}>
       <Icon name={icon} size={22} className={`flex-shrink-0 ${warn ? 'text-danger' : 'text-primary-dark'}`} />
       <span className="min-w-0">
         <span className="block text-xs font-semibold text-ink-soft">{label}</span>
@@ -147,15 +147,15 @@ export default function MemberProfilePage() {
         </div>
         {!isSelf && (
           <div className="flex flex-wrap gap-2">
-            <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark">
+            <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in" style={{ animationDelay: '120ms', opacity: 0 }}>
               <Icon name="chat-circle" size={18} /> Nhắn tin
             </Link>
             {phone && (
-              <a href={`tel:${phone}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50">
+              <a href={`tel:${phone}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in" style={{ animationDelay: '160ms', opacity: 0 }}>
                 <Icon name="phone" size={18} /> Gọi điện
               </a>
             )}
-            <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50">
+            <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in" style={{ animationDelay: '200ms', opacity: 0 }}>
               <Icon name="gift" size={18} /> Gửi lời chúc
             </Link>
           </div>
@@ -167,7 +167,7 @@ export default function MemberProfilePage() {
           {/* Sức khoẻ hôm nay — chỉ với ông bà; chưa chia sẻ là trạng thái bình thường. */}
           {isElderMember && (
             <section className={`${card} space-y-3`} aria-labelledby="mp-health">
-              <h2 id="mp-health" className="font-sans text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="heart-pulse" size={20} className="text-primary-dark" /> Sức khoẻ hôm nay</h2>
+              <h2 id="mp-health" className="font-display text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="heart-pulse" size={20} className="text-primary-dark" /> Sức khoẻ hôm nay</h2>
               {healthSharingOff ? (
                 <p className="rounded-2.5xl bg-warm-50 px-4 py-3 text-sm text-ink-soft">{member.name} chưa bật chia sẻ sức khoẻ với gia đình. Bạn vẫn có thể gọi điện hoặc nhắn tin hỏi thăm.</p>
               ) : today && meds ? (
@@ -193,7 +193,7 @@ export default function MemberProfilePage() {
           )}
 
           <section className={`${card} space-y-3`} aria-labelledby="mp-mem">
-            <h2 id="mp-mem" className="font-sans text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="image" size={20} className="text-primary-dark" /> Kỷ niệm đã đăng{memoryTotal > 0 && <span className="text-ink-soft font-bold">· {memoryTotal}</span>}</h2>
+            <h2 id="mp-mem" className="font-display text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="image" size={20} className="text-primary-dark" /> Kỷ niệm đã đăng{memoryTotal > 0 && <span className="text-ink-soft font-bold">· {memoryTotal}</span>}</h2>
             {memories.length === 0 ? (
               <p className="rounded-2.5xl bg-warm-50 px-4 py-3 text-sm text-ink-soft">{isSelf ? 'Bạn' : member.name} chưa đăng kỷ niệm nào.</p>
             ) : (
@@ -221,7 +221,7 @@ export default function MemberProfilePage() {
         {showRight && (
           <div className="space-y-5 min-w-0">
             <section className={`${card} space-y-3`} aria-labelledby="mp-greet">
-              <h2 id="mp-greet" className="font-sans text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="mail-heart" size={20} className="text-primary-dark" /> Lời chúc qua lại</h2>
+              <h2 id="mp-greet" className="font-display text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="mail-heart" size={20} className="text-primary-dark" /> Lời chúc qua lại</h2>
               {greetings.length === 0 ? (
                 <p className="rounded-2.5xl bg-warm-50 px-4 py-3 text-sm text-ink-soft">Chưa có lời chúc nào giữa hai người.</p>
               ) : (
@@ -239,7 +239,7 @@ export default function MemberProfilePage() {
                   })}
                 </ul>
               )}
-              <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95">
+              <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                 <Icon name="chat-circle" size={18} /> Mở khung trò chuyện
               </Link>
             </section>
@@ -274,7 +274,7 @@ function ElderPairingCard({ familyId, elderId, elderName }: { familyId: string; 
   return (
     <section className={`${card} space-y-4`} aria-labelledby="mp-pair">
       <div>
-        <h2 id="mp-pair" className="font-sans text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã đăng nhập cho {elderName}</h2>
+        <h2 id="mp-pair" className="font-display text-lg font-extrabold text-ink flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã đăng nhập cho {elderName}</h2>
         <p className="mt-1 text-sm text-ink-soft">
           {pairing ? 'Ông bà mở camera điện thoại, quét mã là vào thẳng ứng dụng — không cần email, không cần mật khẩu.' : 'Mã cũ hết hạn hoặc ông bà đổi điện thoại? Tạo mã mới để ông bà quét lại. Mã cũ chưa dùng sẽ không còn tác dụng.'}
         </p>

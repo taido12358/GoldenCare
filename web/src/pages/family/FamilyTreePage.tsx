@@ -64,7 +64,7 @@ function TreeLegend() {
   const swatch = 'inline-block w-7 h-5 rounded-md border border-border flex-shrink-0'
   return (
     <section id="tree-legend" tabIndex={-1} aria-labelledby="tree-legend-title" className="bg-surface border border-border rounded-2.5xl p-5 md:p-6 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-primary">
-      <h2 id="tree-legend-title" className="font-sans text-lg font-bold text-ink">Chú giải</h2>
+      <h2 id="tree-legend-title" className="font-display text-lg font-extrabold text-ink">Chú giải</h2>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3">
         <li className={item}><span className={`${swatch} bg-surface border-l-[6px] border-l-tree-male`} aria-hidden="true" />Viền xanh: Nam</li>
         <li className={item}><span className={`${swatch} bg-surface border-l-[6px] border-l-tree-female`} aria-hidden="true" />Viền hồng: Nữ</li>
@@ -363,7 +363,7 @@ export default function FamilyTreePage() {
 
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-4">
-      <Link to="/family-group" className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-surface border border-border text-sm font-bold text-ink hover:bg-warm-50">
+      <Link to="/family-group" className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-surface border border-border text-sm font-bold text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         <Icon name="arrow-left" size={18} /> Về trang Gia đình
       </Link>
 
@@ -383,11 +383,11 @@ export default function FamilyTreePage() {
         </div>
         <div className="flex flex-wrap gap-2 flex-shrink-0">
           {isGroupAdmin && (
-            <button type="button" onClick={() => navigate('/family-tree/build')} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95">
+            <button type="button" onClick={() => navigate('/family-tree/build')} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
               <Icon name="user-plus" size={18} /> Thêm nhiều người
             </button>
           )}
-          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface/20 border border-surface/40 text-sm font-extrabold hover:bg-surface/30">
+          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface/20 border border-surface/40 text-sm font-extrabold hover:bg-surface/30 hover:scale-105 transition-all duration-200">
             <Icon name="download" size={18} /> Xuất / In
           </button>
         </div>

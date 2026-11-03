@@ -121,8 +121,8 @@ export default function ProfileSetupPage() {
           <fieldset>
             <legend className="text-sm font-bold text-ink mb-2 ml-1">Bạn là ai trong nhà?</legend>
             <div className="grid grid-cols-3 gap-2" role="radiogroup">
-              {ROLES.map(r => (
-                <button key={r.value} type="button" role="radio" aria-checked={role === r.value} onClick={() => pickRole(r.value)} className={choiceClass(role === r.value)}>
+              {ROLES.map((r, ri) => (
+                <button key={r.value} type="button" role="radio" aria-checked={role === r.value} onClick={() => pickRole(r.value)} className={`${choiceClass(role === r.value)} animate-scale-in`} style={{ animationDelay: `${ri * 50}ms`, opacity: 0 }}>
                   <span className={`inline-flex h-7 w-10 items-center justify-center rounded-full ${role === r.value ? 'bg-primary text-on-primary' : 'bg-primary-light text-primary-dark'}`}>
                     <Icon name={r.icon} size={18} />
                   </span>
@@ -137,8 +137,8 @@ export default function ProfileSetupPage() {
         <fieldset>
           <legend className="text-sm font-bold text-ink mb-2 ml-1">Cỡ chữ hiển thị</legend>
           <div className="grid grid-cols-3 gap-2" role="radiogroup">
-            {(Object.keys(FONT_SIZES) as FontSize[]).map(k => (
-              <button key={k} type="button" role="radio" aria-checked={fontSize === k} onClick={() => setFontSize(k)} className={`${choiceClass(fontSize === k)} !rounded-2xl !py-3`}>
+            {(Object.keys(FONT_SIZES) as FontSize[]).map((k, ki) => (
+              <button key={k} type="button" role="radio" aria-checked={fontSize === k} onClick={() => setFontSize(k)} className={`${choiceClass(fontSize === k)} !rounded-2xl !py-3 animate-scale-in`} style={{ animationDelay: `${ki * 50}ms`, opacity: 0 }}>
                 <span className={`font-extrabold ${FONT_PREVIEW[k]}`} aria-hidden>A</span>
                 <span className="text-xs text-ink-soft">{FONT_SIZES[k].label}</span>
               </button>

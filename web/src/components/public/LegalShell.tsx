@@ -67,7 +67,7 @@ export function LegalShell({
 export function LegalSection({ id, index, title, children }: { id: string; index: number; title: string; children: ReactNode }) {
   return (
     <section id={`section-${id}`} className="scroll-mt-24 bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-3 animate-slide-up" style={{ animationDelay: `${index ? index * 40 : 0}ms`, opacity: 0 }}>
-      <h2 className="font-sans text-xl font-extrabold text-ink">{index}. {title}</h2>
+      <h2 className="font-display text-xl font-extrabold text-ink">{index}. {title}</h2>
       <div className="space-y-3 text-[15px] text-ink-soft leading-relaxed">{children}</div>
     </section>
   )
