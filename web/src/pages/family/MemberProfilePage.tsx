@@ -199,9 +199,9 @@ export default function MemberProfilePage() {
             ) : (
               <>
                 <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {memories.map(m => (
-                    <li key={m.id}>
-                      <Link to={`/memories/${m.id}`} className="block rounded-2xl overflow-hidden bg-warm-50 hover:brightness-95">
+                  {memories.map((m, i) => (
+                    <li key={m.id} className="animate-scale-in" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+                      <Link to={`/memories/${m.id}`} className="block rounded-2xl overflow-hidden bg-warm-50 hover:brightness-95 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm">
                         <span className="block aspect-square bg-warm-100">
                           {m.cover_photo_url ? <img src={m.cover_photo_url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="w-full h-full flex items-center justify-center text-ink-soft"><Icon name="image" size={24} /></span>}
                         </span>
