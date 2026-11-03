@@ -53,7 +53,7 @@ function InviteCode({ code, qrLabel, shareTitle, stacked = false, children }: { 
             <Icon name="copy" size={16} /> Sao chép
           </button>
           {typeof navigator.share === 'function' && (
-            <button type="button" onClick={() => navigator.share({ title: shareTitle, text: `Mã tham gia: ${code}`, url: joinUrl(code) }).catch(() => {})} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-warm-50">
+            <button type="button" onClick={() => navigator.share({ title: shareTitle, text: `Mã tham gia: ${code}`, url: joinUrl(code) }).catch(() => {})} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
               <Icon name="share" size={16} /> Chia sẻ
             </button>
           )}
@@ -82,7 +82,7 @@ export default function FamilyGroupPage() {
 
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <Link to="/join-family" className="flex items-center gap-2.5 rounded-[14px] bg-surface border border-border px-4 py-3 text-[15px] font-bold text-ink hover:bg-warm-50">
+      <Link to="/join-family" className="flex items-center gap-2.5 rounded-[14px] bg-surface border border-border px-4 py-3 text-[15px] font-bold text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         <Icon name="link" size={20} className="text-primary-dark flex-shrink-0" />
         <span className="flex-1">Tham gia gia đình khác</span>
         <Icon name="chevron-right" size={18} className="text-ink-soft" />

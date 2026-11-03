@@ -294,7 +294,7 @@ export default function CalendarPage() {
           <p className="mt-1 text-[15px] text-white/90">Sinh nhật, ngày giỗ, lễ Tết và ảnh kỷ niệm — tất cả ở một nơi, có cả ngày âm.</p>
         </div>
         <div className="self-start md:self-auto flex flex-wrap gap-2">
-          <button type="button" onClick={() => navigate(addUrl(selectedKey))} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+          <button type="button" onClick={() => navigate(addUrl(selectedKey))} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             <Icon name="plus" size={18} /> Thêm ngày đặc biệt
           </button>
           <button type="button" onClick={() => navigate('/calendar/search')} aria-label="Tìm sự kiện" className="w-11 h-11 rounded-full border-2 border-white/60 flex items-center justify-center hover:bg-white/15">
@@ -331,7 +331,7 @@ export default function CalendarPage() {
               <div className="flex items-center gap-1.5 ml-auto">
                 <button type="button" onClick={() => step(-1)} aria-label={view === 'year' ? 'Năm trước' : 'Tháng trước'} className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"><Icon name="caret-left" size={18} /></button>
                 <button type="button" onClick={() => step(1)} aria-label={view === 'year' ? 'Năm sau' : 'Tháng sau'} className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"><Icon name="chevron-right" size={18} /></button>
-                <button type="button" onClick={goToday} className="px-3 min-h-[36px] rounded-full text-sm font-extrabold text-primary-dark hover:bg-primary-light transition-colors">Hôm nay</button>
+                <button type="button" onClick={goToday} className="px-3 min-h-[36px] rounded-full text-sm font-extrabold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Hôm nay</button>
                 <button type="button" onClick={() => { setView(view === 'month' ? 'year' : 'month'); if (view === 'month') setSelectedKey(null) }}
                   aria-label={view === 'month' ? 'Xem cả năm' : 'Xem theo tháng'}
                   className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-sm font-extrabold text-ink-soft hover:bg-primary-light hover:text-ink transition-colors">

@@ -363,7 +363,7 @@ export default function FamilyTreePage() {
 
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-4">
-      <Link to="/family-group" className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-surface border border-border text-sm font-bold text-ink hover:bg-warm-50">
+      <Link to="/family-group" className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-surface border border-border text-sm font-bold text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         <Icon name="arrow-left" size={18} /> Về trang Gia đình
       </Link>
 
