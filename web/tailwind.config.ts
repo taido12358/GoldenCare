@@ -293,6 +293,10 @@ export default {
           '40%':  { opacity: '1' },
           '100%': { strokeDashoffset: '0', opacity: '1' },
         },
+        strokeDraw: {
+          '0%':   { strokeDashoffset: '1200' },
+          '100%': { strokeDashoffset: '0' },
+        },
         numberPop: {
           '0%':   { transform: 'scale(1.4)', opacity: '0' },
           '60%':  { transform: 'scale(0.95)' },

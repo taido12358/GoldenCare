@@ -100,8 +100,8 @@ export function LineChart({ data, height = 120, stroke = palette.primary.DEFAULT
   const last = data[data.length - 1]
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height }} preserveAspectRatio="none">
-      <polyline points={pts} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={x(data.length - 1)} cy={y(last.value)} r={4} fill={stroke} vectorEffect="non-scaling-stroke" />
+      <polyline points={pts} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="1200" strokeDashoffset="1200" style={{ animation: 'stroke-draw 0.8s ease forwards' }} />
+      <circle cx={x(data.length - 1)} cy={y(last.value)} r={4} fill={stroke} vectorEffect="non-scaling-stroke" className="animate-scale-in" style={{ opacity: 0, animationDelay: '700ms' }} />
     </svg>
   )
 }
