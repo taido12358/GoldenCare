@@ -158,11 +158,11 @@ function ConversationList() {
             <h2 className="font-sans text-lg font-extrabold text-ink">Gửi nhanh</h2>
             <p className="text-sm text-ink-soft">Câu soạn sẵn — bấm rồi chọn người nhận.</p>
             <ul className="space-y-2">
-              {QUICK_TEXTS.map(t => (
-                <li key={t.label}>
+              {QUICK_TEXTS.map((t, ti) => (
+                <li key={t.label} className="animate-slide-right" style={{ animationDelay: `${ti * 40}ms`, opacity: 0 }}>
                   <button
                     onClick={() => navigate(`/greetings/send?text=${encodeURIComponent(t.text)}`)}
-                    className="w-full flex items-center justify-between gap-2 rounded-2xl bg-warm-50 px-4 py-2.5 text-left text-sm font-semibold text-ink hover:bg-primary-light"
+                    className="w-full flex items-center justify-between gap-2 rounded-2xl bg-warm-50 px-4 py-2.5 text-left text-sm font-semibold text-ink hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
                   >
                     {t.label} <Icon name="chevron-right" size={18} className="text-ink-soft flex-shrink-0" />
                   </button>
