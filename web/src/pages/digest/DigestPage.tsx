@@ -17,7 +17,7 @@ function addDays(iso: string, n: number): string {
 function Tile({ label, value, tone = 'ink' }: { label: string; value: string; tone?: 'ink' | 'warn' | 'good' }) {
   const cls = tone === 'warn' ? 'text-danger' : tone === 'good' ? 'text-success' : 'text-ink'
   return (
-    <div className="rounded-2xl border border-border/60 bg-surface px-4 py-3">
+    <div className="rounded-2xl border border-border/60 bg-surface px-4 py-3 animate-scale-in hover:-translate-y-0.5 transition-transform duration-200" style={{ opacity: 0 }}>
       <p className="text-xs font-semibold text-muted">{label}</p>
       <p className={`text-xl font-bold ${cls}`}>{value}</p>
     </div>

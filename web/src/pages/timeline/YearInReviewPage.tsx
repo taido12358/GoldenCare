@@ -112,11 +112,12 @@ export default function YearInReviewPage() {
             <div className="space-y-3">
               <h2 className="font-sans text-xl font-extrabold text-ink">Kỷ niệm nổi bật</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {review.highlights.map(h => (
+                {review.highlights.map((h, i) => (
                   <button
                     key={h.id}
                     onClick={() => navigate(`/memories/${h.id}`)}
-                    className="group text-left"
+                    className="group text-left animate-scale-in hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+                    style={{ animationDelay: `${i * 45}ms`, opacity: 0 }}
                   >
                     <LazyImage
                       src={h.cover_photo_url}

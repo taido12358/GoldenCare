@@ -35,7 +35,7 @@ export function EventListRow({ ev, otherBranch, onOpen }: { ev: CalendarEvent; o
   const et = EVENT_TYPES[ev.event_type]
   const left = ev.days_until
   return (
-    <button type="button" onClick={onOpen} className="w-full flex items-center gap-4 rounded-3xl bg-surface border border-border px-4 py-3 text-left hover:border-primary transition-colors">
+    <button type="button" onClick={onOpen} className="w-full flex items-center gap-4 rounded-3xl bg-surface border border-border px-4 py-3 text-left hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
       <EventDateBadge ev={ev} />
       <span className="flex-1 min-w-0">
         <span className="block text-base font-extrabold text-ink truncate">{ev.title}</span>
