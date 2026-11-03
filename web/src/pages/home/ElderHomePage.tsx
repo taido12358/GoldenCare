@@ -169,7 +169,7 @@ export default function ElderHomePage() {
           <span className="capitalize">{solarText}</span><br />{lunarText}
         </p>
         {canSpeak() && (
-          <button type="button" onClick={readAloud} className="inline-flex items-center gap-3 rounded-3xl border-2 border-primary px-6 min-h-[64px] text-2xl font-extrabold text-primary-dark hover:bg-primary-light">
+          <button type="button" onClick={readAloud} className="inline-flex items-center gap-3 rounded-3xl border-2 border-primary px-6 min-h-[64px] text-2xl font-extrabold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-md transition-all duration-200">
             <Icon name="chat-circle" size={28} /> Đọc to trang này
           </button>
         )}

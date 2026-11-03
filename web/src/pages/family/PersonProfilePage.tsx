@@ -124,7 +124,7 @@ export default function PersonProfilePage() {
   const myClaimPending = myPending.includes(person.id)
 
   const personLink = (p: TreePerson, extra?: string): JSX.Element => (
-    <Link to={`/family-tree/people/${p.id}`} className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 hover:bg-primary-light min-w-0">
+    <Link to={`/family-tree/people/${p.id}`} className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 min-w-0">
       <Avatar src={p.avatar_url} name={p.display_name} size="sm" />
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-ink truncate">{p.display_name}</span>

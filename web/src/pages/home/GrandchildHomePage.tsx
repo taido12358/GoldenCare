@@ -354,7 +354,7 @@ export default function GrandchildHomePage() {
                         <Icon name="heart" size={16} weight={recentGreeting.reaction === 'heart' ? 'fill' : 'regular'} />
                         {recentGreeting.reaction === 'heart' ? 'Đã thả tim' : 'Thả tim'}
                       </button>
-                      <Link to={`/greetings/${recentGreeting.sender.id}`} className="px-4 py-2 rounded-full border-2 border-primary text-xs font-bold text-primary-dark hover:bg-primary-light">
+                      <Link to={`/greetings/${recentGreeting.sender.id}`} className="px-4 py-2 rounded-full border-2 border-primary text-xs font-bold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                         Trả lời
                       </Link>
                     </div>
@@ -511,7 +511,7 @@ function UpcomingRow({ ev, onOpen, style }: { ev: CalendarEvent; onOpen: () => v
           {lunarRecurring ? 'Lặp hằng năm theo âm lịch' : 'Dương lịch'} · {ev.days_until === 0 ? 'hôm nay' : `còn ${ev.days_until} ngày`}
         </span>
       </button>
-      <button type="button" onClick={onOpen} className="hidden sm:inline-flex flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light">
+      <button type="button" onClick={onOpen} className="hidden sm:inline-flex flex-shrink-0 px-4 py-2 rounded-full border-2 border-primary bg-surface text-xs font-bold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         Thêm việc cần làm
       </button>
     </li>
