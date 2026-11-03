@@ -159,7 +159,7 @@ function ResultGroup({ label, children }: { label: string; children: ReactNode }
 
 function ResultRow({ icon, title, subtitle, onClick }: { icon: IconName; title: string; subtitle: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-light/40 transition-colors text-left">
+    <button onClick={onClick} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-light/40 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm text-left">
       <Icon name={icon} size={18} className="text-primary flex-shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-bold text-ink truncate">{title}</p>

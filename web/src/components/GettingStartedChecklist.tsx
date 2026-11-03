@@ -181,7 +181,7 @@ export function GettingStartedChecklist({ hasAvatar, hasMembers, hasMemory, hasE
         {items.map((item, i) => {
           const expanded = open === i && !item.done
           return (
-            <div key={item.title} className={`rounded-2xl transition-colors ${expanded ? 'bg-bg' : ''}`}>
+            <div key={item.title} className={`rounded-2xl transition-all duration-200 animate-slide-up ${expanded ? 'bg-bg' : ''}`} style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 py-2">
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${item.done ? 'bg-sage' : 'border-2 border-primary bg-surface'}`}>
                   {item.done && <Icon name="check" size={14} className="text-white" weight="bold" />}
