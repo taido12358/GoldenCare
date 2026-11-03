@@ -28,7 +28,7 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthSplitLayout>
-      <div className="text-center flex flex-col items-center gap-3" aria-live="polite">
+      <div className="text-center flex flex-col items-center gap-3 animate-fade-in" aria-live="polite">
         {!failed ? (
           <>
             <span className="inline-flex h-14 w-20 items-center justify-center rounded-full bg-primary-light text-primary-dark">

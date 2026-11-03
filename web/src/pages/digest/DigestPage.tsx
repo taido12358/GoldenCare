@@ -53,7 +53,7 @@ export default function DigestPage() {
   }
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       {header}
       {privacy}
       {failed ? (

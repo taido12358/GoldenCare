@@ -167,7 +167,7 @@ export default function PhotosPage() {
     `px-4 py-2 rounded-full text-sm font-bold transition-colors ${on ? 'bg-surface text-primary-dark shadow-sm' : 'text-ink-soft hover:text-ink'}`
 
   return (
-    <div className={`${isElder ? 'max-w-[960px]' : 'max-w-[1376px]'} mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6`}>
+    <div className={`${isElder ? 'max-w-[960px]' : 'max-w-[1376px]'} mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in`}>
       {/* Banner */}
       <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
         <div className="flex-1 min-w-0">

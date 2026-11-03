@@ -47,7 +47,7 @@ export default function PaymentPage() {
   if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <SubPageHeader backTo="/subscription" backLabel="Quay lại Gói dịch vụ" icon="wallet" title="Thanh toán" subtitle="Chuyển khoản qua mã QR — gói kích hoạt ngay khi ngân hàng xác nhận" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">

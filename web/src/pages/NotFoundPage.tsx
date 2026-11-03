@@ -19,7 +19,7 @@ export default function NotFoundPage() {
 
   return (
     <PublicLayout>
-      <section className="px-4 pt-16 pb-20 md:pt-[100px] md:pb-[110px] flex flex-col items-center text-center">
+      <section className="px-4 pt-16 pb-20 md:pt-[100px] md:pb-[110px] flex flex-col items-center text-center animate-fade-in">
         <span className="inline-flex h-[72px] w-[72px] items-center justify-center rounded-full bg-figma-gradient text-white" aria-hidden>
           <Icon name="search" size={22} />
         </span>

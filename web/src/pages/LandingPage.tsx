@@ -98,7 +98,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
   return (
     <section className="bg-surface overflow-hidden">
       <div className={`${sectionX} pt-12 md:pt-16 pb-12 flex flex-col lg:flex-row items-center gap-10`}>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 animate-slide-up" style={{ opacity: 0 }}>
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary-dark text-sm font-bold">
             <Icon name="users" size={18} /> Một nhà ba thế hệ, một ứng dụng
           </span>

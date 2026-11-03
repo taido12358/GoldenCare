@@ -64,7 +64,7 @@ export default function ProfilePage() {
 
   // Thiết kế `10 · Cài đặt & Gói dịch vụ` → "Hồ sơ cá nhân": hai cột.
   return (
-    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <SubPageHeader backTo="/settings" backLabel="Quay lại Cài đặt" icon="user" title="Hồ sơ cá nhân" subtitle="Tên, ảnh đại diện và ngày sinh của bạn" />
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">

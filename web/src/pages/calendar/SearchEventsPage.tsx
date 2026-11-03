@@ -41,7 +41,7 @@ export default function SearchEventsPage() {
 
   // Thiết kế `06 · Lịch & Sự kiện` → "Tìm sự kiện": Đang tải · Lỗi · Không tìm thấy. Mỗi kết quả có ngày âm (iv).
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <CalendarSubHeader icon="search" title="Tìm sự kiện" subtitle="Tìm theo tên, ví dụ: giỗ, sinh nhật, họp…" />
 
       <Input
