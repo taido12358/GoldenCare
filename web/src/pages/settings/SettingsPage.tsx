@@ -202,7 +202,7 @@ export default function SettingsPage() {
             <ul className="divide-y divide-border">
               {shortcuts.map((s, i) => (
                 <li key={s.to} className="animate-slide-right" style={{ animationDelay: `${200 + i * 40}ms`, opacity: 0 }}>
-                  <Link to={s.to} className="flex items-center gap-3 px-3 py-3 rounded-2xl hover:bg-warm-50 transition-all duration-200 hover:pl-5">
+                  <Link to={s.to} className="flex items-center gap-3 px-3 py-3 rounded-2xl hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 hover:pl-5">
                     <span className="w-9 h-9 rounded-xl bg-primary-light text-primary-dark flex items-center justify-center flex-shrink-0"><Icon name={s.icon} size={18} /></span>
                     <span className="flex-1 text-sm font-bold text-ink">{s.label}</span>
                     <Icon name="chevron-right" size={18} className="text-ink-soft" />
