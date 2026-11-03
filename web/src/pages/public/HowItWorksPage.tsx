@@ -84,8 +84,8 @@ export default function HowItWorksPage() {
                   <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.12em] text-primary-dark">{b.label}</p>
                   <h2 className="mt-2 font-display text-[24px] md:text-[28px] font-extrabold text-ink leading-tight">{b.title}</h2>
                   <ul className="mt-5 space-y-3">
-                    {b.points.map(p => (
-                      <li key={p} className="flex items-start gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-ink">
+                    {b.points.map((p, pi) => (
+                      <li key={p} className="flex items-start gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-ink animate-slide-right hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${pi * 60}ms`, opacity: 0 }}>
                         <Icon name="check" size={18} className="text-sage flex-shrink-0 mt-0.5" /> {p}
                       </li>
                     ))}

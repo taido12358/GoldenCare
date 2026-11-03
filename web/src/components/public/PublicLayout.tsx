@@ -46,14 +46,15 @@ export function PublicHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-2" aria-label="Điều hướng trang công khai">
-          {NAV_LINKS.map(link => (
+          {NAV_LINKS.map((link, i) => (
             <Link
               key={link.href}
               to={link.href === '/' ? homeHref : link.href}
               aria-current={isActive(link.href) ? 'page' : undefined}
-              className={`px-4 py-2 rounded-full text-[15px] font-bold transition-colors ${
+              className={`px-4 py-2 rounded-full text-[15px] font-bold transition-all duration-200 animate-fade-in hover:-translate-y-0.5 ${
                 isActive(link.href) ? 'bg-primary-light text-primary-dark' : 'text-ink-soft hover:text-primary-dark'
               }`}
+              style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}
             >
               {link.label}
             </Link>
