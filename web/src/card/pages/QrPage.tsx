@@ -81,7 +81,7 @@ export default function QrPage() {
   const tpl = getTemplate(info?.template)
   return (
     <CardShell>
-      <div className="mt-3 flex flex-col items-center text-center">
+      <div className="mt-3 flex flex-col items-center text-center animate-fade-in">
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl" style={{ background: `linear-gradient(135deg,${tpl.env[0]}66,${tpl.env[1]}44)` }}>
           {info ? <TemplateGlyph id={tpl.id} color={tpl.accent} size={34} /> : <Spinner />}
         </span>
@@ -90,7 +90,7 @@ export default function QrPage() {
           {info ? <>Gửi cho <strong className="text-ink">{info.recipient}</strong> bằng mã QR hoặc đường link bên dưới.</> : 'Đang tải…'}
         </p>
 
-        <div className="mt-5 rounded-3xl border border-border bg-white p-4 shadow-[0_18px_40px_-20px_rgba(226,92,49,.35)]">
+        <div className="mt-5 rounded-3xl border border-border bg-white p-4 shadow-[0_18px_40px_-20px_rgba(226,92,49,.35)] animate-scale-in" style={{ animationDelay: '80ms', opacity: 0 }}>
           <QrSvg value={link} />
           <p className="mt-2 text-[11px] text-ink-faint">Mở máy ảnh điện thoại và quét để xem thiệp</p>
         </div>
