@@ -60,7 +60,7 @@ export default function AdminLoginPage() {
       </div>
 
       <div className="flex-1 flex items-center justify-center p-2 md:p-10">
-        <form onSubmit={submit} className="w-full max-w-[400px] space-y-6" noValidate>
+        <form onSubmit={submit} className="w-full max-w-[400px] space-y-6 animate-scale-in" style={{ animationDelay: '80ms', opacity: 0 }} noValidate>
           <div className="animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
             <h2 className="text-[34px] leading-tight font-semibold text-ink tracking-[-0.04em]">Đăng nhập quản trị</h2>
             <p className="text-sm text-ink-soft mt-3 leading-relaxed">
