@@ -219,8 +219,8 @@ export default function PhotosPage() {
         ) : (
           <>
             <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {memories.map(m => (
-                <li key={m.id}><MemoryTile memory={m} otherBranch={!!m.family_id && m.family_id !== currentFamily?.id} onOpen={() => navigate(`/memories/${m.id}`)} /></li>
+              {memories.map((m, mi) => (
+                <li key={m.id} className="animate-scale-in" style={{ animationDelay: `${mi * 40}ms`, opacity: 0 }}><MemoryTile memory={m} otherBranch={!!m.family_id && m.family_id !== currentFamily?.id} onOpen={() => navigate(`/memories/${m.id}`)} /></li>
               ))}
             </ul>
             {memTotal !== null && memories.length < memTotal && (
