@@ -39,10 +39,10 @@ export default function CreateFamilyPage() {
   return (
     <AuthSplitLayout>
       <SetupStepper currentStep={2} />
-      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Đặt tên cho gia đình</h2>
-      <p className="mt-2 text-sm text-ink-soft leading-relaxed">Tên này hiện ở đầu trang chủ và trong lời mời bạn gửi cho người thân.</p>
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Đặt tên cho gia đình</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>Tên này hiện ở đầu trang chủ và trong lời mời bạn gửi cho người thân.</p>
 
-      <form onSubmit={handleCreate} className="mt-6 flex flex-col gap-5">
+      <form onSubmit={handleCreate} className="mt-6 flex flex-col gap-5 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
         <Input
           label="Tên gia đình"
           placeholder="Gia đình họ Nguyễn"
@@ -53,7 +53,7 @@ export default function CreateFamilyPage() {
           hint="Ví dụ: Nhà ông bà Tâm, Gia đình họ Trần."
         />
 
-        <div className="rounded-3xl bg-primary-light px-5 py-5 space-y-3">
+        <div className="rounded-3xl bg-primary-light px-5 py-5 space-y-3 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
           <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-primary-dark">Sau khi tạo, bạn nhận được</p>
           <ul className="space-y-2.5 text-sm text-ink">
             <li className="flex items-center gap-3"><Icon name="copy" size={20} className="text-primary-dark flex-shrink-0" /> Mã mời 6 ký tự để con cháu tự tham gia</li>

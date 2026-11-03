@@ -35,7 +35,7 @@ export function ElderCheckIn({ familyId, xung, className = '' }: { familyId: str
   }
 
   return (
-    <div className={`bg-surface border border-border px-6 py-6 space-y-4 ${className || 'rounded-3xl'}`}>
+    <div className={`bg-surface border border-border px-6 py-6 space-y-4 animate-scale-in ${className || 'rounded-3xl'}`} style={{ opacity: 0 }}>
       {checkedInStatus ? (
         <div className="flex items-center gap-4">
           <Icon name="check-circle" size={32} className="text-sage flex-shrink-0" />
@@ -49,13 +49,13 @@ export function ElderCheckIn({ familyId, xung, className = '' }: { familyId: str
         <>
           <p className="text-2xl font-bold text-ink">Hôm nay {xung} thấy trong người thế nào?</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button onClick={() => doCheckIn('healthy')} disabled={checkingIn} className="min-h-[88px] rounded-3xl bg-sage-light text-sage-dark flex flex-col items-center justify-center gap-1 text-2xl font-extrabold disabled:opacity-60">
+            <button onClick={() => doCheckIn('healthy')} disabled={checkingIn} className="min-h-[88px] rounded-3xl bg-sage-light text-sage-dark flex flex-col items-center justify-center gap-1 text-2xl font-extrabold disabled:opacity-60 animate-scale-in hover:-translate-y-1 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '60ms', opacity: 0 }}>
               <Icon name="check-circle" size={28} /> Tôi khoẻ
             </button>
-            <button onClick={() => doCheckIn('tired')} disabled={checkingIn} className="min-h-[88px] rounded-3xl bg-secondary-light text-secondary-dark flex flex-col items-center justify-center gap-1 text-2xl font-extrabold disabled:opacity-60">
+            <button onClick={() => doCheckIn('tired')} disabled={checkingIn} className="min-h-[88px] rounded-3xl bg-secondary-light text-secondary-dark flex flex-col items-center justify-center gap-1 text-2xl font-extrabold disabled:opacity-60 animate-scale-in hover:-translate-y-1 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '110ms', opacity: 0 }}>
               <Icon name="clock" size={28} /> Hơi mệt
             </button>
-            <button onClick={() => doCheckIn('call_me')} disabled={checkingIn} className="min-h-[88px] rounded-3xl bg-danger-light text-danger flex flex-col items-center justify-center gap-1 text-2xl font-extrabold disabled:opacity-60">
+            <button onClick={() => doCheckIn('call_me')} disabled={checkingIn} className="min-h-[88px] rounded-3xl bg-danger-light text-danger flex flex-col items-center justify-center gap-1 text-2xl font-extrabold disabled:opacity-60 animate-scale-in hover:-translate-y-1 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '160ms', opacity: 0 }}>
               <Icon name="phone" size={28} /> Gọi cho tôi
             </button>
           </div>

@@ -28,13 +28,13 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthSplitLayout>
-      <div className="text-center flex flex-col items-center gap-3" aria-live="polite">
+      <div className="text-center flex flex-col items-center gap-3 animate-fade-in" aria-live="polite">
         {!failed ? (
           <>
-            <span className="inline-flex h-14 w-20 items-center justify-center rounded-full bg-primary-light text-primary-dark">
+            <span className="inline-flex h-14 w-20 items-center justify-center rounded-full bg-primary-light text-primary-dark animate-scale-in" style={{ opacity: 0 }}>
               <Icon name="clock" size={28} />
             </span>
-            <h2 className="text-[22px] font-extrabold text-ink">Đang xác minh…</h2>
+            <h2 className="text-[22px] font-extrabold text-ink animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>Đang xác minh…</h2>
             <p className="text-sm text-ink-soft">Giữ nguyên trang này trong giây lát.</p>
           </>
         ) : (

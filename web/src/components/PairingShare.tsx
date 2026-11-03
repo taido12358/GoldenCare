@@ -83,7 +83,7 @@ export function PairingShare({ url, expiresAt, elderName }: PairingShareProps) {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col items-center gap-4 rounded-3xl border-2 border-primary-mid bg-surface p-5 md:p-6">
+      <div className="flex flex-col items-center gap-4 rounded-3xl border-2 border-primary-mid bg-surface p-5 md:p-6 animate-scale-in" style={{ opacity: 0 }}>
         <div ref={qrWrap}><PairQr value={url} size={189} label={`Mã QR đăng nhập cho ${elderName}`} /></div>
         <button
           type="button"

@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
 
       <Card padding="lg" className="bg-surface space-y-5">
         {sections.map((sec, i) => (
-          <div key={sec.title} className={i > 0 ? 'pt-5 border-t border-warm-100' : ''}>
+          <div key={sec.title} className={`animate-slide-up ${i > 0 ? 'pt-5 border-t border-warm-100' : ''}`} style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
             <h3 className="font-extrabold text-ink mb-1.5 tracking-tight">{sec.title}</h3>
             <p className="text-sm text-ink-soft leading-relaxed">{sec.content}</p>
           </div>

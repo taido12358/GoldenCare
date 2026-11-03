@@ -163,9 +163,9 @@ export default function ElderHomePage() {
   return (
     <div className="max-w-[960px] mx-auto px-4 md:px-8 py-8 md:py-11 space-y-10">
       {/* Thẻ chào */}
-      <section className="bg-surface border border-border rounded-4xl px-6 md:px-9 py-8 space-y-3">
-        <h1 className="font-display text-[34px] md:text-[40px] font-extrabold text-ink leading-tight">Chào {xung} {firstName}</h1>
-        <p className="text-2xl font-bold text-ink-soft leading-snug">
+      <section className="bg-surface border border-border rounded-4xl px-6 md:px-9 py-8 space-y-3 animate-fade-in">
+        <h1 className="font-display text-[34px] md:text-[40px] font-extrabold text-ink leading-tight animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>Chào {xung} {firstName}</h1>
+        <p className="text-2xl font-bold text-ink-soft leading-snug animate-fade-in" style={{ animationDelay: '150ms', opacity: 0 }}>
           <span className="capitalize">{solarText}</span><br />{lunarText}
         </p>
         {canSpeak() && (
@@ -181,7 +181,7 @@ export default function ElderHomePage() {
 
       {/* Sức khoẻ hôm nay */}
       {data && (
-        <section aria-labelledby="eh-health" className="space-y-4">
+        <section aria-labelledby="eh-health" className="space-y-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
           <h2 id="eh-health" className="font-display text-[28px] font-extrabold text-ink">Sức khoẻ hôm nay</h2>
 
           {meds && meds.total > 0 && (
@@ -215,15 +215,15 @@ export default function ElderHomePage() {
       )}
 
       {/* Gia đình */}
-      <nav aria-labelledby="eh-family" className="space-y-4">
+      <nav aria-labelledby="eh-family" className="space-y-4 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
         <h2 id="eh-family" className="font-display text-[28px] font-extrabold text-ink">Gia đình</h2>
         <ul className="space-y-3">
-          {familyRows.map(r => (
-            <li key={r.to}>
+          {familyRows.map((r, i) => (
+            <li key={r.to} className="animate-slide-up" style={{ animationDelay: `${240 + i * 40}ms`, opacity: 0 }}>
               <button
                 type="button"
                 onClick={() => navigate(r.to)}
-                className={`${elderRow} ${r.tone === 'primary' ? 'bg-primary-light text-primary-dark' : 'bg-surface border border-border text-ink hover:bg-warm-50'}`}
+                className={`${elderRow} transition-all duration-200 active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-sm ${r.tone === 'primary' ? 'bg-primary-light text-primary-dark hover:brightness-95' : 'bg-surface border border-border text-ink hover:bg-warm-50 hover:border-primary/30'}`}
               >
                 <Icon name={r.icon} size={28} className="flex-shrink-0" />
                 <span className="flex-1">{r.label}</span>
@@ -241,9 +241,9 @@ export default function ElderHomePage() {
         <section aria-labelledby="eh-call" className="space-y-4">
           <h2 id="eh-call" className="font-display text-[28px] font-extrabold text-ink">Gọi điện nhanh</h2>
           <ul className="space-y-3">
-            {callableMembers.slice(0, 4).map(m => (
-              <li key={m.user_id}>
-                <a href={`tel:${m.contact_phone || m.phone}`} className={`${elderRow} bg-surface border border-border text-ink hover:bg-warm-50`}>
+            {callableMembers.slice(0, 4).map((m, i) => (
+              <li key={m.user_id} className="animate-slide-up" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
+                <a href={`tel:${m.contact_phone || m.phone}`} className={`${elderRow} bg-surface border border-border text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>
                   <Icon name="phone" size={28} className="text-sage flex-shrink-0" />
                   <span className="flex-1 min-w-0 truncate">Gọi {m.name}</span>
                 </a>

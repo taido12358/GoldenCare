@@ -131,11 +131,11 @@ export default function MemberProfilePage() {
       {back}
 
       {/* Đầu hồ sơ */}
-      <section className={`${card} md:px-8 flex flex-col md:flex-row md:items-center gap-5 md:gap-6`}>
+      <section className={`${card} md:px-8 flex flex-col md:flex-row md:items-center gap-5 md:gap-6 animate-fade-in`}>
         <Avatar src={member.avatar_url} name={member.name} size="xl" />
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-display text-[26px] md:text-[32px] font-extrabold text-ink leading-tight break-words">{member.name}</h1>
+            <h1 className="font-display text-[26px] md:text-[32px] font-extrabold text-ink leading-tight break-words animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>{member.name}</h1>
             {isElderMember && <span className="px-2.5 py-0.5 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold">Ông bà</span>}
             {isSelf && <span className="px-2.5 py-0.5 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">Bạn</span>}
           </div>
@@ -163,7 +163,7 @@ export default function MemberProfilePage() {
       </section>
 
       <div className={`grid grid-cols-1 ${showRight ? 'lg:grid-cols-2' : ''} gap-5 items-start`}>
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
           {/* Sức khoẻ hôm nay — chỉ với ông bà; chưa chia sẻ là trạng thái bình thường. */}
           {isElderMember && (
             <section className={`${card} space-y-3`} aria-labelledby="mp-health">
@@ -199,9 +199,9 @@ export default function MemberProfilePage() {
             ) : (
               <>
                 <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {memories.map(m => (
-                    <li key={m.id}>
-                      <Link to={`/memories/${m.id}`} className="block rounded-2xl overflow-hidden bg-warm-50 hover:brightness-95">
+                  {memories.map((m, i) => (
+                    <li key={m.id} className="animate-scale-in" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+                      <Link to={`/memories/${m.id}`} className="block rounded-2xl overflow-hidden bg-warm-50 hover:brightness-95 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm">
                         <span className="block aspect-square bg-warm-100">
                           {m.cover_photo_url ? <img src={m.cover_photo_url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <span className="w-full h-full flex items-center justify-center text-ink-soft"><Icon name="image" size={24} /></span>}
                         </span>

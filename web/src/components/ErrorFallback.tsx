@@ -6,7 +6,7 @@ import { Icon } from './Icon'
 // vì ErrorBoundary bọc NGOÀI <BrowserRouter> (lỗi ở chính router cũng phải được bắt).
 export function ErrorFallback({ resetErrorBoundary }: FallbackProps) {
   return (
-    <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+    <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center animate-fade-in">
       <span className="w-16 h-16 rounded-2xl bg-warning/10 flex items-center justify-center">
         <Icon name="warning" size={40} className="text-warning" />
       </span>

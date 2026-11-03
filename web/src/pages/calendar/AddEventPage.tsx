@@ -78,18 +78,20 @@ export default function AddEventPage() {
         <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline">
           <Icon name="arrow-left" size={18} /> Quay lại
         </button>
-        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight">
+        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight animate-slide-down">
           {editId ? 'Sửa ngày đặc biệt' : 'Thêm vào nhà mình'}
         </h1>
         {!editId && (
-          <div role="tablist" aria-label="Loại cần thêm" className="inline-flex gap-1 p-1 rounded-full bg-primary-light">
+          <div role="tablist" aria-label="Loại cần thêm" className="inline-flex gap-1 p-1 rounded-full bg-primary-light animate-scale-in" style={{ animationDelay: '80ms', opacity: 0 }}>
             <button role="tab" aria-selected={tab === 'event'} onClick={() => setTab('event')} className={tabClass(tab === 'event')}>Sự kiện lịch</button>
             <button role="tab" aria-selected={tab === 'memory'} onClick={() => setTab('memory')} className={tabClass(tab === 'memory')}>Kỷ niệm có ảnh</button>
           </div>
         )}
       </div>
 
-      {tab === 'event' ? <EventForm editId={editId} /> : <MemoryForm />}
+      <div className="animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
+        {tab === 'event' ? <EventForm editId={editId} /> : <MemoryForm />}
+      </div>
     </div>
   )
 }

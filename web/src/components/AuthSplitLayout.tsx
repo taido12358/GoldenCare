@@ -28,19 +28,19 @@ const BRAND_POINTS: { icon: IconName; text: string }[] = [
 export function AuthSplitLayout({ children, showSocial }: AuthSplitLayoutProps) {
   return (
     <div className="min-h-screen flex bg-bg">
-      <aside className="hidden lg:flex lg:w-[40%] max-w-[580px] flex-shrink-0 bg-figma-gradient text-white">
+      <aside className="hidden lg:flex lg:w-[40%] max-w-[580px] flex-shrink-0 bg-figma-gradient text-white animate-slide-right">
         <div className="flex flex-col justify-center gap-6 px-12 xl:px-16 py-12 w-full">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Golden Memories — trang giới thiệu">
+          <Link to="/" className="flex items-center gap-2.5 animate-slide-down" style={{ animationDelay: '120ms', opacity: 0 }} aria-label="Golden Memories — trang giới thiệu">
             <Logo sizeClass="w-11 h-11" rounded="rounded-full" />
             <span className="font-display font-extrabold text-[22px] leading-[0.95]">Golden<br />Memories</span>
           </Link>
-          <h1 className="font-display text-[32px] xl:text-[36px] font-extrabold leading-tight">Cả nhà mình,<br />một nơi để nhớ về nhau</h1>
+          <h1 className="font-display text-[32px] xl:text-[36px] font-extrabold leading-tight animate-slide-up" style={{ animationDelay: '180ms', opacity: 0 }}>Cả nhà mình,<br />một nơi để nhớ về nhau</h1>
           <p className="text-base text-white/90 leading-relaxed">
             Ký ức, lịch giỗ chạp theo âm lịch, lời chúc và nhắc thuốc cho ông bà — gom về một chỗ, ai cũng dùng được.
           </p>
-          <ul className="space-y-3">
-            {BRAND_POINTS.map(p => (
-              <li key={p.text} className="flex items-center gap-3 text-sm font-semibold">
+          <ul className="space-y-3 animate-slide-up" style={{ animationDelay: '250ms', opacity: 0 }}>
+            {BRAND_POINTS.map((p, i) => (
+              <li key={p.text} className="flex items-center gap-3 text-sm font-semibold animate-slide-right" style={{ animationDelay: `${290 + i * 50}ms`, opacity: 0 }}>
                 <span className="inline-flex h-7 w-10 items-center justify-center rounded-full bg-white/20 flex-shrink-0"><Icon name={p.icon} size={18} /></span>
                 {p.text}
               </li>

@@ -48,7 +48,7 @@ export function VoiceReminderCard({ familyId, elder = false }: Props) {
   const canPlay = !!reminder.audio_url || canSpeak()
 
   return (
-    <Card padding="none" className="border border-border p-5 md:p-6 space-y-3 !shadow-none">
+    <Card padding="none" className="border border-border p-5 md:p-6 space-y-3 !shadow-none animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex items-center gap-3">
         <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark flex-shrink-0">
           <Icon name="speaker-high" size={22} />

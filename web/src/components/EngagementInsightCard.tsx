@@ -38,12 +38,12 @@ export function EngagementInsightCard({ familyId }: Props) {
 
   // Thiết kế "Nhắc gắn kết gia đình" (Trang chủ Con cháu): thẻ xanh nhạt, mỗi người một nút "Gửi lời chúc".
   return (
-    <section className="bg-sage-light border border-sage rounded-3xl p-5 md:p-6 space-y-3">
+    <section className="bg-sage-light border border-sage rounded-3xl p-5 md:p-6 space-y-3 animate-slide-up" style={{ opacity: 0 }}>
       <h2 className="font-sans text-lg font-extrabold text-sage-dark">Nhắc gắn kết gia đình</h2>
       <p className="text-sm text-sage-dark">Lâu rồi chưa thấy các thành viên này ghé thăm hoặc gửi lời chúc. Chỉ quản trị gia đình nhìn thấy mục này.</p>
       <ul className="space-y-3">
-        {members.map(m => (
-          <li key={m.user_id} className="flex items-center gap-3">
+        {members.map((m, i) => (
+          <li key={m.user_id} className="flex items-center gap-3 animate-slide-right" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
             <Avatar src={m.avatar_url} name={m.name} size="md" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ink truncate">{m.name ?? 'Thành viên'}</p>

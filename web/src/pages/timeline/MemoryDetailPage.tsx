@@ -236,7 +236,7 @@ export default function MemoryDetailPage() {
         <Link to="/photos" className={`inline-flex items-center gap-1.5 font-bold text-ink-soft hover:text-ink ${big ? 'text-2xl min-h-[64px]' : 'text-sm'}`}>
           <Icon name="arrow-left" size={big ? 28 : 18} /> Quay lại Ảnh của cả nhà
         </Link>
-        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight break-words">{memory.title}</h1>
+        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight break-words animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>{memory.title}</h1>
         <div className={`flex flex-wrap items-center gap-2 ${big ? 'text-2xl' : 'text-sm'}`}>
           <span className="font-bold text-ink-soft">{new Date(memory.event_date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
           {memory.event_title && (
@@ -255,7 +255,7 @@ export default function MemoryDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         {/* Cột trái: ảnh, giọng kể, bình luận */}
         <div className="space-y-5 min-w-0">
-          <section aria-label="Ảnh của kỷ niệm" className="bg-surface border border-border rounded-3xl p-4 md:p-5 space-y-3">
+          <section aria-label="Ảnh của kỷ niệm" className="bg-surface border border-border rounded-3xl p-4 md:p-5 space-y-3 animate-scale-in" style={{ animationDelay: '100ms', opacity: 0 }}>
             {memory.photos.length === 0 ? (
               <StateEmpty
                 icon="image"
@@ -278,13 +278,13 @@ export default function MemoryDetailPage() {
                 {memory.photos.length > 1 && (
                   <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Các ảnh khác">
                     {memory.photos.map((p, idx) => (
-                      <li key={p.id} className="flex-shrink-0">
+                      <li key={p.id} className="flex-shrink-0 animate-scale-in" style={{ animationDelay: `${idx * 30}ms`, opacity: 0 }}>
                         <button
                           type="button"
                           onClick={() => setActivePhoto(idx)}
                           aria-label={`Ảnh ${idx + 1}`}
                           aria-current={p.id === mainPhoto.id ? 'true' : undefined}
-                          className={`block rounded-xl overflow-hidden border-2 ${p.id === mainPhoto.id ? 'border-primary' : 'border-transparent hover:border-border'}`}
+                          className={`block rounded-xl overflow-hidden border-2 hover:scale-105 transition-transform duration-150 ${p.id === mainPhoto.id ? 'border-primary' : 'border-transparent hover:border-border'}`}
                         >
                           <LazyImage src={p.thumbnail_url} wrapperClassName={big ? 'w-32 h-24' : 'w-[86px] h-16 md:w-32 md:h-24'} imgClassName="object-cover" />
                         </button>
@@ -309,7 +309,7 @@ export default function MemoryDetailPage() {
 
           {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}
           {(mayComment || comments.length > 0 || memory.comment_count > 0) && (
-            <section id="comments" className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 scroll-mt-24">
+            <section id="comments" className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 scroll-mt-24 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
               <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Bình luận · {memory.comment_count}</h2>
               {mayComment && (
                 <div className="flex items-start gap-3">
@@ -331,8 +331,8 @@ export default function MemoryDetailPage() {
                 <p className={`text-ink-soft ${big ? 'text-2xl' : 'text-sm'}`}>{mayComment ? 'Chưa có bình luận nào — hãy là người đầu tiên!' : 'Chưa có bình luận nào.'}</p>
               ) : (
                 <ul className="space-y-3">
-                  {comments.map(c => (
-                    <li key={c.id} className="flex items-start gap-3 group">
+                  {comments.map((c, ci) => (
+                    <li key={c.id} className="flex items-start gap-3 group animate-slide-up" style={{ animationDelay: `${ci * 30}ms`, opacity: 0 }}>
                       <Avatar src={c.user.avatar_url} name={c.user.name} size="sm" />
                       <div className="flex-1 min-w-0 bg-bg rounded-2xl px-4 py-2.5">
                         <div className="flex items-center justify-between gap-2">
@@ -414,7 +414,7 @@ export default function MemoryDetailPage() {
             />
           )}
 
-          <section aria-label="Thông tin" className={`bg-surface border border-border rounded-3xl p-5 space-y-2 ${big ? 'text-2xl' : 'text-sm'}`}>
+          <section aria-label="Thông tin" className={`bg-surface border border-border rounded-3xl p-5 space-y-2 animate-slide-up ${big ? 'text-2xl' : 'text-sm'}`} style={{ animationDelay: '240ms', opacity: 0 }}>
             <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Thông tin</h2>
             <p className="text-ink-soft">{memory.photos.length} ảnh · {(memory.audio ?? []).length} lời kể</p>
             <p className="text-ink-soft">Đăng bởi <span className="font-bold text-ink">{memory.created_by.name}</span></p>

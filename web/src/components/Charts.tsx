@@ -49,7 +49,8 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
             return (
               <div
                 key={i}
-                className="relative min-w-0 h-full flex flex-col justify-end items-center"
+                className="relative min-w-0 h-full flex flex-col justify-end items-center animate-fade-in"
+                style={{ animationDelay: `${i * 20}ms`, opacity: 0 }}
                 title={`${d.label}: ${fmt(d.value)}${unit ? ` ${unit}` : ''}`}
               >
                 {showValues && (
@@ -65,8 +66,8 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
                     frame (reflow), transform thì compositor lo hết nên mượt hơn hẳn khi vẽ nhiều
                     cột cùng lúc (biểu đồ sức khỏe có 7 cột/tuần đổi giá trị đồng thời). */}
                 <div
-                  className={`w-full h-full rounded-t-md origin-bottom transition-transform ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
-                  style={{ transform: `scaleY(${scale})` }}
+                  className={`w-full h-full rounded-t-md origin-bottom transition-transform animate-scale-in ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
+                  style={{ transform: `scaleY(${scale})`, animationDelay: `${i * 40}ms`, opacity: 0 }}
                 />
               </div>
             )
@@ -99,8 +100,8 @@ export function LineChart({ data, height = 120, stroke = palette.primary.DEFAULT
   const last = data[data.length - 1]
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height }} preserveAspectRatio="none">
-      <polyline points={pts} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={x(data.length - 1)} cy={y(last.value)} r={4} fill={stroke} vectorEffect="non-scaling-stroke" />
+      <polyline points={pts} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" strokeDasharray="1200" strokeDashoffset="1200" style={{ animation: 'stroke-draw 0.8s ease forwards' }} />
+      <circle cx={x(data.length - 1)} cy={y(last.value)} r={4} fill={stroke} vectorEffect="non-scaling-stroke" className="animate-scale-in" style={{ opacity: 0, animationDelay: '700ms' }} />
     </svg>
   )
 }

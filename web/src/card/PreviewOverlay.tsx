@@ -13,7 +13,7 @@ export function PreviewOverlay({ card, onClose }: { card: SceneCard; onClose: ()
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Xem thử thiệp">
+    <div className="fixed inset-0 z-50 overflow-y-auto animate-fade-in" role="dialog" aria-modal="true" aria-label="Xem thử thiệp" style={{ opacity: 0 }}>
       <div className="gm-scene" style={templateVars(getTemplate(card.template)) as React.CSSProperties}>
         <div className="relative z-10 mx-auto flex max-w-md items-center justify-between px-4 pt-5">
           <p className="text-xs font-semibold uppercase tracking-[.14em] text-white/70">Xem thử — người nhận sẽ thấy như thế này</p>

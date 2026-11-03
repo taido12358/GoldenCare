@@ -73,13 +73,13 @@ export function TodayTasks({ state, variant }: Props) {
         {open > 0 ? `Còn ${open} việc` : 'Đã xong hết các việc hôm nay'}
       </p>
       <ul className={isPanel ? 'space-y-4' : 'space-y-3'}>
-        {tasks.map(task => {
+        {tasks.map((task, i) => {
           const done = task.completable === 'todo' ? doneKeys.has(task.key) : task.state === 'acked'
           const busy = busyKey === task.key
           // Màu đỏ chỉ dành cho việc liên quan sức khỏe ông bà (thuốc trễ giờ, "cần gọi"); việc chuẩn bị sự kiện chỉ xếp lên trước.
           const alert = task.urgent && task.type !== 'todo' && !done
           return (
-            <li key={task.key} className="flex items-start gap-3">
+            <li key={task.key} className="flex items-start gap-3 animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
               <button
                 type="button"
                 role="checkbox"

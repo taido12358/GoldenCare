@@ -78,7 +78,7 @@ export default function AuthPage() {
 
   return (
     <CardShell>
-      <div className="mt-4 rounded-3xl border border-border bg-white p-6 shadow-[0_18px_40px_-20px_rgba(226,92,49,.35)]">
+      <div className="mt-4 rounded-3xl border border-border bg-white p-6 shadow-[0_18px_40px_-20px_rgba(226,92,49,.35)] animate-scale-in" style={{ opacity: 0 }}>
         <h1 className="text-xl font-extrabold text-ink">{step === 'email' ? 'Đăng nhập để tạo thiệp' : 'Nhập mã xác nhận'}</h1>
         {step === 'email' ? (
           <div className="mt-3 grid grid-cols-2 gap-2">

@@ -10,11 +10,12 @@ interface SetupStepperProps {
 export function SetupStepper({ currentStep }: SetupStepperProps) {
   return (
     <div className="flex items-center gap-2 mb-6" aria-label={`Bước ${currentStep} trên 3`}>
-      {[1, 2, 3].map(n => (
+      {[1, 2, 3].map((n, i) => (
         <span
           key={n}
           aria-hidden
-          className={`h-2 rounded-full ${n === currentStep ? 'w-6 bg-primary' : n < currentStep ? 'w-2 bg-primary/50' : 'w-2 bg-border'}`}
+          className={`h-2 rounded-full transition-all duration-300 animate-scale-in ${n === currentStep ? 'w-6 bg-primary' : n < currentStep ? 'w-2 bg-primary/50' : 'w-2 bg-border'}`}
+          style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}
         />
       ))}
       <span className="ml-1 text-xs font-semibold text-ink-soft">Bước {currentStep}/3</span>

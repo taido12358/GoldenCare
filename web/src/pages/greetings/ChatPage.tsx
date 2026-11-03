@@ -220,7 +220,7 @@ export default function ChatPage() {
 
   // Thiết kế `07 · Lời chúc & Chat` → "Chat cả nhà / Chat 1-1". Hai cột chỉ từ lg và KHÔNG áp cho ông bà.
   return (
-    <div className={`${big ? 'h-[calc(100dvh-81px)] max-w-[960px]' : 'h-[calc(100dvh-137px-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-80px)] max-w-[1376px]'} mx-auto flex flex-col px-0 md:px-6 lg:px-8 md:py-5 gap-3`}>
+    <div className={`${big ? 'h-[calc(100dvh-81px)] max-w-[960px]' : 'h-[calc(100dvh-137px-env(safe-area-inset-bottom))] lg:h-[calc(100dvh-80px)] max-w-[1376px]'} mx-auto flex flex-col px-0 md:px-6 lg:px-8 md:py-5 gap-3 animate-fade-in`}>
       {!big && (
         <Link to="/greetings" className="hidden md:inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline self-start">
           <Icon name="arrow-left" size={18} /> Quay lại Lời chúc

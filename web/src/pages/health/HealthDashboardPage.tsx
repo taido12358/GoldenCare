@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { healthService, type HealthRecord, type TodayMedLog, type BMIRecord, type TodayData } from '../../services/healthService'
@@ -61,7 +61,7 @@ function FamilyHealth() {
 
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 md:py-7 flex items-center gap-4">
+      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 md:py-7 flex items-center gap-4 animate-fade-in">
         <span className="hidden sm:inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface/20 flex-shrink-0"><Icon name="heart-pulse" size={28} /></span>
         <div className="min-w-0">
           <p className="text-xs font-extrabold tracking-[0.12em] opacity-90">SỨC KHOẺ</p>
@@ -241,7 +241,7 @@ function MyHealth() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       {/* Cột trái */}
-      <div className="space-y-5 min-w-0">
+      <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
         <section className={card} aria-labelledby="h-meds">
           <CardTitle icon="pill" title="Thuốc hôm nay" tone="bg-sage-light text-sage-dark" action={<MoreLink to="/health/medications" label="Quản lý" />} />
           {sortedMeds.length === 0 ? (
@@ -253,10 +253,10 @@ function MyHealth() {
             <>
               <p className="text-sm font-semibold text-ink-soft" id="h-meds">Đã uống {medsTaken}/{sortedMeds.length} liều</p>
               <ul className="space-y-2">
-                {sortedMeds.map(m => {
+                {sortedMeds.map((m, i) => {
                   const st = medStatusText(m.status)
                   return (
-                    <li key={m.id} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+                    <li key={m.id} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                       <span className="font-display text-lg font-extrabold text-ink w-14 flex-shrink-0">{m.scheduled_time.slice(0, 5)}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-[15px] font-bold text-ink truncate">{m.medication_name}</span>
@@ -308,7 +308,7 @@ function MyHealth() {
       </div>
 
       {/* Cột phải */}
-      <div className="space-y-5 min-w-0">
+      <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
         <section className={card} aria-labelledby="h-bmi">
           <CardTitle icon="scale" title="Chỉ số cơ thể" tone="bg-secondary-light text-secondary-dark" action={<MoreLink to="/health/bmi" label={latestBmi ? 'Cập nhật' : 'Tính BMI'} />} />
           {latestBmi ? (
@@ -456,10 +456,10 @@ function EldersHealth() {
         <StateEmpty icon="users" title="Gia đình chưa có ông bà" message="Thêm ông bà vào gia đình để cùng nhắc thuốc và hỏi thăm mỗi ngày." actionLabel="Thêm ông bà" onAction={() => navigate('/family-group/add-elder')} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-          {elders.map(({ member, today, sharingOff, failed }) => {
+          {elders.map(({ member, today, sharingOff, failed }, i) => {
             const meds = today?.medications
             return (
-              <article key={member.id} className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3">
+              <article key={member.id} className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3 animate-scale-in" style={{ animationDelay: `${i * 60}ms`, opacity: 0 } as React.CSSProperties}>
                 <div className="flex items-center gap-3">
                   <Avatar src={member.avatar_url} name={member.name} size="lg" />
                   <div className="min-w-0 flex-1">

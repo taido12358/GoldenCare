@@ -49,5 +49,5 @@ export function GoogleButton({ onCredential }: { onCredential: (credential: stri
   }, [])
 
   if (state === 'none') return null
-  return <div ref={box} className="flex min-h-[44px] justify-center" aria-busy={state === 'loading'} />
+  return <div ref={box} className="flex min-h-[44px] justify-center animate-fade-in" style={{ opacity: 0 }} aria-busy={state === 'loading'} />
 }

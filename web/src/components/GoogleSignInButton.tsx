@@ -61,5 +61,5 @@ export function GoogleSignInButton({ onCredential }: GoogleSignInButtonProps) {
   if (!CLIENT_ID) return null // Chưa cấu hình VITE_GOOGLE_CLIENT_ID — ẩn nút thay vì hiện lỗi cho người dùng cuối.
   if (error) return <p className="text-xs text-center text-ink-faint">Không tải được đăng nhập Google. Thử lại sau.</p>
 
-  return <div ref={containerRef} className="flex justify-center" />
+  return <div ref={containerRef} className="flex justify-center animate-fade-in" style={{ opacity: 0 }} />
 }

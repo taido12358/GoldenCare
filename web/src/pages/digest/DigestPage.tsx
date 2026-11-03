@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { digestService, type WeeklyDigest } from '../../services/digestService'
 import { SubPageHeader } from '../../components/SubPageHeader'
@@ -17,7 +17,7 @@ function addDays(iso: string, n: number): string {
 function Tile({ label, value, tone = 'ink' }: { label: string; value: string; tone?: 'ink' | 'warn' | 'good' }) {
   const cls = tone === 'warn' ? 'text-danger' : tone === 'good' ? 'text-success' : 'text-ink'
   return (
-    <div className="rounded-2xl border border-border/60 bg-surface px-4 py-3">
+    <div className="rounded-2xl border border-border/60 bg-surface px-4 py-3 animate-scale-in hover:-translate-y-0.5 transition-transform duration-200" style={{ opacity: 0 }}>
       <p className="text-xs font-semibold text-muted">{label}</p>
       <p className={`text-xl font-bold ${cls}`}>{value}</p>
     </div>
@@ -53,15 +53,15 @@ export default function DigestPage() {
   }
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       {header}
       {privacy}
       {failed ? (
         <StateError title="Chưa tải được bản tin" onRetry={() => { setDigests(null); setReload(n => n + 1) }} />
       ) : digests.length === 0 ? (
         <StateEmpty icon="file-text" title="Chưa có bản tin nào" message="Bản tin đầu tiên gửi vào tối Chủ Nhật khi gia đình có người thân đã đồng ý chia sẻ sức khoẻ." />
-      ) : digests.map(d => (
-        <Card key={d.id} padding="lg" className="space-y-4 bg-surface border border-border/60">
+      ) : digests.map((d, i) => (
+        <Card key={d.id} padding="lg" className="space-y-4 bg-surface border border-border/60 animate-slide-up" style={{ animationDelay: `${i * 60}ms`, opacity: 0 } as React.CSSProperties}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-ink">Tuần {fmtDM(d.week_start)} – {fmtDM(addDays(d.week_start, 6))}</h2>
             {d.source === 'ai' && <span className="text-xs font-semibold text-muted">Do AI diễn đạt</span>}

@@ -81,7 +81,7 @@ export default function PlansPage() {
 
   // Thiết kế `10 · Cài đặt & Gói dịch vụ` → "So sánh gói dịch vụ": luôn đủ 4 gói + khối "Khi hạ gói" (ràng buộc iii).
   return (
-    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <SubPageHeader
         backTo="/settings"
         backLabel="Quay lại Cài đặt"
@@ -110,13 +110,14 @@ export default function PlansPage() {
           return (
             <div
               key={plan.id}
-              className={`bg-surface rounded-4xl border-2 p-6 md:p-7 flex flex-col justify-between relative ${
+              className={`bg-surface rounded-4xl border-2 p-6 md:p-7 flex flex-col justify-between relative animate-scale-in hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ${
                 isCurrent
                   ? 'border-primary ring-2 ring-primary/5'
                   : isPopular
                     ? 'border-secondary shadow-premium/5'
                     : 'border-border/80'
               }`}
+              style={{ animationDelay: `${planIdx * 60}ms`, opacity: 0 }}
             >
               {isPopular && !isCurrent && (
                 <span className="absolute -top-3.5 left-6 bg-secondary text-white text-[11px] font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full">
@@ -141,8 +142,8 @@ export default function PlansPage() {
                 </div>
 
                 <ul className="space-y-2 pt-3 border-t border-border">
-                  {plan.features.map(f => (
-                    <li key={f} className="flex items-start gap-2 text-[13px] font-semibold text-ink-soft">
+                  {plan.features.map((f, fi) => (
+                    <li key={f} className="flex items-start gap-2 text-[13px] font-semibold text-ink-soft animate-slide-right" style={{ animationDelay: `${fi * 35}ms`, opacity: 0 }}>
                       <Icon name="check" size={16} weight="bold" className="text-sage flex-shrink-0 mt-0.5" />
                       <span>{f}</span>
                     </li>

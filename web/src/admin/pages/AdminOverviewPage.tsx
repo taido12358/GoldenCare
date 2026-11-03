@@ -7,13 +7,13 @@ import { Icon, IconName } from '../../components/Icon'
 import { adminService, type AdminOverview, type AdminSeriesPoint } from '../adminService'
 import { dayLabel, fmt, fmtBytes } from '../adminUtils'
 
-interface StatTileProps { icon: IconName; label: string; value: ReactNode; sub?: string }
+interface StatTileProps { icon: IconName; label: string; value: ReactNode; sub?: string; delay?: number }
 
 // Ô số liệu theo Figma: thẻ trắng bo 23px, tile icon 50×50 hồng đào bo 10px.
-function StatTile({ icon, label, value, sub }: StatTileProps) {
+function StatTile({ icon, label, value, sub, delay = 0 }: StatTileProps) {
   return (
-    <Card padding="none" className="p-5 flex items-center gap-4">
-      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+    <Card padding="none" className="p-5 flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-default animate-scale-in" style={{ animationDelay: `${delay}ms`, opacity: 0 }}>
+      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-200">
         <Icon name={icon} size={26} />
       </div>
       <div className="min-w-0">
@@ -76,21 +76,21 @@ export default function AdminOverviewPage() {
           <div className="admin-print-section space-y-[15px]">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
               {/* Tính cả người dùng thật lẫn demo; phần demo luôn được ghi rõ ngay dưới con số */}
-              <StatTile icon="users" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
+              <StatTile delay={40} icon="users" label="Tổng người dùng" value={<CountUp value={overview.users.total} />}
                 sub={[
                   overview.demo && overview.demo.users > 0 ? `${fmt(overview.demo.real_users)} thật · ${fmt(overview.demo.users)} demo` : '',
                   overview.users.new_7d > 0 ? `+${fmt(overview.users.new_7d)} trong 7 ngày` : '',
                 ].filter(Boolean).join(' · ') || undefined} />
-              <StatTile icon="lightning" label="Hoạt động 7 ngày qua" value={<CountUp value={overview.users.active_7d} />} />
-              <StatTile icon="globe" label="Lượt vào web (7 ngày)" value={<CountUp value={overview.visits.web_7d} />}
+              <StatTile delay={90} icon="lightning" label="Hoạt động 7 ngày qua" value={<CountUp value={overview.users.active_7d} />} />
+              <StatTile delay={140} icon="globe" label="Lượt vào web (7 ngày)" value={<CountUp value={overview.visits.web_7d} />}
                 sub={`Hôm nay: ${fmt(overview.visits.web_today)}`} />
-              <StatTile icon="device-mobile-camera" label="Người dùng app (7 ngày)" value={<CountUp value={overview.visits.app_users_7d} />} />
+              <StatTile delay={190} icon="device-mobile-camera" label="Người dùng app (7 ngày)" value={<CountUp value={overview.visits.app_users_7d} />} />
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="house-line" label="Gia đình" value={<CountUp value={overview.families.total} />} />
-              <StatTile icon="images" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} />
-              <StatTile icon="mail-heart" label="Lời chúc đã gửi" value={<CountUp value={overview.content.greetings} />} />
-              <StatTile icon="download" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} />
+              <StatTile delay={240} icon="house-line" label="Gia đình" value={<CountUp value={overview.families.total} />} />
+              <StatTile delay={290} icon="images" label="Kỷ niệm / Ảnh" value={`${fmt(overview.content.memories)} / ${fmt(overview.content.photos)}`} />
+              <StatTile delay={340} icon="mail-heart" label="Lời chúc đã gửi" value={<CountUp value={overview.content.greetings} />} />
+              <StatTile delay={390} icon="download" label="Dung lượng đã dùng" value={fmtBytes(overview.content.storage_bytes)} />
             </div>
           </div>
 
@@ -98,10 +98,10 @@ export default function AdminOverviewPage() {
           <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Nội dung người dùng</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="note" label="Bài đăng kỷ niệm" value={<CountUp value={overview.content.memories} />} />
-              <StatTile icon="images" label="Ảnh đã lưu trữ" value={<CountUp value={overview.content.photos} />} />
-              <StatTile icon="microphone" label="Tệp âm thanh" value={<CountUp value={overview.content.audio} />} />
-              <StatTile icon="mail-heart" label="Lời chúc" value={<CountUp value={overview.content.greetings} />} />
+              <StatTile delay={40} icon="note" label="Bài đăng kỷ niệm" value={<CountUp value={overview.content.memories} />} />
+              <StatTile delay={90} icon="images" label="Ảnh đã lưu trữ" value={<CountUp value={overview.content.photos} />} />
+              <StatTile delay={140} icon="microphone" label="Tệp âm thanh" value={<CountUp value={overview.content.audio} />} />
+              <StatTile delay={190} icon="mail-heart" label="Lời chúc" value={<CountUp value={overview.content.greetings} />} />
             </div>
           </div>
 
@@ -109,10 +109,10 @@ export default function AdminOverviewPage() {
           <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Sức khỏe &amp; Chăm sóc</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="heart" label="Hồ sơ sức khỏe" value={<CountUp value={overview.health.records} />} />
-              <StatTile icon="scale" label="Chỉ số BMI" value={<CountUp value={overview.health.bmi} />} />
-              <StatTile icon="pill" label="Danh mục thuốc" value={<CountUp value={overview.health.medications} />} />
-              <StatTile icon="check-circle" label="Nhật ký uống thuốc" value={<CountUp value={overview.health.medication_logs} />} />
+              <StatTile delay={40} icon="heart" label="Hồ sơ sức khỏe" value={<CountUp value={overview.health.records} />} />
+              <StatTile delay={90} icon="scale" label="Chỉ số BMI" value={<CountUp value={overview.health.bmi} />} />
+              <StatTile delay={140} icon="pill" label="Danh mục thuốc" value={<CountUp value={overview.health.medications} />} />
+              <StatTile delay={190} icon="check-circle" label="Nhật ký uống thuốc" value={<CountUp value={overview.health.medication_logs} />} />
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px] mt-[15px]">
               <StatTile icon="calendar" label="Sự kiện lịch" value={<CountUp value={overview.content.events} />} />

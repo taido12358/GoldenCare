@@ -121,7 +121,7 @@ export function VoiceRecorder({ onSave, saving = false, large = false, maxSecond
   // `!` vì Button size="lg" tự đặt cỡ chữ và đè text-2xl (đo được 20,25px ở cỡ chữ large) — ràng buộc (ii).
   const big = large ? 'min-h-[64px] !text-2xl' : 'min-h-[48px] text-base'
   return (
-    <section aria-label="Ghi âm kể chuyện" className="space-y-4">
+    <section aria-label="Ghi âm kể chuyện" className="space-y-4 animate-slide-up" style={{ opacity: 0 }}>
       {error && <p role="alert" className={`font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3 ${large ? 'text-2xl' : 'text-sm'}`}>{error}</p>}
 
       {phase === 'idle' && (

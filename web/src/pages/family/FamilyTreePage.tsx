@@ -46,9 +46,9 @@ function isBetaGate(e: unknown): boolean {
 function SoonCard({ title, message, to = '/family-group', cta = 'Về trang Gia đình' }: { title: string; message: string; to?: string; cta?: string }) {
   return (
     <div className="max-w-[720px] mx-auto px-4 md:px-6 py-10">
-      <section className="rounded-4xl border-2 border-dashed border-primary/40 bg-primary-light px-6 md:px-10 py-10 text-center space-y-4">
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-primary-dark"><Icon name="share" size={28} /></span>
-        <h1 className="font-display text-[24px] md:text-[28px] font-extrabold text-ink">{title}</h1>
+      <section className="rounded-4xl border-2 border-dashed border-primary/40 bg-primary-light px-6 md:px-10 py-10 text-center space-y-4 animate-scale-in" style={{ opacity: 0 }}>
+        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-primary-dark animate-bounce-in" style={{ animationDelay: '80ms', opacity: 0 }}><Icon name="share" size={28} /></span>
+        <h1 className="font-display text-[24px] md:text-[28px] font-extrabold text-ink animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>{title}</h1>
         <p className="text-[15px] text-ink-soft max-w-md mx-auto">{message}</p>
         <Link to={to} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark btn-3d [--lip:rgb(var(--color-primary-lip))]">
           <Icon name="arrow-left" size={18} /> {cta}
@@ -368,10 +368,10 @@ export default function FamilyTreePage() {
       </Link>
 
       {/* Thiết kế `09 · Gia đình & Gia phả` → "Cây gia phả": banner số người / số đời / số nhánh + hành động. */}
-      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4">
+      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-extrabold tracking-[0.12em] opacity-90">CÂY GIA PHẢ</p>
-          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight">Cây gia phả dòng họ</h1>
+          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>Cây gia phả dòng họ</h1>
           {data && (
             <ul className="mt-2 flex flex-wrap gap-2 text-sm font-bold">
               <li className="px-3 py-1 rounded-full bg-surface/20">{data.total_persons} người</li>

@@ -66,14 +66,14 @@ export default function BuildTreePage() {
   const connected = health.persons - health.isolated_total
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5 animate-fade-in">
       <SubPageHeader backTo="/family-tree" backLabel="Quay lại Cây gia phả" icon="users" title="Xây dựng cây" subtitle={`${health.persons} người trong cây · ${health.isolated_total} người chưa nối với ai`} />
 
       <ol className="grid grid-cols-4 gap-2" aria-label="Các bước">
         {STEPS.map((s, i) => (
-          <li key={s}>
+          <li key={s} className="animate-scale-in" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
             <button type="button" aria-current={step === i ? 'step' : undefined} onClick={() => setStep(i)}
-              className={`w-full rounded-xl border px-2 py-2 text-xs font-bold ${step === i ? 'bg-primary text-white border-primary' : i < step ? 'bg-primary-light text-primary border-primary/30' : 'bg-surface text-ink-soft border-border'}`}>
+              className={`w-full rounded-xl border px-2 py-2 text-xs font-bold transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm ${step === i ? 'bg-primary text-white border-primary' : i < step ? 'bg-primary-light text-primary border-primary/30' : 'bg-surface text-ink-soft border-border'}`}>
               {i + 1}. {s}
             </button>
           </li>

@@ -34,6 +34,8 @@ export function PairQr({ value, size = 224, label = 'Mã QR đăng nhập cho ng
       viewBox={`${-margin} ${-margin} ${box} ${box}`}
       width={size}
       height={size}
+      className="animate-scale-in"
+      style={{ opacity: 0 }}
       role="img"
       aria-label={label}
       shapeRendering="crispEdges"

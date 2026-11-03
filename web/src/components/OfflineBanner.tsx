@@ -13,7 +13,7 @@ export function OfflineBanner() {
   }, [])
   if (online) return null
   return (
-    <div role="status" className="fixed top-0 inset-x-0 z-[100] bg-danger text-white text-center text-sm font-bold py-2 px-4">
+    <div role="status" className="fixed top-0 inset-x-0 z-[100] bg-danger text-white text-center text-sm font-bold py-2 px-4 animate-slide-down">
       Không có kết nối mạng — một số tính năng tạm thời không dùng được.
     </div>
   )

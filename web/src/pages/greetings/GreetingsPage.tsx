@@ -123,9 +123,9 @@ function ConversationList() {
                   />
                 </button>
               </li>
-              {items.map(c => (
-                <li key={c.id}>
-                  <button onClick={() => navigate(`/greetings/${c.id}`)} className="w-full flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 text-left hover:brightness-[0.98]">
+              {items.map((c, i) => (
+                <li key={c.id} className="animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
+                  <button onClick={() => navigate(`/greetings/${c.id}`)} className="w-full flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 text-left transition-all duration-200 hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm">
                     <Avatar src={c.avatar_url} name={c.name} size="lg" />
                     <ConvText
                       name={c.name ?? 'Thành viên'}
@@ -262,8 +262,8 @@ function ElderGreetings() {
   return (
     <div className="max-w-[960px] mx-auto px-4 md:px-8 py-8 md:py-11 space-y-8">
       <div className="space-y-3">
-        <h1 className="font-display text-[34px] md:text-[40px] font-extrabold text-ink leading-tight">Hôm nay con cháu nhắn cho {xung}</h1>
-        <p className="text-2xl font-bold text-ink-soft leading-snug">Bấm nút to màu cam để gửi lại một trái tim. Không cần gõ chữ.</p>
+        <h1 className="font-display text-[34px] md:text-[40px] font-extrabold text-ink leading-tight animate-slide-down">Hôm nay con cháu nhắn cho {xung}</h1>
+        <p className="text-2xl font-bold text-ink-soft leading-snug animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>Bấm nút to màu cam để gửi lại một trái tim. Không cần gõ chữ.</p>
       </div>
 
       {greetings === null && !failed ? (
@@ -274,8 +274,8 @@ function ElderGreetings() {
         <StateEmptyElder icon="mail-heart" title="Chưa có lời chúc mới" message="Khi con cháu nhắn, lời chúc sẽ hiện ở đây." />
       ) : (
         <ul className="space-y-5">
-          {greetings?.map(g => (
-            <li key={g.id} className="bg-surface border border-border rounded-5xl px-6 md:px-8 py-6 space-y-4">
+          {greetings?.map((g, i) => (
+            <li key={g.id} className="bg-surface border border-border rounded-5xl px-6 md:px-8 py-6 space-y-4 animate-slide-up" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
               <div className="flex items-center gap-4">
                 <Avatar src={g.sender.avatar_url} name={g.sender.name} size="xl" />
                 <div className="min-w-0">

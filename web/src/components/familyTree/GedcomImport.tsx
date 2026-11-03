@@ -56,7 +56,7 @@ export function GedcomImport({ gid, branches, defaultFamilyId, onDone }: GedcomI
   const warnings = [...(result?.issues.filter(i => i.level === 'warning') ?? []), ...(result?.confirmations ?? [])]
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 animate-slide-up" style={{ opacity: 0 }}>
       <p className="text-sm text-ink-soft">Chọn tệp <strong>.ged</strong> (GEDCOM 5.5.1, mã hoá UTF-8) xuất từ phần mềm gia phả khác. Hệ thống kiểm tra trước, báo vấn đề, rồi mới lưu. Người trùng tên và năm sinh với người đã có trong cây sẽ được gộp, không tạo trùng.</p>
       <div className="flex flex-wrap items-center gap-2">
         <input ref={fileRef} type="file" accept=".ged,.gedcom,.txt" className="sr-only" aria-label="Chọn tệp GEDCOM" onChange={e => pick(e.target.files?.[0])} />

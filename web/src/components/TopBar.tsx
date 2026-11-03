@@ -12,16 +12,17 @@ export function TopBar({ title }: { title: string }) {
   const role = useAuthStore(s => s.user?.role)
   return (
     <div className="flex items-center justify-between gap-4 pb-1.5">
-      <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">{title}</h1>
+      <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight animate-slide-down" style={{ opacity: 0 }}>{title}</h1>
       {role !== 'elder' && (
         <button
           type="button"
           onClick={openSearch}
-          className="flex items-center gap-4 group"
+          className="flex items-center gap-4 group animate-fade-in"
+          style={{ animationDelay: '80ms', opacity: 0 }}
           aria-label="Tìm kiếm"
         >
           <span className="hidden sm:inline text-sm font-medium text-primary group-hover:text-primary-dark transition-colors">Tìm kiếm</span>
-          <span className="w-[49px] h-[49px] rounded-lg bg-primary/20 text-primary flex items-center justify-center group-hover:bg-primary/30 transition-colors">
+          <span className="w-[49px] h-[49px] rounded-lg bg-primary/20 text-primary flex items-center justify-center group-hover:bg-primary/30 group-hover:scale-105 transition-all duration-200">
             <Icon name="search" size={20} />
           </span>
         </button>

@@ -33,16 +33,16 @@ export function MemoryPeopleSection({ familyId, groupId, memoryId, canEdit }: Pr
   }
 
   return (
-    <section aria-label="Người có mặt trong kỷ niệm" className="space-y-2">
+    <section aria-label="Người có mặt trong kỷ niệm" className="space-y-2 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold text-ink">Có mặt trong kỷ niệm</h2>
         {canEdit && !editing && <button type="button" onClick={() => { setDraft(people); setEditing(true) }} className="text-xs font-semibold text-primary hover:underline">{people.length ? 'Sửa' : 'Gắn người'}</button>}
       </div>
       {!editing && (
         <ul className="flex flex-wrap gap-2">
-          {people.map(p => (
-            <li key={p.id}>
-              <Link to={`/family-tree/people/${p.id}`} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface pl-1 pr-3 py-1 text-sm font-semibold text-ink hover:bg-primary-light">
+          {people.map((p, i) => (
+            <li key={p.id} className="animate-scale-in" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+              <Link to={`/family-tree/people/${p.id}`} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface pl-1 pr-3 py-1 text-sm font-semibold text-ink hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150">
                 <Avatar src={p.avatar_url} name={p.display_name} size="xs" />{p.is_deceased ? '† ' : ''}{p.display_name}
               </Link>
             </li>

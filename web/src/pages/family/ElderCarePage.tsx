@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import axios from 'axios'
 import { Avatar } from '../../components/Avatar'
@@ -117,10 +117,10 @@ export default function ElderCarePage() {
             <h2 className="text-base font-bold text-ink">Sự kiện gia đình sắp tới</h2>
             <button onClick={() => navigate('/calendar')} className="text-xs font-semibold text-primary hover:text-primary-dark">Xem lịch →</button>
           </div>
-          {upcomingEvents.map(ev => {
+          {upcomingEvents.map((ev, i) => {
             const et = EVENT_TYPES[ev.event_type]
             return (
-              <button key={ev.id} type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 text-left hover:bg-warm-50 active:brightness-95 rounded-xl -mx-1 px-1 py-0.5 transition-colors">
+              <button key={ev.id} type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 text-left hover:bg-warm-50 active:brightness-95 rounded-xl -mx-1 px-1 py-0.5 transition-all duration-200 hover:-translate-x-0.5 animate-slide-right" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                 <span className="w-8 h-8 rounded-lg bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
                   <Icon name={et?.iconName ?? 'calendar'} size={16} />
                 </span>
@@ -137,12 +137,12 @@ export default function ElderCarePage() {
         </Card>
       )}
 
-      {elders.map(({ member, today, sharingOff, failed }) => {
+      {elders.map(({ member, today, sharingOff, failed }, i) => {
         const seen = lastSeen(member.last_active_at)
         const phone = member.contact_phone
         const meds = today?.medications
         return (
-          <Card key={member.id} padding="lg" className="bg-surface border border-border/60 space-y-4">
+          <Card key={member.id} padding="lg" className="bg-surface border border-border/60 space-y-4 animate-slide-up" style={{ animationDelay: `${i * 60}ms`, opacity: 0 } as React.CSSProperties}>
             <div className="flex items-center gap-4">
               <Avatar src={member.avatar_url} name={member.name} size="lg" className="ring-2 ring-primary/10" />
               <div className="min-w-0 flex-1">

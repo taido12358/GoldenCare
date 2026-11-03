@@ -210,9 +210,9 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
             <StateEmpty icon="users" title="Nhà mình mới có bạn" message="Gửi mã mời bên dưới cho con cháu, anh chị em để cùng vào gia đình." className="!border-0 !py-6" />
           ) : null}
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {members.map(m => (
-              <li key={m.id}>
-                <Link to={`/family-group/members/${m.user_id}`} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 hover:bg-warm-100 transition-colors">
+            {members.map((m, i) => (
+              <li key={m.id} className="animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
+                <Link to={`/family-group/members/${m.user_id}`} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 hover:bg-warm-100 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm">
                   <Avatar src={m.avatar_url} name={m.name} size="md" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15px] font-extrabold text-ink truncate">{m.name}{m.user_id === me?.id && <span className="text-ink-soft font-bold"> (bạn)</span>}</span>
@@ -287,7 +287,7 @@ function EldersTodayCard({ elders, familyId }: { elders: FamilyMember[]; familyI
         <p className="rounded-2.5xl bg-warm-50 px-4 py-4 text-sm text-ink-soft">Nhà mình chưa có ông bà trên ứng dụng.</p>
       ) : (
         <ul className="space-y-2">
-          {elders.map(e => {
+          {elders.map((e, i) => {
             const t = today[e.user_id]
             const line = t === undefined ? 'Đang tải…'
               : t === 'off' ? 'Chưa bật chia sẻ sức khoẻ'
@@ -296,8 +296,8 @@ function EldersTodayCard({ elders, familyId }: { elders: FamilyMember[]; familyI
                     : `Thuốc ${t.medications.taken}/${t.medications.total} liều · nước ${t.water.ml.toLocaleString('vi-VN')} ml`
             const warn = t !== undefined && t !== 'off' && t !== 'failed' && t.medications.missed > 0
             return (
-              <li key={e.id}>
-                <Link to={`/family-group/members/${e.user_id}`} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 hover:bg-warm-100">
+              <li key={e.id} className="animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+                <Link to={`/family-group/members/${e.user_id}`} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 hover:bg-warm-100 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm">
                   <Avatar src={e.avatar_url} name={e.name} size="md" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15px] font-extrabold text-ink truncate">{e.name}</span>
@@ -450,10 +450,10 @@ function GroupTab() {
           <p className="rounded-2.5xl bg-warm-50 px-4 py-6 text-center text-sm text-ink-soft">{search ? 'Không có nhánh nào khớp tìm kiếm.' : 'Dòng họ chưa có nhánh nào khác.'}</p>
         ) : (
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {branches.map(f => {
+            {branches.map((f, i) => {
               const mine = f.id === currentFamily?.id
               return (
-                <li key={f.id} className={`rounded-2.5xl px-4 py-4 ${mine ? 'bg-primary-light border-2 border-primary/40' : 'bg-warm-50'}`}>
+                <li key={f.id} className={`rounded-2.5xl px-4 py-4 animate-scale-in transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${mine ? 'bg-primary-light border-2 border-primary/40' : 'bg-warm-50 hover:bg-warm-100'}`} style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                   <p className="font-extrabold text-ink truncate">{f.name}{mine && <span className="ml-2 px-2 py-0.5 rounded-full bg-primary text-on-primary text-[11px] font-bold align-middle">Nhà mình</span>}</p>
                   <p className="text-xs font-semibold text-ink-soft mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span>{f.member_count} thành viên</span><span>· {f.elder_count} ông bà</span><span>· {f.memory_count} kỷ niệm</span><span>· {f.event_count} sự kiện</span>

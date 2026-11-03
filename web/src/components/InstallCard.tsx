@@ -34,7 +34,7 @@ export function InstallCard() {
   }
 
   return (
-    <section aria-label="Thêm ứng dụng ra màn hình chính" className="rounded-3xl border border-border bg-primary-light p-5 space-y-3">
+    <section aria-label="Thêm ứng dụng ra màn hình chính" className="rounded-3xl border border-border bg-primary-light p-5 space-y-3 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex items-start gap-3">
         <span className="w-12 h-12 rounded-2xl bg-surface text-primary flex items-center justify-center flex-shrink-0">
           <Icon name="device-mobile-camera" size={26} />

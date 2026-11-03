@@ -98,7 +98,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
   return (
     <section className="bg-surface overflow-hidden">
       <div className={`${sectionX} pt-12 md:pt-16 pb-12 flex flex-col lg:flex-row items-center gap-10`}>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 animate-slide-up" style={{ opacity: 0 }}>
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-light text-primary-dark text-sm font-bold">
             <Icon name="users" size={18} /> Một nhà ba thế hệ, một ứng dụng
           </span>
@@ -153,8 +153,8 @@ function FeaturesSection() {
           <p className="mt-3 text-base text-ink-soft">Con cháu dùng bản đầy đủ. Ông bà dùng bản tối giản. Cùng một dữ liệu, hai cách nhìn.</p>
         </Reveal>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {FEATURES.map(f => (
-            <div key={f.title} className="bg-surface border border-border rounded-3xl p-6 shadow-card">
+          {FEATURES.map((f, i) => (
+            <div key={f.title} className="bg-surface border border-border rounded-3xl p-6 shadow-card animate-scale-in hover:-translate-y-1 hover:shadow-md transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
               <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={f.icon} size={22} /></span>
               <h3 className="mt-4 text-lg font-extrabold text-ink">{f.title}</h3>
               <p className="mt-2 text-sm text-ink-soft leading-relaxed">{f.desc}</p>
@@ -246,7 +246,7 @@ function StepsSection() {
         <h2 className={`${h2Class} text-center mb-9`}>Cả nhà bắt đầu trong ba bước</h2>
         <ol className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="flex gap-4 bg-surface border border-border rounded-3xl p-5">
+            <li key={s.title} className="flex gap-4 bg-surface border border-border rounded-3xl p-5 animate-slide-up hover:-translate-y-0.5 hover:shadow-md transition-all duration-200" style={{ animationDelay: `${i * 80}ms`, opacity: 0 }}>
               <span className="flex-shrink-0 h-8 min-w-[44px] px-3 rounded-full bg-primary text-on-primary font-extrabold flex items-center justify-center">{i + 1}</span>
               <div>
                 <h3 className="text-base font-extrabold text-ink">{s.title}</h3>
@@ -266,8 +266,8 @@ function TestimonialsAndPricing() {
       <div className={sectionX}>
         <h2 className={`${h2Class} text-center mb-9`}>Người dùng nói gì</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {TESTIMONIALS.map(t => (
-            <figure key={t.name} className="bg-surface border border-border rounded-3xl p-6 flex flex-col gap-5">
+          {TESTIMONIALS.map((t, i) => (
+            <figure key={t.name} className="bg-surface border border-border rounded-3xl p-6 flex flex-col gap-5 animate-scale-in hover:-translate-y-0.5 hover:shadow-md transition-all duration-200" style={{ animationDelay: `${i * 70}ms`, opacity: 0 }}>
               <blockquote className="text-sm text-ink leading-relaxed flex-1">{t.body}</blockquote>
               <figcaption className="flex items-center gap-3">
                 <Avatar name={t.name.split(' ').pop()} size="md" />

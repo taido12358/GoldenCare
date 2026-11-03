@@ -75,7 +75,7 @@ export function MemoryEditCard({ familyId, memory, canEdit, onSaved }: Props) {
   }
 
   return (
-    <section aria-label="Sửa kỷ niệm" className="rounded-3xl border border-border bg-surface p-5 space-y-4">
+    <section aria-label="Sửa kỷ niệm" className="rounded-3xl border border-border bg-surface p-5 space-y-4 animate-scale-in" style={{ opacity: 0 }}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-ink">Sửa kỷ niệm</h2>
         {aiPhoto && memory.photos.length > 0 && (

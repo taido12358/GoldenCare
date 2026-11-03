@@ -194,7 +194,7 @@ export default function TimelinePage() {
   // Thiết kế `05 · Timeline & Kỷ niệm` → "Dòng thời gian — lọc theo người" (đường vào duy nhất: /memories?person=).
   return (
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         {(personFilter || uploaderFilter) && <Avatar name={personName || '?'} size="xl" className="ring-4 ring-white/40 flex-shrink-0" />}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold uppercase tracking-[0.1em]">{personFilter ? 'Dòng thời gian của' : uploaderFilter ? 'Kỷ niệm do' : 'Khoảnh khắc gia đình'}</p>
@@ -279,7 +279,8 @@ export default function TimelinePage() {
                 key={m.id}
                 padding="none"
                 hoverLift
-                className="!rounded-3xl overflow-hidden bg-surface border border-border/60 group cursor-pointer flex flex-col"
+                className="!rounded-3xl overflow-hidden bg-surface border border-border/60 group cursor-pointer flex flex-col animate-scale-in"
+                style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}
                 onClick={() => navigate(`/memories/${m.id}`)}
               >
                 <LazyImage

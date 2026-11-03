@@ -123,7 +123,7 @@ export default function StepsPage() {
         <StateError title="Chưa tải được số bước hôm nay" onRetry={() => { setPageLoading(true); loadToday(); loadHistory() }} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          <section className={`${card} space-y-6`} aria-label="Hôm nay">
+          <section className={`${card} space-y-6 animate-scale-in`} style={{ animationDelay: '80ms', opacity: 0 }} aria-label="Hôm nay">
             <div className="flex flex-col items-center">
               <Ring value={curSteps} max={chartGoal} color={palette.primary.DEFAULT} size={200}>
                 <div className="text-center">
@@ -156,7 +156,7 @@ export default function StepsPage() {
             <Button onClick={handleSave} loading={loading} className="w-full">Lưu số bước</Button>
           </section>
 
-          <section className={card} aria-labelledby="steps-hist">
+          <section className={`${card} animate-slide-up`} style={{ animationDelay: '130ms', opacity: 0 }} aria-labelledby="steps-hist">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="min-w-0">
                 <h2 id="steps-hist" className="font-sans text-lg font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={18} className="text-primary" /> {chartDays} ngày gần đây</h2>

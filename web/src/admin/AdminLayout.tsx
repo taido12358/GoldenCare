@@ -27,20 +27,23 @@ export function AdminLayout() {
   const handleLogout = () => { logout(); navigate('/login', { replace: true }) }
 
   const nav = (onNavigate?: () => void) => (
-    <nav className="pt-10 pl-[18px] space-y-[30px]" aria-label="Điều hướng quản trị">
-      {NAV.map(item => (
+    <nav className="pt-10 pl-[18px] space-y-[6px]" aria-label="Điều hướng quản trị">
+      {NAV.map((item, i) => (
         <NavLink
           key={item.to}
           to={item.to}
           end={item.end}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold transition-colors duration-200 ${
-              isActive ? 'bg-surface text-primary' : 'text-warm-200 hover:text-white'
+            `flex items-center gap-[13px] h-[48px] pl-[26px] pr-3 rounded-l-[23px] text-sm font-semibold transition-all duration-200 animate-slide-right ${
+              isActive
+                ? 'bg-surface text-primary shadow-sm'
+                : 'text-warm-200 hover:text-white hover:bg-white/10 hover:pl-[30px]'
             }`
           }
+          style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}
         >
-          {({ isActive }) => (<><Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />{item.label}</>)}
+          {({ isActive }) => (<><Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} className="flex-shrink-0" />{item.label}</>)}
         </NavLink>
       ))}
     </nav>
@@ -65,7 +68,7 @@ export function AdminLayout() {
 
   return (
     <div className="admin-print-root flex h-screen bg-bg overflow-hidden">
-      <aside className="print:hidden hidden md:flex flex-col w-[180px] bg-primary flex-shrink-0">
+      <aside className="print:hidden hidden md:flex flex-col w-[180px] bg-primary flex-shrink-0 animate-slide-right">
         {brand}
         {nav()}
         {footer}

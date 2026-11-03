@@ -38,10 +38,10 @@ export default function MyCardsPage() {
           {cards.map(c => {
             const t = getTemplate(c.template)
             return (
-              <li key={c.id}>
+              <li key={c.id} className="animate-slide-up" style={{ animationDelay: `${cards.indexOf(c) * 50}ms`, opacity: 0 }}>
                 <Link
                   to={`/thiep/${c.id}/qr`} state={{ recipient: c.recipient_name, template: c.template }}
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-white p-3.5 transition hover:border-primary-mid hover:shadow-md"
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-white p-3.5 transition-all duration-200 hover:border-primary-mid hover:shadow-md hover:-translate-y-0.5"
                 >
                   <span className="flex h-12 w-12 flex-none items-center justify-center rounded-xl" style={{ background: `linear-gradient(135deg,${t.env[0]}66,${t.env[1]}44)` }}>
                     <TemplateGlyph id={t.id} color={t.accent} size={30} />

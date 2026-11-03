@@ -100,8 +100,8 @@ export default function JoinFamilyPage() {
 
       <AuthSplitLayout>
         <SetupStepper currentStep={2} />
-        <h2 className="text-[22px] font-extrabold text-ink leading-tight">Nhập mã mời</h2>
-        <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+        <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Nhập mã mời</h2>
+        <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>
           Mã gồm 6 ký tự, do người tạo gia đình gửi cho bạn qua Zalo hoặc tin nhắn.
         </p>
 
@@ -111,7 +111,7 @@ export default function JoinFamilyPage() {
             <p className="text-sm font-semibold text-ink-soft">Đang tham gia gia đình…</p>
           </div>
         ) : (
-          <form onSubmit={handleJoin} className="mt-6 flex flex-col gap-4">
+          <form onSubmit={handleJoin} className="mt-6 flex flex-col gap-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
             <OtpCells
               label="Mã mời"
               mode="alnum"

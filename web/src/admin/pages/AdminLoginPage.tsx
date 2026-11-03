@@ -44,13 +44,13 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen flex bg-surface p-4 gap-6">
-      <div className="hidden md:flex md:w-[55%] rounded-[30px] bg-figma-auth relative overflow-hidden flex-shrink-0">
+      <div className="hidden md:flex md:w-[55%] rounded-[30px] bg-figma-auth relative overflow-hidden flex-shrink-0 animate-fade-in">
         <div className="relative z-10 flex flex-col justify-between p-10 lg:p-14 w-full">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 animate-slide-down" style={{ animationDelay: '100ms', opacity: 0 }}>
             <Logo sizeClass="w-10 h-10" rounded="rounded-xl" boxClass="bg-white/25 shadow-none" />
             <p className="font-semibold text-white text-lg tracking-tight">Golden Memories</p>
           </div>
-          <div>
+          <div className="animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
             <p className="text-sm font-medium text-ink mb-3">Khu vực quản trị</p>
             <h1 className="text-3xl lg:text-[38px] leading-tight font-semibold text-ink tracking-[-0.04em]">
               Theo dõi và quản lý toàn hệ thống Golden Memories.
@@ -60,15 +60,15 @@ export default function AdminLoginPage() {
       </div>
 
       <div className="flex-1 flex items-center justify-center p-2 md:p-10">
-        <form onSubmit={submit} className="w-full max-w-[400px] space-y-6" noValidate>
-          <div>
+        <form onSubmit={submit} className="w-full max-w-[400px] space-y-6 animate-scale-in" style={{ animationDelay: '80ms', opacity: 0 }} noValidate>
+          <div className="animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
             <h2 className="text-[34px] leading-tight font-semibold text-ink tracking-[-0.04em]">Đăng nhập quản trị</h2>
             <p className="text-sm text-ink-soft mt-3 leading-relaxed">
               Chỉ dành cho quản trị viên. Mọi lần đăng nhập đều được ghi lại.
             </p>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
             <label htmlFor="admin-email" className="text-sm font-medium text-ink">Email</label>
             <input
               id="admin-email"
@@ -81,7 +81,7 @@ export default function AdminLoginPage() {
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
             <label htmlFor="admin-password" className="text-sm font-medium text-ink">Mật khẩu</label>
             <div className="relative">
               <input
@@ -105,12 +105,14 @@ export default function AdminLoginPage() {
           </div>
 
           {error && (
-            <p role="alert" className="text-sm font-semibold text-danger bg-danger-light rounded-[12px] px-4 py-3">{error}</p>
+            <p role="alert" className="text-sm font-semibold text-danger bg-danger-light rounded-[12px] px-4 py-3 animate-shake">{error}</p>
           )}
 
-          <Button type="submit" variant="dark" size="lg" className="w-full h-[54px]" loading={loading} disabled={!email || !password}>
+          <div className="animate-slide-up" style={{ animationDelay: '260ms', opacity: 0 }}>
+          <Button type="submit" variant="dark" size="lg" className="w-full h-[54px] active:scale-[0.98] transition-transform" loading={loading} disabled={!email || !password}>
             Đăng nhập
           </Button>
+          </div>
         </form>
       </div>
     </div>

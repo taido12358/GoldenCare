@@ -167,7 +167,7 @@ export default function PhotosPage() {
     `px-4 py-2 rounded-full text-sm font-bold transition-colors ${on ? 'bg-surface text-primary-dark shadow-sm' : 'text-ink-soft hover:text-ink'}`
 
   return (
-    <div className={`${isElder ? 'max-w-[960px]' : 'max-w-[1376px]'} mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6`}>
+    <div className={`${isElder ? 'max-w-[960px]' : 'max-w-[1376px]'} mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in`}>
       {/* Banner */}
       <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
         <div className="flex-1 min-w-0">
@@ -247,7 +247,7 @@ export default function PhotosPage() {
       ) : (
         <div className="space-y-8">
           {groups.map((g, gi) => (
-            <section key={`${g.month}-${gi}`} aria-label={monthTitle(g.month)} className="space-y-4">
+            <section key={`${g.month}-${gi}`} aria-label={monthTitle(g.month)} className="space-y-4 animate-fade-in" style={{ animationDelay: `${gi * 80}ms`, opacity: 0 }}>
               <div className="flex items-baseline gap-3">
                 <h2 className={`font-sans font-extrabold text-ink ${isElder ? 'text-[28px]' : 'text-xl'}`}>{monthTitle(g.month)}</h2>
                 <span className={`font-bold text-ink-soft ${isElder ? 'text-2xl' : 'text-sm'}`}>{g.items.length} ảnh</span>
@@ -259,7 +259,8 @@ export default function PhotosPage() {
                     key={photo.id}
                     onClick={() => setOpenIndex(index)}
                     aria-label={`Xem ảnh ${photo.memory_title || ''}`.trim()}
-                    className={`block w-full mb-2.5 md:mb-4 break-inside-avoid overflow-hidden rounded-[14px] md:rounded-2xl bg-primary-light hover:brightness-95 transition-[filter] ${MASONRY_ASPECT[index % MASONRY_ASPECT.length]}`}
+                    className={`block w-full mb-2.5 md:mb-4 break-inside-avoid overflow-hidden rounded-[14px] md:rounded-2xl bg-primary-light hover:brightness-95 transition-all duration-200 hover:scale-[1.02] hover:shadow-md animate-scale-in ${MASONRY_ASPECT[index % MASONRY_ASPECT.length]}`}
+                    style={{ animationDelay: `${(index % 8) * 35}ms`, opacity: 0 }}
                   >
                     <img src={photo.thumbnail_url} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </button>

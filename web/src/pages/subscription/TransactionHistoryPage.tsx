@@ -48,7 +48,7 @@ export default function TransactionHistoryPage() {
   if (isElder) return <Navigate to="/elder-home" replace />
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <SubPageHeader backTo="/settings" backLabel="Quay lại Cài đặt" icon="history" title="Lịch sử giao dịch" subtitle="Toàn bộ giao dịch mua và gia hạn gói của gia đình" />
 
       {loading ? (
@@ -59,10 +59,10 @@ export default function TransactionHistoryPage() {
         <StateEmpty icon="receipt" title="Chưa có giao dịch nào" message="Các lần mua hoặc gia hạn gói sẽ hiện ở đây." actionLabel="Xem các gói" onAction={() => navigate('/subscription')} />
       ) : (
         <div className="space-y-3">
-          {txns.map(t => {
+          {txns.map((t, i) => {
             const s = STATUS_CONFIG[t.status] ?? { label: t.status, color: 'gray' as const }
             return (
-              <div key={t.id} className="bg-surface rounded-4xl border border-border p-4 md:p-5 flex items-center gap-4">
+              <div key={t.id} className="bg-surface rounded-4xl border border-border p-4 md:p-5 flex items-center gap-4 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                 <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="wallet" size={20} /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-extrabold text-ink">Gói {planLabel(t.plan)}</p>

@@ -84,13 +84,13 @@ export default function AddElderPage() {
   }
 
   return (
-    <div className="max-w-[948px] mx-auto px-4 md:px-7 lg:px-6 py-6 md:py-7 space-y-4">
+    <div className="max-w-[948px] mx-auto px-4 md:px-7 lg:px-6 py-6 md:py-7 space-y-4 animate-fade-in">
       <SubPageHeader backTo="/family-group" backLabel="Quay lại Gia đình" icon="qr-code" title="Thêm ông bà vào gia đình" subtitle="Ông bà không cần email, không cần mật khẩu — chỉ quét một mã" />
 
       {/* Thiết kế `10 · Cài đặt & Gói dịch vụ` → "Thêm ông bà — QR ghép cặp": Bước 1 (biểu mẫu) | Bước 2 (mã QR, 360px).
           Mã chỉ có sau khi server tạo tài khoản, nên trước đó cột phải là khung chờ — không hiện mã giả. */}
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
-        <section className={card} aria-labelledby="ae-step1">
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '80ms', opacity: 0 }} aria-labelledby="ae-step1">
           <h2 id="ae-step1" className="font-display text-lg font-bold text-ink">Bước 1 — Nhập tên ông bà</h2>
 
           {(seats || limitHit) && !result && (

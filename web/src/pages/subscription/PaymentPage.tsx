@@ -47,13 +47,13 @@ export default function PaymentPage() {
   if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <SubPageHeader backTo="/subscription" backLabel="Quay lại Gói dịch vụ" icon="wallet" title="Thanh toán" subtitle="Chuyển khoản qua mã QR — gói kích hoạt ngay khi ngân hàng xác nhận" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
       <div className="space-y-4">
       {/* Gói đã chọn */}
-      <div className="bg-figma-gradient text-on-primary rounded-4xl p-5 md:p-6">
+      <div className="bg-figma-gradient text-on-primary rounded-4xl p-5 md:p-6 animate-scale-in" style={{ animationDelay: '60ms', opacity: 0 }}>
         <div className="flex justify-between items-center">
           <div>
             <p className="font-extrabold text-lg">Gói {plan.label}</p>
@@ -76,10 +76,10 @@ export default function PaymentPage() {
       </div>
 
       {/* Phương thức thanh toán */}
-      <section className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3" aria-label="Phương thức thanh toán">
+      <section className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }} aria-label="Phương thức thanh toán">
         <p className="font-bold text-ink ml-0.5">Phương thức thanh toán</p>
-        {PAYMENT_METHODS.map(pm => (
-          <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-[transform,border-color,background-color] active:scale-98 ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-warm-50'}`}>
+        {PAYMENT_METHODS.map((pm, i) => (
+          <label key={pm.id} className={`flex items-center gap-3 p-3.5 rounded-2xl cursor-pointer border-2 transition-[transform,border-color,background-color] active:scale-98 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm ${method === pm.id ? 'border-primary bg-primary-light' : 'border-border/70 hover:bg-warm-50'}`} style={{ animationDelay: `${160 + i * 40}ms`, opacity: 0 }}>
             <input type="radio" name="payment" value={pm.id} checked={method === pm.id} onChange={() => setMethod(pm.id)} className="sr-only" />
             <span className="w-10 h-10 rounded-xl bg-surface text-primary-dark flex items-center justify-center flex-shrink-0"><Icon name="qr-code" size={22} /></span>
             <span className="font-bold text-ink-soft">{pm.label}</span>

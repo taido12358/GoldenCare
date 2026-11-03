@@ -42,7 +42,7 @@ export function PageHeader({
   ) : null
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-slide-down" style={{ opacity: 0 }}>
       {back}
       <HeaderBanner size={hero ? 'hero' : 'compact'} editable={editableCover}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

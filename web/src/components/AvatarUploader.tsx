@@ -24,7 +24,7 @@ export function AvatarUploader({ size = 112, className = '' }: AvatarUploaderPro
   }
 
   return (
-    <div className={`relative inline-block ${className}`} style={{ width: size, height: size }}>
+    <div className={`relative inline-block animate-scale-in ${className}`} style={{ width: size, height: size, opacity: 0 }}>
       <button
         type="button"
         onClick={() => fileRef.current?.click()}

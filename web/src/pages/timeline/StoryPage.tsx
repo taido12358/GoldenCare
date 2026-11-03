@@ -65,22 +65,22 @@ export default function StoryPage() {
 
   return (
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white animate-fade-in">
         <p className="text-sm font-bold uppercase tracking-[0.1em]">Kể chuyện</p>
-        <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight">Giữ lại giọng của ông bà</h1>
+        <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>Giữ lại giọng của ông bà</h1>
         <p className="mt-1 text-base text-white/90">Ghi âm một câu chuyện, ứng dụng tự chuyển thành chữ để con cháu đọc lại sau này.</p>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
-        <section aria-label="Ghi âm" className="bg-surface border border-border rounded-3xl p-5 md:p-6">
+        <section aria-label="Ghi âm" className="bg-surface border border-border rounded-3xl p-5 md:p-6 animate-scale-in" style={{ animationDelay: '100ms', opacity: 0 }}>
           <VoiceRecorder onSave={onSave} saving={saving} large={false} />
         </section>
         <div className="space-y-5">
           <section className="bg-surface border border-border rounded-3xl p-5 space-y-3">
             <h2 className="font-sans text-lg font-extrabold text-ink">Gợi ý để kể</h2>
             <ul className="space-y-2 text-sm text-ink-soft">
-              {ideas.map(t => (
-                <li key={t} className="flex items-start gap-2"><Icon name="chat-circle" size={18} className="text-primary-dark flex-shrink-0 mt-0.5" /> {t}</li>
+              {ideas.map((t, i) => (
+                <li key={t} className="flex items-start gap-2 animate-slide-right" style={{ animationDelay: `${i * 45}ms`, opacity: 0 }}><Icon name="chat-circle" size={18} className="text-primary-dark flex-shrink-0 mt-0.5" /> {t}</li>
               ))}
             </ul>
           </section>

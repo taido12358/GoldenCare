@@ -27,8 +27,8 @@ const OCCASION_LABELS: Record<string, string> = {
 interface StatTileProps { icon: IconName; label: string; value: ReactNode; sub?: string }
 function StatTile({ icon, label, value, sub }: StatTileProps) {
   return (
-    <Card padding="none" className="p-5 flex items-center gap-4">
-      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0">
+    <Card padding="none" className="p-5 flex items-center gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-default">
+      <div className="w-[50px] h-[50px] rounded-[10px] bg-primary-light text-primary flex items-center justify-center flex-shrink-0 transition-transform duration-200 hover:scale-110">
         <Icon name={icon} size={26} />
       </div>
       <div className="min-w-0">
@@ -44,13 +44,13 @@ function StatTile({ icon, label, value, sub }: StatTileProps) {
 function BreakdownRow({ label, n, total }: { label: string; n: number; total: number }) {
   const pct = total > 0 ? Math.round((n / total) * 1000) / 10 : 0
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex justify-between items-center text-sm">
         <span className="font-medium text-ink">{label}</span>
         <span className="text-ink-soft font-semibold">{fmt(n)} <span className="text-muted font-normal">({pct}%)</span></span>
       </div>
       <div className="h-2 rounded-full bg-warm-100 overflow-hidden">
-        <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-primary transition-all duration-700 delay-300" style={{ width: `${pct}%` }} />
       </div>
     </div>
   )
@@ -107,27 +107,35 @@ export default function AdminGreetingsPage() {
         <>
           {/* ── Tổng quan thiệp ── */}
           <div className="admin-print-section space-y-[15px]">
-            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest">Tổng quan</p>
+            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest animate-fade-in">Tổng quan</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="mail-heart" label="Tổng thiệp đã tạo" value={<CountUp value={stats.total} />} />
-              <StatTile icon="calendar" label="Tạo hôm nay" value={<CountUp value={stats.today} />} />
-              <StatTile icon="chart-bar" label="Tạo trong 7 ngày" value={<CountUp value={stats.last_7d} />} />
-              <StatTile icon="clock" label="Tạo trong 30 ngày" value={<CountUp value={stats.last_30d} />} />
+              {([
+                { icon: 'mail-heart' as const, label: 'Tổng thiệp đã tạo',   value: <CountUp value={stats.total} /> },
+                { icon: 'calendar'  as const, label: 'Tạo hôm nay',          value: <CountUp value={stats.today} /> },
+                { icon: 'chart-bar' as const, label: 'Tạo trong 7 ngày',     value: <CountUp value={stats.last_7d} /> },
+                { icon: 'clock'     as const, label: 'Tạo trong 30 ngày',    value: <CountUp value={stats.last_30d} /> },
+              ] as const).map((t, i) => (
+                <div key={t.label} className="animate-scale-in" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
+                  <StatTile icon={t.icon} label={t.label} value={t.value} />
+                </div>
+              ))}
             </div>
           </div>
 
           {/* ── Thống kê lượt xem / nhận ── */}
           <div className="admin-print-section space-y-[15px]">
-            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest">Lượt xem &amp; Nhận thiệp</p>
+            <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest animate-fade-in" style={{ animationDelay: '200ms', opacity: 0 }}>Lượt xem &amp; Nhận thiệp</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="eye" label="Tổng lượt xem" value={<CountUp value={stats.total_views} />}
-                sub="Lượt người nhận mở thiệp" />
-              <StatTile icon="check-circle" label="Thiệp đã được xem" value={<CountUp value={stats.cards_viewed} />}
-                sub={stats.total > 0 ? `${Math.round((stats.cards_viewed / stats.total) * 100)}% tổng thiệp` : undefined} />
-              <StatTile icon="chart-bar" label="Trung bình lượt xem" value={`${stats.avg_views.toFixed(1)}x`}
-                sub="mỗi thiệp" />
-              <StatTile icon="user-circle" label="Thiệp ẩn danh" value={<CountUp value={stats.anon_cards} />}
-                sub={stats.total > 0 ? `${Math.round((stats.anon_cards / stats.total) * 100)}% gửi chưa đăng nhập` : undefined} />
+              {([
+                { icon: 'eye'          as const, label: 'Tổng lượt xem',       value: <CountUp value={stats.total_views} />,   sub: 'Lượt người nhận mở thiệp' },
+                { icon: 'check-circle' as const, label: 'Thiệp đã được xem',   value: <CountUp value={stats.cards_viewed} />,  sub: stats.total > 0 ? `${Math.round((stats.cards_viewed / stats.total) * 100)}% tổng thiệp` : undefined },
+                { icon: 'chart-bar'    as const, label: 'Trung bình lượt xem', value: `${stats.avg_views.toFixed(1)}x`,        sub: 'mỗi thiệp' },
+                { icon: 'user-circle'  as const, label: 'Thiệp ẩn danh',       value: <CountUp value={stats.anon_cards} />,    sub: stats.total > 0 ? `${Math.round((stats.anon_cards / stats.total) * 100)}% gửi chưa đăng nhập` : undefined },
+              ] as const).map((t, i) => (
+                <div key={t.label} className="animate-scale-in" style={{ animationDelay: `${240 + i * 60}ms`, opacity: 0 }}>
+                  <StatTile icon={t.icon} label={t.label} value={t.value} sub={t.sub} />
+                </div>
+              ))}
             </div>
           </div>
 

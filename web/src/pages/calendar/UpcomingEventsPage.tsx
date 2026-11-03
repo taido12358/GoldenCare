@@ -57,7 +57,7 @@ export default function UpcomingEventsPage() {
 
   // Thiết kế `06 · Lịch & Sự kiện` → "Sự kiện sắp tới". Mỗi hàng có ngày dương + âm (ràng buộc iv).
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <CalendarSubHeader icon="calendar" title="Sự kiện sắp tới" subtitle="Ngày giỗ, sinh nhật và các dịp của cả gia đình" />
 
       <div className="flex flex-wrap items-center gap-3">
@@ -92,8 +92,8 @@ export default function UpcomingEventsPage() {
         />
       ) : (
         <ul className="space-y-3">
-          {events.map(ev => (
-            <li key={ev.id + ev.solar_date}>
+          {events.map((ev, i) => (
+            <li key={ev.id + ev.solar_date} className="animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
               <EventListRow ev={ev} otherBranch={ev.family_id !== currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} />
             </li>
           ))}

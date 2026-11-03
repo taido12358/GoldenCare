@@ -105,7 +105,7 @@ export default function WaterTrackerPage() {
         <StateError title="Chưa tải được lượng nước hôm nay" onRetry={() => { setPageLoading(true); loadToday(); loadHistory() }} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] gap-5 md:gap-4 items-start">
-          <section className={`${card} space-y-3`} aria-labelledby="water-today">
+          <section className={`${card} space-y-3 animate-scale-in`} style={{ animationDelay: '80ms', opacity: 0 }} aria-labelledby="water-today">
             <h2 id="water-today" className="font-display text-lg font-bold text-ink">Hôm nay</h2>
             <div className="rounded-3xl bg-info-light py-5 text-center text-info">
               <p className="font-display text-[32px] md:text-[40px] font-extrabold leading-[1.4]"><CountUp value={intake} /> ml</p>
@@ -139,7 +139,7 @@ export default function WaterTrackerPage() {
           </section>
 
           <div className="space-y-4">
-            <section className={`${card} space-y-2`} aria-labelledby="water-goal">
+            <section className={`${card} space-y-2 animate-slide-up`} style={{ animationDelay: '120ms', opacity: 0 }} aria-labelledby="water-goal">
               <h2 id="water-goal" className="font-display text-[17px] font-bold text-ink">Mục tiêu mỗi ngày</h2>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Mục tiêu mỗi ngày">
                 {GOAL_CHOICES.map(g => (
@@ -152,11 +152,11 @@ export default function WaterTrackerPage() {
               </div>
             </section>
 
-            <section className={`${card} space-y-2`} aria-labelledby="water-hist">
+            <section className={`${card} space-y-2 animate-slide-up`} style={{ animationDelay: '160ms', opacity: 0 }} aria-labelledby="water-hist">
               <h2 id="water-hist" className="font-display text-[17px] font-bold text-ink">{CHART_DAYS} ngày gần đây</h2>
               <ul className="flex items-end gap-3 h-[156px] pt-1" aria-label={`Lượng nước ${CHART_DAYS} ngày gần đây`}>
                 {days.map((d, i) => (
-                  <li key={i} className="flex-1 h-full flex flex-col justify-end items-center gap-1">
+                  <li key={i} className="flex-1 h-full flex flex-col justify-end items-center gap-1 animate-scale-in" style={{ animationDelay: `${i * 25}ms`, opacity: 0 }}>
                     <span className="sr-only">{d.label}: {d.value.toLocaleString('vi-VN')} ml</span>
                     <div aria-hidden className={`w-full rounded-lg ${d.today ? 'bg-info' : 'bg-info-light'}`} style={{ height: `${Math.max(d.value > 0 ? 4 : 2, (d.value / chartMax) * 135)}px` }} />
                     <span aria-hidden className="text-[11px] font-extrabold text-ink-soft leading-[15px]">{d.label}</span>

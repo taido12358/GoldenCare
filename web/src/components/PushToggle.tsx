@@ -33,7 +33,7 @@ export function PushToggle() {
 
   const canToggle = state === 'on' || state === 'off'
   return (
-    <div className="py-4 space-y-3">
+    <div className="py-4 space-y-3 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex items-center gap-3">
         <span className="w-11 h-11 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="bell" size={22} /></span>
         <div className="min-w-0 flex-1">

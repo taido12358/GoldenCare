@@ -287,10 +287,10 @@ export default function CalendarPage() {
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5">
       {/* Banner lịch */}
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em]">Lịch gia đình</p>
-          <h1 className="mt-1 font-display text-[28px] md:text-[34px] font-extrabold leading-tight capitalize">{periodLabel}</h1>
+          <p className="text-xs font-extrabold uppercase tracking-[0.12em] animate-fade-in" style={{ animationDelay: '60ms', opacity: 0 }}>Lịch gia đình</p>
+          <h1 className="mt-1 font-display text-[28px] md:text-[34px] font-extrabold leading-tight capitalize animate-slide-down" style={{ animationDelay: '100ms', opacity: 0 }}>{periodLabel}</h1>
           <p className="mt-1 text-[15px] text-white/90">Sinh nhật, ngày giỗ, lễ Tết và ảnh kỷ niệm — tất cả ở một nơi, có cả ngày âm.</p>
         </div>
         <div className="self-start md:self-auto flex flex-wrap gap-2">
@@ -401,7 +401,7 @@ export default function CalendarPage() {
                       ref={isThisMonth ? currentMonthRef : undefined}
                       onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
                       aria-label={`Tháng ${format(mDate, 'M')}: ${evs.length} sự kiện${photos ? `, ${photos} ảnh` : ''}`}
-                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary transition-colors ${isThisMonth ? 'border-primary' : 'border-border'}`}
+                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${isThisMonth ? 'border-primary' : 'border-border'}`}
                     >
                       <div className="flex items-center justify-between mb-3">
                         <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
@@ -455,14 +455,14 @@ export default function CalendarPage() {
                   )}
                   {selectedEvents.length > 0 && (
                     <ul className="space-y-2">
-                      {selectedEvents.map(ev => (
-                        <li key={ev.id}><EventRow ev={ev} currentFamilyId={currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} onDelete={() => setPendingDeleteId(ev.id)} /></li>
+                      {selectedEvents.map((ev, i) => (
+                        <li key={ev.id} className="animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}><EventRow ev={ev} currentFamilyId={currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} onDelete={() => setPendingDeleteId(ev.id)} /></li>
                       ))}
                     </ul>
                   )}
                   {selectedMemories.length > 0 && (
                     <ul className="space-y-2">
-                      {selectedMemories.map(m => <li key={m.id}><MemoryCard memory={m} onClick={() => navigate(`/memories/${m.id}`)} /></li>)}
+                      {selectedMemories.map((m, i) => <li key={m.id} className="animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}><MemoryCard memory={m} onClick={() => navigate(`/memories/${m.id}`)} /></li>)}
                     </ul>
                   )}
                   {(selectedGreetings > 0 || selectedMeds > 0) && (
@@ -499,9 +499,9 @@ export default function CalendarPage() {
                 <p className="text-sm text-ink-soft">60 ngày tới chưa có ngày đặc biệt nào.</p>
               ) : (
                 <ul className="space-y-2">
-                  {upcoming.slice(0, 6).map(ev => (
-                    <li key={ev.id + dayKey(ev)}>
-                      <button type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 px-3 py-2.5 text-left hover:brightness-[0.98]">
+                  {upcoming.slice(0, 6).map((ev, i) => (
+                    <li key={ev.id + dayKey(ev)} className="animate-slide-right" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+                      <button type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 px-3 py-2.5 text-left hover:brightness-[0.98] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm">
                         <DateBadge ev={ev} />
                         <span className="flex-1 min-w-0">
                           <span className="block text-sm font-bold text-ink truncate">{ev.title}</span>
@@ -669,7 +669,7 @@ function MonthPicker({ label, anchor, yearMode, onPick, onPickYear }: {
 function MemoryCard({ memory, onClick }: { memory: RangeMemory; onClick: () => void }) {
   const src = memory.cover_photo_url ?? memory.thumbnails[0] ?? null
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 bg-warm-50 rounded-2xl p-2.5 text-left hover:brightness-[0.98]">
+    <button onClick={onClick} className="w-full flex items-center gap-3 bg-warm-50 rounded-2xl p-2.5 text-left hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
       {src ? (
         <img src={src} alt="" loading="lazy" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
       ) : (

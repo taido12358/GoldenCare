@@ -20,7 +20,7 @@ export function CardShell({ children, scene = false, style }: ShellProps) {
       className={scene ? 'gm-scene' : 'min-h-screen min-h-[100dvh] bg-gradient-to-b from-warm-50 via-white to-primary-light/40'}
       style={style}
     >
-      <header className="relative z-10 mx-auto flex max-w-md items-center justify-between px-4 pt-5">
+      <header className="relative z-10 mx-auto flex max-w-md items-center justify-between px-4 pt-5 animate-slide-down" style={{ opacity: 0 }}>
         <Link to="/" className="flex items-center gap-2.5" aria-label="Golden Memories — trang chủ thiệp">
           <img src="/gm-logo.png" alt="" className="h-9 w-auto" />
           <span className="leading-tight">

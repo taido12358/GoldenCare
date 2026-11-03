@@ -38,7 +38,7 @@ export function AudioPlayerBar({ src, durationSec = 0, big }: AudioPlayerBarProp
   const pct = total > 0 ? Math.min(100, (current / total) * 100) : 0
 
   return (
-    <div className={`flex items-center rounded-2xl bg-warm-50 ${big ? 'gap-4 p-3' : 'gap-3 px-3 py-2.5'}`}>
+    <div className={`flex items-center rounded-2xl bg-warm-50 animate-slide-up ${big ? 'gap-4 p-3' : 'gap-3 px-3 py-2.5'}`} style={{ opacity: 0 }}>
       <audio
         ref={ref}
         src={src}

@@ -84,12 +84,12 @@ export default function ProfileSetupPage() {
   return (
     <AuthSplitLayout>
       <SetupStepper currentStep={1} />
-      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Vài thông tin về bạn</h2>
-      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Vài thông tin về bạn</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>
         Tên và ảnh giúp người thân nhận ra bạn trong gia đình. Bạn có thể đổi lại bất cứ lúc nào.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5">
+      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-5 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
         <div className="flex items-center gap-4">
           <div className="flex-shrink-0"><AvatarUploader size={88} /></div>
           <div>

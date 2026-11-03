@@ -61,7 +61,7 @@ export default function WelcomePage() {
         <span className="font-display font-extrabold text-primary-dark text-lg leading-[0.95]">Golden<br />Memories</span>
       </Link>
 
-      <main className="w-full max-w-[620px] bg-surface border border-border rounded-4xl p-6 md:p-10 space-y-6 text-center">
+      <main className="w-full max-w-[620px] bg-surface border border-border rounded-4xl p-6 md:p-10 space-y-6 text-center animate-scale-in">
         <span className="mx-auto inline-flex h-14 w-24 items-center justify-center rounded-full bg-figma-gradient text-white">
           <Icon name="check" size={32} weight="bold" />
         </span>
@@ -75,7 +75,7 @@ export default function WelcomePage() {
             <h2 className="font-sans text-sm font-bold text-primary-dark">Mã mời của gia đình</h2>
             <p className="flex justify-center gap-2" aria-label={`Mã mời ${code.split('').join(' ')}`}>
               {code.split('').map((ch, i) => (
-                <span key={i} aria-hidden className="w-11 h-12 rounded-xl bg-surface border border-border flex items-center justify-center text-xl font-extrabold text-ink">{ch}</span>
+                <span key={i} aria-hidden className="w-11 h-12 rounded-xl bg-surface border border-border flex items-center justify-center text-xl font-extrabold text-ink animate-bounce-in" style={{ animationDelay: `${200 + i * 50}ms`, opacity: 0 }}>{ch}</span>
               ))}
             </p>
             <div className="flex flex-wrap justify-center gap-2">

@@ -257,7 +257,7 @@ export default function GettingStartedPage() {
   const COUNT_WORD = ['Không', 'Một', 'Hai', 'Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy']
   return (
     <div className="max-w-[632px] lg:max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold uppercase tracking-[0.12em]">Bắt đầu cùng nhau</p>
           <h1 className="mt-1 font-display text-[26px] md:text-[36px] font-extrabold leading-tight">
@@ -281,13 +281,13 @@ export default function GettingStartedPage() {
       )}
 
       <ul className="space-y-4">
-        {stepList.map(id => {
+        {stepList.map((id, i) => {
           const step = steps[id]
           const meta = STEP_META[id]
           const isDone = step.done
           const isSkipped = step.skipped
           return (
-            <li key={id} className={`rounded-3xl border px-5 py-4 space-y-3 ${isDone ? 'bg-sage-light border-sage/40' : 'bg-surface border-border'}`}>
+            <li key={id} className={`rounded-3xl border px-5 py-4 space-y-3 animate-slide-up transition-all duration-200 ${isDone ? 'bg-sage-light border-sage/40' : 'bg-surface border-border hover:-translate-y-0.5 hover:shadow-sm'}`} style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
               <div className="flex flex-wrap items-center gap-4">
                 <span className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ${isDone ? 'bg-sage text-white' : 'bg-primary-light text-primary-dark'}`}>
                   <Icon name={isDone ? 'check' : meta.icon} size={22} weight={isDone ? 'bold' : 'regular'} />

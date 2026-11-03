@@ -117,8 +117,8 @@ export default function AssistantPage() {
         <div className="space-y-3">
           <p className={`font-semibold text-ink-soft ${size}`}>Bác chạm vào câu hỏi mẫu:</p>
           <div className="grid gap-3">
-            {SUGGESTIONS.map(s => (
-              <button key={s} onClick={() => ask(s)} className={`text-left rounded-2xl border border-border bg-surface px-5 py-4 min-h-[56px] font-semibold text-ink hover:bg-primary-light transition-colors ${size}`}>{s}</button>
+            {SUGGESTIONS.map((s, i) => (
+              <button key={s} onClick={() => ask(s)} className={`text-left rounded-2xl border border-border bg-surface px-5 py-4 min-h-[56px] font-semibold text-ink hover:bg-primary-light transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm animate-slide-up ${size}`} style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>{s}</button>
             ))}
           </div>
         </div>
@@ -131,7 +131,8 @@ export default function AssistantPage() {
           aria-live="polite"
           role={emergency ? 'alert' : 'region'}
           aria-label="Câu trả lời của trợ lý"
-          className={`rounded-3xl border p-6 space-y-4 ${emergency ? 'border-danger bg-danger-light' : 'border-border bg-surface'}`}
+          className={`rounded-3xl border p-6 space-y-4 animate-scale-in ${emergency ? 'border-danger bg-danger-light' : 'border-border bg-surface'}`}
+          style={{ opacity: 0 }}
         >
           <p className={`font-semibold text-ink-soft ${size}`}>Bác hỏi: “{asked}”</p>
           <p className={`font-bold leading-relaxed ${emergency ? 'text-danger' : 'text-ink'} ${isElder ? 'text-2xl' : 'text-xl'}`}>{answer.text}</p>
