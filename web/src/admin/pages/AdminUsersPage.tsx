@@ -206,8 +206,12 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className={loading ? 'opacity-60 transition-opacity' : ''}>
-              {users.map(u => (
-                <tr key={u.id} className={`border-b border-border/60 ${u.is_locked ? 'opacity-60' : ''}`}>
+              {users.map((u, i) => (
+                <tr
+                  key={u.id}
+                  className={`border-b border-border/60 animate-slide-up transition-colors duration-150 hover:bg-warm-50/60 ${u.is_locked ? 'opacity-60' : ''}`}
+                  style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}
+                >
                   <td className="py-3 pr-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Avatar src={u.avatar_url} name={u.name} size="sm" />
