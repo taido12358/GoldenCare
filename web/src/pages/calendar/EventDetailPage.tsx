@@ -270,7 +270,7 @@ export default function EventDetailPage() {
                       <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)} aria-label={`Đã xong: ${t.title}`}
                         className="rounded border-border w-5 h-5 text-sage focus:ring-sage/20 cursor-pointer" />
                       <span className={`flex-1 text-sm ${isDone(t) ? 'line-through text-ink-soft' : 'font-semibold text-ink'}`}>{t.title}</span>
-                      <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger"><Icon name="x" size={16} /></button>
+                      <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger hover:scale-110 transition-all duration-150"><Icon name="x" size={16} /></button>
                     </li>
                   ))}
                 </ul>
@@ -298,7 +298,7 @@ export default function EventDetailPage() {
                         {inv.phone && <span className="block text-xs text-ink-soft">{inv.phone}</span>}
                       </span>
                       <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex-shrink-0">{STATUS_LABELS[inv.status]}</button>
-                      <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger flex-shrink-0"><Icon name="x" size={16} /></button>
+                      <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger hover:scale-110 flex-shrink-0 transition-all duration-150"><Icon name="x" size={16} /></button>
                     </li>
                   ))}
                 </ul>

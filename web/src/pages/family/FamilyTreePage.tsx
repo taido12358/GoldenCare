@@ -387,7 +387,7 @@ export default function FamilyTreePage() {
               <Icon name="user-plus" size={18} /> Thêm nhiều người
             </button>
           )}
-          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface/20 border border-surface/40 text-sm font-extrabold hover:bg-surface/30">
+          <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface/20 border border-surface/40 text-sm font-extrabold hover:bg-surface/30 hover:scale-105 transition-all duration-200">
             <Icon name="download" size={18} /> Xuất / In
           </button>
         </div>

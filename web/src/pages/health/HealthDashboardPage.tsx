@@ -373,7 +373,7 @@ function MyHealth() {
             { label: 'Quản lý uống thuốc', icon: 'pill' as const, to: '/health/medications', cls: 'bg-sage-light', iconCls: 'text-sage-dark' },
             { label: 'Chỉ số cơ thể BMI', icon: 'scale' as const, to: '/health/bmi', cls: 'bg-tint-yellow', iconCls: 'text-secondary-dark' },
           ].map(item => (
-            <Link key={item.to} to={item.to} className={`rounded-3xl p-5 min-h-[88px] flex items-center gap-3 border border-border hover:brightness-[0.98] transition-[filter] ${item.cls}`}>
+            <Link key={item.to} to={item.to} className={`rounded-3xl p-5 min-h-[88px] flex items-center gap-3 border border-border hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${item.cls}`}>
               <Icon name={item.icon} size={28} className={`${item.iconCls} flex-shrink-0`} />
               <span className="text-[15px] font-extrabold text-ink leading-snug">{item.label}</span>
             </Link>

@@ -112,7 +112,7 @@ function ConversationList() {
           ) : (
             <ul className="space-y-2">
               <li>
-                <button onClick={() => navigate('/greetings/family')} className="w-full flex items-center gap-3 rounded-2.5xl bg-primary-light px-3 py-3 text-left hover:brightness-[0.98]">
+                <button onClick={() => navigate('/greetings/family')} className="w-full flex items-center gap-3 rounded-2.5xl bg-primary-light px-3 py-3 text-left hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                   <span className="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0"><Icon name="users" size={24} /></span>
                   <ConvText
                     name="Cả nhà"

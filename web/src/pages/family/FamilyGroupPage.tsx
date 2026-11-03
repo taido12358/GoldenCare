@@ -240,7 +240,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
         <section className={card} aria-labelledby="fg-leave">
           <h2 id="fg-leave" className="font-sans text-base font-extrabold text-ink">Rời gia đình này</h2>
           <p className="text-sm text-ink-soft mt-1 mb-3">Dữ liệu gia đình không bị xoá. Bạn có thể tham gia lại bằng mã mời bất kỳ lúc nào.</p>
-          <button type="button" onClick={() => setPendingLeave(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-danger-light hover:text-danger hover:border-danger/30">
+          <button type="button" onClick={() => setPendingLeave(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-danger-light hover:text-danger hover:border-danger/30 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             <Icon name="logout" size={16} /> Rời gia đình
           </button>
         </section>

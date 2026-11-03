@@ -190,7 +190,7 @@ export default function ElderCarePage() {
 
             <div className="flex flex-col sm:flex-row gap-2.5">
               {phone ? (
-                <a href={`tel:${phone}`} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-[16px] bg-primary text-white hover:bg-primary-dark shadow-md flex-1">
+                <a href={`tel:${phone}`} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-[16px] bg-primary text-white hover:bg-primary-dark hover:-translate-y-0.5 hover:shadow-lg shadow-md flex-1 transition-all duration-200">
                   <Icon name="phone" size={16} /> Gọi {member.name} ({phone})
                 </a>
               ) : (
