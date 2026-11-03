@@ -101,13 +101,13 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
         <p className={`font-medium text-ink-soft ${isElder ? 'text-2xl' : 'text-sm'}`}>Chưa có câu chuyện nào. Ghi âm lời kể của người thân để cả nhà cùng nghe lại nhé.</p>
       )}
 
-      {audio.map(a => {
+      {audio.map((a, i) => {
         const mine = a.created_by.id === user.id
         const canEdit = mine || !isElder
         const canDelete = mine || currentFamily.my_role === 'admin'
         const src = a.transcript_source ?? 'none'
         return (
-          <article key={a.id} className="rounded-3xl border border-border bg-surface p-5 space-y-3">
+          <article key={a.id} className="rounded-3xl border border-border bg-surface p-5 space-y-3 animate-slide-up" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
             <div className="flex items-center justify-between gap-3">
               <p className={`font-bold text-ink ${isElder ? 'text-2xl' : 'text-sm'}`}>{a.created_by.name ?? 'Người thân'} kể <span className="font-medium text-ink-soft">· {formatDuration(a.duration_sec)}</span></p>
               {canDelete && (

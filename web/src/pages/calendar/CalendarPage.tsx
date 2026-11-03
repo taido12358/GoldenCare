@@ -669,7 +669,7 @@ function MonthPicker({ label, anchor, yearMode, onPick, onPickYear }: {
 function MemoryCard({ memory, onClick }: { memory: RangeMemory; onClick: () => void }) {
   const src = memory.cover_photo_url ?? memory.thumbnails[0] ?? null
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-3 bg-warm-50 rounded-2xl p-2.5 text-left hover:brightness-[0.98]">
+    <button onClick={onClick} className="w-full flex items-center gap-3 bg-warm-50 rounded-2xl p-2.5 text-left hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
       {src ? (
         <img src={src} alt="" loading="lazy" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
       ) : (
