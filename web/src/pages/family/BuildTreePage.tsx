@@ -130,15 +130,15 @@ export default function BuildTreePage() {
           <section className="space-y-1">
             <h3 className="text-sm font-bold text-ink">Cha/mẹ nhỏ tuổi hơn con ({health.age_warnings_total})</h3>
             {health.age_warnings.length === 0 && <p className="text-sm text-muted">Không có.</p>}
-            <ul className="text-sm text-ink-soft space-y-1">{health.age_warnings.map(a => (
-              <li key={`${a.child_id}-${a.parent_id}`}><Link className="font-semibold text-primary hover:underline" to={`/family-tree/people/${a.child_id}`}>{a.child_name}</Link> — cha/mẹ <strong>{a.parent_name}</strong> chỉ hơn {Math.max(0, a.years)} tuổi</li>
+            <ul className="text-sm text-ink-soft space-y-1">{health.age_warnings.map((a, ai) => (
+              <li key={`${a.child_id}-${a.parent_id}`} className="animate-slide-right" style={{ animationDelay: `${ai * 30}ms`, opacity: 0 }}><Link className="font-semibold text-primary hover:underline" to={`/family-tree/people/${a.child_id}`}>{a.child_name}</Link> — cha/mẹ <strong>{a.parent_name}</strong> chỉ hơn {Math.max(0, a.years)} tuổi</li>
             ))}</ul>
           </section>
           <section className="space-y-1">
             <h3 className="text-sm font-bold text-ink">Có thể bị trùng người ({health.possible_duplicates.length})</h3>
             {health.possible_duplicates.length === 0 && <p className="text-sm text-muted">Không có.</p>}
-            <ul className="text-sm text-ink-soft space-y-1">{health.possible_duplicates.map(d => (
-              <li key={d.name}><strong>{d.name}</strong>: {d.people.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<Link className="text-primary hover:underline" to={`/family-tree/people/${p.id}`}>{p.birth_year ?? 'chưa rõ năm sinh'}</Link></span>)}</li>
+            <ul className="text-sm text-ink-soft space-y-1">{health.possible_duplicates.map((d, di) => (
+              <li key={d.name} className="animate-slide-right" style={{ animationDelay: `${di * 30}ms`, opacity: 0 }}><strong>{d.name}</strong>: {d.people.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<Link className="text-primary hover:underline" to={`/family-tree/people/${p.id}`}>{p.birth_year ?? 'chưa rõ năm sinh'}</Link></span>)}</li>
             ))}</ul>
           </section>
           <div className="flex gap-2"><Button variant="outline" onClick={() => void refresh()}>Làm mới</Button><Button onClick={() => navigate('/family-tree')}>Hoàn tất — xem cây</Button></div>
