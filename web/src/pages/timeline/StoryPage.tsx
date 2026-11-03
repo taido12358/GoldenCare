@@ -84,10 +84,10 @@ export default function StoryPage() {
               ))}
             </ul>
           </section>
-          <section className="bg-primary-light rounded-3xl p-5 space-y-2">
+          <section className="bg-primary-light rounded-3xl p-5 space-y-2 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
             <h2 className="font-sans text-lg font-extrabold text-ink">Sau khi lưu</h2>
             <p className="text-sm text-ink">Câu chuyện thành một kỷ niệm mới của gia đình. Chữ do máy nhận dạng có thể sai — bạn sửa lại được trong trang kỷ niệm.</p>
-            <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline">Xem các kỷ niệm đã có</button>
+            <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline hover:-translate-y-0.5 transition-all duration-200 inline-block">Xem các kỷ niệm đã có</button>
           </section>
         </div>
       </div>
