@@ -46,7 +46,7 @@ interface BubbleProps {
 export function ChatBubble({ m, showSender = false, onReact, onRetry, onOpenPhoto, large = false }: BubbleProps) {
   const meta = large ? 'text-2xl' : 'text-[11px]'
   return (
-    <div className={`flex gap-2 items-end ${m.mine ? 'flex-row-reverse' : 'flex-row'}`}>
+    <div className={`flex gap-2 items-end animate-fade-in ${m.mine ? 'flex-row-reverse' : 'flex-row'}`} style={{ opacity: 0 }}>
       {!m.mine && showSender && <Avatar src={m.senderAvatar} name={m.senderName} size="sm" className="flex-shrink-0 mb-5" />}
       <div className={`max-w-[82%] sm:max-w-[70%] flex flex-col gap-1 ${m.mine ? 'items-end' : 'items-start'}`}>
         {!m.mine && showSender && <span className={`${large ? 'text-2xl' : 'text-xs'} font-bold text-ink-soft ml-1`}>{m.senderName}</span>}

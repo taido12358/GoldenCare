@@ -74,8 +74,9 @@ export function OtpCells({ value, onChange, onComplete, mode = 'digits', error, 
           onChange={e => handleChange(i, e.target.value)}
           onKeyDown={e => handleKeyDown(i, e)}
           onPaste={e => handlePaste(i, e)}
-          className={`w-full max-w-[52px] h-14 text-center text-2xl font-extrabold rounded-2xl border-2 text-ink transition-[border-color,box-shadow] focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:opacity-60
+          className={`w-full max-w-[52px] h-14 text-center text-2xl font-extrabold rounded-2xl border-2 text-ink transition-[border-color,box-shadow] focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 disabled:opacity-60 animate-bounce-in
             ${error ? 'border-danger' : d ? 'border-primary-light bg-primary-light' : 'border-border bg-surface'}`}
+          style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}
         />
       ))}
     </div>
