@@ -91,8 +91,8 @@ export default function AboutPage() {
           subtitle="Golden Memories bắt đầu từ một câu hỏi: vì sao ông bà có điện thoại thông minh nhưng vẫn không dùng được ứng dụng nào của con cháu?"
         >
           <dl className="mt-8 flex flex-wrap justify-center gap-10 md:gap-14">
-            {TEAM_STATS.map(s => (
-              <div key={s.label} className="flex flex-col-reverse items-center gap-1">
+            {TEAM_STATS.map((s, i) => (
+              <div key={s.label} className="flex flex-col-reverse items-center gap-1 animate-scale-in" style={{ animationDelay: `${80 + i * 60}ms`, opacity: 0 }}>
                 <dt className="text-xs text-ink-soft">{s.label}</dt>
                 <dd className="font-display text-[32px] font-extrabold text-primary-dark leading-none">{s.value}</dd>
               </div>
@@ -135,8 +135,8 @@ export default function AboutPage() {
             </p>
             <TeamPhoto />
             <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {TEAM.map(m => (
-                <li key={m.name} className="bg-primary-light border border-border rounded-2.5xl px-4 py-6 flex flex-col items-center gap-3">
+              {TEAM.map((m, i) => (
+                <li key={m.name} className="bg-primary-light border border-border rounded-2.5xl px-4 py-6 flex flex-col items-center gap-3 animate-scale-in hover:-translate-y-1 hover:shadow-md transition-all duration-200" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
                   <MemberPhoto name={m.name} photo={m.photo} />
                   <span>
                     <span className="block text-sm md:text-base font-bold text-ink leading-tight">{m.name}</span>
@@ -155,8 +155,8 @@ export default function AboutPage() {
           <div className="max-w-[1176px] mx-auto">
             <h2 className="text-center font-display text-[28px] md:text-[36px] font-extrabold text-ink">Ba điều chúng tôi không đánh đổi</h2>
             <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-              {PROMISES.map(p => (
-                <div key={p.title} className="bg-surface border border-border rounded-3xl p-6">
+              {PROMISES.map((p, i) => (
+                <div key={p.title} className="bg-surface border border-border rounded-3xl p-6 animate-scale-in hover:-translate-y-0.5 hover:shadow-md transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
                   <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={p.icon} size={22} /></span>
                   <h3 className="mt-4 font-sans text-base font-extrabold text-ink">{p.title}</h3>
                   <p className="mt-2 text-sm text-ink-soft leading-relaxed">{p.desc}</p>
@@ -164,8 +164,8 @@ export default function AboutPage() {
               ))}
             </div>
             <dl className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-              {FACTS.map(f => (
-                <div key={f.label} className="bg-surface border border-border rounded-3xl px-4 py-6 text-center flex flex-col-reverse gap-1">
+              {FACTS.map((f, i) => (
+                <div key={f.label} className="bg-surface border border-border rounded-3xl px-4 py-6 text-center flex flex-col-reverse gap-1 animate-scale-in" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
                   <dt className="text-xs text-ink-soft">{f.label}</dt>
                   <dd className="text-lg font-extrabold text-primary-dark">{f.value}</dd>
                 </div>
