@@ -276,15 +276,16 @@ export default function MedicationPage() {
       {/* Chọn người */}
       {members.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" role="group" aria-label="Xem lịch thuốc của">
-          {members.map(m => (
+          {members.map((m, mi) => (
             <button
               key={m.user_id}
               type="button"
               onClick={() => setSelectedUserId(m.user_id)}
               aria-pressed={selectedUserId === m.user_id}
-              className={`flex-shrink-0 min-h-[40px] px-4 rounded-full text-sm font-bold transition-colors ${
-                selectedUserId === m.user_id ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-surface border border-border text-ink-soft hover:bg-warm-50'
+              className={`flex-shrink-0 min-h-[40px] px-4 rounded-full text-sm font-bold transition-all duration-200 animate-scale-in hover:-translate-y-0.5 ${
+                selectedUserId === m.user_id ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-surface border border-border text-ink-soft hover:bg-warm-50 hover:shadow-sm'
               }`}
+              style={{ animationDelay: `${mi * 40}ms`, opacity: 0 }}
             >
               {m.user_id === user?.id ? 'Tôi' : m.name}
             </button>
