@@ -240,7 +240,7 @@ export default function ChatPage() {
               <Avatar src={other?.avatar_url} name={other?.name} size={big ? 'xl' : 'lg'} />
             )}
             <div className="min-w-0 flex-1">
-              <h1 className={`${big ? 'text-[28px]' : 'text-[17px]'} font-sans font-extrabold text-ink truncate`}>{title}</h1>
+              <h1 className={`${big ? 'text-[28px] font-display' : 'text-[17px] font-sans'} font-extrabold text-ink truncate`}>{title}</h1>
               {subtitle && <p className={`${big ? 'text-2xl' : 'text-xs'} text-ink-soft truncate`}>{subtitle}</p>}
             </div>
             {!familyMode && other && !big && (

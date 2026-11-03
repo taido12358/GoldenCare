@@ -249,7 +249,7 @@ export default function PhotosPage() {
           {groups.map((g, gi) => (
             <section key={`${g.month}-${gi}`} aria-label={monthTitle(g.month)} className="space-y-4 animate-fade-in" style={{ animationDelay: `${gi * 80}ms`, opacity: 0 }}>
               <div className="flex items-baseline gap-3">
-                <h2 className={`font-sans font-extrabold text-ink ${isElder ? 'text-[28px]' : 'text-xl'}`}>{monthTitle(g.month)}</h2>
+                <h2 className={`font-display font-extrabold text-ink ${isElder ? 'text-[28px]' : 'text-xl'}`}>{monthTitle(g.month)}</h2>
                 <span className={`font-bold text-ink-soft ${isElder ? 'text-2xl' : 'text-sm'}`}>{g.items.length} ảnh</span>
               </div>
               {/* Masonry: 2 cột < 768 · 3 cột 768–1279 · 4 cột ≥ 1280 */}

@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
           </div>
           <div className="animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
             <p className="text-sm font-medium text-ink mb-3">Khu vực quản trị</p>
-            <h1 className="text-3xl lg:text-[38px] leading-tight font-semibold text-ink tracking-[-0.04em]">
+            <h1 className="text-3xl lg:text-[38px] leading-tight font-display font-extrabold text-ink tracking-[-0.04em]">
               Theo dõi và quản lý toàn hệ thống Golden Memories.
             </h1>
           </div>
@@ -62,7 +62,7 @@ export default function AdminLoginPage() {
       <div className="flex-1 flex items-center justify-center p-2 md:p-10">
         <form onSubmit={submit} className="w-full max-w-[400px] space-y-6 animate-scale-in" style={{ animationDelay: '80ms', opacity: 0 }} noValidate>
           <div className="animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
-            <h2 className="text-[34px] leading-tight font-semibold text-ink tracking-[-0.04em]">Đăng nhập quản trị</h2>
+            <h2 className="text-[34px] leading-tight font-display font-extrabold text-ink tracking-[-0.04em]">Đăng nhập quản trị</h2>
             <p className="text-sm text-ink-soft mt-3 leading-relaxed">
               Chỉ dành cho quản trị viên. Mọi lần đăng nhập đều được ghi lại.
             </p>

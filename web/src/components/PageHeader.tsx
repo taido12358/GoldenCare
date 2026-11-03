@@ -54,7 +54,7 @@ export function PageHeader({
             )}
             <div className="min-w-0">
               {eyebrow && <p className="text-sm font-medium uppercase tracking-[0.18em] text-white/90 mb-1.5">{eyebrow}</p>}
-              <h1 className={`${hero ? 'text-2xl md:text-[34px] tracking-[-0.06em]' : 'text-xl md:text-2xl tracking-tight'} leading-tight font-semibold`}>{title}</h1>
+              <h1 className={`${hero ? 'text-2xl md:text-[34px] tracking-[-0.06em]' : 'text-xl md:text-2xl tracking-tight'} leading-tight font-display font-extrabold`}>{title}</h1>
               {subtitle && <p className={`${hero ? 'text-sm mt-2.5' : 'text-[13px] mt-1'} font-medium text-white/90`}>{subtitle}</p>}
             </div>
           </div>

@@ -57,7 +57,7 @@ export default function AdminOverviewPage() {
       {/* Hàng tiêu đề + nút xuất PDF */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Tổng quan hệ thống</h1>
+          <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight">Tổng quan hệ thống</h1>
           <p className="hidden print:block text-xs text-ink-soft mt-1">Xuất ngày {printDate} · goldenmemories.vn</p>
         </div>
         <button

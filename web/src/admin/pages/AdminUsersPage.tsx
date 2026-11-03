@@ -126,7 +126,7 @@ export default function AdminUsersPage() {
     <div className="space-y-[26px] animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Người dùng ({fmt(total)})</h1>
+          <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight">Người dùng ({fmt(total)})</h1>
           {demoTotal > 0 && (
             <p className="text-xs font-medium text-ink-soft mt-1">
               Có {fmt(demoTotal)} tài khoản <b>demo</b> (gắn nhãn, không tính vào số liệu tổng quan).

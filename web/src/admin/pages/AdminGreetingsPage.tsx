@@ -88,7 +88,7 @@ export default function AdminGreetingsPage() {
       {/* Tiêu đề */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Thiệp lời chúc</h1>
+          <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight">Thiệp lời chúc</h1>
           <p className="text-sm text-ink-soft mt-1">guiyeuthuong.goldenmemories.vn</p>
           <p className="hidden print:block text-xs text-ink-soft mt-1">Xuất ngày {printDate} · goldenmemories.vn</p>
         </div>
