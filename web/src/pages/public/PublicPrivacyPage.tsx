@@ -113,7 +113,7 @@ export default function PublicPrivacyPage() {
       {SECTIONS.map((s, idx) => (
         <LegalSection key={s.id} id={s.id} index={idx + 1} title={s.title.replace(/^\d+\. /, '')}>
           {s.items.map((item, j) => (
-            <p key={j}>
+            <p key={j} className="animate-slide-up" style={{ animationDelay: `${j * 30}ms`, opacity: 0 }}>
               {item.label && <strong className="font-bold text-ink">{item.label}</strong>} {item.desc}
             </p>
           ))}

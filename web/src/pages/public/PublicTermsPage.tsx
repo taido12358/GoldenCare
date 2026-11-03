@@ -127,7 +127,7 @@ export default function PublicTermsPage() {
               <p className="font-bold text-ink mb-2">Bạn được phép sử dụng {APP_NAME} để:</p>
               <ul className="space-y-2">
                 {s.allowed.map((item, j) => (
-                  <li key={j} className="flex items-start gap-2.5">
+                  <li key={j} className="flex items-start gap-2.5 animate-slide-right" style={{ animationDelay: `${j * 40}ms`, opacity: 0 }}>
                     <Icon name="check" size={18} className="text-sage flex-shrink-0 mt-0.5" /> {item}
                   </li>
                 ))}
@@ -143,7 +143,7 @@ export default function PublicTermsPage() {
               <p className="font-bold text-ink">Các hành vi bị cấm bao gồm:</p>
               <ul className="space-y-2">
                 {s.forbidden.map((item, j) => (
-                  <li key={j} className="flex items-start gap-2.5 text-ink">
+                  <li key={j} className="flex items-start gap-2.5 text-ink animate-slide-right" style={{ animationDelay: `${j * 40}ms`, opacity: 0 }}>
                     <Icon name="x" size={18} className="text-danger flex-shrink-0 mt-0.5" /> {item}
                   </li>
                 ))}
