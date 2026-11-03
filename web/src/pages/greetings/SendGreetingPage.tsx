@@ -206,15 +206,15 @@ export default function SendGreetingPage() {
             <p className="rounded-2xl bg-warm-50 px-4 py-4 text-sm text-ink-soft">Chưa có thành viên nào khác trong gia đình để gửi lời chúc.</p>
           ) : (
             <ul className="space-y-2" role="group" aria-label="Chọn người nhận">
-              {recipients.map(m => {
+              {recipients.map((m, i) => {
                 const on = selected.includes(m.user_id)
                 return (
-                  <li key={m.user_id}>
+                  <li key={m.user_id} className="animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
                     <button
                       type="button"
                       onClick={() => toggle(m.user_id)}
                       aria-pressed={on}
-                      className={`w-full flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition-colors ${on ? 'border-primary bg-primary-light' : 'border-border hover:bg-warm-50'}`}
+                      className={`w-full flex items-center gap-3 p-3 rounded-2xl border-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${on ? 'border-primary bg-primary-light' : 'border-border hover:bg-warm-50'}`}
                     >
                       <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border-2 ${on ? 'bg-primary border-primary text-on-primary' : 'border-border bg-surface'}`}>
                         {on && <Icon name="check" size={16} weight="bold" />}

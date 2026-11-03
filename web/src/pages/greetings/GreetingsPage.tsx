@@ -123,9 +123,9 @@ function ConversationList() {
                   />
                 </button>
               </li>
-              {items.map(c => (
-                <li key={c.id}>
-                  <button onClick={() => navigate(`/greetings/${c.id}`)} className="w-full flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 text-left hover:brightness-[0.98]">
+              {items.map((c, i) => (
+                <li key={c.id} className="animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
+                  <button onClick={() => navigate(`/greetings/${c.id}`)} className="w-full flex items-center gap-3 rounded-2.5xl bg-warm-50 px-3 py-3 text-left transition-all duration-200 hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm">
                     <Avatar src={c.avatar_url} name={c.name} size="lg" />
                     <ConvText
                       name={c.name ?? 'Thành viên'}
