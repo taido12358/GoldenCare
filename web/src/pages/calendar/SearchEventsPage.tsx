@@ -65,8 +65,8 @@ export default function SearchEventsPage() {
         <>
           <p className="text-[13px] font-extrabold text-ink-soft">{results.length} kết quả cho “{q.trim()}”</p>
           <ul className="space-y-3">
-            {results.map(ev => (
-              <li key={ev.id + ev.solar_date}>
+            {results.map((ev, i) => (
+              <li key={ev.id + ev.solar_date} className="animate-slide-up" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
                 <EventListRow ev={ev} otherBranch={ev.family_id !== currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} />
               </li>
             ))}

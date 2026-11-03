@@ -455,8 +455,8 @@ export default function CalendarPage() {
                   )}
                   {selectedEvents.length > 0 && (
                     <ul className="space-y-2">
-                      {selectedEvents.map(ev => (
-                        <li key={ev.id}><EventRow ev={ev} currentFamilyId={currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} onDelete={() => setPendingDeleteId(ev.id)} /></li>
+                      {selectedEvents.map((ev, i) => (
+                        <li key={ev.id} className="animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}><EventRow ev={ev} currentFamilyId={currentFamily?.id} onOpen={() => navigate(`/calendar/event/${ev.id}`)} onDelete={() => setPendingDeleteId(ev.id)} /></li>
                       ))}
                     </ul>
                   )}
@@ -499,9 +499,9 @@ export default function CalendarPage() {
                 <p className="text-sm text-ink-soft">60 ngày tới chưa có ngày đặc biệt nào.</p>
               ) : (
                 <ul className="space-y-2">
-                  {upcoming.slice(0, 6).map(ev => (
-                    <li key={ev.id + dayKey(ev)}>
-                      <button type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 px-3 py-2.5 text-left hover:brightness-[0.98]">
+                  {upcoming.slice(0, 6).map((ev, i) => (
+                    <li key={ev.id + dayKey(ev)} className="animate-slide-right" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+                      <button type="button" onClick={() => navigate(`/calendar/event/${ev.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 px-3 py-2.5 text-left hover:brightness-[0.98] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm">
                         <DateBadge ev={ev} />
                         <span className="flex-1 min-w-0">
                           <span className="block text-sm font-bold text-ink truncate">{ev.title}</span>
