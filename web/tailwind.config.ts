@@ -85,11 +85,9 @@ export default {
   theme: {
     extend: {
       colors: {...palette, ...adaptiveColors},
-      // Font của thiết kế Figma: Montserrat Alternates cho toàn bộ giao diện.
       fontFamily: {
-        // Thiết kế đã nghiệm thu: Nunito cho chữ thân, Baloo 2 cho tiêu đề.
-        sans: ['Nunito', 'system-ui', 'sans-serif'],
-        display: ['"Baloo 2"', 'Nunito', 'system-ui', 'sans-serif'],
+        sans: ['"Montserrat Alternates"', 'system-ui', 'sans-serif'],
+        display: ['"Montserrat Alternates"', 'system-ui', 'sans-serif'],
       },
       // Thang bo góc của thiết kế: 8/12/16/20/24/28/32 + 999 (nút bo tròn = rounded-full).
       // lg 8 · xl 12 · 2xl 16 · [20] · 3xl 24 · 4xl 28 · 5xl 32. Thẻ dùng 24.
