@@ -77,7 +77,7 @@ export function MemoryAudioSection({ memoryId, audio, onChanged }: MemoryAudioSe
   }
 
   return (
-    <section aria-label="Kể chuyện" className="space-y-4">
+    <section aria-label="Kể chuyện" className="space-y-4 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={`font-bold text-ink flex items-center gap-2 ${isElder ? 'text-[28px]' : 'text-lg'}`}>
           <Icon name="microphone" size={isElder ? 28 : 18} className="text-primary" /> Kể chuyện
