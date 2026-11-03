@@ -256,7 +256,7 @@ export default function GettingStartedPage() {
   // (xong: nền xanh nhạt, icon tròn xanh · chưa: nền trắng, icon kem, nút làm ngay).
   const COUNT_WORD = ['Không', 'Một', 'Hai', 'Ba', 'Bốn', 'Năm', 'Sáu', 'Bảy']
   return (
-    <div className="max-w-[632px] lg:max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[632px] lg:max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold uppercase tracking-[0.12em]">Bắt đầu cùng nhau</p>
