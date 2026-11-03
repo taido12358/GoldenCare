@@ -314,8 +314,8 @@ function MyHealth() {
           {latestBmi ? (
             <>
               {/* Giá trị và phân loại lấy nguyên từ server — không tự tính lại ở client. */}
-              <div className="flex items-end gap-3 flex-wrap" id="h-bmi">
-                <p className="font-display text-[36px] font-extrabold text-ink leading-none">{Number(latestBmi.bmi).toFixed(1)}</p>
+              <div className="flex items-end gap-3 flex-wrap animate-scale-in" id="h-bmi" style={{ opacity: 0 }}>
+                <p className="font-display text-[36px] font-extrabold text-ink leading-none animate-number-pop" style={{ animationDelay: '60ms' }}>{Number(latestBmi.bmi).toFixed(1)}</p>
                 <span className="mb-1 px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-extrabold">{latestBmi.bmi_category}</span>
                 <span className="mb-1 text-sm text-ink-soft">{Number(latestBmi.weight_kg)} kg · {Number(latestBmi.height_cm)} cm · đo {(() => { const d = new Date(latestBmi.recorded_at); return `${d.getDate()}/${d.getMonth() + 1}` })()}</span>
               </div>
@@ -510,7 +510,7 @@ function EldersHealth() {
 
 function ElderStat({ icon, label, value, warn }: { icon: IconName; label: string; value: string; warn?: boolean }) {
   return (
-    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0 }}>
       <Icon name={icon} size={22} className={`flex-shrink-0 ${warn ? 'text-danger' : 'text-primary-dark'}`} />
       <span className="flex-1 min-w-0">
         <span className="block text-xs font-semibold text-ink-soft">{label}</span>
