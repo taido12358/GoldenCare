@@ -50,7 +50,7 @@ export default function YearInReviewPage() {
   // Thiết kế `05 · Timeline & Kỷ niệm` → "Năm nhìn lại".
   return (
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-bold uppercase tracking-[0.1em]">Golden Memories</p>
           <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight">Năm nhìn lại {year}</h1>
@@ -86,10 +86,16 @@ export default function YearInReviewPage() {
       ) : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatTile icon="camera" label="Kỷ niệm đã lưu" value={String(review.total_memories)} />
-            <StatTile icon="images" label="Bức ảnh đã chụp" value={String(review.total_photos)} tone="bg-warm-100" iconCls="text-primary-dark" />
-            <StatTile icon="mail-heart" label="Lời chúc đã gửi" value={String(review.total_greetings)} tone="bg-danger-light" iconCls="text-danger" />
-            <StatTile icon="calendar" label="Ngày lễ, ngày giỗ" value={String(review.total_family_events)} tone="bg-sage-light" iconCls="text-sage" />
+            {([
+              { icon: 'camera'     as const, label: 'Kỷ niệm đã lưu', value: String(review.total_memories), tone: undefined, iconCls: undefined },
+              { icon: 'images'     as const, label: 'Bức ảnh đã chụp', value: String(review.total_photos), tone: 'bg-warm-100', iconCls: 'text-primary-dark' },
+              { icon: 'mail-heart' as const, label: 'Lời chúc đã gửi', value: String(review.total_greetings), tone: 'bg-danger-light', iconCls: 'text-danger' },
+              { icon: 'calendar'   as const, label: 'Ngày lễ, ngày giỗ', value: String(review.total_family_events), tone: 'bg-sage-light', iconCls: 'text-sage' },
+            ] as const).map((t, i) => (
+              <div key={t.label} className="animate-scale-in" style={{ animationDelay: `${80 + i * 55}ms`, opacity: 0 }}>
+                <StatTile icon={t.icon} label={t.label} value={t.value} tone={t.tone} iconCls={t.iconCls ?? undefined} />
+              </div>
+            ))}
           </div>
 
           {review.top_contributor && (

@@ -78,7 +78,7 @@ export default function AddEventPage() {
         <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline">
           <Icon name="arrow-left" size={18} /> Quay lại
         </button>
-        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight">
+        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight animate-slide-down">
           {editId ? 'Sửa ngày đặc biệt' : 'Thêm vào nhà mình'}
         </h1>
         {!editId && (

@@ -368,10 +368,10 @@ export default function FamilyTreePage() {
       </Link>
 
       {/* Thiết kế `09 · Gia đình & Gia phả` → "Cây gia phả": banner số người / số đời / số nhánh + hành động. */}
-      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4">
+      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 flex flex-col md:flex-row md:items-center gap-4 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-extrabold tracking-[0.12em] opacity-90">CÂY GIA PHẢ</p>
-          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight">Cây gia phả dòng họ</h1>
+          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>Cây gia phả dòng họ</h1>
           {data && (
             <ul className="mt-2 flex flex-wrap gap-2 text-sm font-bold">
               <li className="px-3 py-1 rounded-full bg-surface/20">{data.total_persons} người</li>

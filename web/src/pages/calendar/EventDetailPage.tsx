@@ -215,7 +215,7 @@ export default function EventDetailPage() {
         <Icon name="arrow-left" size={18} /> Quay lại Lịch
       </Link>
 
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         <div className="flex-1 min-w-0 space-y-1.5">
           {et && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold">
@@ -223,7 +223,7 @@ export default function EventDetailPage() {
               {event?.category_name || et.label}
             </span>
           )}
-          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight break-words">{event?.title || 'Sự kiện'}</h1>
+          <h1 className="font-display text-[26px] md:text-[32px] font-extrabold leading-tight break-words animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>{event?.title || 'Sự kiện'}</h1>
           {event && (
             <p className="text-sm font-bold">
               <span className="capitalize">{solarText}</span> · {eventLunarLabel(event).replace(' âm', '')} âm lịch

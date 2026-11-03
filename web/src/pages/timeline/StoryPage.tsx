@@ -65,14 +65,14 @@ export default function StoryPage() {
 
   return (
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white animate-fade-in">
         <p className="text-sm font-bold uppercase tracking-[0.1em]">Kể chuyện</p>
-        <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight">Giữ lại giọng của ông bà</h1>
+        <h1 className="mt-1 font-display text-[28px] md:text-[36px] font-extrabold leading-tight animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>Giữ lại giọng của ông bà</h1>
         <p className="mt-1 text-base text-white/90">Ghi âm một câu chuyện, ứng dụng tự chuyển thành chữ để con cháu đọc lại sau này.</p>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
-        <section aria-label="Ghi âm" className="bg-surface border border-border rounded-3xl p-5 md:p-6">
+        <section aria-label="Ghi âm" className="bg-surface border border-border rounded-3xl p-5 md:p-6 animate-scale-in" style={{ animationDelay: '100ms', opacity: 0 }}>
           <VoiceRecorder onSave={onSave} saving={saving} large={false} />
         </section>
         <div className="space-y-5">
