@@ -287,10 +287,10 @@ export default function CalendarPage() {
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5">
       {/* Banner lịch */}
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-9 py-6 text-white flex flex-col md:flex-row md:items-center gap-5 animate-fade-in">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-extrabold uppercase tracking-[0.12em]">Lịch gia đình</p>
-          <h1 className="mt-1 font-display text-[28px] md:text-[34px] font-extrabold leading-tight capitalize">{periodLabel}</h1>
+          <p className="text-xs font-extrabold uppercase tracking-[0.12em] animate-fade-in" style={{ animationDelay: '60ms', opacity: 0 }}>Lịch gia đình</p>
+          <h1 className="mt-1 font-display text-[28px] md:text-[34px] font-extrabold leading-tight capitalize animate-slide-down" style={{ animationDelay: '100ms', opacity: 0 }}>{periodLabel}</h1>
           <p className="mt-1 text-[15px] text-white/90">Sinh nhật, ngày giỗ, lễ Tết và ảnh kỷ niệm — tất cả ở một nơi, có cả ngày âm.</p>
         </div>
         <div className="self-start md:self-auto flex flex-wrap gap-2">

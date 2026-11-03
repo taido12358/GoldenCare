@@ -450,10 +450,10 @@ function GroupTab() {
           <p className="rounded-2.5xl bg-warm-50 px-4 py-6 text-center text-sm text-ink-soft">{search ? 'Không có nhánh nào khớp tìm kiếm.' : 'Dòng họ chưa có nhánh nào khác.'}</p>
         ) : (
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {branches.map(f => {
+            {branches.map((f, i) => {
               const mine = f.id === currentFamily?.id
               return (
-                <li key={f.id} className={`rounded-2.5xl px-4 py-4 ${mine ? 'bg-primary-light border-2 border-primary/40' : 'bg-warm-50'}`}>
+                <li key={f.id} className={`rounded-2.5xl px-4 py-4 animate-scale-in transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${mine ? 'bg-primary-light border-2 border-primary/40' : 'bg-warm-50 hover:bg-warm-100'}`} style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                   <p className="font-extrabold text-ink truncate">{f.name}{mine && <span className="ml-2 px-2 py-0.5 rounded-full bg-primary text-on-primary text-[11px] font-bold align-middle">Nhà mình</span>}</p>
                   <p className="text-xs font-semibold text-ink-soft mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span>{f.member_count} thành viên</span><span>· {f.elder_count} ông bà</span><span>· {f.memory_count} kỷ niệm</span><span>· {f.event_count} sự kiện</span>

@@ -86,7 +86,7 @@ export default function NotificationsPage() {
   // Thiết kế `04 · Trang chủ & 2 vai` → "Thông báo": banner cam + danh sách nhóm theo thời gian.
   return (
     <div className="max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-4">
+      <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-4 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.12em]">Thông báo</p>
           <h1 className="mt-1 font-display text-[26px] md:text-[32px] font-extrabold leading-tight">
@@ -121,12 +121,12 @@ export default function NotificationsPage() {
           onAction={() => navigate('/greetings/send')}
         />
       ) : (
-        groups.map(g => (
-          <section key={g.label} className="space-y-2">
+        groups.map((g, gi) => (
+          <section key={g.label} className="space-y-2 animate-slide-up" style={{ animationDelay: `${gi * 60}ms`, opacity: 0 }}>
             <h2 className="font-sans text-xs font-extrabold uppercase tracking-[0.12em] text-ink-soft">{g.label}</h2>
             <ul className="bg-surface border border-border rounded-3xl overflow-hidden divide-y divide-border">
-              {g.items.map(n => (
-                <li key={n.id}>
+              {g.items.map((n, ni) => (
+                <li key={n.id} className="animate-slide-right" style={{ animationDelay: `${gi * 60 + ni * 30}ms`, opacity: 0 }}>
                   <button
                     type="button"
                     onClick={() => openItem(n)}

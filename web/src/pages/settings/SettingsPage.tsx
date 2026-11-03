@@ -105,7 +105,7 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 animate-slide-down">
         <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary-dark flex-shrink-0"><Icon name="settings" size={24} /></span>
         <div className="min-w-0">
           <h1 className="font-display text-[26px] md:text-[30px] font-extrabold text-ink leading-tight">Cài đặt</h1>
@@ -115,7 +115,7 @@ export default function SettingsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
         {/* Cột trái */}
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
           <section className={`${card} space-y-4`} aria-labelledby="st-font">
             <div>
               <h2 id="st-font" className="font-sans text-lg font-extrabold text-ink">Cỡ chữ</h2>
@@ -162,7 +162,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Cột phải */}
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
           <Link to="/settings/profile" className={`${card} flex items-center gap-4 hover:bg-warm-50 transition-colors`}>
             <Avatar src={user?.avatar_url} name={user?.name} size="lg" />
             <span className="flex-1 min-w-0">

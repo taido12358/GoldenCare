@@ -106,8 +106,8 @@ export default function LoginPage() {
   // Thiết kế `03 · Xác thực & Onboarding` → "Đăng nhập" (Default + "Lỗi & giới hạn gửi lại").
   return (
     <AuthSplitLayout showSocial>
-      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Đăng nhập hoặc tạo tài khoản</h2>
-      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Đăng nhập hoặc tạo tài khoản</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>
         {smsEnabled ? 'Nhập email hoặc số điện thoại, chúng tôi gửi mã gồm 6 số.' : 'Nhập email, chúng tôi gửi mã gồm 6 số.'} Không cần đặt mật khẩu.
       </p>
 
@@ -124,7 +124,7 @@ export default function LoginPage() {
       )}
 
       {method === 'phone' ? (
-        <form onSubmit={handlePhoneSubmit} className="mt-5 flex flex-col gap-4">
+        <form onSubmit={handlePhoneSubmit} className="mt-5 flex flex-col gap-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
           <Input
             label="Số điện thoại của bạn"
             type="tel"
@@ -139,7 +139,7 @@ export default function LoginPage() {
           <Button type="submit" size="lg" loading={loading} disabled={cooldown > 0} className="w-full">Gửi mã đăng nhập</Button>
         </form>
       ) : (
-        <form onSubmit={handleEmailSubmit} className="mt-5 flex flex-col gap-4">
+        <form onSubmit={handleEmailSubmit} className="mt-5 flex flex-col gap-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
           <Input
             label="Email của bạn"
             type="email"

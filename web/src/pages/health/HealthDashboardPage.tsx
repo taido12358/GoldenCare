@@ -61,7 +61,7 @@ function FamilyHealth() {
 
   return (
     <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 md:py-7 flex items-center gap-4">
+      <section className="bg-figma-gradient text-on-primary rounded-4xl px-6 md:px-8 py-6 md:py-7 flex items-center gap-4 animate-fade-in">
         <span className="hidden sm:inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface/20 flex-shrink-0"><Icon name="heart-pulse" size={28} /></span>
         <div className="min-w-0">
           <p className="text-xs font-extrabold tracking-[0.12em] opacity-90">SỨC KHOẺ</p>
@@ -241,7 +241,7 @@ function MyHealth() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       {/* Cột trái */}
-      <div className="space-y-5 min-w-0">
+      <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
         <section className={card} aria-labelledby="h-meds">
           <CardTitle icon="pill" title="Thuốc hôm nay" tone="bg-sage-light text-sage-dark" action={<MoreLink to="/health/medications" label="Quản lý" />} />
           {sortedMeds.length === 0 ? (
@@ -308,7 +308,7 @@ function MyHealth() {
       </div>
 
       {/* Cột phải */}
-      <div className="space-y-5 min-w-0">
+      <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
         <section className={card} aria-labelledby="h-bmi">
           <CardTitle icon="scale" title="Chỉ số cơ thể" tone="bg-secondary-light text-secondary-dark" action={<MoreLink to="/health/bmi" label={latestBmi ? 'Cập nhật' : 'Tính BMI'} />} />
           {latestBmi ? (
