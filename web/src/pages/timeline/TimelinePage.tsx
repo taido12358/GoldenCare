@@ -205,9 +205,9 @@ export default function TimelinePage() {
         </div>
         <div className="self-start md:self-auto flex flex-wrap gap-2">
           {personFilter || uploaderFilter ? (
-            <button type="button" onClick={() => navigate('/photos')} className="px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">Bỏ lọc</button>
+            <button type="button" onClick={() => navigate('/photos')} className="px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Bỏ lọc</button>
           ) : (
-            <button type="button" onClick={quickAddMemory} disabled={creatingMemory} className="px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 disabled:opacity-60">Tạo kỷ niệm mới</button>
+            <button type="button" onClick={quickAddMemory} disabled={creatingMemory} className="px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none">Tạo kỷ niệm mới</button>
           )}
           <button type="button" onClick={() => navigate('/memories/year-review')} className="px-5 py-2.5 rounded-full border-2 border-white/60 text-sm font-bold hover:bg-white/15">Năm nhìn lại</button>
         </div>

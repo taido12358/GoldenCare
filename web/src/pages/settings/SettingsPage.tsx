@@ -221,7 +221,7 @@ export default function SettingsPage() {
           <section className="rounded-4xl border-2 border-danger/30 bg-surface p-5 md:p-6 space-y-2" aria-labelledby="st-danger">
             <h2 id="st-danger" className="font-sans text-base font-extrabold text-danger">Vùng nguy hiểm</h2>
             <p className="text-sm text-ink-soft">Xoá tài khoản là vĩnh viễn, không khôi phục được.</p>
-            <button type="button" onClick={() => { setDeleteError(''); setConfirmDelete(true) }} className="min-h-[44px] px-4 rounded-full bg-danger-light text-danger text-sm font-extrabold hover:brightness-95">Xoá tài khoản</button>
+            <button type="button" onClick={() => { setDeleteError(''); setConfirmDelete(true) }} className="min-h-[44px] px-4 rounded-full bg-danger-light text-danger text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Xoá tài khoản</button>
           </section>
 
           <p className="text-xs text-center font-bold text-ink-soft">Golden Memories v1.0.0</p>

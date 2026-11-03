@@ -261,7 +261,7 @@ export default function ChatPage() {
               <div className="max-w-2xl mx-auto space-y-3">
                 {hasOlder && (
                   <div className="text-center">
-                    <button onClick={loadOlder} disabled={loadingOlder} className={`${big ? 'text-2xl min-h-[56px]' : 'text-sm'} font-bold text-primary-dark px-4 py-2 rounded-full hover:bg-primary-light disabled:opacity-50`}>
+                    <button onClick={loadOlder} disabled={loadingOlder} className={`${big ? 'text-2xl min-h-[56px]' : 'text-sm'} font-bold text-primary-dark px-4 py-2 rounded-full hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none`}>
                       {loadingOlder ? 'Đang tải…' : 'Xem tin cũ hơn'}
                     </button>
                   </div>

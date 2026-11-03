@@ -83,7 +83,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
             {branchName && <Badge color="yellow">{branchName}</Badge>}
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="w-11 h-11 -mr-2 -mt-1 rounded-full text-ink-faint hover:text-ink hover:bg-warm-100 text-2xl leading-none flex items-center justify-center flex-shrink-0">×</button>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="w-11 h-11 -mr-2 -mt-1 rounded-full text-ink-faint hover:text-ink hover:bg-warm-100 hover:scale-105 text-2xl leading-none flex items-center justify-center flex-shrink-0 transition-all duration-200">×</button>
       </div>
 
       {!compact && <dl className="text-sm grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">

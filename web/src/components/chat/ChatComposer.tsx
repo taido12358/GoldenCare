@@ -119,7 +119,7 @@ export function ChatComposer({ familyId, receiverId, disabled, placeholder = 'Nh
               <ul className="mt-2 space-y-1.5">
                 {templates.map(t => (
                   <li key={t.id}>
-                    <button type="button" onClick={() => pick(t.content)} className={`w-full text-left ${large ? 'text-2xl' : 'text-sm'} text-ink bg-warm-50 hover:bg-warm-100 rounded-2xl px-3.5 py-2.5 transition-colors`}>{t.content}</button>
+                    <button type="button" onClick={() => pick(t.content)} className={`w-full text-left ${large ? 'text-2xl' : 'text-sm'} text-ink bg-warm-50 hover:bg-warm-100 hover:-translate-y-0.5 hover:shadow-sm rounded-2xl px-3.5 py-2.5 transition-all duration-200`}>{t.content}</button>
                   </li>
                 ))}
               </ul>
