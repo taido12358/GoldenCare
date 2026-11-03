@@ -119,7 +119,7 @@ export function PairingSteps({ compact }: { compact?: boolean }) {
       {!compact && <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-ink-soft">Hướng dẫn cho ông bà</p>}
       <ol className="space-y-2">
         {(compact ? ['Mở camera trên điện thoại của ông bà', 'Hướng vào mã QR, bấm vào đường dẫn hiện ra', 'Xong — ông bà vào thẳng ứng dụng, không cần mật khẩu'] : STEPS).map((s, i) => (
-          <li key={s} className={compact ? 'flex gap-2 items-start' : 'flex gap-3 items-center'}>
+          <li key={s} className={`animate-slide-right ${compact ? 'flex gap-2 items-start' : 'flex gap-3 items-center'}`} style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
             <span className={`flex flex-shrink-0 items-center justify-center rounded-full bg-primary-light font-bold text-primary-dark ${compact ? 'h-[22px] w-[22px] text-[11px]' : 'h-5 w-7 text-sm'}`}>{i + 1}</span>
             <span className={compact ? 'text-xs leading-[18px] text-ink-faint' : 'text-sm text-ink'}>{s}</span>
           </li>
