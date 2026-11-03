@@ -85,7 +85,7 @@ export default function NotificationsPage() {
 
   // Thiết kế `04 · Trang chủ & 2 vai` → "Thông báo": banner cam + danh sách nhóm theo thời gian.
   return (
-    <div className="max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6">
+    <div className="max-w-[860px] mx-auto px-4 md:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
       <section className="bg-figma-gradient rounded-4xl px-6 md:px-8 py-6 text-white flex flex-col md:flex-row md:items-center gap-4 animate-fade-in">
         <div className="flex-1 min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.12em]">Thông báo</p>
@@ -95,7 +95,7 @@ export default function NotificationsPage() {
           <p className="mt-1 text-sm text-white/90">Lời chúc, trái tim, kỷ niệm mới và nhắc thuốc của gia đình đều hiện ở đây.</p>
         </div>
         {unread > 0 && (
-          <button type="button" onClick={markAllRead} className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+          <button type="button" onClick={markAllRead} className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Đánh dấu tất cả đã đọc
           </button>
         )}

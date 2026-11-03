@@ -85,8 +85,8 @@ export default function QrPage() {
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl" style={{ background: `linear-gradient(135deg,${tpl.env[0]}66,${tpl.env[1]}44)` }}>
           {info ? <TemplateGlyph id={tpl.id} color={tpl.accent} size={34} /> : <Spinner />}
         </span>
-        <h1 className="mt-3 text-xl font-extrabold text-ink">Thiệp đã sẵn sàng!</h1>
-        <p className="mt-1 text-sm text-ink-soft">
+        <h1 className="mt-3 text-xl font-extrabold text-ink animate-slide-down" style={{ animationDelay: '40ms', opacity: 0 }}>Thiệp đã sẵn sàng!</h1>
+        <p className="mt-1 text-sm text-ink-soft animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>
           {info ? <>Gửi cho <strong className="text-ink">{info.recipient}</strong> bằng mã QR hoặc đường link bên dưới.</> : 'Đang tải…'}
         </p>
 

@@ -108,7 +108,7 @@ export default function WaterTrackerPage() {
           <section className={`${card} space-y-3 animate-scale-in`} style={{ animationDelay: '80ms', opacity: 0 }} aria-labelledby="water-today">
             <h2 id="water-today" className="font-display text-lg font-bold text-ink">Hôm nay</h2>
             <div className="rounded-3xl bg-info-light py-5 text-center text-info">
-              <p className="font-display text-[32px] md:text-[40px] font-extrabold leading-[1.4]"><CountUp value={intake} /> ml</p>
+              <p className="font-display text-[32px] md:text-[40px] font-extrabold leading-[1.4] animate-number-pop" style={{ animationDelay: '80ms' }}><CountUp value={intake} /> ml</p>
               <p className="text-sm font-extrabold">
                 trên mục tiêu {goal.toLocaleString('vi-VN')} ml{glasses < goalGlasses ? ` · còn ${goalGlasses - glasses} cốc` : ' · đã đủ'}
               </p>

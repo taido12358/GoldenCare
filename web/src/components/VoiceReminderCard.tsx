@@ -53,7 +53,7 @@ export function VoiceReminderCard({ familyId, elder = false }: Props) {
         <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark flex-shrink-0">
           <Icon name="speaker-high" size={22} />
         </span>
-        <h2 className={`flex-1 font-sans font-extrabold text-ink leading-tight ${elder ? 'text-2xl' : 'text-lg'}`}>Nhắc bằng giọng nói hôm nay</h2>
+        <h2 className={`flex-1 font-display font-extrabold text-ink leading-tight ${elder ? 'text-2xl' : 'text-lg'}`}>Nhắc bằng giọng nói hôm nay</h2>
         {canPlay && (
           <button
             onClick={play}

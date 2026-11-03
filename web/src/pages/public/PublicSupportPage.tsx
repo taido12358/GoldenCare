@@ -58,7 +58,7 @@ export default function PublicSupportPage() {
             {GROUPS.map((g, i) => (
               <div key={g.title} className="bg-surface border border-border rounded-3xl p-6 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
                 <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={g.icon} size={22} /></span>
-                <h2 className="mt-4 font-sans text-lg font-extrabold text-ink">{g.title}</h2>
+                <h2 className="mt-4 font-display text-lg font-extrabold text-ink">{g.title}</h2>
                 <p className="mt-2 text-sm text-ink-soft leading-relaxed">{g.desc}</p>
               </div>
             ))}
@@ -101,16 +101,16 @@ export default function PublicSupportPage() {
             </div>
 
             <aside className="w-full lg:w-[360px] flex-shrink-0 rounded-3xl bg-primary-light p-6 space-y-3">
-              <h2 className="font-sans text-lg font-extrabold text-ink">Vẫn chưa tìm được câu trả lời?</h2>
+              <h2 className="font-display text-lg font-extrabold text-ink">Vẫn chưa tìm được câu trả lời?</h2>
               <p className="text-sm text-ink-soft">Nhắn cho đội hỗ trợ, chúng tôi trả lời trong giờ hành chính các ngày trong tuần.</p>
               {SUPPORT_EMAIL && (
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                   <Icon name="envelope" size={20} className="text-primary-dark flex-shrink-0" />
                   <span className="min-w-0"><span className="block text-xs text-ink-soft">Email</span><span className="block text-sm font-bold text-ink break-all">{SUPPORT_EMAIL}</span></span>
                 </a>
               )}
               {SUPPORT_PHONE && (
-                <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+                <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, '')}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                   <Icon name="phone" size={20} className="text-primary-dark flex-shrink-0" />
                   <span><span className="block text-xs text-ink-soft">Điện thoại / Zalo</span><span className="block text-sm font-bold text-ink">{SUPPORT_PHONE}</span></span>
                 </a>
@@ -119,11 +119,11 @@ export default function PublicSupportPage() {
                 <Icon name="clock" size={20} className="text-primary-dark flex-shrink-0" />
                 <span><span className="block text-xs text-ink-soft">Giờ hỗ trợ</span><span className="block text-sm font-bold text-ink">8:00 – 17:30, Thứ 2 – Thứ 7</span></span>
               </div>
-              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                 <Icon name="facebook" size={20} className="text-primary-dark flex-shrink-0" />
                 <span><span className="block text-xs text-ink-soft">Fanpage Facebook</span><span className="block text-sm font-bold text-ink">{APP_NAME}</span></span>
               </a>
-              <a href={INSTAGRAM_PAGE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">
+              <a href={INSTAGRAM_PAGE_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                 <Icon name="instagram" size={20} className="text-primary-dark flex-shrink-0" />
                 <span><span className="block text-xs text-ink-soft">Instagram</span><span className="block text-sm font-bold text-ink">@golden.memories.vn68</span></span>
               </a>

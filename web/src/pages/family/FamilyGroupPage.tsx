@@ -53,7 +53,7 @@ function InviteCode({ code, qrLabel, shareTitle, stacked = false, children }: { 
             <Icon name="copy" size={16} /> Sao chép
           </button>
           {typeof navigator.share === 'function' && (
-            <button type="button" onClick={() => navigator.share({ title: shareTitle, text: `Mã tham gia: ${code}`, url: joinUrl(code) }).catch(() => {})} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-warm-50">
+            <button type="button" onClick={() => navigator.share({ title: shareTitle, text: `Mã tham gia: ${code}`, url: joinUrl(code) }).catch(() => {})} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
               <Icon name="share" size={16} /> Chia sẻ
             </button>
           )}
@@ -81,8 +81,8 @@ export default function FamilyGroupPage() {
   const elderCount = members?.filter(m => m.role === 'elder').length ?? 0
 
   return (
-    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
-      <Link to="/join-family" className="flex items-center gap-2.5 rounded-[14px] bg-surface border border-border px-4 py-3 text-[15px] font-bold text-ink hover:bg-warm-50">
+    <div className="max-w-[1376px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
+      <Link to="/join-family" className="flex items-center gap-2.5 rounded-[14px] bg-surface border border-border px-4 py-3 text-[15px] font-bold text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
         <Icon name="link" size={20} className="text-primary-dark flex-shrink-0" />
         <span className="flex-1">Tham gia gia đình khác</span>
         <Icon name="chevron-right" size={18} className="text-ink-soft" />
@@ -106,7 +106,7 @@ export default function FamilyGroupPage() {
           )}
         </div>
         {appConfig?.family_tree && (
-          <button type="button" onClick={() => navigate('/family-tree')} className="self-start md:self-auto inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95">
+          <button type="button" onClick={() => navigate('/family-tree')} className="self-start md:self-auto inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             <Icon name="share" size={18} /> Mở cây gia phả
           </button>
         )}
@@ -201,7 +201,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
       <div className="space-y-5 min-w-0">
         <section className={card} aria-labelledby="fg-members">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <h2 id="fg-members" className="font-sans text-lg font-extrabold text-ink">Thành viên trong nhà <span className="text-ink-soft font-bold">· {members.length}</span></h2>
+            <h2 id="fg-members" className="font-display text-lg font-extrabold text-ink">Thành viên trong nhà <span className="text-ink-soft font-bold">· {members.length}</span></h2>
             {currentFamily.my_role === 'admin' && (
               <Link to="/family-group/add-elder" className="inline-flex items-center gap-1 text-[13px] font-extrabold text-primary-dark hover:underline whitespace-nowrap"><Icon name="user-plus" size={16} /> Thêm ông bà</Link>
             )}
@@ -227,7 +227,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
 
         {currentFamily.invite_code && (
           <section className={card} aria-labelledby="fg-invite">
-            <h2 id="fg-invite" className="font-sans text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="user-plus" size={20} className="text-primary-dark" /> Mời người thân vào nhà</h2>
+            <h2 id="fg-invite" className="font-display text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="user-plus" size={20} className="text-primary-dark" /> Mời người thân vào nhà</h2>
             <InviteCode code={currentFamily.invite_code} qrLabel={`Mã QR tham gia gia đình ${currentFamily.name}`} shareTitle="Tham gia gia đình">
               <p className="text-sm text-ink-soft leading-relaxed">Gửi mã này cho con, cháu, anh chị em để cùng xem ảnh, lịch và gửi lời chúc trong <span className="font-semibold text-ink">{currentFamily.name}</span>.</p>
             </InviteCode>
@@ -240,7 +240,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
         <section className={card} aria-labelledby="fg-leave">
           <h2 id="fg-leave" className="font-sans text-base font-extrabold text-ink">Rời gia đình này</h2>
           <p className="text-sm text-ink-soft mt-1 mb-3">Dữ liệu gia đình không bị xoá. Bạn có thể tham gia lại bằng mã mời bất kỳ lúc nào.</p>
-          <button type="button" onClick={() => setPendingLeave(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-danger-light hover:text-danger hover:border-danger/30">
+          <button type="button" onClick={() => setPendingLeave(true)} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full border border-border text-sm font-bold text-ink-soft hover:bg-danger-light hover:text-danger hover:border-danger/30 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             <Icon name="logout" size={16} /> Rời gia đình
           </button>
         </section>
@@ -280,7 +280,7 @@ function EldersTodayCard({ elders, familyId }: { elders: FamilyMember[]; familyI
   return (
     <section className={card} aria-labelledby="fg-elders">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 id="fg-elders" className="font-sans text-lg font-extrabold text-ink">Ông bà hôm nay</h2>
+        <h2 id="fg-elders" className="font-display text-lg font-extrabold text-ink">Ông bà hôm nay</h2>
         {elders.length > 0 && <Link to="/health?tab=elders" className="inline-flex items-center gap-0.5 text-[13px] font-extrabold text-primary-dark hover:underline">Chi tiết <Icon name="chevron-right" size={16} /></Link>}
       </div>
       {elders.length === 0 ? (
@@ -435,7 +435,7 @@ function GroupTab() {
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
       <section className={`${card} space-y-4 min-w-0`} aria-labelledby="g-branches">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 id="g-branches" className="font-sans text-lg font-extrabold text-ink">Các nhánh gia đình <span className="text-ink-soft font-bold">· {familyCount}</span></h2>
+          <h2 id="g-branches" className="font-display text-lg font-extrabold text-ink">Các nhánh gia đình <span className="text-ink-soft font-bold">· {familyCount}</span></h2>
           {isGroupAdmin && (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => navigate('/family-group/stats')}><Icon name="chart-bar" size={16} /> Thống kê dòng họ</Button>
@@ -486,7 +486,7 @@ function GroupTab() {
 
         {group.invite_code && (
           <section className={card} aria-labelledby="g-code">
-            <h2 id="g-code" className="font-sans text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã tham gia dòng họ</h2>
+            <h2 id="g-code" className="font-display text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã tham gia dòng họ</h2>
             <InviteCode code={group.invite_code} qrLabel={`Mã QR tham gia ${groupTitle(group.name)}`} shareTitle="Tham gia dòng họ" stacked>
               <p className="text-sm text-ink-soft">Nhà khác quét mã hoặc nhập mã để nối vào {groupTitle(group.name)}. Mã dùng được tới khi tạo mã mới.</p>
             </InviteCode>

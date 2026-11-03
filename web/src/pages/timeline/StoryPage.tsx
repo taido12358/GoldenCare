@@ -77,17 +77,17 @@ export default function StoryPage() {
         </section>
         <div className="space-y-5">
           <section className="bg-surface border border-border rounded-3xl p-5 space-y-3">
-            <h2 className="font-sans text-lg font-extrabold text-ink">Gợi ý để kể</h2>
+            <h2 className="font-display text-lg font-extrabold text-ink">Gợi ý để kể</h2>
             <ul className="space-y-2 text-sm text-ink-soft">
               {ideas.map((t, i) => (
                 <li key={t} className="flex items-start gap-2 animate-slide-right" style={{ animationDelay: `${i * 45}ms`, opacity: 0 }}><Icon name="chat-circle" size={18} className="text-primary-dark flex-shrink-0 mt-0.5" /> {t}</li>
               ))}
             </ul>
           </section>
-          <section className="bg-primary-light rounded-3xl p-5 space-y-2">
-            <h2 className="font-sans text-lg font-extrabold text-ink">Sau khi lưu</h2>
+          <section className="bg-primary-light rounded-3xl p-5 space-y-2 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
+            <h2 className="font-display text-lg font-extrabold text-ink">Sau khi lưu</h2>
             <p className="text-sm text-ink">Câu chuyện thành một kỷ niệm mới của gia đình. Chữ do máy nhận dạng có thể sai — bạn sửa lại được trong trang kỷ niệm.</p>
-            <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline">Xem các kỷ niệm đã có</button>
+            <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline hover:-translate-y-0.5 transition-all duration-200 inline-block">Xem các kỷ niệm đã có</button>
           </section>
         </div>
       </div>

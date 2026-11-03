@@ -94,7 +94,7 @@ export default function AboutPage() {
             {TEAM_STATS.map((s, i) => (
               <div key={s.label} className="flex flex-col-reverse items-center gap-1 animate-scale-in" style={{ animationDelay: `${80 + i * 60}ms`, opacity: 0 }}>
                 <dt className="text-xs text-ink-soft">{s.label}</dt>
-                <dd className="font-display text-[32px] font-extrabold text-primary-dark leading-none">{s.value}</dd>
+                <dd className="font-display text-[32px] font-extrabold text-primary-dark leading-none animate-number-pop" style={{ animationDelay: `${100 + i * 60}ms` }}>{s.value}</dd>
               </div>
             ))}
           </dl>
@@ -165,7 +165,7 @@ export default function AboutPage() {
             </div>
             <dl className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
               {FACTS.map((f, i) => (
-                <div key={f.label} className="bg-surface border border-border rounded-3xl px-4 py-6 text-center flex flex-col-reverse gap-1 animate-scale-in" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
+                <div key={f.label} className="bg-surface border border-border rounded-3xl px-4 py-6 text-center flex flex-col-reverse gap-1 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
                   <dt className="text-xs text-ink-soft">{f.label}</dt>
                   <dd className="text-lg font-extrabold text-primary-dark">{f.value}</dd>
                 </div>

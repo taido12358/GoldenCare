@@ -258,7 +258,7 @@ export default function EventDetailPage() {
             {/* Việc cần làm */}
             <section className={card}>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-sans text-lg font-extrabold text-ink">Việc cần làm {todos.length > 0 && <span className="text-ink-soft font-bold">· {doneCount}/{todos.length}</span>}</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Việc cần làm {todos.length > 0 && <span className="text-ink-soft font-bold">· {doneCount}/{todos.length}</span>}</h2>
                 {todos.length === 0 && <button onClick={applyTemplate} className="text-sm font-bold text-primary-dark hover:underline">Dùng danh sách mẫu</button>}
               </div>
               {todos.length === 0 ? (
@@ -270,7 +270,7 @@ export default function EventDetailPage() {
                       <input type="checkbox" checked={isDone(t)} onChange={() => toggleTodo(t)} aria-label={`Đã xong: ${t.title}`}
                         className="rounded border-border w-5 h-5 text-sage focus:ring-sage/20 cursor-pointer" />
                       <span className={`flex-1 text-sm ${isDone(t) ? 'line-through text-ink-soft' : 'font-semibold text-ink'}`}>{t.title}</span>
-                      <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger"><Icon name="x" size={16} /></button>
+                      <button onClick={() => removeTodo(t.id)} aria-label={`Xoá việc "${t.title}"`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger hover:scale-110 transition-all duration-150"><Icon name="x" size={16} /></button>
                     </li>
                   ))}
                 </ul>
@@ -285,7 +285,7 @@ export default function EventDetailPage() {
 
             {/* Người được mời */}
             <section className={card}>
-              <h2 className="font-sans text-lg font-extrabold text-ink">Người được mời · {invitees.length}</h2>
+              <h2 className="font-display text-lg font-extrabold text-ink">Người được mời · {invitees.length}</h2>
               {invitees.length === 0 ? (
                 <p className="text-sm text-ink-soft">Chưa có ai trong danh sách mời.</p>
               ) : (
@@ -297,8 +297,8 @@ export default function EventDetailPage() {
                         <span className="block text-sm font-bold text-ink truncate">{inv.name}</span>
                         {inv.phone && <span className="block text-xs text-ink-soft">{inv.phone}</span>}
                       </span>
-                      <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 flex-shrink-0">{STATUS_LABELS[inv.status]}</button>
-                      <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger flex-shrink-0"><Icon name="x" size={16} /></button>
+                      <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex-shrink-0">{STATUS_LABELS[inv.status]}</button>
+                      <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger hover:scale-110 flex-shrink-0 transition-all duration-150"><Icon name="x" size={16} /></button>
                     </li>
                   ))}
                 </ul>
@@ -314,7 +314,7 @@ export default function EventDetailPage() {
             {/* Kỷ niệm gắn với sự kiện */}
             <section className={card}>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-sans text-lg font-extrabold text-ink">Kỷ niệm gắn với sự kiện {linkedMemories.length > 0 && <span className="text-ink-soft font-bold">· {linkedMemories.length}</span>}</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Kỷ niệm gắn với sự kiện {linkedMemories.length > 0 && <span className="text-ink-soft font-bold">· {linkedMemories.length}</span>}</h2>
                 <Button size="sm" variant="outline" onClick={() => navigate(`/calendar/add?tab=memory&event_id=${id}&date=${event?.solar_date?.slice(0, 10) ?? ''}`)}>
                   <Icon name="plus" size={16} /> Thêm kỷ niệm
                 </Button>
@@ -323,9 +323,9 @@ export default function EventDetailPage() {
                 <p className="text-sm text-ink-soft">Chưa có kỷ niệm nào được gắn. Sau sự kiện, hãy lưu lại những khoảnh khắc của gia đình.</p>
               ) : (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {linkedMemories.map(m => (
-                    <li key={m.id}>
-                      <button onClick={() => navigate(`/memories/${m.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 p-3 text-left hover:brightness-[0.98]">
+                  {linkedMemories.map((m, mi) => (
+                    <li key={m.id} className="animate-scale-in" style={{ animationDelay: `${mi * 40}ms`, opacity: 0 }}>
+                      <button onClick={() => navigate(`/memories/${m.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 p-3 text-left hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                         <LazyImage src={m.cover_photo_url} alt={m.title} wrapperClassName="w-14 h-14 rounded-xl flex-shrink-0" imgClassName="object-cover"
                           fallback={<span className="w-14 h-14 rounded-xl bg-primary-light flex items-center justify-center text-primary-dark"><Icon name="image" size={22} /></span>} />
                         <span className="min-w-0">
@@ -344,7 +344,7 @@ export default function EventDetailPage() {
             {/* Lời nhắc */}
             {event && (
               <section className={card}>
-                <h2 className="font-sans text-lg font-extrabold text-ink">Lời nhắc</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Lời nhắc</h2>
                 <ul className="space-y-2 text-sm text-ink">
                   <li className="flex items-center gap-2"><Icon name="refresh" size={18} className="text-primary-dark" /> Lặp lại: {RECURRENCE_LABELS[event.recurrence || 'none']}</li>
                   <li className="flex items-center gap-2"><Icon name="bell" size={18} className="text-primary-dark" /> {event.remind_days_before ? `Nhắc trước ${event.remind_days_before} ngày` : 'Không nhắc trước'}</li>
@@ -356,7 +356,7 @@ export default function EventDetailPage() {
 
             {/* Lời chúc gắn với sự kiện */}
             <section className={card}>
-              <h2 className="font-sans text-lg font-extrabold text-ink">Lời chúc {linkedGreetings.length > 0 && <span className="text-ink-soft font-bold">· {linkedGreetings.length}</span>}</h2>
+              <h2 className="font-display text-lg font-extrabold text-ink">Lời chúc {linkedGreetings.length > 0 && <span className="text-ink-soft font-bold">· {linkedGreetings.length}</span>}</h2>
               {linkedGreetings.length === 0 ? (
                 <p className="text-sm text-ink-soft">Chưa có lời chúc nào cho dịp này.</p>
               ) : (
@@ -376,7 +376,7 @@ export default function EventDetailPage() {
 
             {/* Vùng nguy hiểm */}
             <section className="bg-surface border border-danger/40 rounded-4xl p-5 md:p-6 space-y-3">
-              <h2 className="font-sans text-lg font-extrabold text-danger">Xoá sự kiện</h2>
+              <h2 className="font-display text-lg font-extrabold text-danger">Xoá sự kiện</h2>
               <p className="text-sm text-ink-soft">Xoá sự kiện này khỏi lịch của gia đình. Không thể hoàn tác.</p>
               <Button variant="danger" size="sm" onClick={() => setPendingDelete(true)}><Icon name="trash" size={16} /> Xoá sự kiện</Button>
             </section>

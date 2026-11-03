@@ -12,7 +12,7 @@ export function TopBar({ title }: { title: string }) {
   const role = useAuthStore(s => s.user?.role)
   return (
     <div className="flex items-center justify-between gap-4 pb-1.5">
-      <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight animate-slide-down" style={{ opacity: 0 }}>{title}</h1>
+      <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight animate-slide-down" style={{ opacity: 0 }}>{title}</h1>
       {role !== 'elder' && (
         <button
           type="button"

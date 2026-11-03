@@ -57,7 +57,7 @@ export function HouseholdPanel({ household: h, name, route, persons, nameOf, now
   const gone = members.filter(m => persons.get(m.id)?.isDeceased)
   const parentName = h.parentHouseholdId ? nameOf(h.parentHouseholdId) : null
 
-  const row = ({ id, role }: { id: PersonId; role: MemberRole }) => {
+  const row = ({ id, role }: { id: PersonId; role: MemberRole }, rowIndex = 0) => {
     const p = persons.get(id)
     if (!p) return null
     const age = p.birthYear ? now - p.birthYear : null
@@ -68,7 +68,7 @@ export function HouseholdPanel({ household: h, name, route, persons, nameOf, now
     const marry = staying && !p.isDeceased && age !== null && age >= ADULT_AGE && canMarry(id)
     const tooYoung = staying && !p.isDeceased && (age === null || age < ADULT_AGE)
     return (
-      <li key={id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 gap-y-1 items-center rounded-2xl bg-warm-50 p-2.5 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0 }}>
+      <li key={id} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 gap-y-1 items-center rounded-2xl bg-warm-50 p-2.5 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${rowIndex * 40}ms`, opacity: 0 }}>
         <span className={`row-span-2 ${p.isDeceased ? 'grayscale-[.85] opacity-70' : ''}`}><Avatar src={p.avatarUrl} name={p.fullName} size="md" /></span>
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <button type="button" onClick={() => onOpenPerson(id)} className={`font-extrabold text-left hover:underline underline-offset-2 ${p.isDeceased ? 'text-ink-soft' : 'text-ink'}`}>{p.fullName}</button>
@@ -106,11 +106,11 @@ export function HouseholdPanel({ household: h, name, route, persons, nameOf, now
       )}
 
       <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-soft">Đang ở · {living.length} người</p>
-      <ul className="flex flex-col gap-2">{living.map(row)}</ul>
+      <ul className="flex flex-col gap-2">{living.map((m, li) => row(m, li))}</ul>
       {gone.length > 0 && (
         <>
           <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-ink-soft">Đã khuất · {gone.length} người</p>
-          <ul className="flex flex-col gap-2">{gone.map(row)}</ul>
+          <ul className="flex flex-col gap-2">{gone.map((m, gi) => row(m, living.length + gi))}</ul>
         </>
       )}
 

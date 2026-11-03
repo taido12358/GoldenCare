@@ -60,7 +60,7 @@ export default function PricingPage() {
                     style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-sans text-lg font-extrabold text-primary-dark">{p.name}</h2>
+                      <h2 className="font-display text-lg font-extrabold text-primary-dark">{p.name}</h2>
                       {p.popular && <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary text-xs font-bold">Phổ biến</span>}
                     </div>
                     <p className="text-ink">

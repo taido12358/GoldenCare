@@ -88,8 +88,8 @@ export function ElderTreeView({ gid, xung }: { gid: string; xung: string }) {
         <section key={r.title} aria-labelledby={`gen-${r.title}`} className="bg-surface border border-border rounded-5xl px-5 md:px-6 py-6 space-y-4 animate-slide-up" style={{ animationDelay: `${ri * 60}ms`, opacity: 0 }}>
           <h2 id={`gen-${r.title}`} className="font-display text-[28px] font-extrabold text-ink">{r.title}</h2>
           <ul className="space-y-4">
-            {r.people.map(({ person: p, relation }) => (
-              <li key={p.id} className={`rounded-[20px] px-4 py-4 min-h-[96px] flex flex-col sm:flex-row sm:items-center gap-4 ${p.is_me ? 'bg-primary-light' : 'bg-warm-50'}`}>
+            {r.people.map(({ person: p, relation }, pi) => (
+              <li key={p.id} className={`rounded-[20px] px-4 py-4 min-h-[96px] flex flex-col sm:flex-row sm:items-center gap-4 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${p.is_me ? 'bg-primary-light' : 'bg-warm-50'}`} style={{ animationDelay: `${ri * 60 + pi * 40}ms`, opacity: 0 }}>
                 <div className="flex items-center gap-4 flex-1 min-w-0">
                   <Avatar src={p.avatar_url} name={p.display_name} size="xl" className={p.is_deceased ? 'grayscale' : ''} />
                   <div className="min-w-0">

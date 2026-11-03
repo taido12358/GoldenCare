@@ -126,7 +126,7 @@ export default function AdminUsersPage() {
     <div className="space-y-[26px] animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-[26px] leading-tight font-semibold text-primary tracking-tight">Người dùng ({fmt(total)})</h1>
+          <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight animate-slide-down">Người dùng ({fmt(total)})</h1>
           {demoTotal > 0 && (
             <p className="text-xs font-medium text-ink-soft mt-1">
               Có {fmt(demoTotal)} tài khoản <b>demo</b> (gắn nhãn, không tính vào số liệu tổng quan).
@@ -189,7 +189,7 @@ export default function AdminUsersPage() {
           <option value="family_count:desc">Nhiều gia đình nhất</option>
         </select>
         {hasFilters && (
-          <button onClick={reset} className="h-9 px-3 rounded-lg text-xs font-semibold text-primary hover:bg-warm-50">Xoá bộ lọc</button>
+          <button onClick={reset} className="h-9 px-3 rounded-lg text-xs font-semibold text-primary hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Xoá bộ lọc</button>
         )}
       </div>
 

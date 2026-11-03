@@ -87,7 +87,7 @@ export function Layout({ children }: LayoutProps) {
               {/* Trang con trên màn hẹp: chỉ logo, để nút "Về trang chính" (chữ 24px) nằm vừa một dòng ở 375px. */}
               <BrandLink to="/elder-home" big compact={!atHome} />
               {!atHome && (
-                <Link to="/elder-home" className="inline-flex items-center gap-2 min-h-[64px] px-3 sm:px-5 rounded-3xl border-2 border-primary text-2xl font-extrabold text-primary-dark whitespace-nowrap hover:bg-primary-light">
+                <Link to="/elder-home" className="inline-flex items-center gap-2 min-h-[64px] px-3 sm:px-5 rounded-3xl border-2 border-primary text-2xl font-extrabold text-primary-dark whitespace-nowrap hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-md transition-all duration-200">
                   <Icon name="home" size={28} /> Về trang chính
                 </Link>
               )}
@@ -142,7 +142,7 @@ export function Layout({ children }: LayoutProps) {
             </nav>
 
             <div className="ml-auto lg:ml-0 flex items-center gap-[6px] md:gap-[10px] flex-shrink-0">
-              <button type="button" onClick={openSearch} aria-label="Tìm kiếm" className="p-[8px] rounded-full text-ink-soft hover:text-ink hover:bg-warm-50">
+              <button type="button" onClick={openSearch} aria-label="Tìm kiếm" className="p-[8px] rounded-full text-ink-soft hover:text-ink hover:bg-warm-50 hover:scale-105 transition-all duration-200">
                 <Icon name="search" size={22} />
               </button>
               <NotificationBell />

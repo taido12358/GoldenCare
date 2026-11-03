@@ -227,7 +227,7 @@ function EventForm({ editId }: { editId: string | null }) {
     return (
       <div className="max-w-[720px] bg-surface border border-border rounded-4xl p-6 md:p-8 space-y-4 text-center">
         <span className="mx-auto inline-flex h-12 w-16 items-center justify-center rounded-full bg-secondary-light text-secondary-dark"><Icon name="calendar" size={28} /></span>
-        <h2 className="font-sans text-xl font-extrabold text-ink">Tháng này đã đủ {monthLimit} ngày đặc biệt</h2>
+        <h2 className="font-display text-xl font-extrabold text-ink">Tháng này đã đủ {monthLimit} ngày đặc biệt</h2>
         <p className="text-sm text-ink-soft max-w-md mx-auto">
           Gói {PLANS[currentPlan]?.label} cho thêm {monthLimit} ngày đặc biệt mỗi tháng. Các ngày đã thêm vẫn nhắc bình thường. Sang tháng sau bạn thêm tiếp được, hoặc xem các gói để thêm không giới hạn.
         </p>
@@ -244,7 +244,7 @@ function EventForm({ editId }: { editId: string | null }) {
       <div className="flex items-center gap-3">
         <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary-dark"><Icon name="calendar" size={24} /></span>
         <div>
-          <h2 className="font-sans text-lg font-extrabold text-ink">{editId ? 'Sửa ngày đặc biệt' : 'Thêm ngày đặc biệt'}</h2>
+          <h2 className="font-display text-lg font-extrabold text-ink">{editId ? 'Sửa ngày đặc biệt' : 'Thêm ngày đặc biệt'}</h2>
           <p className="text-sm text-ink-soft">Chỉ cần tên, ngày, kiểu lặp lại và nhắc trước.</p>
         </div>
       </div>
@@ -403,8 +403,8 @@ function MemoryForm() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
       <div className="space-y-5 min-w-0">
-        <section className={card}>
-          <h2 className="font-sans text-lg font-extrabold text-ink">Kỷ niệm này là gì?</h2>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '60ms', opacity: 0 }}>
+          <h2 className="font-display text-lg font-extrabold text-ink">Kỷ niệm này là gì?</h2>
           <Input label="Tên kỷ niệm" placeholder="Tết ở nhà ông bà, sinh nhật 70 tuổi của bà…" value={title} onChange={e => { setTitle(e.target.value); setError('') }} autoFocus />
           <div className="space-y-1.5">
             <Input label="Ngày (dương lịch)" type="date" value={date} max={todayIso} onChange={e => setDate(e.target.value)} />
@@ -413,8 +413,8 @@ function MemoryForm() {
           <Textarea label="Mô tả (không bắt buộc)" rows={4} placeholder="Hôm đó cả nhà làm gì, ai kể chuyện gì…" value={description} onChange={e => setDescription(e.target.value)} />
         </section>
 
-        <section className={card}>
-          <h2 className="font-sans text-lg font-extrabold text-ink">Ảnh</h2>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '120ms', opacity: 0 }}>
+          <h2 className="font-display text-lg font-extrabold text-ink">Ảnh</h2>
           <div
             onDragOver={e => { e.preventDefault(); setDragging(true) }}
             onDragLeave={() => setDragging(false)}
@@ -441,20 +441,20 @@ function MemoryForm() {
           )}
         </section>
 
-        <section className={card}>
-          <h2 className="font-sans text-lg font-extrabold text-ink">Ghi âm câu chuyện</h2>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '180ms', opacity: 0 }}>
+          <h2 className="font-display text-lg font-extrabold text-ink">Ghi âm câu chuyện</h2>
           <p className="text-sm text-ink-soft">Sau khi lưu, trang kỷ niệm mở ra để bạn ghi âm giọng ông bà kể lại — chữ tự chuyển từ giọng nói và sửa được.</p>
         </section>
       </div>
 
       <div className="space-y-5 min-w-0">
-        <section className={card}>
-          <h2 className="font-sans text-lg font-extrabold text-ink">Ai có trong ảnh?</h2>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '100ms', opacity: 0 }}>
+          <h2 className="font-display text-lg font-extrabold text-ink">Ai có trong ảnh?</h2>
           <p className="text-sm text-ink-soft">Gắn tên người trong ảnh ở trang kỷ niệm sau khi lưu — kỷ niệm sẽ hiện trên dòng thời gian của từng người.</p>
         </section>
 
-        <section className={card}>
-          <h2 className="font-sans text-lg font-extrabold text-ink">Ai được xem?</h2>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '160ms', opacity: 0 }}>
+          <h2 className="font-display text-lg font-extrabold text-ink">Ai được xem?</h2>
           <div className="space-y-2" role="radiogroup">
             {([['family', 'Nhà mình', 'Chỉ các thành viên trong gia đình nhỏ'], ['group', 'Cả dòng họ', 'Mọi nhánh trong dòng họ cùng xem']] as const).map(([v, label, hint]) => (
               <button
@@ -476,7 +476,7 @@ function MemoryForm() {
         </section>
 
         <section className={card}>
-          <h2 className="font-sans text-lg font-extrabold text-ink">Gắn vào sự kiện</h2>
+          <h2 className="font-display text-lg font-extrabold text-ink">Gắn vào sự kiện</h2>
           <Select
             aria-label="Gắn vào sự kiện"
             value={eventId}

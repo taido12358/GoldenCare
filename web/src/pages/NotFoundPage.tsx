@@ -32,7 +32,7 @@ export default function NotFoundPage() {
           <Link to={home} className="inline-flex h-[52px] items-center px-7 rounded-full bg-primary text-on-primary text-base font-bold hover:bg-primary-dark active:scale-95 transition btn-3d [--lip:rgb(var(--color-primary-lip))]">
             Về trang chủ
           </Link>
-          <Link to="/support" className="inline-flex h-[52px] items-center px-7 rounded-full bg-surface border-[1.5px] border-primary text-primary-dark text-base font-bold hover:bg-primary-light transition-colors">
+          <Link to="/support" className="inline-flex h-[52px] items-center px-7 rounded-full bg-surface border-[1.5px] border-primary text-primary-dark text-base font-bold hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Liên hệ hỗ trợ
           </Link>
         </div>

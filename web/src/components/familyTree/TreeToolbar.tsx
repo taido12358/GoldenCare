@@ -84,7 +84,7 @@ export function TreeToolbar({ gid, direction, onDirection, depth, onDepth, branc
               {results.length === 0 && <li className="px-3 py-2.5 text-sm text-muted">Không có ai tên như vậy. Thử gõ ít chữ hơn.</li>}
               {results.map(p => (
                 <li key={p.id} role="option" aria-selected="false">
-                  <button type="button" onClick={() => pick(p)} className="w-full text-left px-3.5 py-2.5 hover:bg-primary-light focus:bg-primary-light focus:outline-none">
+                  <button type="button" onClick={() => pick(p)} className="w-full text-left px-3.5 py-2.5 hover:bg-primary-light focus:bg-primary-light focus:outline-none hover:-translate-y-px transition-all duration-150">
                     <span className="block text-[15px] font-semibold text-ink">{p.display_name}</span>
                     <span className="block text-xs text-muted">{lifeText(p)}</span>
                   </button>

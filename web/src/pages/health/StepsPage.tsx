@@ -138,8 +138,8 @@ export default function StepsPage() {
                 { icon: 'flame' as const, v: Math.round(curSteps * KCAL_PER_STEP), u: 'kcal' },
                 { icon: 'route' as const, v: (curSteps * KM_PER_STEP).toFixed(1), u: 'km' },
                 { icon: 'clock' as const, v: Math.round(curSteps * MIN_PER_STEP), u: 'phút' },
-              ].map(x => (
-                <div key={x.u} className="space-y-1">
+              ].map((x, xi) => (
+                <div key={x.u} className="space-y-1 animate-scale-in" style={{ animationDelay: `${200 + xi * 60}ms`, opacity: 0 }}>
                   <Icon name={x.icon} size={20} className="text-primary mx-auto" />
                   <p className="text-base font-extrabold text-ink">{x.v}</p>
                   <p className="text-[11px] font-semibold text-ink-soft">{x.u} (ước tính)</p>
@@ -159,7 +159,7 @@ export default function StepsPage() {
           <section className={`${card} animate-slide-up`} style={{ animationDelay: '130ms', opacity: 0 }} aria-labelledby="steps-hist">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="min-w-0">
-                <h2 id="steps-hist" className="font-sans text-lg font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={18} className="text-primary" /> {chartDays} ngày gần đây</h2>
+                <h2 id="steps-hist" className="font-display text-lg font-extrabold text-ink flex items-center gap-1.5"><Icon name="history" size={18} className="text-primary" /> {chartDays} ngày gần đây</h2>
                 <div className="flex flex-wrap gap-2 mt-1">
                   <span className="px-2 py-0.5 rounded-full bg-warm-100 text-ink-soft text-xs font-bold">TB {avg.toLocaleString('vi-VN')} bước</span>
                   <span className="px-2 py-0.5 rounded-full bg-secondary-light text-secondary-dark text-xs font-bold">Đạt mục tiêu {daysReached}/{chartDays} ngày</span>

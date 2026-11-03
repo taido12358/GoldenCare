@@ -294,10 +294,10 @@ export default function CalendarPage() {
           <p className="mt-1 text-[15px] text-white/90">Sinh nhật, ngày giỗ, lễ Tết và ảnh kỷ niệm — tất cả ở một nơi, có cả ngày âm.</p>
         </div>
         <div className="self-start md:self-auto flex flex-wrap gap-2">
-          <button type="button" onClick={() => navigate(addUrl(selectedKey))} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+          <button type="button" onClick={() => navigate(addUrl(selectedKey))} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             <Icon name="plus" size={18} /> Thêm ngày đặc biệt
           </button>
-          <button type="button" onClick={() => navigate('/calendar/search')} aria-label="Tìm sự kiện" className="w-11 h-11 rounded-full border-2 border-white/60 flex items-center justify-center hover:bg-white/15">
+          <button type="button" onClick={() => navigate('/calendar/search')} aria-label="Tìm sự kiện" className="w-11 h-11 rounded-full border-2 border-white/60 flex items-center justify-center hover:bg-white/15 hover:scale-105 transition-all duration-200">
             <Icon name="search" size={20} />
           </button>
         </div>
@@ -329,9 +329,9 @@ export default function CalendarPage() {
               </div>
               {me?.name && <span className="px-3 py-1.5 rounded-full bg-primary-light text-[13px] font-bold text-ink-soft">Bạn là: <span className="text-ink">{me.name}</span></span>}
               <div className="flex items-center gap-1.5 ml-auto">
-                <button type="button" onClick={() => step(-1)} aria-label={view === 'year' ? 'Năm trước' : 'Tháng trước'} className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"><Icon name="caret-left" size={18} /></button>
-                <button type="button" onClick={() => step(1)} aria-label={view === 'year' ? 'Năm sau' : 'Tháng sau'} className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"><Icon name="chevron-right" size={18} /></button>
-                <button type="button" onClick={goToday} className="px-3 min-h-[36px] rounded-full text-sm font-extrabold text-primary-dark hover:bg-primary-light transition-colors">Hôm nay</button>
+                <button type="button" onClick={() => step(-1)} aria-label={view === 'year' ? 'Năm trước' : 'Tháng trước'} className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary hover:scale-105 transition-all duration-200"><Icon name="caret-left" size={18} /></button>
+                <button type="button" onClick={() => step(1)} aria-label={view === 'year' ? 'Năm sau' : 'Tháng sau'} className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary hover:scale-105 transition-all duration-200"><Icon name="chevron-right" size={18} /></button>
+                <button type="button" onClick={goToday} className="px-3 min-h-[36px] rounded-full text-sm font-extrabold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Hôm nay</button>
                 <button type="button" onClick={() => { setView(view === 'month' ? 'year' : 'month'); if (view === 'month') setSelectedKey(null) }}
                   aria-label={view === 'month' ? 'Xem cả năm' : 'Xem theo tháng'}
                   className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-full text-sm font-extrabold text-ink-soft hover:bg-primary-light hover:text-ink transition-colors">
@@ -356,7 +356,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="space-y-1 md:space-y-2">
                   {monthWeeks.map((week, wi) => (
-                    <div key={wi} className="grid grid-cols-7 gap-1 md:gap-2">
+                    <div key={wi} className="grid grid-cols-7 gap-1 md:gap-2 animate-fade-in" style={{ animationDelay: `${wi * 30}ms`, opacity: 0 }}>
                       {week.map(day => (
                         <DayCell
                           key={fmtKey(day)}
@@ -390,7 +390,7 @@ export default function CalendarPage() {
               </section>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-                {yearMonths.map(mDate => {
+                {yearMonths.map((mDate, mi) => {
                   const mk = format(mDate, 'yyyy-MM')
                   const evs = filteredEvents.filter(e => dayKey(e).startsWith(mk)).sort((a, b) => dayKey(a).localeCompare(dayKey(b)))
                   const isThisMonth = isSameMonth(mDate, new Date())
@@ -401,7 +401,8 @@ export default function CalendarPage() {
                       ref={isThisMonth ? currentMonthRef : undefined}
                       onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
                       aria-label={`Tháng ${format(mDate, 'M')}: ${evs.length} sự kiện${photos ? `, ${photos} ảnh` : ''}`}
-                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${isThisMonth ? 'border-primary' : 'border-border'}`}
+                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in ${isThisMonth ? 'border-primary' : 'border-border'}`}
+                      style={{ animationDelay: `${mi * 30}ms`, opacity: 0 }}
                     >
                       <div className="flex items-center justify-between mb-3">
                         <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
@@ -490,7 +491,7 @@ export default function CalendarPage() {
             {/* Sắp tới: 60 ngày tới, KHÔNG phụ thuộc tháng đang xem */}
             <section aria-label="Sắp tới" className="bg-surface border border-border rounded-4xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-sans text-lg font-extrabold text-ink">Sắp tới</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Sắp tới</h2>
                 <Link to="/calendar/upcoming" className="text-sm font-bold text-primary-dark hover:underline">Xem tất cả</Link>
               </div>
               {upcoming === null ? (
@@ -639,11 +640,11 @@ function MonthPicker({ label, anchor, yearMode, onPick, onPickYear }: {
       {open && (
         <div role="dialog" aria-label="Chọn tháng" className="absolute left-0 top-full mt-2 z-30 w-[17.5rem] rounded-3xl border-2 border-b-4 border-border bg-surface p-3 shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <button type="button" onClick={() => setYear(y => y - 1)} aria-label="Năm trước" className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"><Icon name="caret-left" size={16} /></button>
-            <button type="button" onClick={() => { if (yearMode) { onPickYear(year); setOpen(false) } }} className={`font-display text-lg font-extrabold text-ink px-2 rounded-lg ${yearMode ? 'hover:bg-primary-light' : 'cursor-default'}`}>
+            <button type="button" onClick={() => setYear(y => y - 1)} aria-label="Năm trước" className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary hover:scale-105 transition-all duration-200"><Icon name="caret-left" size={16} /></button>
+            <button type="button" onClick={() => { if (yearMode) { onPickYear(year); setOpen(false) } }} className={`font-display text-lg font-extrabold text-ink px-2 rounded-lg transition-all duration-200 ${yearMode ? 'hover:bg-primary-light hover:scale-105' : 'cursor-default'}`}>
               {year}
             </button>
-            <button type="button" onClick={() => setYear(y => y + 1)} aria-label="Năm sau" className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"><Icon name="chevron-right" size={16} /></button>
+            <button type="button" onClick={() => setYear(y => y + 1)} aria-label="Năm sau" className="w-9 h-9 rounded-full bg-primary-light text-ink flex items-center justify-center hover:bg-primary hover:text-on-primary hover:scale-105 transition-all duration-200"><Icon name="chevron-right" size={16} /></button>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {MONTHS_SHORT.map((m, i) => {
@@ -657,7 +658,7 @@ function MonthPicker({ label, anchor, yearMode, onPick, onPickYear }: {
               )
             })}
           </div>
-          <button type="button" onClick={() => { onPick(new Date(now.getFullYear(), now.getMonth(), 1)); setOpen(false) }} className="mt-2 w-full min-h-[36px] rounded-xl text-sm font-extrabold text-primary-dark hover:bg-primary-light">
+          <button type="button" onClick={() => { onPick(new Date(now.getFullYear(), now.getMonth(), 1)); setOpen(false) }} className="mt-2 w-full min-h-[36px] rounded-xl text-sm font-extrabold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Về tháng này
           </button>
         </div>
@@ -704,7 +705,7 @@ function EventRow({ ev, currentFamilyId, onOpen, onDelete }: { ev: CalendarEvent
         </span>
       </button>
       {!holiday && (
-        <button type="button" onClick={onDelete} aria-label="Xoá sự kiện" className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger flex-shrink-0">
+        <button type="button" onClick={onDelete} aria-label="Xoá sự kiện" className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger hover:scale-110 flex-shrink-0 transition-all duration-150">
           <Icon name="x" size={16} />
         </button>
       )}
