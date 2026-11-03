@@ -39,8 +39,8 @@ export function AuthSplitLayout({ children, showSocial }: AuthSplitLayoutProps) 
             Ký ức, lịch giỗ chạp theo âm lịch, lời chúc và nhắc thuốc cho ông bà — gom về một chỗ, ai cũng dùng được.
           </p>
           <ul className="space-y-3 animate-slide-up" style={{ animationDelay: '250ms', opacity: 0 }}>
-            {BRAND_POINTS.map(p => (
-              <li key={p.text} className="flex items-center gap-3 text-sm font-semibold">
+            {BRAND_POINTS.map((p, i) => (
+              <li key={p.text} className="flex items-center gap-3 text-sm font-semibold animate-slide-right" style={{ animationDelay: `${290 + i * 50}ms`, opacity: 0 }}>
                 <span className="inline-flex h-7 w-10 items-center justify-center rounded-full bg-white/20 flex-shrink-0"><Icon name={p.icon} size={18} /></span>
                 {p.text}
               </li>

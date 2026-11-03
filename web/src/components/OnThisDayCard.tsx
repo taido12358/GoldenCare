@@ -43,11 +43,12 @@ export function OnThisDayCard({ familyId }: Props) {
         <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline">Xem tất cả kỷ niệm</button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {memories.slice(0, 3).map(m => (
+        {memories.slice(0, 3).map((m, i) => (
           <button
             key={m.id}
             onClick={() => navigate(`/memories/${m.id}`)}
-            className="group text-left min-w-0"
+            className="group text-left min-w-0 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
+            style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}
           >
             <LazyImage
               src={m.cover_photo_url}
