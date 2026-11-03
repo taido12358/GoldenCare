@@ -236,7 +236,7 @@ export default function MemoryDetailPage() {
         <Link to="/photos" className={`inline-flex items-center gap-1.5 font-bold text-ink-soft hover:text-ink ${big ? 'text-2xl min-h-[64px]' : 'text-sm'}`}>
           <Icon name="arrow-left" size={big ? 28 : 18} /> Quay lại Ảnh của cả nhà
         </Link>
-        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight break-words">{memory.title}</h1>
+        <h1 className="font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight break-words animate-slide-down" style={{ animationDelay: '60ms', opacity: 0 }}>{memory.title}</h1>
         <div className={`flex flex-wrap items-center gap-2 ${big ? 'text-2xl' : 'text-sm'}`}>
           <span className="font-bold text-ink-soft">{new Date(memory.event_date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
           {memory.event_title && (
@@ -255,7 +255,7 @@ export default function MemoryDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
         {/* Cột trái: ảnh, giọng kể, bình luận */}
         <div className="space-y-5 min-w-0">
-          <section aria-label="Ảnh của kỷ niệm" className="bg-surface border border-border rounded-3xl p-4 md:p-5 space-y-3">
+          <section aria-label="Ảnh của kỷ niệm" className="bg-surface border border-border rounded-3xl p-4 md:p-5 space-y-3 animate-scale-in" style={{ animationDelay: '100ms', opacity: 0 }}>
             {memory.photos.length === 0 ? (
               <StateEmpty
                 icon="image"

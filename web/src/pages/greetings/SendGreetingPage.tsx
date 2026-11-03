@@ -167,7 +167,7 @@ export default function SendGreetingPage() {
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6">
       <div className="space-y-3">
         {backLink}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 animate-slide-down">
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary-dark"><Icon name="mail-heart" size={24} /></span>
           <div>
             <h1 className="font-display text-[26px] md:text-[30px] font-extrabold text-ink leading-tight">Gửi lời chúc</h1>
@@ -184,7 +184,7 @@ export default function SendGreetingPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 items-start">
         {/* Người nhận */}
-        <section className={card} aria-labelledby="sg-recipients">
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '80ms', opacity: 0 }} aria-labelledby="sg-recipients">
           <div className="flex items-center justify-between gap-3">
             <h2 id="sg-recipients" className="font-sans text-lg font-extrabold text-ink">
               Người nhận {selected.length > 0 && <span className="text-primary-dark font-bold">· {selected.length}</span>}
@@ -231,7 +231,7 @@ export default function SendGreetingPage() {
           {errors.receiver && <p role="alert" className="text-sm font-semibold text-danger">{errors.receiver}</p>}
         </section>
 
-        <div className="space-y-6 min-w-0">
+        <div className="space-y-6 min-w-0 animate-slide-up" style={{ animationDelay: '130ms', opacity: 0 }}>
           {/* Mẫu lời chúc */}
           <section className={card} aria-labelledby="sg-templates">
             <h2 id="sg-templates" className="font-sans text-lg font-extrabold text-ink">Mẫu lời chúc</h2>
