@@ -14,7 +14,7 @@ import { useAuthStore } from '../../store/useAuthStore'
 
 function Stat({ icon, label, value, warn }: { icon: 'pill' | 'droplet' | 'footprints' | 'clock'; label: string; value: string; warn?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-primary-light/50 px-4 py-3">
+    <div className="flex items-center gap-3 rounded-2xl bg-primary-light/50 px-4 py-3 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
       <span className={warn ? 'text-danger' : 'text-primary'}><Icon name={icon} size={22} /></span>
       <div className="min-w-0">
         <p className="text-xs font-semibold text-ink-soft">{label}</p>
