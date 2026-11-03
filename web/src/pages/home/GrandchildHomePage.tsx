@@ -445,7 +445,7 @@ export default function GrandchildHomePage() {
 /** Thẻ của feed: trắng bo 24, tiêu đề 18 ExtraBold + phần phụ bên phải. */
 function FeedCard({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4">
+    <section className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 animate-scale-in" style={{ opacity: 0 }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-sans text-lg font-extrabold text-ink leading-tight">{title}</h2>
         {aside}
