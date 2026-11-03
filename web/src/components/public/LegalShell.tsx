@@ -29,7 +29,7 @@ export function LegalShell({
     <div className="min-h-screen bg-bg">
       <PublicHeader />
       <main className="px-4 md:px-6 lg:px-8 pt-10 md:pt-14 pb-16">
-        <div className="max-w-[1176px] mx-auto">
+        <div className="max-w-[1176px] mx-auto animate-fade-in">
           <h1 className="font-display text-[32px] md:text-[44px] font-extrabold text-ink leading-tight">{title}</h1>
           <p className="mt-2 text-xs font-semibold text-ink-soft">Cập nhật lần cuối: {updated}</p>
           {intro && <p className="mt-4 text-base text-ink-soft leading-relaxed max-w-3xl">{intro}</p>}

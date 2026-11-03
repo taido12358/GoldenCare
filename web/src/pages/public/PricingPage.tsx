@@ -51,12 +51,13 @@ export default function PricingPage() {
         <section className="bg-bg px-4 md:px-6 lg:px-8 pb-12">
           <div className="max-w-[1176px] mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
-              {ORDER.map(p => {
+              {ORDER.map((p, i) => {
                 const plan = PLANS[p.key]
                 return (
                   <div
                     key={p.key}
-                    className={`rounded-3xl border-2 p-6 flex flex-col gap-4 ${p.popular ? 'bg-primary-light border-primary' : 'bg-surface border-border'}`}
+                    className={`rounded-3xl border-2 p-6 flex flex-col gap-4 animate-scale-in hover:-translate-y-1 hover:shadow-md transition-all duration-200 ${p.popular ? 'bg-primary-light border-primary' : 'bg-surface border-border'}`}
+                    style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h2 className="font-sans text-lg font-extrabold text-primary-dark">{p.name}</h2>

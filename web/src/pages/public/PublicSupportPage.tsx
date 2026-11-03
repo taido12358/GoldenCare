@@ -55,8 +55,8 @@ export default function PublicSupportPage() {
 
         <section className="bg-bg px-4 md:px-6 lg:px-8 pb-12">
           <div className="max-w-[1176px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
-            {GROUPS.map(g => (
-              <div key={g.title} className="bg-surface border border-border rounded-3xl p-6">
+            {GROUPS.map((g, i) => (
+              <div key={g.title} className="bg-surface border border-border rounded-3xl p-6 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
                 <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={g.icon} size={22} /></span>
                 <h2 className="mt-4 font-sans text-lg font-extrabold text-ink">{g.title}</h2>
                 <p className="mt-2 text-sm text-ink-soft leading-relaxed">{g.desc}</p>

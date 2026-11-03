@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
                 <div className={`flex-shrink-0 rounded-4xl ${flip ? 'bg-bg' : 'bg-surface'} border border-border px-8 pt-6 h-[340px] overflow-hidden`} aria-hidden>
                   <div className="scale-[0.78] origin-top"><PhoneMockup screen={b.screen} /></div>
                 </div>
-                <div className="flex-1 min-w-0 w-full">
+                <div className="flex-1 min-w-0 w-full animate-slide-up" style={{ opacity: 0 }}>
                   <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={b.icon} size={22} /></span>
                   <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.12em] text-primary-dark">{b.label}</p>
                   <h2 className="mt-2 font-display text-[24px] md:text-[28px] font-extrabold text-ink leading-tight">{b.title}</h2>

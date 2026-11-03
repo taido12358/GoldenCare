@@ -102,7 +102,7 @@ export default function AboutPage() {
 
         <section className="bg-surface px-4 md:px-6 lg:px-8 py-14 md:py-20">
           <div className="max-w-[1000px] mx-auto flex flex-col md:flex-row items-center gap-10 md:gap-16">
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 animate-slide-up" style={{ opacity: 0 }}>
               <p className={eyebrow}>Nguồn cảm hứng</p>
               <h2 className="mt-3 font-display text-[28px] md:text-[34px] font-extrabold text-ink leading-tight">Từ một nỗi nhớ<br />đã tạo nên tất cả</h2>
               <div className="mt-5 space-y-4 text-base text-ink-soft leading-relaxed">
