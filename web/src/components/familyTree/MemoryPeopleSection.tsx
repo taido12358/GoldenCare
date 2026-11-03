@@ -33,7 +33,7 @@ export function MemoryPeopleSection({ familyId, groupId, memoryId, canEdit }: Pr
   }
 
   return (
-    <section aria-label="Người có mặt trong kỷ niệm" className="space-y-2">
+    <section aria-label="Người có mặt trong kỷ niệm" className="space-y-2 animate-slide-up" style={{ opacity: 0 }}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold text-ink">Có mặt trong kỷ niệm</h2>
         {canEdit && !editing && <button type="button" onClick={() => { setDraft(people); setEditing(true) }} className="text-xs font-semibold text-primary hover:underline">{people.length ? 'Sửa' : 'Gắn người'}</button>}

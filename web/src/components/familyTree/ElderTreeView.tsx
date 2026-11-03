@@ -84,8 +84,8 @@ export function ElderTreeView({ gid, xung }: { gid: string; xung: string }) {
       {rows.length <= 1 && rows[0]?.people.length === 1 && (
         <p className="text-2xl text-ink-soft">Con cháu sẽ thêm người thân vào gia phả giúp {xung}.</p>
       )}
-      {rows.map(r => (
-        <section key={r.title} aria-labelledby={`gen-${r.title}`} className="bg-surface border border-border rounded-5xl px-5 md:px-6 py-6 space-y-4">
+      {rows.map((r, ri) => (
+        <section key={r.title} aria-labelledby={`gen-${r.title}`} className="bg-surface border border-border rounded-5xl px-5 md:px-6 py-6 space-y-4 animate-slide-up" style={{ animationDelay: `${ri * 60}ms`, opacity: 0 }}>
           <h2 id={`gen-${r.title}`} className="font-display text-[28px] font-extrabold text-ink">{r.title}</h2>
           <ul className="space-y-4">
             {r.people.map(({ person: p, relation }) => (
