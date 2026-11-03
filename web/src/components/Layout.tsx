@@ -118,9 +118,9 @@ export function Layout({ children }: LayoutProps) {
             </div>
 
             <nav aria-label="Điều hướng chính" data-tour="nav" className="hidden lg:flex flex-1 items-center justify-center gap-[4px] min-w-0">
-              {navItems.map(item =>
+              {navItems.map((item, ni) =>
                 item.disabled ? (
-                  <span key={item.to} aria-disabled="true" title="Sắp có" className="px-[12px] py-[8px] rounded-full text-[15px] font-bold text-ink-soft/50 cursor-not-allowed">
+                  <span key={item.to} aria-disabled="true" title="Sắp có" className="px-[12px] py-[8px] rounded-full text-[15px] font-bold text-ink-soft/50 cursor-not-allowed animate-fade-in" style={{ animationDelay: `${ni * 40}ms`, opacity: 0 }}>
                     {item.label}
                   </span>
                 ) : (
@@ -128,10 +128,11 @@ export function Layout({ children }: LayoutProps) {
                     key={item.to}
                     to={item.to}
                     className={({ isActive }) =>
-                      `inline-flex items-center gap-[6px] px-[12px] py-[8px] rounded-full text-[15px] font-bold whitespace-nowrap transition-all duration-200 ${
+                      `inline-flex items-center gap-[6px] px-[12px] py-[8px] rounded-full text-[15px] font-bold whitespace-nowrap transition-all duration-200 animate-fade-in ${
                         isActive ? 'bg-primary-light text-primary-dark scale-[1.02]' : 'text-ink-soft hover:text-primary-dark hover:bg-primary-light/60 hover:scale-[1.02]'
                       }`
                     }
+                    style={{ animationDelay: `${ni * 40}ms`, opacity: 0 }}
                   >
                     {item.label}
                     {badge(item.to)}

@@ -19,8 +19,8 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal open={open} onClose={onCancel} title={title} size="sm">
-      <p className="text-sm text-ink-soft mb-6">{message}</p>
-      <div className="flex justify-end gap-2.5">
+      <p className="text-sm text-ink-soft mb-6 animate-fade-in" style={{ opacity: 0 }}>{message}</p>
+      <div className="flex justify-end gap-2.5 animate-slide-up" style={{ animationDelay: '60ms', opacity: 0 }}>
         <Button variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
         <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>{confirmLabel}</Button>
       </div>
