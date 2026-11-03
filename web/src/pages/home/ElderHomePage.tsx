@@ -241,9 +241,9 @@ export default function ElderHomePage() {
         <section aria-labelledby="eh-call" className="space-y-4">
           <h2 id="eh-call" className="font-display text-[28px] font-extrabold text-ink">Gọi điện nhanh</h2>
           <ul className="space-y-3">
-            {callableMembers.slice(0, 4).map(m => (
-              <li key={m.user_id}>
-                <a href={`tel:${m.contact_phone || m.phone}`} className={`${elderRow} bg-surface border border-border text-ink hover:bg-warm-50`}>
+            {callableMembers.slice(0, 4).map((m, i) => (
+              <li key={m.user_id} className="animate-slide-up" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
+                <a href={`tel:${m.contact_phone || m.phone}`} className={`${elderRow} bg-surface border border-border text-ink hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>
                   <Icon name="phone" size={28} className="text-sage flex-shrink-0" />
                   <span className="flex-1 min-w-0 truncate">Gọi {m.name}</span>
                 </a>

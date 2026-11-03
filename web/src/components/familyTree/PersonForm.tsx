@@ -77,7 +77,7 @@ export function PersonForm({ open, gid, person, branches, defaultFamilyId, uploa
 
   return (
     <Modal open={open} onClose={onClose} title={person ? 'Sửa thông tin' : 'Thêm người vào cây'} size="lg">
-      <form onSubmit={e => void submit(e)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+      <form onSubmit={e => void submit(e)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1 animate-scale-in" style={{ opacity: 0 }}>
         {person && uploadFamilyId && (
           <div className="flex items-center gap-3">
             <Avatar src={avatar} name={s.display_name} size="xl" />
