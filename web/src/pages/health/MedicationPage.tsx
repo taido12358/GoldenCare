@@ -461,7 +461,7 @@ export default function MedicationPage() {
               {adherence && adherence.daily.some(d => d.total > 0) ? (
                 <>
                   {adherence.overall_percent !== null && (
-                    <p className="font-display text-[32px] font-extrabold text-ink leading-none mb-3">
+                    <p className="font-display text-[32px] font-extrabold text-ink leading-none mb-3 animate-number-pop" style={{ animationDelay: '100ms' }}>
                       {adherence.overall_percent}<span className="text-lg font-bold text-ink-soft">%</span>
                     </p>
                   )}

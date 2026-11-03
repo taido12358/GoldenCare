@@ -94,7 +94,7 @@ export default function AboutPage() {
             {TEAM_STATS.map((s, i) => (
               <div key={s.label} className="flex flex-col-reverse items-center gap-1 animate-scale-in" style={{ animationDelay: `${80 + i * 60}ms`, opacity: 0 }}>
                 <dt className="text-xs text-ink-soft">{s.label}</dt>
-                <dd className="font-display text-[32px] font-extrabold text-primary-dark leading-none">{s.value}</dd>
+                <dd className="font-display text-[32px] font-extrabold text-primary-dark leading-none animate-number-pop" style={{ animationDelay: `${100 + i * 60}ms` }}>{s.value}</dd>
               </div>
             ))}
           </dl>

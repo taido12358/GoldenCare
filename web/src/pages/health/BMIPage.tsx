@@ -337,7 +337,7 @@ export default function BMIPage() {
               <p className="text-xs font-medium text-muted">
                 BMI (chỉ số khối cơ thể) = cân nặng so với chiều cao, đánh giá bạn đang gầy, vừa hay thừa cân
               </p>
-              <p className={`text-6xl font-black ${bmiColor} leading-none`}>
+              <p className={`text-6xl font-black ${bmiColor} leading-none animate-number-pop`} style={{ animationDelay: '80ms' }}>
                 {result.bmi.toFixed(1)}
               </p>
               <div className="flex items-center justify-center gap-2 flex-wrap">
