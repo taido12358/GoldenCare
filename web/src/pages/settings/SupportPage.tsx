@@ -22,7 +22,7 @@ export default function SupportPage() {
         {SUPPORT_EMAIL ? (
           <a
             href={`mailto:${SUPPORT_EMAIL}`}
-            className="inline-block font-bold text-primary underline underline-offset-2"
+            className="inline-block font-bold text-primary underline underline-offset-2 hover:-translate-y-0.5 transition-all duration-200"
           >
             {SUPPORT_EMAIL}
           </a>
