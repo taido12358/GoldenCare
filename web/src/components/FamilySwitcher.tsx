@@ -120,7 +120,7 @@ export function HeaderFamilySwitcher() {
         <Icon name="caret-down" size={14} className={`flex-shrink-0 text-ink-soft transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div role="menu" className="absolute left-4 top-full mt-2 w-72 bg-surface border-2 border-b-4 border-border rounded-3xl shadow-lg py-2 z-40">
+        <div role="menu" className="absolute left-4 top-full mt-2 w-72 bg-surface border-2 border-b-4 border-border rounded-3xl shadow-lg py-2 z-40 animate-scale-in">
           <p className="px-4 pt-1 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-soft">Gia đình của tôi</p>
           {options === null
             ? <p className="px-4 py-2 text-sm text-ink-soft">Đang tải…</p>

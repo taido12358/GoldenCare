@@ -83,7 +83,7 @@ export function GreetingDraftPanel({ familyId, receiverId, occasion, eventId, on
         <div className="space-y-2">
           {drafts.map((d, i) => (
             <button key={i} type="button" onClick={() => onPick(d)}
-              className="w-full text-left rounded-2xl border border-border bg-surface p-3 text-sm text-ink hover:border-primary hover:bg-primary-light/40 transition-colors">
+              className="w-full text-left rounded-2xl border border-border bg-surface p-3 text-sm text-ink hover:border-primary hover:bg-primary-light/40 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm animate-slide-up" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
               {d}
               <span className="block mt-1 text-xs font-bold text-primary">Dùng bản này — bạn vẫn chỉnh sửa được</span>
             </button>
