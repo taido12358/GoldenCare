@@ -30,7 +30,7 @@ export function HealthConsentCard() {
   }
 
   return (
-    <section aria-label="Chia sẻ sức khoẻ với con cháu" className="bg-warm-50 rounded-3xl border border-primary/40 px-6 md:px-8 py-7 space-y-4">
+    <section aria-label="Chia sẻ sức khoẻ với con cháu" className="bg-warm-50 rounded-3xl border border-primary/40 px-6 md:px-8 py-7 space-y-4 animate-scale-in" style={{ opacity: 0 }}>
       <h2 className="font-sans text-2xl font-bold text-ink leading-snug">
         {xung.charAt(0).toUpperCase() + xung.slice(1)} có muốn con cháu xem tình hình sức khoẻ của {xung} không?
       </h2>
