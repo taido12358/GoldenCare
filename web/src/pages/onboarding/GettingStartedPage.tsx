@@ -281,13 +281,13 @@ export default function GettingStartedPage() {
       )}
 
       <ul className="space-y-4">
-        {stepList.map(id => {
+        {stepList.map((id, i) => {
           const step = steps[id]
           const meta = STEP_META[id]
           const isDone = step.done
           const isSkipped = step.skipped
           return (
-            <li key={id} className={`rounded-3xl border px-5 py-4 space-y-3 ${isDone ? 'bg-sage-light border-sage/40' : 'bg-surface border-border'}`}>
+            <li key={id} className={`rounded-3xl border px-5 py-4 space-y-3 animate-slide-up transition-all duration-200 ${isDone ? 'bg-sage-light border-sage/40' : 'bg-surface border-border hover:-translate-y-0.5 hover:shadow-sm'}`} style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
               <div className="flex flex-wrap items-center gap-4">
                 <span className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ${isDone ? 'bg-sage text-white' : 'bg-primary-light text-primary-dark'}`}>
                   <Icon name={isDone ? 'check' : meta.icon} size={22} weight={isDone ? 'bold' : 'regular'} />
