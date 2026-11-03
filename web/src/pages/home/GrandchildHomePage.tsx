@@ -287,13 +287,14 @@ export default function GrandchildHomePage() {
               title="Gia đình mình hôm nay"
               aside={
                 <div className="flex gap-1.5" role="tablist" aria-label="Lọc thành viên">
-                  {([['all', 'Tất cả'], ['elder', 'Ông bà'], ['young', 'Con cháu']] as const).map(([k, label]) => (
+                  {([['all', 'Tất cả'], ['elder', 'Ông bà'], ['young', 'Con cháu']] as const).map(([k, label], ki) => (
                     <button
                       key={k}
                       role="tab"
                       aria-selected={memberFilter === k}
                       onClick={() => setMemberFilter(k)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${memberFilter === k ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-primary-light text-primary-dark hover:brightness-95'}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 animate-scale-in hover:-translate-y-0.5 ${memberFilter === k ? 'bg-primary text-on-primary btn-3d [--lip:rgb(var(--color-primary-lip))]' : 'bg-primary-light text-primary-dark hover:brightness-95 hover:shadow-sm'}`}
+                      style={{ animationDelay: `${ki * 40}ms`, opacity: 0 }}
                     >
                       {label}
                     </button>
