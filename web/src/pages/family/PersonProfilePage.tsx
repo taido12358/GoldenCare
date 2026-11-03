@@ -147,7 +147,7 @@ export default function PersonProfilePage() {
         </div>
       )}
 
-      <Card padding="lg" className="space-y-4">
+      <Card padding="lg" className="space-y-4 animate-slide-up" style={{ animationDelay: '60ms', opacity: 0 }}>
         <div className="flex items-start gap-4">
           <Avatar src={person.avatar_url} name={person.display_name} size="xl" ring={person.is_me} />
           <div className="min-w-0 flex-1 space-y-2">

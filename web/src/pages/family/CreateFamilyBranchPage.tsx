@@ -88,7 +88,7 @@ export default function CreateFamilyBranchPage() {
         backTo="/family-group"
       />
 
-      <Card padding="lg" className="bg-surface">
+      <Card padding="lg" className="bg-surface animate-scale-in" style={{ animationDelay: '60ms', opacity: 0 }}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <Input
             label="Tên gia đình nhỏ *"
