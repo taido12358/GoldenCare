@@ -98,10 +98,10 @@ export default function AdminOverviewPage() {
           <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Nội dung người dùng</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="note" label="Bài đăng kỷ niệm" value={<CountUp value={overview.content.memories} />} />
-              <StatTile icon="images" label="Ảnh đã lưu trữ" value={<CountUp value={overview.content.photos} />} />
-              <StatTile icon="microphone" label="Tệp âm thanh" value={<CountUp value={overview.content.audio} />} />
-              <StatTile icon="mail-heart" label="Lời chúc" value={<CountUp value={overview.content.greetings} />} />
+              <StatTile delay={40} icon="note" label="Bài đăng kỷ niệm" value={<CountUp value={overview.content.memories} />} />
+              <StatTile delay={90} icon="images" label="Ảnh đã lưu trữ" value={<CountUp value={overview.content.photos} />} />
+              <StatTile delay={140} icon="microphone" label="Tệp âm thanh" value={<CountUp value={overview.content.audio} />} />
+              <StatTile delay={190} icon="mail-heart" label="Lời chúc" value={<CountUp value={overview.content.greetings} />} />
             </div>
           </div>
 
@@ -109,10 +109,10 @@ export default function AdminOverviewPage() {
           <div className="admin-print-section">
             <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest mb-3">Sức khỏe &amp; Chăm sóc</p>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
-              <StatTile icon="heart" label="Hồ sơ sức khỏe" value={<CountUp value={overview.health.records} />} />
-              <StatTile icon="scale" label="Chỉ số BMI" value={<CountUp value={overview.health.bmi} />} />
-              <StatTile icon="pill" label="Danh mục thuốc" value={<CountUp value={overview.health.medications} />} />
-              <StatTile icon="check-circle" label="Nhật ký uống thuốc" value={<CountUp value={overview.health.medication_logs} />} />
+              <StatTile delay={40} icon="heart" label="Hồ sơ sức khỏe" value={<CountUp value={overview.health.records} />} />
+              <StatTile delay={90} icon="scale" label="Chỉ số BMI" value={<CountUp value={overview.health.bmi} />} />
+              <StatTile delay={140} icon="pill" label="Danh mục thuốc" value={<CountUp value={overview.health.medications} />} />
+              <StatTile delay={190} icon="check-circle" label="Nhật ký uống thuốc" value={<CountUp value={overview.health.medication_logs} />} />
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px] mt-[15px]">
               <StatTile icon="calendar" label="Sự kiện lịch" value={<CountUp value={overview.content.events} />} />
