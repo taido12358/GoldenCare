@@ -37,7 +37,7 @@ export function OnThisDayCard({ familyId }: Props) {
   if (loading || memories.length === 0) return null
 
   return (
-    <Card padding="md" className="bg-secondary-light border border-secondary space-y-3.5 !shadow-none">
+    <Card padding="md" className="bg-secondary-light border border-secondary space-y-3.5 !shadow-none animate-scale-in" style={{ opacity: 0 }}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-sans text-lg font-extrabold text-secondary-dark">Ngày này năm xưa</h2>
         <button type="button" onClick={() => navigate('/photos')} className="text-sm font-bold text-primary-dark hover:underline">Xem tất cả kỷ niệm</button>
