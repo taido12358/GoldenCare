@@ -34,7 +34,7 @@ export function UpgradePrompt({ feature, minPlan, compact = false }: Props) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 py-10 px-6 text-center bg-warm-50 border border-border/40 rounded-3xl">
+    <div className="flex flex-col items-center gap-4 py-10 px-6 text-center bg-warm-50 border border-border/40 rounded-3xl animate-scale-in" style={{ opacity: 0 }}>
       <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
         <Icon name="lock" size={24} className="text-primary" />
       </div>
