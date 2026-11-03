@@ -45,8 +45,8 @@ export function PersonPicker({ gid, value, onChange, label = 'Ai có mặt trong
             className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-ink focus:ring-4 focus:ring-primary/10 focus:border-primary" />
           {found.length > 0 && (
             <ul className="absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-xl border border-border bg-surface shadow-lg">
-              {found.map(p => (
-                <li key={p.id}><button type="button" onClick={() => { onChange([...value, p]); setQ(''); setFound([]) }} className="w-full text-left px-3 py-2 text-sm hover:bg-primary-light">{p.display_name}</button></li>
+              {found.map((p, i) => (
+                <li key={p.id} className="animate-slide-up" style={{ animationDelay: `${i * 30}ms`, opacity: 0 }}><button type="button" onClick={() => { onChange([...value, p]); setQ(''); setFound([]) }} className="w-full text-left px-3 py-2 text-sm hover:bg-primary-light transition-all duration-150 hover:-translate-y-0.5">{p.display_name}</button></li>
               ))}
             </ul>
           )}

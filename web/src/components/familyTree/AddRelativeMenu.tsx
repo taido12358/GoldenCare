@@ -17,12 +17,13 @@ export function AddRelativeMenu({ onPick, hasParents, className = '' }: AddRelat
   return (
     <div className={className}>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Thêm người thân">
-        {MODES.map(m => (
+        {MODES.map((m, i) => (
           <button
             key={m}
             type="button"
             onClick={() => { if (m === 'add-sibling' && !hasParents) { setHint(true); return } setHint(false); onPick(m) }}
-            className="inline-flex items-center gap-1 min-h-[44px] rounded-xl border border-primary/40 bg-surface px-3.5 text-sm font-semibold text-primary hover:bg-primary-light"
+            className="inline-flex items-center gap-1 min-h-[44px] rounded-xl border border-primary/40 bg-surface px-3.5 text-sm font-semibold text-primary hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in"
+            style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}
           >
             <span aria-hidden="true">+</span> {RELATIVE_LABEL[m]}
           </button>

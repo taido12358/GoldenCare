@@ -42,12 +42,12 @@ export function ExportDialog({ open, gid, isGroupAdmin, onClose }: ExportDialogP
   return (
     <Modal open={open} onClose={onClose} title="Xuất / in gia phả" size="md">
       <div className="space-y-4">
-        <section className="space-y-1.5">
+        <section className="space-y-1.5 animate-slide-up" style={{ animationDelay: '60ms', opacity: 0 }}>
           <h3 className="text-sm font-bold text-ink">Sổ gia phả (theo đời)</h3>
           <p className="text-sm text-ink-soft">Danh sách từng đời, mỗi người kèm cha mẹ và vợ/chồng. Bấm “In / Lưu PDF” ở trang mở ra.</p>
           <Button variant="outline" loading={busy === 'book'} onClick={() => void print('book')}>Mở bản in sổ gia phả</Button>
         </section>
-        <section className="space-y-1.5">
+        <section className="space-y-1.5 animate-slide-up" style={{ animationDelay: '110ms', opacity: 0 }}>
           <h3 className="text-sm font-bold text-ink">Sơ đồ cây</h3>
           <p className="text-sm text-ink-soft">Cả dòng họ trên một trang khổ A3 ngang (nên chọn “Lưu thành PDF”).</p>
           <Button variant="outline" loading={busy === 'diagram'} onClick={() => void print('diagram')}>Mở bản in sơ đồ</Button>
