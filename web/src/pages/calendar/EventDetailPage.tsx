@@ -323,9 +323,9 @@ export default function EventDetailPage() {
                 <p className="text-sm text-ink-soft">Chưa có kỷ niệm nào được gắn. Sau sự kiện, hãy lưu lại những khoảnh khắc của gia đình.</p>
               ) : (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {linkedMemories.map(m => (
-                    <li key={m.id}>
-                      <button onClick={() => navigate(`/memories/${m.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 p-3 text-left hover:brightness-[0.98]">
+                  {linkedMemories.map((m, mi) => (
+                    <li key={m.id} className="animate-scale-in" style={{ animationDelay: `${mi * 40}ms`, opacity: 0 }}>
+                      <button onClick={() => navigate(`/memories/${m.id}`)} className="w-full flex items-center gap-3 rounded-2xl bg-warm-50 p-3 text-left hover:brightness-[0.98] hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                         <LazyImage src={m.cover_photo_url} alt={m.title} wrapperClassName="w-14 h-14 rounded-xl flex-shrink-0" imgClassName="object-cover"
                           fallback={<span className="w-14 h-14 rounded-xl bg-primary-light flex items-center justify-center text-primary-dark"><Icon name="image" size={22} /></span>} />
                         <span className="min-w-0">
