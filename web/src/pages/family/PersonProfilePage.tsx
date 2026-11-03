@@ -245,13 +245,13 @@ export default function PersonProfilePage() {
         <section aria-labelledby="rel-children" className="space-y-2">
           <h2 id="rel-children" className="text-sm font-bold text-ink">Con</h2>
           {rel.children.length === 0 && <p className="text-sm text-muted">Chưa có con trên cây.</p>}
-          <div className="grid gap-2 sm:grid-cols-2">{rel.children.map(x => <div key={x.person.id}>{personLink(x.person, x.kind !== 'biological' ? KIND_LABEL[x.kind ?? ''] : undefined)}</div>)}</div>
+          <div className="grid gap-2 sm:grid-cols-2">{rel.children.map((x, ci) => <div key={x.person.id} className="animate-scale-in" style={{ animationDelay: `${ci * 40}ms`, opacity: 0 }}>{personLink(x.person, x.kind !== 'biological' ? KIND_LABEL[x.kind ?? ''] : undefined)}</div>)}</div>
         </section>
 
         {rel.siblings.length > 0 && (
           <section aria-labelledby="rel-sibs" className="space-y-2">
             <h2 id="rel-sibs" className="text-sm font-bold text-ink">Anh chị em</h2>
-            <div className="grid gap-2 sm:grid-cols-2">{rel.siblings.map(x => <div key={x.person.id}>{personLink(x.person, x.half ? 'cùng cha/mẹ khác' : undefined)}</div>)}</div>
+            <div className="grid gap-2 sm:grid-cols-2">{rel.siblings.map((x, si) => <div key={x.person.id} className="animate-scale-in" style={{ animationDelay: `${si * 40}ms`, opacity: 0 }}>{personLink(x.person, x.half ? 'cùng cha/mẹ khác' : undefined)}</div>)}</div>
           </section>
         )}
       </Card>
