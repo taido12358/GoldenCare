@@ -239,7 +239,7 @@ export default function MemberProfilePage() {
                   })}
                 </ul>
               )}
-              <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95">
+              <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                 <Icon name="chat-circle" size={18} /> Mở khung trò chuyện
               </Link>
             </section>

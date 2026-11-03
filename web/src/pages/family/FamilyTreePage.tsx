@@ -383,7 +383,7 @@ export default function FamilyTreePage() {
         </div>
         <div className="flex flex-wrap gap-2 flex-shrink-0">
           {isGroupAdmin && (
-            <button type="button" onClick={() => navigate('/family-tree/build')} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95">
+            <button type="button" onClick={() => navigate('/family-tree/build')} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
               <Icon name="user-plus" size={18} /> Thêm nhiều người
             </button>
           )}

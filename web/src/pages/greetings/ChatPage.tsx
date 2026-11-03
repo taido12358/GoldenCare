@@ -231,7 +231,7 @@ export default function ChatPage() {
 
         <section aria-label={`Trò chuyện với ${title}`} className="min-h-0 flex flex-col bg-surface md:border md:border-border md:rounded-4xl overflow-hidden">
           <header className="flex items-center gap-3 px-3 sm:px-5 py-3 border-b border-border flex-shrink-0">
-            <button onClick={() => navigate('/greetings')} aria-label="Quay lại Lời chúc" className={`${big ? 'w-16 h-16' : 'w-11 h-11 md:hidden'} rounded-full hover:bg-warm-50 flex items-center justify-center text-ink-soft flex-shrink-0`}>
+            <button onClick={() => navigate('/greetings')} aria-label="Quay lại Lời chúc" className={`${big ? 'w-16 h-16' : 'w-11 h-11 md:hidden'} rounded-full hover:bg-warm-50 hover:scale-105 transition-all duration-200 flex items-center justify-center text-ink-soft flex-shrink-0`}>
               <Icon name="arrow-left" size={big ? 32 : 22} />
             </button>
             {familyMode ? (
@@ -244,7 +244,7 @@ export default function ChatPage() {
               {subtitle && <p className={`${big ? 'text-2xl' : 'text-xs'} text-ink-soft truncate`}>{subtitle}</p>}
             </div>
             {!familyMode && other && !big && (
-              <button onClick={() => navigate(`/family-group/members/${other.user_id}`)} className="text-xs font-bold text-primary-dark px-3 py-2 rounded-xl hover:bg-primary-light flex-shrink-0">Hồ sơ</button>
+              <button onClick={() => navigate(`/family-group/members/${other.user_id}`)} className="text-xs font-bold text-primary-dark px-3 py-2 rounded-xl hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex-shrink-0">Hồ sơ</button>
             )}
           </header>
 

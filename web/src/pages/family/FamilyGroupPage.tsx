@@ -106,7 +106,7 @@ export default function FamilyGroupPage() {
           )}
         </div>
         {appConfig?.family_tree && (
-          <button type="button" onClick={() => navigate('/family-tree')} className="self-start md:self-auto inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95">
+          <button type="button" onClick={() => navigate('/family-tree')} className="self-start md:self-auto inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-surface text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             <Icon name="share" size={18} /> Mở cây gia phả
           </button>
         )}

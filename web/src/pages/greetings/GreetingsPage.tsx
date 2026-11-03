@@ -91,7 +91,7 @@ function ConversationList() {
           <h1 className="mt-1 font-display text-[28px] md:text-[32px] font-extrabold leading-tight">Nhắn cho người thân</h1>
           <p className="mt-1 text-[15px] text-white/90">Nhắn tin, gửi ảnh và yêu thương cho người thân.</p>
         </div>
-        <button type="button" onClick={() => navigate('/greetings/send')} className="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-surface text-sm font-bold text-primary-dark hover:brightness-95">
+        <button type="button" onClick={() => navigate('/greetings/send')} className="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-surface text-sm font-bold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
           <Icon name="gift" size={18} /> Gửi lời chúc
         </button>
       </section>
@@ -312,7 +312,7 @@ function ElderGreetings() {
         <section aria-label="Nhắc thuốc" className="bg-surface border border-border rounded-5xl px-6 md:px-8 py-6 space-y-4">
           <h2 className="font-display text-[28px] font-extrabold text-ink">Nhắc thuốc</h2>
           <p className="text-2xl text-ink leading-snug">{medText}</p>
-          <Link to="/health" className="inline-flex items-center gap-3 min-h-[64px] px-6 rounded-3xl bg-primary-light text-2xl font-extrabold text-primary-dark hover:brightness-95">
+          <Link to="/health" className="inline-flex items-center gap-3 min-h-[64px] px-6 rounded-3xl bg-primary-light text-2xl font-extrabold text-primary-dark hover:brightness-95 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200">
             <Icon name="pill" size={28} /> Xem nhắc thuốc
           </Link>
         </section>

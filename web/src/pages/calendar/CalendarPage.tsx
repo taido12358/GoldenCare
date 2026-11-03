@@ -658,7 +658,7 @@ function MonthPicker({ label, anchor, yearMode, onPick, onPickYear }: {
               )
             })}
           </div>
-          <button type="button" onClick={() => { onPick(new Date(now.getFullYear(), now.getMonth(), 1)); setOpen(false) }} className="mt-2 w-full min-h-[36px] rounded-xl text-sm font-extrabold text-primary-dark hover:bg-primary-light">
+          <button type="button" onClick={() => { onPick(new Date(now.getFullYear(), now.getMonth(), 1)); setOpen(false) }} className="mt-2 w-full min-h-[36px] rounded-xl text-sm font-extrabold text-primary-dark hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Về tháng này
           </button>
         </div>

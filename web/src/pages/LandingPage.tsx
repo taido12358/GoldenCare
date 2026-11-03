@@ -70,7 +70,7 @@ function LunarStrip() {
               Mọi màn hình lịch đều hiện song song ngày dương và ngày âm. Giỗ chạp lặp theo âm lịch, ứng dụng tự quy đổi và nhắc trước nhiều ngày.
             </p>
           </div>
-          <Link to="/how-it-works" className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full border-2 border-primary text-primary-dark text-sm font-bold hover:bg-primary-light transition-colors">
+          <Link to="/how-it-works" className="self-start md:self-auto flex-shrink-0 px-5 py-2.5 rounded-full border-2 border-primary text-primary-dark text-sm font-bold hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Xem màn hình Lịch
           </Link>
         </div>

@@ -297,7 +297,7 @@ export default function EventDetailPage() {
                         <span className="block text-sm font-bold text-ink truncate">{inv.name}</span>
                         {inv.phone && <span className="block text-xs text-ink-soft">{inv.phone}</span>}
                       </span>
-                      <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 flex-shrink-0">{STATUS_LABELS[inv.status]}</button>
+                      <button onClick={() => cycleStatus(inv)} className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-bold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex-shrink-0">{STATUS_LABELS[inv.status]}</button>
                       <button onClick={() => removeInvitee(inv.id)} aria-label={`Xoá ${inv.name} khỏi danh sách mời`} className="w-8 h-8 rounded-full flex items-center justify-center text-ink-soft hover:bg-danger-light hover:text-danger flex-shrink-0"><Icon name="x" size={16} /></button>
                     </li>
                   ))}

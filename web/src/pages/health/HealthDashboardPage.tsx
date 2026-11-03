@@ -286,7 +286,7 @@ function MyHealth() {
               <p className="text-sm text-ink-soft mt-1">{water >= waterGoal ? 'Đã đủ nước hôm nay' : `Còn khoảng ${Math.ceil((waterGoal - water) / GLASS_ML)} cốc nữa`}</p>
             </div>
           </div>
-          <button type="button" onClick={() => void drinkWater()} disabled={savingWater} className="w-full min-h-[48px] rounded-2xl bg-info-light text-info font-extrabold flex items-center justify-center gap-2 hover:brightness-95 disabled:opacity-60">
+          <button type="button" onClick={() => void drinkWater()} disabled={savingWater} className="w-full min-h-[48px] rounded-2xl bg-info-light text-info font-extrabold flex items-center justify-center gap-2 hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none">
             <Icon name="plus" size={18} /> Uống 1 cốc · {GLASS_ML} ml
           </button>
         </section>
@@ -495,7 +495,7 @@ function EldersHealth() {
                       <Icon name="phone" size={16} /> Gọi điện
                     </a>
                   )}
-                  <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95">
+                  <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full bg-primary-light text-primary-dark text-sm font-extrabold hover:brightness-95 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
                     <Icon name="mail-heart" size={16} /> Gửi lời chúc
                   </Link>
                 </div>
