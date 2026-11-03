@@ -62,7 +62,7 @@ export default function TransactionHistoryPage() {
           {txns.map((t, i) => {
             const s = STATUS_CONFIG[t.status] ?? { label: t.status, color: 'gray' as const }
             return (
-              <div key={t.id} className="bg-surface rounded-4xl border border-border p-4 md:p-5 flex items-center gap-4 animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
+              <div key={t.id} className="bg-surface rounded-4xl border border-border p-4 md:p-5 flex items-center gap-4 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                 <div className="w-12 h-12 rounded-2xl bg-primary-light text-primary flex items-center justify-center flex-shrink-0"><Icon name="wallet" size={20} /></div>
                 <div className="flex-1 min-w-0">
                   <p className="font-extrabold text-ink">Gói {planLabel(t.plan)}</p>

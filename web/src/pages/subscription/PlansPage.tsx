@@ -142,8 +142,8 @@ export default function PlansPage() {
                 </div>
 
                 <ul className="space-y-2 pt-3 border-t border-border">
-                  {plan.features.map(f => (
-                    <li key={f} className="flex items-start gap-2 text-[13px] font-semibold text-ink-soft">
+                  {plan.features.map((f, fi) => (
+                    <li key={f} className="flex items-start gap-2 text-[13px] font-semibold text-ink-soft animate-slide-right" style={{ animationDelay: `${fi * 35}ms`, opacity: 0 }}>
                       <Icon name="check" size={16} weight="bold" className="text-sage flex-shrink-0 mt-0.5" />
                       <span>{f}</span>
                     </li>
