@@ -14,10 +14,10 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-function Tile({ label, value, tone = 'ink' }: { label: string; value: string; tone?: 'ink' | 'warn' | 'good' }) {
+function Tile({ label, value, tone = 'ink', delay = 0 }: { label: string; value: string; tone?: 'ink' | 'warn' | 'good'; delay?: number }) {
   const cls = tone === 'warn' ? 'text-danger' : tone === 'good' ? 'text-success' : 'text-ink'
   return (
-    <div className="rounded-2xl border border-border/60 bg-surface px-4 py-3 animate-scale-in hover:-translate-y-0.5 transition-transform duration-200" style={{ opacity: 0 }}>
+    <div className="rounded-2xl border border-border/60 bg-surface px-4 py-3 animate-scale-in hover:-translate-y-0.5 transition-transform duration-200" style={{ animationDelay: `${delay}ms`, opacity: 0 }}>
       <p className="text-xs font-semibold text-muted">{label}</p>
       <p className={`text-xl font-bold ${cls}`}>{value}</p>
     </div>
@@ -73,17 +73,17 @@ export default function DigestPage() {
               <div key={e.alias} className="space-y-2">
                 <p className="text-sm font-bold text-ink">{e.name}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <Tile label="Uống thuốc" value={resolved > 0 ? `${e.meds.taken}/${resolved} liều` : 'Chưa có lịch'} tone={e.meds.missed >= 3 ? 'warn' : resolved > 0 ? 'good' : 'ink'} />
-                  <Tile label="Bỏ lỡ" value={`${e.meds.missed} liều`} tone={e.meds.missed > 0 ? 'warn' : 'ink'} />
-                  <Tile label="Báo trạng thái" value={`${e.checkins.total} lần`} tone={e.checkins.call_me > 0 ? 'warn' : 'ink'} />
-                  <Tile label="Mở ứng dụng" value={`${e.active_days}/7 ngày`} />
+                  <Tile delay={40} label="Uống thuốc" value={resolved > 0 ? `${e.meds.taken}/${resolved} liều` : 'Chưa có lịch'} tone={e.meds.missed >= 3 ? 'warn' : resolved > 0 ? 'good' : 'ink'} />
+                  <Tile delay={80} label="Bỏ lỡ" value={`${e.meds.missed} liều`} tone={e.meds.missed > 0 ? 'warn' : 'ink'} />
+                  <Tile delay={120} label="Báo trạng thái" value={`${e.checkins.total} lần`} tone={e.checkins.call_me > 0 ? 'warn' : 'ink'} />
+                  <Tile delay={160} label="Mở ứng dụng" value={`${e.active_days}/7 ngày`} />
                 </div>
               </div>
             )
           })}
           <div className="grid grid-cols-2 gap-2">
-            <Tile label="Kỷ niệm mới" value={String(d.stats.memories_added)} />
-            <Tile label="Lời chúc đã gửi" value={String(d.stats.greetings_sent)} />
+            <Tile delay={40} label="Kỷ niệm mới" value={String(d.stats.memories_added)} />
+            <Tile delay={90} label="Lời chúc đã gửi" value={String(d.stats.greetings_sent)} />
           </div>
         </Card>
       ))}
