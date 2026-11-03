@@ -157,13 +157,13 @@ export default function SettingsPage() {
               <h2 id="st-cover" className="font-sans text-base font-extrabold text-ink">Ảnh bìa</h2>
               <p className="text-sm text-ink-soft">Đang dùng: {HEADER_MODE_TEXT[user?.header_mode ?? 'default']}</p>
             </div>
-            <button type="button" onClick={openPicker} className="self-start sm:self-auto min-h-[44px] px-4 rounded-full border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50">Đổi ảnh bìa</button>
+            <button type="button" onClick={openPicker} className="self-start sm:self-auto min-h-[44px] px-4 rounded-full border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">Đổi ảnh bìa</button>
           </section>
         </div>
 
         {/* Cột phải */}
         <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
-          <Link to="/settings/profile" className={`${card} flex items-center gap-4 hover:bg-warm-50 transition-colors`}>
+          <Link to="/settings/profile" className={`${card} flex items-center gap-4 hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>
             <Avatar src={user?.avatar_url} name={user?.name} size="lg" />
             <span className="flex-1 min-w-0">
               <span className="block font-display text-xl font-extrabold text-ink truncate">{user?.name}</span>
@@ -212,7 +212,7 @@ export default function SettingsPage() {
             </ul>
           </nav>
 
-          <button type="button" onClick={() => void handleLogout()} className={`${card} w-full flex items-center gap-3 !py-4 text-left hover:bg-warm-50`}>
+          <button type="button" onClick={() => void handleLogout()} className={`${card} w-full flex items-center gap-3 !py-4 text-left hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200`}>
             <span className="w-9 h-9 rounded-xl bg-warm-100 text-ink-soft flex items-center justify-center flex-shrink-0"><Icon name="logout" size={18} /></span>
             <span className="flex-1 text-sm font-bold text-ink">Đăng xuất</span>
           </button>

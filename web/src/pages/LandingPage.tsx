@@ -110,7 +110,7 @@ function HeroSection({ onStart }: { onStart: () => void }) {
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Button size="lg" onClick={onStart}>Tạo gia đình miễn phí</Button>
-            <Link to="/how-it-works" className="inline-flex items-center px-7 py-[14px] rounded-full border-2 border-primary text-primary-dark text-lg font-bold hover:bg-primary-light transition-colors">
+            <Link to="/how-it-works" className="inline-flex items-center px-7 py-[14px] rounded-full border-2 border-primary text-primary-dark text-lg font-bold hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
               Xem cách hoạt động
             </Link>
           </div>
@@ -287,7 +287,7 @@ function TestimonialsAndPricing() {
               Đủ cho vài trăm tấm ảnh và toàn bộ tính năng của ông bà. Cần thêm chỗ thì nâng cấp từ {BASIC_PRICE}đ/tháng — ảnh cũ không bao giờ bị xoá.
             </p>
           </div>
-          <Link to="/pricing" className="self-start md:self-auto flex-shrink-0 px-6 py-3 rounded-full border-2 border-primary text-primary-dark text-[15px] font-bold hover:bg-primary-light transition-colors">
+          <Link to="/pricing" className="self-start md:self-auto flex-shrink-0 px-6 py-3 rounded-full border-2 border-primary text-primary-dark text-[15px] font-bold hover:bg-primary-light hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
             Xem bảng giá
           </Link>
         </div>
