@@ -41,7 +41,7 @@ function StateShell({ elder, icon, title, message, className = '', children }: {
 }) {
   return (
     <div
-      className={`bg-surface border border-border rounded-3xl text-center flex flex-col items-center ${elder ? 'px-8 py-12 gap-5' : 'px-6 py-10 gap-3'} ${className}`}
+      className={`bg-surface border border-border rounded-3xl text-center flex flex-col items-center animate-fade-in ${elder ? 'px-8 py-12 gap-5' : 'px-6 py-10 gap-3'} ${className}`}
     >
       <span className={`inline-flex items-center justify-center rounded-full bg-primary-light text-ink ${elder ? 'h-12 min-w-[96px] px-6' : 'h-10 min-w-[80px] px-5'}`}>
         <Icon name={icon} size={elder ? 32 : 26} />

@@ -70,7 +70,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
   const theirs = rel ? relationLine('Người này', rel.b_calls_a, 'bạn') : null
 
   return (
-    <aside aria-label={`Thông tin ${person.display_name}`} className="bg-surface border border-border rounded-2xl shadow-card p-4 space-y-3">
+    <aside aria-label={`Thông tin ${person.display_name}`} className="bg-surface border border-border rounded-2xl shadow-card p-4 space-y-3 animate-scale-in" style={{ opacity: 0 }}>
       <div className="flex items-start gap-3">
         <Avatar src={person.avatar_url} name={person.display_name} size="xl" ring={person.is_me} />
         <div className="min-w-0 flex-1">
