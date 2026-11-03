@@ -140,8 +140,8 @@ function InviteScreen() {
             { init: 'N', name: 'Bố Nguyễn Văn A', role: 'Quản trị viên', color: 'bg-primary' },
             { init: 'M', name: 'Mẹ Trần Thị B', role: 'Thành viên', color: 'bg-secondary' },
             { init: 'Ô', name: 'Ông Nội 83 tuổi', role: 'Thành viên', color: 'bg-warm-400' },
-          ].map((m) => (
-            <div key={m.name} className="flex items-center gap-2 py-1.5 border-b border-border/30 last:border-0">
+          ].map((m, mi) => (
+            <div key={m.name} className="flex items-center gap-2 py-1.5 border-b border-border/30 last:border-0 animate-slide-right" style={{ animationDelay: `${mi * 80}ms`, opacity: 0 }}>
               <div className={`w-5 h-5 rounded-full ${m.color} flex items-center justify-center flex-shrink-0`}>
                 <span className="text-white text-[8px] font-bold">{m.init}</span>
               </div>
@@ -184,7 +184,7 @@ function MemoriesScreen() {
         {/* Album chips */}
         <div className="px-3 py-2 flex gap-1.5 overflow-hidden">
           {['Tết 2024', 'Hè 2023', 'Giỗ tổ', 'TN 2023', 'Du lịch'].map((a, i) => (
-            <div key={a} className={`px-2 py-1 rounded-full text-[7px] font-semibold whitespace-nowrap flex-shrink-0 ${i === 0 ? 'bg-primary text-white' : 'bg-warm-50 text-ink-soft'}`}>{a}</div>
+            <div key={a} className={`px-2 py-1 rounded-full text-[7px] font-semibold whitespace-nowrap flex-shrink-0 animate-scale-in ${i === 0 ? 'bg-primary text-white' : 'bg-warm-50 text-ink-soft'}`} style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>{a}</div>
           ))}
           <div className="px-2 py-1 rounded-full bg-warm-100 text-[7px] font-bold text-ink-soft flex-shrink-0">+24</div>
         </div>
@@ -194,8 +194,8 @@ function MemoriesScreen() {
           {[
             { emoji: '🍂', title: 'Sinh nhật Bà Nội 80 tuổi', meta: '12 thành viên đã phản hồi' },
             { emoji: '🌸', title: 'Đám cưới chú Minh & cô Hà', meta: '34 ảnh đã được lưu' },
-          ].map((item) => (
-            <div key={item.title} className="flex items-start gap-2 py-2 border-b border-border/20">
+          ].map((item, ii) => (
+            <div key={item.title} className="flex items-start gap-2 py-2 border-b border-border/20 animate-slide-up" style={{ animationDelay: `${ii * 60}ms`, opacity: 0 }}>
               <div className="w-10 h-10 rounded-xl bg-warm-50 flex items-center justify-center flex-shrink-0 text-lg">
                 {item.emoji}
               </div>
