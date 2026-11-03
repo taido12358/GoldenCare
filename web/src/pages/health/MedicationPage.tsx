@@ -308,7 +308,7 @@ export default function MedicationPage() {
               <section className={`${card} space-y-4`} aria-labelledby="med-today">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 id="med-today" className="font-sans text-lg font-extrabold text-ink">Hôm nay</h2>
+                    <h2 id="med-today" className="font-display text-lg font-extrabold text-ink">Hôm nay</h2>
                     <p className="text-xs font-bold text-ink-soft mt-0.5">Đã uống {taken}/{todayLogs.length} liều</p>
                   </div>
                   <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${taken >= todayLogs.length ? 'bg-sage-light text-sage-dark' : 'bg-secondary-light text-secondary-dark'}`}>
@@ -356,7 +356,7 @@ export default function MedicationPage() {
             )}
 
             <section className="space-y-3" aria-labelledby="med-list">
-              <h2 id="med-list" className="font-sans text-lg font-extrabold text-ink">Danh sách thuốc{meds.length > 0 && <span className="text-ink-soft font-bold"> · {meds.length}</span>}</h2>
+              <h2 id="med-list" className="font-display text-lg font-extrabold text-ink">Danh sách thuốc{meds.length > 0 && <span className="text-ink-soft font-bold"> · {meds.length}</span>}</h2>
               {meds.length === 0 ? (
                 <StateEmpty
                   icon="pill"
@@ -380,7 +380,7 @@ export default function MedicationPage() {
                         )}
                         <div className="flex-1 min-w-0 space-y-1.5">
                           <div className="flex items-start justify-between gap-3">
-                            <h3 className="font-sans font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
+                            <h3 className="font-display font-extrabold text-ink text-base md:text-lg leading-snug">{m.medication_name}</h3>
                             {isOwnSchedule ? (
                               <div className="flex items-center gap-2 flex-shrink-0">
                                 <button
@@ -443,7 +443,7 @@ export default function MedicationPage() {
           <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '130ms', opacity: 0 }}>
             <section className={card} aria-labelledby="med-adh">
               <div className="flex items-center justify-between gap-3 mb-3">
-                <h2 id="med-adh" className="font-sans text-lg font-extrabold text-ink">Tuân thủ uống thuốc</h2>
+                <h2 id="med-adh" className="font-display text-lg font-extrabold text-ink">Tuân thủ uống thuốc</h2>
                 <div className="flex gap-1" role="group" aria-label="Khoảng thời gian">
                   {([7, 30] as const).map(d => (
                     <button

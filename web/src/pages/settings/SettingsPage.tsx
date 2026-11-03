@@ -118,7 +118,7 @@ export default function SettingsPage() {
         <div className="space-y-5 min-w-0 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
           <section className={`${card} space-y-4`} aria-labelledby="st-font">
             <div>
-              <h2 id="st-font" className="font-sans text-lg font-extrabold text-ink">Cỡ chữ</h2>
+              <h2 id="st-font" className="font-display text-lg font-extrabold text-ink">Cỡ chữ</h2>
               <p className="text-sm text-ink-soft">Áp dụng ngay cho mọi trang trên tài khoản của bạn.</p>
             </div>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cỡ chữ">
@@ -141,7 +141,7 @@ export default function SettingsPage() {
 
           {/* Thông báo & chia sẻ — đúng thứ tự thiết kế: đẩy · giao diện tối · sức khoẻ · bản tin tuần · AI */}
           <section className={`${card} !py-2`} aria-labelledby="st-notify">
-            <h2 id="st-notify" className="font-sans text-lg font-extrabold text-ink pt-3">Thông báo & chia sẻ</h2>
+            <h2 id="st-notify" className="font-display text-lg font-extrabold text-ink pt-3">Thông báo & chia sẻ</h2>
             <div className="divide-y divide-border">
               <PushToggle />
               <DarkModeToggle />
@@ -179,7 +179,7 @@ export default function SettingsPage() {
 
           <section className={`${card} space-y-3`} aria-labelledby="st-plan">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="st-plan" className="font-sans text-lg font-extrabold text-ink">Gói dịch vụ</h2>
+              <h2 id="st-plan" className="font-display text-lg font-extrabold text-ink">Gói dịch vụ</h2>
               <span className="px-3 py-1 rounded-full bg-primary-light text-primary-dark text-xs font-extrabold">{planLabel}</span>
             </div>
             {subState === 'loading' ? (

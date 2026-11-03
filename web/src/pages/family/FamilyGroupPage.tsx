@@ -201,7 +201,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
       <div className="space-y-5 min-w-0">
         <section className={card} aria-labelledby="fg-members">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-            <h2 id="fg-members" className="font-sans text-lg font-extrabold text-ink">Thành viên trong nhà <span className="text-ink-soft font-bold">· {members.length}</span></h2>
+            <h2 id="fg-members" className="font-display text-lg font-extrabold text-ink">Thành viên trong nhà <span className="text-ink-soft font-bold">· {members.length}</span></h2>
             {currentFamily.my_role === 'admin' && (
               <Link to="/family-group/add-elder" className="inline-flex items-center gap-1 text-[13px] font-extrabold text-primary-dark hover:underline whitespace-nowrap"><Icon name="user-plus" size={16} /> Thêm ông bà</Link>
             )}
@@ -227,7 +227,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
 
         {currentFamily.invite_code && (
           <section className={card} aria-labelledby="fg-invite">
-            <h2 id="fg-invite" className="font-sans text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="user-plus" size={20} className="text-primary-dark" /> Mời người thân vào nhà</h2>
+            <h2 id="fg-invite" className="font-display text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="user-plus" size={20} className="text-primary-dark" /> Mời người thân vào nhà</h2>
             <InviteCode code={currentFamily.invite_code} qrLabel={`Mã QR tham gia gia đình ${currentFamily.name}`} shareTitle="Tham gia gia đình">
               <p className="text-sm text-ink-soft leading-relaxed">Gửi mã này cho con, cháu, anh chị em để cùng xem ảnh, lịch và gửi lời chúc trong <span className="font-semibold text-ink">{currentFamily.name}</span>.</p>
             </InviteCode>
@@ -280,7 +280,7 @@ function EldersTodayCard({ elders, familyId }: { elders: FamilyMember[]; familyI
   return (
     <section className={card} aria-labelledby="fg-elders">
       <div className="flex items-center justify-between gap-3 mb-3">
-        <h2 id="fg-elders" className="font-sans text-lg font-extrabold text-ink">Ông bà hôm nay</h2>
+        <h2 id="fg-elders" className="font-display text-lg font-extrabold text-ink">Ông bà hôm nay</h2>
         {elders.length > 0 && <Link to="/health?tab=elders" className="inline-flex items-center gap-0.5 text-[13px] font-extrabold text-primary-dark hover:underline">Chi tiết <Icon name="chevron-right" size={16} /></Link>}
       </div>
       {elders.length === 0 ? (
@@ -435,7 +435,7 @@ function GroupTab() {
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
       <section className={`${card} space-y-4 min-w-0`} aria-labelledby="g-branches">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 id="g-branches" className="font-sans text-lg font-extrabold text-ink">Các nhánh gia đình <span className="text-ink-soft font-bold">· {familyCount}</span></h2>
+          <h2 id="g-branches" className="font-display text-lg font-extrabold text-ink">Các nhánh gia đình <span className="text-ink-soft font-bold">· {familyCount}</span></h2>
           {isGroupAdmin && (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => navigate('/family-group/stats')}><Icon name="chart-bar" size={16} /> Thống kê dòng họ</Button>
@@ -486,7 +486,7 @@ function GroupTab() {
 
         {group.invite_code && (
           <section className={card} aria-labelledby="g-code">
-            <h2 id="g-code" className="font-sans text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã tham gia dòng họ</h2>
+            <h2 id="g-code" className="font-display text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã tham gia dòng họ</h2>
             <InviteCode code={group.invite_code} qrLabel={`Mã QR tham gia ${groupTitle(group.name)}`} shareTitle="Tham gia dòng họ" stacked>
               <p className="text-sm text-ink-soft">Nhà khác quét mã hoặc nhập mã để nối vào {groupTitle(group.name)}. Mã dùng được tới khi tạo mã mới.</p>
             </InviteCode>

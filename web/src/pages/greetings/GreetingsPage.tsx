@@ -155,7 +155,7 @@ function ConversationList() {
 
         <div className="space-y-5 min-w-0">
           <section className="bg-surface border border-border rounded-4xl p-5 space-y-3">
-            <h2 className="font-sans text-lg font-extrabold text-ink">Gửi nhanh</h2>
+            <h2 className="font-display text-lg font-extrabold text-ink">Gửi nhanh</h2>
             <p className="text-sm text-ink-soft">Câu soạn sẵn — bấm rồi chọn người nhận.</p>
             <ul className="space-y-2">
               {QUICK_TEXTS.map((t, ti) => (
@@ -171,7 +171,7 @@ function ConversationList() {
             </ul>
           </section>
           <section className="bg-secondary-light rounded-4xl p-5 space-y-2">
-            <h2 className="font-sans text-lg font-extrabold text-secondary-dark">Ông bà trả lời thế nào?</h2>
+            <h2 className="font-display text-lg font-extrabold text-secondary-dark">Ông bà trả lời thế nào?</h2>
             <p className="text-sm text-ink">Ông bà thấy lời chúc của bạn bằng chữ lớn, bấm một nút to để gửi lại trái tim hoặc nhắn lại. Trả lời của ông bà hiện ngay trong khung trò chuyện.</p>
           </section>
         </div>

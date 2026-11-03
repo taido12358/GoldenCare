@@ -186,7 +186,7 @@ export default function SendGreetingPage() {
         {/* Người nhận */}
         <section className={`${card} animate-slide-up`} style={{ animationDelay: '80ms', opacity: 0 }} aria-labelledby="sg-recipients">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="sg-recipients" className="font-sans text-lg font-extrabold text-ink">
+            <h2 id="sg-recipients" className="font-display text-lg font-extrabold text-ink">
               Người nhận {selected.length > 0 && <span className="text-primary-dark font-bold">· {selected.length}</span>}
             </h2>
             {recipients.length > 0 && (
@@ -234,7 +234,7 @@ export default function SendGreetingPage() {
         <div className="space-y-6 min-w-0 animate-slide-up" style={{ animationDelay: '130ms', opacity: 0 }}>
           {/* Mẫu lời chúc */}
           <section className={card} aria-labelledby="sg-templates">
-            <h2 id="sg-templates" className="font-sans text-lg font-extrabold text-ink">Mẫu lời chúc</h2>
+            <h2 id="sg-templates" className="font-display text-lg font-extrabold text-ink">Mẫu lời chúc</h2>
             <Select aria-label="Dịp lễ" value={occasion} onChange={e => setOccasion(e.target.value)} options={occasionOptions} />
             {templates.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -265,7 +265,7 @@ export default function SendGreetingPage() {
 
           {/* Nội dung */}
           <section className={card} aria-labelledby="sg-content">
-            <h2 id="sg-content" className="font-sans text-lg font-extrabold text-ink">Nội dung lời chúc</h2>
+            <h2 id="sg-content" className="font-display text-lg font-extrabold text-ink">Nội dung lời chúc</h2>
             <Textarea
               aria-label="Nội dung lời chúc"
               placeholder="Viết những lời chúc đong đầy yêu thương…"

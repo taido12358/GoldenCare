@@ -58,7 +58,7 @@ export default function PublicSupportPage() {
             {GROUPS.map((g, i) => (
               <div key={g.title} className="bg-surface border border-border rounded-3xl p-6 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>
                 <span className="inline-flex h-9 w-12 items-center justify-center rounded-full bg-primary-light text-primary-dark"><Icon name={g.icon} size={22} /></span>
-                <h2 className="mt-4 font-sans text-lg font-extrabold text-ink">{g.title}</h2>
+                <h2 className="mt-4 font-display text-lg font-extrabold text-ink">{g.title}</h2>
                 <p className="mt-2 text-sm text-ink-soft leading-relaxed">{g.desc}</p>
               </div>
             ))}
@@ -101,7 +101,7 @@ export default function PublicSupportPage() {
             </div>
 
             <aside className="w-full lg:w-[360px] flex-shrink-0 rounded-3xl bg-primary-light p-6 space-y-3">
-              <h2 className="font-sans text-lg font-extrabold text-ink">Vẫn chưa tìm được câu trả lời?</h2>
+              <h2 className="font-display text-lg font-extrabold text-ink">Vẫn chưa tìm được câu trả lời?</h2>
               <p className="text-sm text-ink-soft">Nhắn cho đội hỗ trợ, chúng tôi trả lời trong giờ hành chính các ngày trong tuần.</p>
               {SUPPORT_EMAIL && (
                 <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 hover:brightness-95">

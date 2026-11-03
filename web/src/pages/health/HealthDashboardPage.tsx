@@ -95,7 +95,7 @@ function CardTitle({ icon, title, tone = 'bg-primary-light text-primary-dark', a
   return (
     <div className="flex items-center gap-3">
       <span className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl flex-shrink-0 ${tone}`}><Icon name={icon} size={22} /></span>
-      <h2 className="flex-1 min-w-0 font-sans text-lg font-extrabold text-ink truncate">{title}</h2>
+      <h2 className="flex-1 min-w-0 font-display text-lg font-extrabold text-ink truncate">{title}</h2>
       {action}
     </div>
   )
@@ -463,7 +463,7 @@ function EldersHealth() {
                 <div className="flex items-center gap-3">
                   <Avatar src={member.avatar_url} name={member.name} size="lg" />
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-sans text-lg font-extrabold text-ink truncate">{member.name}</h2>
+                    <h2 className="font-display text-lg font-extrabold text-ink truncate">{member.name}</h2>
                     <p className="text-xs font-semibold text-ink-soft">{sharingOff ? 'Chưa bật chia sẻ sức khoẻ' : 'Đang chia sẻ sức khoẻ với gia đình'}</p>
                   </div>
                 </div>

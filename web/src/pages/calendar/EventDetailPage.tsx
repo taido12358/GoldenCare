@@ -258,7 +258,7 @@ export default function EventDetailPage() {
             {/* Việc cần làm */}
             <section className={card}>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-sans text-lg font-extrabold text-ink">Việc cần làm {todos.length > 0 && <span className="text-ink-soft font-bold">· {doneCount}/{todos.length}</span>}</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Việc cần làm {todos.length > 0 && <span className="text-ink-soft font-bold">· {doneCount}/{todos.length}</span>}</h2>
                 {todos.length === 0 && <button onClick={applyTemplate} className="text-sm font-bold text-primary-dark hover:underline">Dùng danh sách mẫu</button>}
               </div>
               {todos.length === 0 ? (
@@ -285,7 +285,7 @@ export default function EventDetailPage() {
 
             {/* Người được mời */}
             <section className={card}>
-              <h2 className="font-sans text-lg font-extrabold text-ink">Người được mời · {invitees.length}</h2>
+              <h2 className="font-display text-lg font-extrabold text-ink">Người được mời · {invitees.length}</h2>
               {invitees.length === 0 ? (
                 <p className="text-sm text-ink-soft">Chưa có ai trong danh sách mời.</p>
               ) : (
@@ -314,7 +314,7 @@ export default function EventDetailPage() {
             {/* Kỷ niệm gắn với sự kiện */}
             <section className={card}>
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-sans text-lg font-extrabold text-ink">Kỷ niệm gắn với sự kiện {linkedMemories.length > 0 && <span className="text-ink-soft font-bold">· {linkedMemories.length}</span>}</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Kỷ niệm gắn với sự kiện {linkedMemories.length > 0 && <span className="text-ink-soft font-bold">· {linkedMemories.length}</span>}</h2>
                 <Button size="sm" variant="outline" onClick={() => navigate(`/calendar/add?tab=memory&event_id=${id}&date=${event?.solar_date?.slice(0, 10) ?? ''}`)}>
                   <Icon name="plus" size={16} /> Thêm kỷ niệm
                 </Button>
@@ -344,7 +344,7 @@ export default function EventDetailPage() {
             {/* Lời nhắc */}
             {event && (
               <section className={card}>
-                <h2 className="font-sans text-lg font-extrabold text-ink">Lời nhắc</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Lời nhắc</h2>
                 <ul className="space-y-2 text-sm text-ink">
                   <li className="flex items-center gap-2"><Icon name="refresh" size={18} className="text-primary-dark" /> Lặp lại: {RECURRENCE_LABELS[event.recurrence || 'none']}</li>
                   <li className="flex items-center gap-2"><Icon name="bell" size={18} className="text-primary-dark" /> {event.remind_days_before ? `Nhắc trước ${event.remind_days_before} ngày` : 'Không nhắc trước'}</li>
@@ -356,7 +356,7 @@ export default function EventDetailPage() {
 
             {/* Lời chúc gắn với sự kiện */}
             <section className={card}>
-              <h2 className="font-sans text-lg font-extrabold text-ink">Lời chúc {linkedGreetings.length > 0 && <span className="text-ink-soft font-bold">· {linkedGreetings.length}</span>}</h2>
+              <h2 className="font-display text-lg font-extrabold text-ink">Lời chúc {linkedGreetings.length > 0 && <span className="text-ink-soft font-bold">· {linkedGreetings.length}</span>}</h2>
               {linkedGreetings.length === 0 ? (
                 <p className="text-sm text-ink-soft">Chưa có lời chúc nào cho dịp này.</p>
               ) : (
@@ -376,7 +376,7 @@ export default function EventDetailPage() {
 
             {/* Vùng nguy hiểm */}
             <section className="bg-surface border border-danger/40 rounded-4xl p-5 md:p-6 space-y-3">
-              <h2 className="font-sans text-lg font-extrabold text-danger">Xoá sự kiện</h2>
+              <h2 className="font-display text-lg font-extrabold text-danger">Xoá sự kiện</h2>
               <p className="text-sm text-ink-soft">Xoá sự kiện này khỏi lịch của gia đình. Không thể hoàn tác.</p>
               <Button variant="danger" size="sm" onClick={() => setPendingDelete(true)}><Icon name="trash" size={16} /> Xoá sự kiện</Button>
             </section>

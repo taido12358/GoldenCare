@@ -491,7 +491,7 @@ export default function CalendarPage() {
             {/* Sắp tới: 60 ngày tới, KHÔNG phụ thuộc tháng đang xem */}
             <section aria-label="Sắp tới" className="bg-surface border border-border rounded-4xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-sans text-lg font-extrabold text-ink">Sắp tới</h2>
+                <h2 className="font-display text-lg font-extrabold text-ink">Sắp tới</h2>
                 <Link to="/calendar/upcoming" className="text-sm font-bold text-primary-dark hover:underline">Xem tất cả</Link>
               </div>
               {upcoming === null ? (

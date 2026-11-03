@@ -64,7 +64,7 @@ function TreeLegend() {
   const swatch = 'inline-block w-7 h-5 rounded-md border border-border flex-shrink-0'
   return (
     <section id="tree-legend" tabIndex={-1} aria-labelledby="tree-legend-title" className="bg-surface border border-border rounded-2.5xl p-5 md:p-6 space-y-4 outline-none focus-visible:ring-2 focus-visible:ring-primary">
-      <h2 id="tree-legend-title" className="font-sans text-lg font-bold text-ink">Chú giải</h2>
+      <h2 id="tree-legend-title" className="font-display text-lg font-extrabold text-ink">Chú giải</h2>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3">
         <li className={item}><span className={`${swatch} bg-surface border-l-[6px] border-l-tree-male`} aria-hidden="true" />Viền xanh: Nam</li>
         <li className={item}><span className={`${swatch} bg-surface border-l-[6px] border-l-tree-female`} aria-hidden="true" />Viền hồng: Nữ</li>

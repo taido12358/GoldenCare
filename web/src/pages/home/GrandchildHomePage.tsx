@@ -448,7 +448,7 @@ function FeedCard({ title, aside, children }: { title: string; aside?: React.Rea
   return (
     <section className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 animate-scale-in" style={{ opacity: 0 }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-sans text-lg font-extrabold text-ink leading-tight">{title}</h2>
+        <h2 className="font-display text-lg font-extrabold text-ink leading-tight">{title}</h2>
         {aside}
       </div>
       {children}
