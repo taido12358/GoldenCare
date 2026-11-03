@@ -243,9 +243,9 @@ function BottomNav({ items, badge }: { items: NavItem[]; badge: (to: string) => 
       className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-surface border-t border-border flex items-stretch"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {items.map(item =>
+      {items.map((item, bi) =>
         item.disabled ? (
-          <span key={item.to} aria-disabled="true" className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-ink-soft/50">
+          <span key={item.to} aria-disabled="true" className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold text-ink-soft/50 animate-slide-up" style={{ animationDelay: `${bi * 40}ms`, opacity: 0 }}>
             <Icon name={item.icon} size={24} />
             <span>{item.short}</span>
           </span>
@@ -254,8 +254,9 @@ function BottomNav({ items, badge }: { items: NavItem[]; badge: (to: string) => 
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold transition-all duration-200 active:scale-90 ${isActive ? 'text-primary-dark' : 'text-ink-soft'}`
+              `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold transition-all duration-200 active:scale-90 animate-slide-up ${isActive ? 'text-primary-dark' : 'text-ink-soft'}`
             }
+            style={{ animationDelay: `${bi * 40}ms`, opacity: 0 }}
           >
             {({ isActive }) => (
               <>
