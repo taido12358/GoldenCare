@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../legacy/Button'
 import { Input, Textarea } from '../legacy/Input'
@@ -63,7 +63,7 @@ export default function CreatePage() {
   return (
     <CardShell>
       <form onSubmit={submit} className="mt-3 flex flex-col gap-5">
-        <div>
+        <div className="animate-slide-down">
           <h1 className="text-xl font-extrabold text-ink">Tạo thiệp mới</h1>
           <p className="mt-1 text-sm text-ink-soft">Điền tên người gửi và người nhận, viết lời chúc rồi chọn mẫu thiệp.</p>
         </div>
@@ -96,12 +96,13 @@ export default function CreatePage() {
         <fieldset>
           <legend className="mb-2 ml-0.5 text-sm font-semibold text-ink-soft">Chọn mẫu thiệp</legend>
           <div className="grid grid-cols-2 gap-3">
-            {TEMPLATE_LIST.map(t => {
+            {TEMPLATE_LIST.map((t, i) => {
               const active = t.id === template
               return (
                 <button
                   key={t.id} type="button" onClick={() => setTemplate(t.id)} aria-pressed={active}
-                  className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-center transition ${active ? 'bg-white shadow-md' : 'border-border bg-white/70 hover:border-primary-mid'}`}
+                  className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-center transition-all duration-200 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm ${active ? 'bg-white shadow-md' : 'border-border bg-white/70 hover:border-primary-mid'}`}
+                  style={{ ...(active ? { borderColor: t.accent } : {}), animationDelay: `${i * 50}ms`, opacity: 0 } as CSSProperties}
                   style={active ? { borderColor: t.accent } : undefined}
                 >
                   <span className="flex h-14 w-full items-center justify-center rounded-xl" style={{ background: `linear-gradient(135deg,${t.env[0]}55,${t.env[1]}33)` }}>
