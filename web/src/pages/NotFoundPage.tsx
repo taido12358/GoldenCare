@@ -20,11 +20,11 @@ export default function NotFoundPage() {
   return (
     <PublicLayout>
       <section className="px-4 pt-16 pb-20 md:pt-[100px] md:pb-[110px] flex flex-col items-center text-center animate-fade-in">
-        <span className="inline-flex h-[72px] w-[72px] items-center justify-center rounded-full bg-figma-gradient text-white" aria-hidden>
+        <span className="inline-flex h-[72px] w-[72px] items-center justify-center rounded-full bg-figma-gradient text-white animate-bounce-in" style={{ opacity: 0 }} aria-hidden>
           <Icon name="search" size={22} />
         </span>
-        <p className="mt-5 font-display text-[44px] font-extrabold text-primary-dark leading-none">404</p>
-        <h1 className="mt-5 font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight">Không tìm thấy trang này</h1>
+        <p className="mt-5 font-display text-[44px] font-extrabold text-primary-dark leading-none animate-slide-down" style={{ animationDelay: '100ms', opacity: 0 }}>404</p>
+        <h1 className="mt-5 font-display text-[28px] md:text-[36px] font-extrabold text-ink leading-tight animate-slide-up" style={{ animationDelay: '160ms', opacity: 0 }}>Không tìm thấy trang này</h1>
         <p className="mt-5 text-base md:text-lg text-ink-faint max-w-[680px] leading-7">
           Có thể đường dẫn đã cũ, hoặc kỷ niệm này đã được xoá. Thử quay về trang chủ hoặc dùng các lối tắt bên dưới.
         </p>
