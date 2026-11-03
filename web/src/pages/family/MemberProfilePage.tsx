@@ -29,7 +29,7 @@ function lastSeen(iso: string): string {
 
 function Stat({ icon, label, value, warn }: { icon: IconName; label: string; value: string; warn?: boolean }) {
   return (
-    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+    <li className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0 }}>
       <Icon name={icon} size={22} className={`flex-shrink-0 ${warn ? 'text-danger' : 'text-primary-dark'}`} />
       <span className="min-w-0">
         <span className="block text-xs font-semibold text-ink-soft">{label}</span>
@@ -147,15 +147,15 @@ export default function MemberProfilePage() {
         </div>
         {!isSelf && (
           <div className="flex flex-wrap gap-2">
-            <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark">
+            <Link to={`/greetings/${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in" style={{ animationDelay: '120ms', opacity: 0 }}>
               <Icon name="chat-circle" size={18} /> Nhắn tin
             </Link>
             {phone && (
-              <a href={`tel:${phone}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50">
+              <a href={`tel:${phone}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in" style={{ animationDelay: '160ms', opacity: 0 }}>
                 <Icon name="phone" size={18} /> Gọi điện
               </a>
             )}
-            <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50">
+            <Link to={`/greetings/send?to=${member.user_id}`} className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-surface border border-border text-sm font-extrabold text-primary-dark hover:bg-warm-50 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in" style={{ animationDelay: '200ms', opacity: 0 }}>
               <Icon name="gift" size={18} /> Gửi lời chúc
             </Link>
           </div>
