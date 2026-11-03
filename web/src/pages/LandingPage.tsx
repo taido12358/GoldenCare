@@ -75,10 +75,11 @@ function LunarStrip() {
           </Link>
         </div>
         <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {days.map(d => (
+          {days.map((d, di) => (
             <li
               key={d.date.toISOString()}
-              className={`rounded-3xl border text-center px-3 py-5 ${d.today ? 'bg-primary border-primary text-on-primary' : 'bg-surface border-border text-ink'}`}
+              className={`rounded-3xl border text-center px-3 py-5 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${d.today ? 'bg-primary border-primary text-on-primary' : 'bg-surface border-border text-ink'}`}
+              style={{ animationDelay: `${di * 50}ms`, opacity: 0 }}
             >
               <p className="font-display text-[36px] font-extrabold leading-none">{String(d.date.getDate()).padStart(2, '0')}</p>
               <p className={`mt-1 text-sm font-semibold ${d.today ? '' : 'text-ink-soft'}`}>Th {d.date.getMonth() + 1}</p>
@@ -169,8 +170,8 @@ function FeaturesSection() {
 function CheckList({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2.5 text-left">
-      {items.map(t => (
-        <li key={t} className="flex items-start gap-2.5 text-sm text-ink">
+      {items.map((t, ti) => (
+        <li key={t} className="flex items-start gap-2.5 text-sm text-ink animate-slide-right" style={{ animationDelay: `${ti * 50}ms`, opacity: 0 }}>
           <Icon name="check" size={18} className="text-sage flex-shrink-0 mt-0.5" /> {t}
         </li>
       ))}
@@ -187,7 +188,7 @@ function TwoInterfacesSection() {
           <p className="mt-3 text-base text-ink-soft">Không phải bản thu nhỏ của nhau — hai giao diện được thiết kế riêng từ đầu cho hai cách dùng rất khác nhau.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="bg-surface border border-border rounded-4xl p-6 md:p-8 flex flex-col items-center gap-5">
+          <div className="bg-surface border border-border rounded-4xl p-6 md:p-8 flex flex-col items-center gap-5 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '60ms', opacity: 0 }}>
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-primary-dark"><Icon name="users" size={18} /> Con cháu & bố mẹ</span>
             <h3 className="text-xl font-extrabold text-ink -mt-2">Đầy đủ tính năng</h3>
             <div className="h-[300px] md:h-[360px] overflow-hidden" aria-hidden>
@@ -195,7 +196,7 @@ function TwoInterfacesSection() {
             </div>
             <CheckList items={['Đăng ảnh, gắn người, ghi âm kể chuyện', 'Quản lý lịch, việc cần làm, lời mời', 'Theo dõi sức khoẻ ông bà đã chia sẻ', 'Quản lý gói và dung lượng gia đình']} />
           </div>
-          <div className="bg-primary-light border border-primary rounded-4xl p-6 md:p-8 flex flex-col items-center gap-5">
+          <div className="bg-primary-light border border-primary rounded-4xl p-6 md:p-8 flex flex-col items-center gap-5 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '120ms', opacity: 0 }}>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface text-sm font-bold text-primary-dark"><Icon name="heart" size={18} /> Ông bà</span>
             <h3 className="text-xl font-extrabold text-ink -mt-2">Tối giản, chữ lớn</h3>
             <div className="h-[300px] md:h-[360px] overflow-hidden" aria-hidden>
@@ -203,6 +204,7 @@ function TwoInterfacesSection() {
             </div>
             <CheckList items={['Mỗi màn chỉ vài nút lớn, chữ từ 18pt', 'Một chạm báo đã uống thuốc, đã uống nước', 'Không thanh toán, không cảnh báo dung lượng', 'Luôn ở chế độ sáng, không có menu nhiều tầng']} />
           </div>
+
         </div>
       </div>
     </section>
@@ -227,8 +229,8 @@ function SplitSection({ title, desc, rows, screen, reverse, tone }: {
           <h2 className={h2Class}>{title}</h2>
           <p className="mt-3 text-base text-ink-soft leading-relaxed">{desc}</p>
           <ul className="mt-5 space-y-3">
-            {rows.map(r => (
-              <li key={r.text} className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-ink">
+            {rows.map((r, ri) => (
+              <li key={r.text} className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-ink animate-slide-right hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${ri * 50}ms`, opacity: 0 }}>
                 <Icon name={r.icon} size={20} className="text-primary-dark flex-shrink-0" /> {r.text}
               </li>
             ))}
