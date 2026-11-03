@@ -309,7 +309,7 @@ export default function MemoryDetailPage() {
 
           {/* Bình luận — ông bà chỉ ĐỌC (không có ô viết); không có bình luận nào thì ẩn cả mục với ông bà */}
           {(mayComment || comments.length > 0 || memory.comment_count > 0) && (
-            <section id="comments" className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 scroll-mt-24">
+            <section id="comments" className="bg-surface border border-border rounded-3xl p-5 md:p-6 space-y-4 scroll-mt-24 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
               <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Bình luận · {memory.comment_count}</h2>
               {mayComment && (
                 <div className="flex items-start gap-3">
@@ -414,7 +414,7 @@ export default function MemoryDetailPage() {
             />
           )}
 
-          <section aria-label="Thông tin" className={`bg-surface border border-border rounded-3xl p-5 space-y-2 ${big ? 'text-2xl' : 'text-sm'}`}>
+          <section aria-label="Thông tin" className={`bg-surface border border-border rounded-3xl p-5 space-y-2 animate-slide-up ${big ? 'text-2xl' : 'text-sm'}`} style={{ animationDelay: '240ms', opacity: 0 }}>
             <h2 className={`font-sans font-extrabold text-ink ${big ? 'text-[28px]' : 'text-lg'}`}>Thông tin</h2>
             <p className="text-ink-soft">{memory.photos.length} ảnh · {(memory.audio ?? []).length} lời kể</p>
             <p className="text-ink-soft">Đăng bởi <span className="font-bold text-ink">{memory.created_by.name}</span></p>

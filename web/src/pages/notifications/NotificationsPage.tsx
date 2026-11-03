@@ -130,7 +130,7 @@ export default function NotificationsPage() {
                   <button
                     type="button"
                     onClick={() => openItem(n)}
-                    className={`w-full flex items-start gap-4 px-5 py-4 text-left transition-colors ${n.is_read ? 'hover:bg-warm-50' : 'bg-primary-light hover:brightness-[0.98]'}`}
+                    className={`w-full flex items-start gap-4 px-5 py-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${n.is_read ? 'hover:bg-warm-50' : 'bg-primary-light hover:brightness-[0.98]'}`}
                   >
                     <span className="inline-flex h-8 w-11 flex-shrink-0 items-center justify-center rounded-full bg-surface text-primary-dark border border-border">
                       <Icon name={TYPE_ICON[n.type]} size={20} />
