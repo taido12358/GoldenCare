@@ -110,7 +110,7 @@ export default function YearInReviewPage() {
 
           {review.highlights.length > 0 && (
             <div className="space-y-3">
-              <h2 className="font-sans text-xl font-extrabold text-ink">Kỷ niệm nổi bật</h2>
+              <h2 className="font-display text-xl font-extrabold text-ink">Kỷ niệm nổi bật</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {review.highlights.map((h, i) => (
                   <button
