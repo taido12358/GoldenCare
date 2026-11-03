@@ -74,7 +74,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
       <div className="flex items-start gap-3">
         <Avatar src={person.avatar_url} name={person.display_name} size="xl" ring={person.is_me} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold text-ink leading-tight">{person.display_name}</h2>
+          <h2 className="text-xl font-bold text-ink leading-tight animate-slide-down" style={{ animationDelay: '40ms', opacity: 0 }}>{person.display_name}</h2>
           {person.alias_names.length > 0 && <p className="text-xs text-muted">Tên gọi khác: {person.alias_names.join(', ')}</p>}
           <div className="mt-1 flex flex-wrap gap-1.5">
             {person.is_me && <Badge color="blue">Bạn</Badge>}
@@ -112,7 +112,7 @@ export function PersonQuickPanel({ gid, person, myPersonId, branchName, onFocus,
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
         {onOpenProfile && <Button onClick={() => onOpenProfile(person.id)}>Xem hồ sơ</Button>}
         <Button variant="outline" onClick={() => onFocus(person.id)}>Xem quanh người này</Button>
       </div>
