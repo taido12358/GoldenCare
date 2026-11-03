@@ -122,7 +122,7 @@ export default function SettingsPage() {
               <p className="text-sm text-ink-soft">Áp dụng ngay cho mọi trang trên tài khoản của bạn.</p>
             </div>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Cỡ chữ">
-              {(Object.keys(FONT_SIZES) as FontSize[]).map(k => (
+              {(Object.keys(FONT_SIZES) as FontSize[]).map((k, ki) => (
                 <button
                   key={k}
                   type="button"
@@ -130,7 +130,8 @@ export default function SettingsPage() {
                   aria-checked={font === k}
                   disabled={!!savingFont}
                   onClick={() => void pickFont(k)}
-                  className={`min-h-[72px] rounded-2.5xl border-2 flex flex-col items-center justify-center gap-0.5 transition-colors disabled:opacity-60 ${font === k ? 'border-primary bg-primary-light text-primary-dark' : 'border-border bg-surface text-ink hover:bg-warm-50'}`}
+                  style={{ animationDelay: `${200 + ki * 50}ms`, opacity: 0 }}
+                  className={`min-h-[72px] rounded-2.5xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all duration-200 disabled:opacity-60 animate-scale-in hover:-translate-y-0.5 ${font === k ? 'border-primary bg-primary-light text-primary-dark' : 'border-border bg-surface text-ink hover:bg-warm-50'}`}
                 >
                   <span className="font-display font-extrabold leading-none" style={{ fontSize: FONT_SIZES[k].base }}>Aa</span>
                   <span className="text-xs font-bold">{FONT_SIZES[k].label}</span>
