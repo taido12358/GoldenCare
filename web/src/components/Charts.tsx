@@ -65,8 +65,8 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
                     frame (reflow), transform thì compositor lo hết nên mượt hơn hẳn khi vẽ nhiều
                     cột cùng lúc (biểu đồ sức khỏe có 7 cột/tuần đổi giá trị đồng thời). */}
                 <div
-                  className={`w-full h-full rounded-t-md origin-bottom transition-transform ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
-                  style={{ transform: `scaleY(${scale})` }}
+                  className={`w-full h-full rounded-t-md origin-bottom transition-transform animate-scale-in ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
+                  style={{ transform: `scaleY(${scale})`, animationDelay: `${i * 40}ms`, opacity: 0 }}
                 />
               </div>
             )
