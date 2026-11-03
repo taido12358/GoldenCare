@@ -98,9 +98,9 @@ export default function CreateFamilyBranchPage() {
             autoFocus
           />
           {error && <p className="text-sm font-semibold text-danger">{error}</p>}
-          <div className="flex gap-4 pt-4">
-            <Button type="button" variant="outline" onClick={() => navigate(-1)} className="flex-1">Hủy bỏ</Button>
-            <Button type="submit" loading={loading} className="flex-1">Tạo gia đình nhỏ</Button>
+          <div className="flex gap-4 pt-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
+            <Button type="button" variant="outline" onClick={() => navigate(-1)} className="flex-1 hover:-translate-y-0.5 transition-all duration-200">Hủy bỏ</Button>
+            <Button type="submit" loading={loading} className="flex-1 hover:-translate-y-0.5 transition-all duration-200">Tạo gia đình nhỏ</Button>
           </div>
         </form>
       </Card>

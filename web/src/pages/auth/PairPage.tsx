@@ -60,11 +60,11 @@ export default function PairPage() {
 
         {hasToken ? (
           <>
-            <p className="text-2xl text-ink-soft leading-relaxed">
+            <p className="text-2xl text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '220ms', opacity: 0 }}>
               Con cháu đã chuẩn bị sẵn cho bác rồi ạ. Chạm nút bên dưới để vào.
             </p>
             {error && <p role="alert" className="text-2xl font-semibold text-danger bg-danger-light rounded-2xl px-4 py-3">{error}</p>}
-            <Button onClick={enter} loading={loading} size="lg" className="w-full min-h-[72px] !text-2xl">
+            <Button onClick={enter} loading={loading} size="lg" className="w-full min-h-[72px] !text-2xl animate-slide-up hover:-translate-y-0.5 transition-all duration-200" style={{ animationDelay: '300ms', opacity: 0 }}>
               Vào {APP_NAME}
             </Button>
           </>
