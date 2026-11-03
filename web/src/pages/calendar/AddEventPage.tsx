@@ -403,7 +403,7 @@ function MemoryForm() {
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
       <div className="space-y-5 min-w-0">
-        <section className={card}>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '60ms', opacity: 0 }}>
           <h2 className="font-display text-lg font-extrabold text-ink">Kỷ niệm này là gì?</h2>
           <Input label="Tên kỷ niệm" placeholder="Tết ở nhà ông bà, sinh nhật 70 tuổi của bà…" value={title} onChange={e => { setTitle(e.target.value); setError('') }} autoFocus />
           <div className="space-y-1.5">
@@ -413,7 +413,7 @@ function MemoryForm() {
           <Textarea label="Mô tả (không bắt buộc)" rows={4} placeholder="Hôm đó cả nhà làm gì, ai kể chuyện gì…" value={description} onChange={e => setDescription(e.target.value)} />
         </section>
 
-        <section className={card}>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '120ms', opacity: 0 }}>
           <h2 className="font-display text-lg font-extrabold text-ink">Ảnh</h2>
           <div
             onDragOver={e => { e.preventDefault(); setDragging(true) }}
@@ -441,19 +441,19 @@ function MemoryForm() {
           )}
         </section>
 
-        <section className={card}>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '180ms', opacity: 0 }}>
           <h2 className="font-display text-lg font-extrabold text-ink">Ghi âm câu chuyện</h2>
           <p className="text-sm text-ink-soft">Sau khi lưu, trang kỷ niệm mở ra để bạn ghi âm giọng ông bà kể lại — chữ tự chuyển từ giọng nói và sửa được.</p>
         </section>
       </div>
 
       <div className="space-y-5 min-w-0">
-        <section className={card}>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '100ms', opacity: 0 }}>
           <h2 className="font-display text-lg font-extrabold text-ink">Ai có trong ảnh?</h2>
           <p className="text-sm text-ink-soft">Gắn tên người trong ảnh ở trang kỷ niệm sau khi lưu — kỷ niệm sẽ hiện trên dòng thời gian của từng người.</p>
         </section>
 
-        <section className={card}>
+        <section className={`${card} animate-slide-up`} style={{ animationDelay: '160ms', opacity: 0 }}>
           <h2 className="font-display text-lg font-extrabold text-ink">Ai được xem?</h2>
           <div className="space-y-2" role="radiogroup">
             {([['family', 'Nhà mình', 'Chỉ các thành viên trong gia đình nhỏ'], ['group', 'Cả dòng họ', 'Mọi nhánh trong dòng họ cùng xem']] as const).map(([v, label, hint]) => (
