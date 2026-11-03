@@ -46,9 +46,9 @@ function isBetaGate(e: unknown): boolean {
 function SoonCard({ title, message, to = '/family-group', cta = 'Về trang Gia đình' }: { title: string; message: string; to?: string; cta?: string }) {
   return (
     <div className="max-w-[720px] mx-auto px-4 md:px-6 py-10">
-      <section className="rounded-4xl border-2 border-dashed border-primary/40 bg-primary-light px-6 md:px-10 py-10 text-center space-y-4">
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-primary-dark"><Icon name="share" size={28} /></span>
-        <h1 className="font-display text-[24px] md:text-[28px] font-extrabold text-ink">{title}</h1>
+      <section className="rounded-4xl border-2 border-dashed border-primary/40 bg-primary-light px-6 md:px-10 py-10 text-center space-y-4 animate-scale-in" style={{ opacity: 0 }}>
+        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-surface text-primary-dark animate-bounce-in" style={{ animationDelay: '80ms', opacity: 0 }}><Icon name="share" size={28} /></span>
+        <h1 className="font-display text-[24px] md:text-[28px] font-extrabold text-ink animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>{title}</h1>
         <p className="text-[15px] text-ink-soft max-w-md mx-auto">{message}</p>
         <Link to={to} className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-primary text-on-primary text-sm font-extrabold hover:bg-primary-dark btn-3d [--lip:rgb(var(--color-primary-lip))]">
           <Icon name="arrow-left" size={18} /> {cta}
