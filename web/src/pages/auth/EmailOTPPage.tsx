@@ -70,12 +70,12 @@ export default function EmailOTPPage() {
       <button onClick={() => navigate('/login')} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-soft hover:text-ink mb-5">
         <Icon name="arrow-left" size={18} /> Đổi email
       </button>
-      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Kiểm tra hộp thư của bạn</h2>
-      <p className="mt-2 text-sm text-ink-soft leading-relaxed">
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Kiểm tra hộp thư của bạn</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>
         Chúng tôi vừa gửi mã 6 số tới <strong className="text-ink break-all">{email}</strong>. Bạn cũng có thể bấm thẳng đường dẫn trong email.
       </p>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
         <OtpCells label="Mã đăng nhập" value={digits} onChange={d => { setDigits(d); setError('') }} onComplete={verify} error={!!error} disabled={loading} autoFocus />
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
         {expiresLeft > 0 && (

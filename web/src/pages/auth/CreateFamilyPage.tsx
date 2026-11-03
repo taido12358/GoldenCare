@@ -39,10 +39,10 @@ export default function CreateFamilyPage() {
   return (
     <AuthSplitLayout>
       <SetupStepper currentStep={2} />
-      <h2 className="text-[22px] font-extrabold text-ink leading-tight">Đặt tên cho gia đình</h2>
-      <p className="mt-2 text-sm text-ink-soft leading-relaxed">Tên này hiện ở đầu trang chủ và trong lời mời bạn gửi cho người thân.</p>
+      <h2 className="text-[22px] font-extrabold text-ink leading-tight animate-slide-down">Đặt tên cho gia đình</h2>
+      <p className="mt-2 text-sm text-ink-soft leading-relaxed animate-fade-in" style={{ animationDelay: '80ms', opacity: 0 }}>Tên này hiện ở đầu trang chủ và trong lời mời bạn gửi cho người thân.</p>
 
-      <form onSubmit={handleCreate} className="mt-6 flex flex-col gap-5">
+      <form onSubmit={handleCreate} className="mt-6 flex flex-col gap-5 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
         <Input
           label="Tên gia đình"
           placeholder="Gia đình họ Nguyễn"
