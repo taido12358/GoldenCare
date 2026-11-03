@@ -22,7 +22,7 @@ export default function AdminFamiliesPage() {
 
   return (
     <div className="space-y-[26px]">
-      <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight animate-slide-down">Gia đình ({fmt(families.length)})</h1>
+      <h1 className="text-[26px] leading-tight font-display font-extrabold text-primary tracking-tight animate-slide-down" style={{ opacity: 0 }}>Gia đình ({fmt(families.length)})</h1>
       <Card padding="md">
         {error && <p className="text-danger font-semibold text-sm mb-4">{error}</p>}
         <div className="overflow-x-auto -mx-2 px-2">
