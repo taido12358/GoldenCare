@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useGreetingUnreadStore } from '../../store/useGreetingUnreadStore'
 import { Button } from '../../components/Button'
@@ -246,12 +246,12 @@ export default function GrandchildHomePage() {
             <h1 className="font-display text-[28px] md:text-[36px] font-extrabold leading-tight break-words">{greeting}, {firstName}</h1>
             {events.length > 0 && (
               <ul className="flex flex-wrap gap-2">
-                {events.slice(0, 3).map(ev => (
-                  <li key={ev.id}>
+                {events.slice(0, 3).map((ev, i) => (
+                  <li key={ev.id} className="animate-scale-in" style={{ animationDelay: `${200 + i * 50}ms`, opacity: 0 }}>
                     <button
                       type="button"
                       onClick={() => navigate(`/calendar/event/${ev.id}`)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/50 bg-white/15 text-xs font-bold hover:bg-white/25"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/50 bg-white/15 text-xs font-bold hover:bg-white/25 hover:-translate-y-0.5 transition-transform duration-150"
                     >
                       <Icon name={EVENT_TYPES[ev.event_type]?.iconName ?? 'calendar'} size={16} />
                       {ev.title} · {ev.days_until === 0 ? 'hôm nay' : `còn ${ev.days_until} ngày`}
@@ -314,8 +314,8 @@ export default function GrandchildHomePage() {
                 />
               ) : (
                 <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
-                  {filteredMembers.map(m => (
-                    <li key={m.id}>
+                  {filteredMembers.map((m, i) => (
+                    <li key={m.id} className="animate-slide-up" style={{ animationDelay: `${i * 30}ms`, opacity: 0 }}>
                       <MemberTile member={m} dashboard={dashboard} onOpen={() => navigate(`/family-group/members/${m.user_id}`)} />
                     </li>
                   ))}
@@ -376,7 +376,7 @@ export default function GrandchildHomePage() {
                 />
               ) : (
                 <ul className="space-y-3">
-                  {events.slice(0, 4).map(ev => <UpcomingRow key={ev.id} ev={ev} onOpen={() => navigate(`/calendar/event/${ev.id}`)} />)}
+                  {events.slice(0, 4).map((ev, i) => <UpcomingRow key={ev.id} ev={ev} onOpen={() => navigate(`/calendar/event/${ev.id}`)} style={{ animationDelay: `${i * 35}ms` }} />)}
                 </ul>
               )}
             </FeedCard>
@@ -493,12 +493,12 @@ function MemberTile({ member, dashboard, onOpen }: { member: FamilyMember; dashb
 }
 
 /** Hàng "Sắp tới trong nhà": ô ngày dương + âm (ràng buộc iv), tiêu đề, nút "Thêm việc cần làm". */
-function UpcomingRow({ ev, onOpen }: { ev: CalendarEvent; onOpen: () => void }) {
+function UpcomingRow({ ev, onOpen, style }: { ev: CalendarEvent; onOpen: () => void; style?: React.CSSProperties }) {
   const d = new Date(`${ev.solar_date.slice(0, 10)}T00:00:00`)
   const lunarLabel = `${String(ev.lunar_day).padStart(2, '0')}/${ev.lunar_month}${ev.is_leap_month ? 'N' : ''} âm`
   const lunarRecurring = ev.recurrence === 'lunar_yearly'
   return (
-    <li className="flex items-center gap-4 rounded-3xl bg-warm-50 px-3 py-3">
+    <li className="flex items-center gap-4 rounded-3xl bg-warm-50 px-3 py-3 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0, ...style }}>
       <span className="flex-shrink-0 w-14 rounded-2xl bg-surface border border-border py-1.5 text-center">
         <span className="block text-lg font-extrabold text-ink leading-none">{d.getDate()}</span>
         <span className="block text-[10px] text-ink-soft">Th {d.getMonth() + 1}</span>
