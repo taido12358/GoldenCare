@@ -146,17 +146,18 @@ export default function AssistantPage() {
                   <a
                     key={i}
                     href={`tel:${a.phone}`}
-                    className={`inline-flex items-center justify-center gap-2 rounded-[16px] min-h-[64px] px-5 text-xl font-bold shadow-md ${is115 ? 'bg-danger text-white' : 'bg-primary-light text-ink border border-primary/30'}`}
+                    className={`inline-flex items-center justify-center gap-2 rounded-[16px] min-h-[64px] px-5 text-xl font-bold shadow-md animate-scale-in hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 ${is115 ? 'bg-danger text-white' : 'bg-primary-light text-ink border border-primary/30'}`}
+                    style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}
                   >
                     <Icon name="phone" size={26} weight="fill" /> {a.label}
                   </a>
                 )
               }
               if (a.type === 'forward') {
-                return <Button key={i} onClick={forward} disabled={forwarded} size="lg" variant="outline" className="min-h-[64px] text-xl">{forwarded ? 'Đã nhắn con cháu' : a.label}</Button>
+                return <Button key={i} onClick={forward} disabled={forwarded} size="lg" variant="outline" className="min-h-[64px] text-xl animate-scale-in hover:-translate-y-0.5 transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>{forwarded ? 'Đã nhắn con cháu' : a.label}</Button>
               }
               if (a.type === 'open' && a.path) {
-                return <Button key={i} onClick={() => navigate(a.path as string)} size="lg" variant="outline" className="min-h-[64px] text-xl">{a.label}</Button>
+                return <Button key={i} onClick={() => navigate(a.path as string)} size="lg" variant="outline" className="min-h-[64px] text-xl animate-scale-in hover:-translate-y-0.5 transition-all duration-200" style={{ animationDelay: `${i * 60}ms`, opacity: 0 }}>{a.label}</Button>
               }
               return null
             })}
