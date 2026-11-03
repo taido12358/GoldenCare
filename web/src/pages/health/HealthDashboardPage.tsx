@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { healthService, type HealthRecord, type TodayMedLog, type BMIRecord, type TodayData } from '../../services/healthService'
@@ -253,10 +253,10 @@ function MyHealth() {
             <>
               <p className="text-sm font-semibold text-ink-soft" id="h-meds">Đã uống {medsTaken}/{sortedMeds.length} liều</p>
               <ul className="space-y-2">
-                {sortedMeds.map(m => {
+                {sortedMeds.map((m, i) => {
                   const st = medStatusText(m.status)
                   return (
-                    <li key={m.id} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+                    <li key={m.id} className="flex items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                       <span className="font-display text-lg font-extrabold text-ink w-14 flex-shrink-0">{m.scheduled_time.slice(0, 5)}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-[15px] font-bold text-ink truncate">{m.medication_name}</span>
@@ -456,10 +456,10 @@ function EldersHealth() {
         <StateEmpty icon="users" title="Gia đình chưa có ông bà" message="Thêm ông bà vào gia đình để cùng nhắc thuốc và hỏi thăm mỗi ngày." actionLabel="Thêm ông bà" onAction={() => navigate('/family-group/add-elder')} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-          {elders.map(({ member, today, sharingOff, failed }) => {
+          {elders.map(({ member, today, sharingOff, failed }, i) => {
             const meds = today?.medications
             return (
-              <article key={member.id} className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3">
+              <article key={member.id} className="bg-surface border border-border rounded-4xl p-5 md:p-6 space-y-3 animate-scale-in" style={{ animationDelay: `${i * 60}ms`, opacity: 0 } as React.CSSProperties}>
                 <div className="flex items-center gap-3">
                   <Avatar src={member.avatar_url} name={member.name} size="lg" />
                   <div className="min-w-0 flex-1">

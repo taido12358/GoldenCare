@@ -315,8 +315,8 @@ export default function MedicationPage() {
                   </span>
                 </div>
                 <ul className="space-y-2">
-                  {todayLogs.map(l => (
-                    <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3">
+                  {todayLogs.map((l, i) => (
+                    <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-2.5xl bg-warm-50 px-4 py-3 animate-slide-up" style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}>
                       <span className="font-display text-lg font-extrabold text-ink w-14 flex-shrink-0">{l.scheduled_time.slice(0, 5)}</span>
                       <span className="flex-1 min-w-[120px]">
                         <span className="block text-[15px] font-bold text-ink truncate">{l.medication_name}</span>
@@ -366,12 +366,12 @@ export default function MedicationPage() {
                 />
               ) : (
                 <ul className="space-y-3">
-                  {meds.map(m => {
+                  {meds.map((m, i) => {
                     const dosesPerDay = m.reminder_times.length || 1
                     const daysLeft = m.quantity_remaining !== null ? Math.floor(m.quantity_remaining / dosesPerDay) : null
                     const isLow = daysLeft !== null && daysLeft <= 3
                     return (
-                      <li key={m.id} className={`${card} flex items-start gap-4 ${!m.is_active ? 'opacity-70' : ''}`}>
+                      <li key={m.id} className="animate-slide-up" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}><div className={`${card} flex items-start gap-4 ${!m.is_active ? 'opacity-70' : ''}`}>
                         {m.photo_url ? (
                           <img src={m.photo_url} alt={`Ảnh thuốc ${m.medication_name}`} className="w-12 h-12 rounded-2xl object-cover flex-shrink-0 border border-border" loading="lazy" />
                         ) : (
@@ -430,7 +430,7 @@ export default function MedicationPage() {
                             </p>
                           )}
                         </div>
-                      </li>
+                      </div></li>
                     )
                   })}
                 </ul>
