@@ -95,8 +95,8 @@ export default function BuildTreePage() {
           <p className="text-sm text-ink-soft">Những người dưới đây chưa nối với ai. Chọn “Cha/mẹ” hoặc “Vợ/chồng” để nối với người đã có trong cây (hoặc thêm mới).</p>
           {health.isolated.length === 0 && <p className="text-sm font-semibold text-success">Mọi người đều đã được nối. {connected > 1 ? 'Tuyệt!' : ''}</p>}
           <ul className="space-y-2">
-            {health.isolated.map(p => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+            {health.isolated.map((p, pi) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${pi * 40}ms`, opacity: 0 }}>
                 <Link to={`/family-tree/people/${p.id}`} className="text-sm font-semibold text-ink hover:text-primary">{p.display_name}</Link>
                 <span className="flex gap-1.5">
                   <Button size="sm" variant="outline" onClick={() => void openLink(p.id, 'add-parent')}>+ Cha/Mẹ</Button>
