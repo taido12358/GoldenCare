@@ -41,10 +41,10 @@ function StatTile({ icon, label, value, sub }: StatTileProps) {
 }
 
 // ── Thanh phần trăm breakdown ──────────────────────────────────────────────────
-function BreakdownRow({ label, n, total }: { label: string; n: number; total: number }) {
+function BreakdownRow({ label, n, total, delay = 0 }: { label: string; n: number; total: number; delay?: number }) {
   const pct = total > 0 ? Math.round((n / total) * 1000) / 10 : 0
   return (
-    <div className="space-y-1 animate-slide-up" style={{ opacity: 0 }}>
+    <div className="space-y-1 animate-slide-up" style={{ animationDelay: `${delay}ms`, opacity: 0 }}>
       <div className="flex justify-between items-center text-sm">
         <span className="font-medium text-ink">{label}</span>
         <span className="text-ink-soft font-semibold">{fmt(n)} <span className="text-muted font-normal">({pct}%)</span></span>
@@ -147,12 +147,13 @@ export default function AdminGreetingsPage() {
               <div className="space-y-3">
                 {stats.templates.length === 0
                   ? <p className="text-sm text-ink-soft">Chưa có dữ liệu</p>
-                  : stats.templates.map(t => (
+                  : stats.templates.map((t, ti) => (
                       <BreakdownRow
                         key={t.template}
                         label={TEMPLATE_LABELS[t.template] ?? t.template}
                         n={t.n}
                         total={stats.total}
+                        delay={ti * 40}
                       />
                     ))
                 }
@@ -165,12 +166,13 @@ export default function AdminGreetingsPage() {
               <div className="space-y-3">
                 {stats.occasions.length === 0
                   ? <p className="text-sm text-ink-soft">Chưa có dữ liệu</p>
-                  : stats.occasions.map(o => (
+                  : stats.occasions.map((o, oi) => (
                       <BreakdownRow
                         key={o.occasion}
                         label={OCCASION_LABELS[o.occasion] ?? o.occasion}
                         n={o.n}
                         total={stats.total}
+                        delay={oi * 40}
                       />
                     ))
                 }
@@ -195,7 +197,7 @@ export default function AdminGreetingsPage() {
                     </thead>
                     <tbody className="divide-y divide-border/50">
                       {stats.top_senders.map((s, i) => (
-                        <tr key={s.sender_id} className="hover:bg-warm-50 transition-colors">
+                        <tr key={s.sender_id} className="hover:bg-warm-50 transition-all duration-200 animate-slide-right" style={{ animationDelay: `${i * 35}ms`, opacity: 0 }}>
                           <td className="py-2.5 pr-3 text-muted font-bold">{i + 1}</td>
                           <td className="py-2.5 pr-3">
                             <span className="font-semibold text-ink">{s.sender_name}</span>
