@@ -75,10 +75,10 @@ export default function PublicSupportPage() {
                 </p>
               ) : (
                 <ul className="mt-5 space-y-3">
-                  {items.map(f => {
+                  {items.map((f, fi) => {
                     const expanded = open === f.i
                     return (
-                      <li key={f.q} className="rounded-2xl border border-border bg-surface">
+                      <li key={f.q} className="rounded-2xl border border-border bg-surface animate-slide-up" style={{ animationDelay: `${fi * 40}ms`, opacity: 0 }}>
                         <button
                           type="button"
                           onClick={() => setOpen(expanded ? null : f.i)}

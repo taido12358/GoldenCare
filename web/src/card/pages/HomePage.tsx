@@ -50,8 +50,8 @@ export default function HomePage() {
       </section>
 
       <section className="mt-9 grid grid-cols-4 gap-2">
-        {TEMPLATE_LIST.map(t => (
-          <div key={t.id} className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-white/80 py-3">
+        {TEMPLATE_LIST.map((t, i) => (
+          <div key={t.id} className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-white/80 py-3 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
             <TemplateGlyph id={t.id} color={t.accent} size={32} />
             <span className="text-[11px] font-semibold text-ink-soft">{t.name}</span>
           </div>
@@ -59,8 +59,8 @@ export default function HomePage() {
       </section>
 
       <section className="mt-8 flex flex-col gap-3">
-        {STEPS.map(s => (
-          <div key={s.n} className="flex items-start gap-3 rounded-2xl border border-border bg-white/80 p-4">
+        {STEPS.map((s, i) => (
+          <div key={s.n} className="flex items-start gap-3 rounded-2xl border border-border bg-white/80 p-4 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: `${200 + i * 60}ms`, opacity: 0 }}>
             <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{s.n}</span>
             <div>
               <p className="text-sm font-bold text-ink">{s.title}</p>
