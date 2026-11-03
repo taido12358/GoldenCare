@@ -223,7 +223,7 @@ export default function ElderHomePage() {
               <button
                 type="button"
                 onClick={() => navigate(r.to)}
-                className={`${elderRow} transition-all duration-200 active:scale-[0.98] ${r.tone === 'primary' ? 'bg-primary-light text-primary-dark hover:brightness-95' : 'bg-surface border border-border text-ink hover:bg-warm-50 hover:border-primary/30'}`}
+                className={`${elderRow} transition-all duration-200 active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-sm ${r.tone === 'primary' ? 'bg-primary-light text-primary-dark hover:brightness-95' : 'bg-surface border border-border text-ink hover:bg-warm-50 hover:border-primary/30'}`}
               >
                 <Icon name={r.icon} size={28} className="flex-shrink-0" />
                 <span className="flex-1">{r.label}</span>
