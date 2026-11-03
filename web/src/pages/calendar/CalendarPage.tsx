@@ -356,7 +356,7 @@ export default function CalendarPage() {
                 </div>
                 <div className="space-y-1 md:space-y-2">
                   {monthWeeks.map((week, wi) => (
-                    <div key={wi} className="grid grid-cols-7 gap-1 md:gap-2">
+                    <div key={wi} className="grid grid-cols-7 gap-1 md:gap-2 animate-fade-in" style={{ animationDelay: `${wi * 30}ms`, opacity: 0 }}>
                       {week.map(day => (
                         <DayCell
                           key={fmtKey(day)}
@@ -390,7 +390,7 @@ export default function CalendarPage() {
               </section>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-                {yearMonths.map(mDate => {
+                {yearMonths.map((mDate, mi) => {
                   const mk = format(mDate, 'yyyy-MM')
                   const evs = filteredEvents.filter(e => dayKey(e).startsWith(mk)).sort((a, b) => dayKey(a).localeCompare(dayKey(b)))
                   const isThisMonth = isSameMonth(mDate, new Date())
@@ -401,7 +401,8 @@ export default function CalendarPage() {
                       ref={isThisMonth ? currentMonthRef : undefined}
                       onClick={() => { setView('month'); setAnchor(mDate); setSelectedKey(null) }}
                       aria-label={`Tháng ${format(mDate, 'M')}: ${evs.length} sự kiện${photos ? `, ${photos} ảnh` : ''}`}
-                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${isThisMonth ? 'border-primary' : 'border-border'}`}
+                      className={`text-left bg-surface rounded-3xl border p-4 min-h-[9rem] flex flex-col hover:border-primary hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 animate-scale-in ${isThisMonth ? 'border-primary' : 'border-border'}`}
+                      style={{ animationDelay: `${mi * 30}ms`, opacity: 0 }}
                     >
                       <div className="flex items-center justify-between mb-3">
                         <span className="font-extrabold text-ink">Tháng {format(mDate, 'M')}</span>
