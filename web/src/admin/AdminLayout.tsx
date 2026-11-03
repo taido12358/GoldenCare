@@ -62,7 +62,7 @@ export function AdminLayout() {
   const brand = (
     <div className="pt-8 pl-[26px] pr-3 flex items-center gap-2.5">
       <Logo sizeClass="w-9 h-9" rounded="rounded-xl" boxClass="bg-white/20 shadow-none" />
-      <p className="text-[11px] leading-tight font-semibold text-white">Golden Memories<br /><span className="text-warm-200 font-medium">Quản trị</span></p>
+      <p className="text-[11px] leading-tight font-display font-semibold text-white">Golden Memories<br /><span className="text-warm-200 font-medium">Quản trị</span></p>
     </div>
   )
 
