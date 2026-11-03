@@ -458,7 +458,7 @@ export default function BMIPage() {
 
       {/* Xu hướng cân nặng + mục tiêu */}
       {weightPoints.length >= 2 && (
-        <Card padding="lg" className="bg-surface space-y-4">
+        <Card padding="lg" className="bg-surface space-y-4 animate-slide-up" style={{ animationDelay: '80ms', opacity: 0 }}>
           <div className="flex items-center justify-between">
             <div>
               <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="chart-bar" size={16} /> Xu hướng cân nặng</p>
@@ -527,7 +527,7 @@ export default function BMIPage() {
 
       {/* Biểu đồ xu hướng BMI theo thời gian */}
       {bmiTrendPoints.length >= 2 && (
-        <Card padding="lg" className="bg-surface space-y-3">
+        <Card padding="lg" className="bg-surface space-y-3 animate-slide-up" style={{ animationDelay: '140ms', opacity: 0 }}>
           <div className="flex items-center justify-between">
             <p className="font-extrabold text-ink flex items-center gap-1.5"><Icon name="scale" size={16} /> Xu hướng BMI</p>
             <div className="flex items-center gap-2">
@@ -557,7 +557,7 @@ export default function BMIPage() {
 
       {/* Lịch sử các lần tính BMI — hiển thị thay đổi theo thời gian */}
       {bmiHistory.length > 0 && (
-        <Card padding="lg" className="bg-surface space-y-4">
+        <Card padding="lg" className="bg-surface space-y-4 animate-slide-up" style={{ animationDelay: '200ms', opacity: 0 }}>
           <div className="flex items-center justify-between">
             <p className="font-extrabold text-ink flex items-center gap-1.5">
               <Icon name="clock" size={16} /> Lịch sử tính BMI
