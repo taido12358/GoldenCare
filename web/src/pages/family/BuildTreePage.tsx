@@ -66,7 +66,7 @@ export default function BuildTreePage() {
   const connected = health.persons - health.isolated_total
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5">
+    <div className="max-w-[960px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-5 animate-fade-in">
       <SubPageHeader backTo="/family-tree" backLabel="Quay lại Cây gia phả" icon="users" title="Xây dựng cây" subtitle={`${health.persons} người trong cây · ${health.isolated_total} người chưa nối với ai`} />
 
       <ol className="grid grid-cols-4 gap-2" aria-label="Các bước">
