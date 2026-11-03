@@ -278,13 +278,13 @@ export default function MemoryDetailPage() {
                 {memory.photos.length > 1 && (
                   <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Các ảnh khác">
                     {memory.photos.map((p, idx) => (
-                      <li key={p.id} className="flex-shrink-0">
+                      <li key={p.id} className="flex-shrink-0 animate-scale-in" style={{ animationDelay: `${idx * 30}ms`, opacity: 0 }}>
                         <button
                           type="button"
                           onClick={() => setActivePhoto(idx)}
                           aria-label={`Ảnh ${idx + 1}`}
                           aria-current={p.id === mainPhoto.id ? 'true' : undefined}
-                          className={`block rounded-xl overflow-hidden border-2 ${p.id === mainPhoto.id ? 'border-primary' : 'border-transparent hover:border-border'}`}
+                          className={`block rounded-xl overflow-hidden border-2 hover:scale-105 transition-transform duration-150 ${p.id === mainPhoto.id ? 'border-primary' : 'border-transparent hover:border-border'}`}
                         >
                           <LazyImage src={p.thumbnail_url} wrapperClassName={big ? 'w-32 h-24' : 'w-[86px] h-16 md:w-32 md:h-24'} imgClassName="object-cover" />
                         </button>
@@ -331,8 +331,8 @@ export default function MemoryDetailPage() {
                 <p className={`text-ink-soft ${big ? 'text-2xl' : 'text-sm'}`}>{mayComment ? 'Chưa có bình luận nào — hãy là người đầu tiên!' : 'Chưa có bình luận nào.'}</p>
               ) : (
                 <ul className="space-y-3">
-                  {comments.map(c => (
-                    <li key={c.id} className="flex items-start gap-3 group">
+                  {comments.map((c, ci) => (
+                    <li key={c.id} className="flex items-start gap-3 group animate-slide-up" style={{ animationDelay: `${ci * 30}ms`, opacity: 0 }}>
                       <Avatar src={c.user.avatar_url} name={c.user.name} size="sm" />
                       <div className="flex-1 min-w-0 bg-bg rounded-2xl px-4 py-2.5">
                         <div className="flex items-center justify-between gap-2">
