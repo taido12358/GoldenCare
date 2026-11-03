@@ -253,12 +253,12 @@ function BottomNav({ items, badge }: { items: NavItem[]; badge: (to: string) => 
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold transition-colors ${isActive ? 'text-primary-dark' : 'text-ink-soft'}`
+              `flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-bold transition-all duration-200 active:scale-90 ${isActive ? 'text-primary-dark' : 'text-ink-soft'}`
             }
           >
             {({ isActive }) => (
               <>
-                <span className="relative">
+                <span className={`relative transition-transform duration-200 ${isActive ? 'scale-110' : ''}`}>
                   <Icon name={item.icon} size={24} weight={isActive ? 'fill' : 'regular'} />
                   <span className="absolute -top-1.5 -right-2.5">{badge(item.to)}</span>
                 </span>
