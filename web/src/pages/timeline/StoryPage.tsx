@@ -79,8 +79,8 @@ export default function StoryPage() {
           <section className="bg-surface border border-border rounded-3xl p-5 space-y-3">
             <h2 className="font-sans text-lg font-extrabold text-ink">Gợi ý để kể</h2>
             <ul className="space-y-2 text-sm text-ink-soft">
-              {ideas.map(t => (
-                <li key={t} className="flex items-start gap-2"><Icon name="chat-circle" size={18} className="text-primary-dark flex-shrink-0 mt-0.5" /> {t}</li>
+              {ideas.map((t, i) => (
+                <li key={t} className="flex items-start gap-2 animate-slide-right" style={{ animationDelay: `${i * 45}ms`, opacity: 0 }}><Icon name="chat-circle" size={18} className="text-primary-dark flex-shrink-0 mt-0.5" /> {t}</li>
               ))}
             </ul>
           </section>
