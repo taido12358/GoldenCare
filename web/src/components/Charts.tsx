@@ -1,4 +1,5 @@
 /** Biểu đồ nhẹ bằng CSS/SVG thuần — không phụ thuộc thư viện. */
+import { useEffect, useState } from 'react'
 import { palette } from '../config/theme'
 
 function fmt(n: number) { return n.toLocaleString('vi-VN') }
@@ -19,6 +20,14 @@ interface BarChartProps {
 }
 
 export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140, showValues = false, minBarWidth }: BarChartProps) {
+  // Dùng state thay cho animate-scale-in để tránh animation-fill-mode: forwards
+  // override inline transform: scaleY(scale) → tất cả bar cao 100%.
+  const [live, setLive] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setLive(true)))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
   const max = Math.max(goal ?? 0, ...data.map(d => d.value), 1)
   // 6px = gap-1.5 giữa các cột.
   const minWidth = minBarWidth ? data.length * minBarWidth + Math.max(data.length - 1, 0) * 6 : undefined
@@ -61,13 +70,12 @@ export function BarChart({ data, goal, unit, color = 'bg-primary', height = 140,
                     {fmt(d.value)}
                   </span>
                 )}
-                {/* Cột luôn cao 100% khung, chỉ scaleY theo tỉ lệ giá trị (transform-origin ở đáy)
-                    thay vì animate `height` — height đổi buộc trình duyệt tính lại layout mỗi
-                    frame (reflow), transform thì compositor lo hết nên mượt hơn hẳn khi vẽ nhiều
-                    cột cùng lúc (biểu đồ sức khỏe có 7 cột/tuần đổi giá trị đồng thời). */}
+                {/* Cột luôn cao 100% khung, chỉ scaleY theo tỉ lệ giá trị (transform-origin ở đáy).
+                    Dùng CSS transition (live → scaleY(scale)) thay animate-scale-in với forwards:
+                    forwards giữ transform:scale(1) sau animation, override mất scaleY(scale). */}
                 <div
-                  className={`w-full h-full rounded-t-md origin-bottom transition-transform animate-scale-in ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
-                  style={{ transform: `scaleY(${scale})`, animationDelay: `${i * 40}ms`, opacity: 0 }}
+                  className={`w-full h-full rounded-t-md origin-bottom transition-transform duration-700 ease-out ${reached ? 'bg-success' : color} ${d.highlight ? 'ring-2 ring-offset-1 ring-primary' : 'opacity-90'}`}
+                  style={{ transform: `scaleY(${live ? scale : 0})`, transitionDelay: `${i * 40}ms` }}
                 />
               </div>
             )
