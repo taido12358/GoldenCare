@@ -52,6 +52,7 @@ import { notifyMissedDoses, runInactivityAlerts } from './services/careAlerts'
 import pushRouter from './routes/push'
 import assistantRouter from './routes/assistant'
 import { greetingCardRouter } from './routes/greetingCard'
+import partnerRequestsRouter   from './routes/partnerRequests'
 import { downgradeExpiredSubscriptions } from './services/subscriptionExpiry'
 import { todayISO, addDaysISO } from './utils/dateUtils'
 import { expandOccurrences, RecurringEvent } from './utils/recurrence'
@@ -154,6 +155,7 @@ app.use('/v1/upload',        uploadPresignedRouter)   // POST /v1/upload/presign
 app.use('/v1/upload',        uploadRouter)            // PUT  /v1/upload/:filename
 app.use('/v1/admin',         adminRouter)             // quản trị hệ thống (is_admin)
 app.use('/v1/track',         trackRouter)             // ghi lượt truy cập (public)
+app.use('/v1/partner-requests', partnerRequestsRouter) // yêu cầu hợp tác từ landing page
 app.use('/v1/notifications', notificationRouter)      // trung tâm thông báo trong app
 app.use('/v1/push',          pushRouter)              // Web Push: public-key, subscribe (ADR-0010)
 app.use('/v1/assistant',     assistantRouter)         // trợ lý hỏi–đáp cho ông bà (ADR-0010 GĐ3B, không LLM)
