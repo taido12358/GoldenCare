@@ -93,19 +93,22 @@ router.put('/:filename', requireAuth, async (req: Request, res: Response): Promi
   const stream = fs.createWriteStream(dest)
 
   // Chặn kiểu "Content-Length giả/không gửi" — tự đếm byte thực nhận, huỷ nếu vượt giới hạn.
-  // Đồng thời kiểm tra magic bytes của chunk đầu tiên (chỉ với ảnh) để phát hiện file giả mạo
-  // Content-Type (ví dụ file .txt đổi tên .png rồi PUT với Content-Type: image/png).
+  // Đồng thời kiểm tra magic bytes (chỉ với ảnh) để phát hiện file giả mạo Content-Type.
+  // Buffer tích lũy đủ 12 bytes trước khi kiểm tra vì WebP cần 12, PNG cần 8 — chunk đầu tiên
+  // có thể nhỏ hơn trên mạng chậm hoặc scripted client, gây false-positive 415.
+  const MAGIC_NEEDED = 12
   let received = 0
   let aborted = false
   let magicPassed = kind !== 'image'  // audio bỏ qua kiểm tra magic bytes
+  let magicBuf = Buffer.alloc(0)      // tích lũy bytes cho magic check
 
   const abort = (status: number, msg: string) => {
     if (aborted) return
     aborted = true
     stream.destroy()
-    req.destroy()
     fs.unlink(dest, () => {})
     if (!res.headersSent) res.status(status).json({ success: false, error: msg })
+    req.destroy() // sau khi response đã được ghi vào buffer — tránh ERR_CONNECTION_RESET ở client
   }
 
   req.on('data', (chunk: Buffer) => {
@@ -114,11 +117,19 @@ router.put('/:filename', requireAuth, async (req: Request, res: Response): Promi
     if (received > MAX_UPLOAD_BYTES) { abort(413, 'File quá lớn (tối đa 15MB)'); return }
 
     if (!magicPassed) {
-      magicPassed = true
-      if (!imageSignatureOk(contentType, chunk)) {
+      // Tích lũy bytes cho đến khi đủ MAGIC_NEEDED để kiểm tra signature
+      magicBuf = Buffer.concat([magicBuf, chunk])
+      if (magicBuf.length < MAGIC_NEEDED) return // chưa đủ — chờ chunk tiếp theo
+      if (!imageSignatureOk(contentType, magicBuf.subarray(0, MAGIC_NEEDED))) {
         abort(415, 'Nội dung file không khớp định dạng ảnh được khai báo')
         return
       }
+      magicPassed = true
+      // Flush toàn bộ bytes đã tích lũy vào stream rồi tiếp tục như thường
+      const canContinue = stream.write(magicBuf)
+      magicBuf = Buffer.alloc(0)
+      if (!canContinue) req.pause()
+      return
     }
 
     const canContinue = stream.write(chunk)
