@@ -414,4 +414,51 @@ router.get('/families', async (req: Request, res: Response): Promise<void> => {
   res.json({ success: true, data: { families, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
 })
 
+// GET /v1/admin/partner-requests — danh sách yêu cầu hợp tác (admin xem)
+router.get('/partner-requests', async (req: Request, res: Response): Promise<void> => {
+  const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
+  const limit  = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '20'), 10) || 20))
+  const offset = (page - 1) * limit
+  const status = String(req.query.status ?? '')
+
+  const conds: string[] = []
+  const params: unknown[] = []
+  if (['new', 'contacted', 'closed'].includes(status)) {
+    conds.push('status = ?')
+    params.push(status)
+  }
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : ''
+
+  const [rows, totalRow] = await Promise.all([
+    query(
+      `SELECT id, full_name, email, phone, org_name, message, status, note,
+              DATE_FORMAT(created_at,'%Y-%m-%d %H:%i') AS created_at
+       FROM partner_requests ${where}
+       ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+      params
+    ),
+    queryOne<{ total: number }>(`SELECT COUNT(*) AS total FROM partner_requests ${where}`, params),
+  ])
+
+  res.json({ success: true, data: { requests: rows, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
+})
+
+// PATCH /v1/admin/partner-requests/:id — cập nhật trạng thái + ghi chú
+router.patch('/partner-requests/:id', async (req: Request, res: Response): Promise<void> => {
+  const { status, note } = (req.body ?? {}) as { status?: unknown; note?: unknown }
+  if (!['new', 'contacted', 'closed'].includes(String(status ?? ''))) {
+    res.status(400).json({ success: false, error: 'status phải là: new | contacted | closed' }); return
+  }
+  const target = await queryOne<{ id: string }>('SELECT id FROM partner_requests WHERE id=?', [req.params.id])
+  if (!target) { res.status(404).json({ success: false, error: 'Không tìm thấy yêu cầu' }); return }
+
+  const noteVal = typeof note === 'string' ? note.slice(0, 1000) : null
+  await query('UPDATE partner_requests SET status=?, note=? WHERE id=?', [status, noteVal, req.params.id])
+  const updated = await queryOne(
+    `SELECT id, full_name, email, phone, org_name, status, note,
+            DATE_FORMAT(created_at,'%Y-%m-%d %H:%i') AS created_at
+     FROM partner_requests WHERE id=?`, [req.params.id])
+  res.json({ success: true, data: { request: updated } })
+})
+
 export default router
