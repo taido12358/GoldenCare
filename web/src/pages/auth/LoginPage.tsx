@@ -84,13 +84,16 @@ export default function LoginPage() {
   }
 
   const handleGoogleCredential = async (credential: string) => {
+    if (cooldown > 0) return
     setGoogleError('')
     setGoogleLoading(true)
     try {
       const res = await authService.loginWithGoogle(credential)
       await postLogin(res.data.data)
-    } catch {
-      setGoogleError('Không thể đăng nhập bằng Google. Vui lòng thử lại.')
+    } catch (err) {
+      setGoogleError(getFriendlyErrorMessage(err, 'Không thể đăng nhập bằng Google. Vui lòng thử lại.'))
+      const retryAfter = getRetryAfterSeconds(err)
+      if (retryAfter) setCooldown(retryAfter)
     } finally {
       setGoogleLoading(false)
     }
@@ -131,7 +134,7 @@ export default function LoginPage() {
             placeholder="0912 345 678"
             value={phone}
             onChange={e => { setPhone(e.target.value); setError('') }}
-            error={cooldown > 0 ? undefined : error}
+            error={error || undefined}
             hint="Chúng tôi chỉ dùng số này để nhắn mã đăng nhập."
             autoFocus
             uiSize="lg"
@@ -146,7 +149,7 @@ export default function LoginPage() {
             placeholder="ban@example.com"
             value={email}
             onChange={e => { setEmail(e.target.value); setError('') }}
-            error={cooldown > 0 ? undefined : error}
+            error={error || undefined}
             hint="Chúng tôi chỉ dùng email này để gửi mã đăng nhập. Chưa có tài khoản thì sẽ tự tạo."
             autoFocus
             uiSize="lg"

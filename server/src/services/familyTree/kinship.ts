@@ -41,11 +41,17 @@ const cmpKey = (a: string, b: string): number => {
 
 interface Anc { dist: number; path: string[]; edges: GParentEdge[] }
 
+// Giới hạn depth khi duyệt tổ tiên — phòng infinite loop nếu dữ liệu corrupt (cycle không phát
+// hiện được) và nhất quán với depth max=6 đã áp dụng cho selectTree trong familyTreeRelations.ts.
+const ANCESTOR_MAX_DEPTH = 25
+
 /** Tổ tiên (qua cạnh ruột/nuôi) của `start`, kèm đường đi từ start lên. */
-function ancestorsOf(g: Graph, start: string): Map<string, Anc> {
+function ancestorsOf(g: Graph, start: string, maxDepth = ANCESTOR_MAX_DEPTH): Map<string, Anc> {
   const out = new Map<string, Anc>([[start, { dist: 0, path: [start], edges: [] }]])
   let frontier = [start]
-  while (frontier.length) {
+  let depth = 0
+  while (frontier.length && depth < maxDepth) {
+    depth++
     const next: string[] = []
     for (const id of frontier) {
       const cur = out.get(id) as Anc
