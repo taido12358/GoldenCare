@@ -64,6 +64,7 @@ const PublicSupportPage = lazy(() => import('./pages/public/PublicSupportPage'))
 const HowItWorksPage = lazy(() => import('./pages/public/HowItWorksPage'))
 const AboutPage = lazy(() => import('./pages/public/AboutPage'))
 const PricingPage = lazy(() => import('./pages/public/PricingPage'))
+const PartnerPage = lazy(() => import('./pages/PartnerPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const PlansPage = lazy(() => import('./pages/subscription/PlansPage'))
 const PaymentPage = lazy(() => import('./pages/subscription/PaymentPage'))
@@ -241,6 +242,7 @@ export default function App() {
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/hop-tac" element={<PartnerPage />} />
 
           {/* Protected */}
           <Route element={<RequireAuth />}>
