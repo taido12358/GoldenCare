@@ -103,7 +103,6 @@ export default function CreatePage() {
                   key={t.id} type="button" onClick={() => setTemplate(t.id)} aria-pressed={active}
                   className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-center transition-all duration-200 animate-scale-in hover:-translate-y-0.5 hover:shadow-sm ${active ? 'bg-white shadow-md' : 'border-border bg-white/70 hover:border-primary-mid'}`}
                   style={{ ...(active ? { borderColor: t.accent } : {}), animationDelay: `${i * 50}ms`, opacity: 0 } as CSSProperties}
-                  style={active ? { borderColor: t.accent } : undefined}
                 >
                   <span className="flex h-14 w-full items-center justify-center rounded-xl" style={{ background: `linear-gradient(135deg,${t.env[0]}55,${t.env[1]}33)` }}>
                     <TemplateGlyph id={t.id} color={t.accent} size={38} />
