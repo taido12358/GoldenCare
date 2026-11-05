@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: 'Cách hoạt động', href: '/how-it-works' },
   { label: 'Giới thiệu', href: '/about' },
   { label: 'Bảng giá', href: '/pricing' },
+  { label: 'Hợp tác', href: '/#hop-tac' },
 ]
 
 /** Logo + chữ "Golden Memories" hai dòng, dùng ở đầu và chân trang. */
