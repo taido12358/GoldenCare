@@ -75,6 +75,18 @@ export interface AdminUserDetail {
 
 export interface AdminLoginResult { access_token: string; expires_in: number; admin: { email: string; role: 'admin' | 'viewer' } }
 
+export interface AdminPartnerRequest {
+  id: string
+  full_name: string
+  email: string
+  phone: string
+  org_name: string
+  message: string
+  status: 'new' | 'contacted' | 'closed'
+  note: string | null
+  created_at: string
+}
+
 export interface AdminGreetingStats {
   total: number
   today: number
@@ -111,4 +123,8 @@ export const adminService = {
     adminApi.patch<Res<{ user: AdminUser }>>(`/admin/users/${id}`, { is_locked: isLocked }),
   getFamilies: () => adminApi.get<Res<{ families: AdminFamily[] }>>('/admin/families'),
   getGreetingStats: () => adminApi.get<Res<AdminGreetingStats>>('/admin/greeting-cards'),
+  getPartnerRequests: (page = 1, status = '') =>
+    adminApi.get<Res<{ requests: AdminPartnerRequest[]; pagination: { page: number; limit: number; total: number } }>>(`/admin/partner-requests`, { params: { page, ...(status ? { status } : {}) } }),
+  updatePartnerRequest: (id: string, status: AdminPartnerRequest['status'], note?: string) =>
+    adminApi.patch<Res<{ request: AdminPartnerRequest }>>(`/admin/partner-requests/${id}`, { status, note }),
 }
