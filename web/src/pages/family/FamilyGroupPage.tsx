@@ -160,16 +160,22 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
     setLeaving(true)
     try {
       await familyService.leaveFamily(currentFamily.id)
-      const res = await familyService.getMyFamilies()
-      const remaining = res.data.data.families
-      if (remaining.length > 0) {
-        setCurrentFamily(remaining[0])
-        navigate('/family-group')
-      } else {
-        setCurrentFamily(null)
-        navigate('/create-family')
+      // Xóa ngay sau khi rời thành công — tránh getMyFamilies lỗi mạng khiến currentFamily
+      // vẫn trỏ tới gia đình cũ dẫn đến mọi API call 403 mà không có redirect nào xảy ra.
+      setCurrentFamily(null)
+      let redirectTo = '/create-family'
+      try {
+        const res = await familyService.getMyFamilies()
+        const remaining = res.data.data.families
+        if (remaining.length > 0) {
+          setCurrentFamily(remaining[0])
+          redirectTo = '/family-group'
+        }
+      } catch {
+        // Lỗi mạng khi kiểm tra gia đình còn lại — đã xóa ở trên, về /create-family
       }
       toast.success('Đã rời gia đình thành công')
+      navigate(redirectTo)
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err, 'Không thể rời gia đình, vui lòng thử lại.'))
     } finally {

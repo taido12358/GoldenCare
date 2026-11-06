@@ -55,6 +55,9 @@ export const familyService = {
   removeMember: (familyId: string, memberId: string) =>
     apiClient.delete<{success: boolean}>(`/families/${familyId}/members/${memberId}`),
 
+  leaveFamily: (familyId: string) =>
+    apiClient.delete<{success: boolean; data: {message: string}}>(`/families/${familyId}/members/me`),
+
   registerPushToken: (familyId: string, token: string, platform: 'android' | 'ios') =>
     apiClient.post<{success: boolean}>(`/families/${familyId}/push-tokens`, {
       token,

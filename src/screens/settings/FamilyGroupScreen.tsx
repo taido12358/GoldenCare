@@ -17,6 +17,7 @@ import {Colors} from '../../theme/colors';
 import {Spacing} from '../../theme/spacing';
 import {useFamilyStore, FamilyMember} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
+import type {RootScreenNavigationProp} from '../../navigation/types';
 import {familyService} from '../../services/familyService';
 import {
   familyGroupService,
@@ -69,6 +70,7 @@ export default function FamilyGroupScreen() {
     members,
     myRole,
     setMembers: updateMembers,
+    clearFamily,
   } = useFamilyStore();
   const user = useAuthStore(s => s.user);
   // Rule bất biến #2: Ông/Bà không bao giờ thấy thanh toán/dung lượng — phòng thủ thêm ở đây dù
@@ -79,6 +81,7 @@ export default function FamilyGroupScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [group, setGroup] = useState<FamilyGroup | null>(null);
   const [groupRole, setGroupRole] = useState<GroupRole | null>(null);
@@ -210,6 +213,38 @@ export default function FamilyGroupScreen() {
       void err; // Người dùng tự huỷ hộp thoại chia sẻ — không phải lỗi
     }
   }, [inviteCode, familyName]);
+
+  const handleLeaveFamily = useCallback(() => {
+    if (!familyId || leaving) {return;}
+    Alert.alert(
+      'Rời gia đình',
+      `Bạn sẽ rời "${familyName}". Dữ liệu gia đình không bị xoá, bạn có thể tham gia lại bằng mã mời bất kỳ lúc nào.`,
+      [
+        {text: 'Huỷ', style: 'cancel'},
+        {
+          text: 'Rời gia đình',
+          style: 'destructive',
+          onPress: async () => {
+            setLeaving(true);
+            try {
+              await familyService.leaveFamily(familyId);
+              clearFamily();
+              toast.success('Đã rời gia đình thành công');
+              const rootNav = navigation.getParent()?.getParent() as RootScreenNavigationProp | undefined;
+              rootNav?.reset({
+                index: 0,
+                routes: [{name: 'Auth', state: {index: 0, routes: [{name: 'CreateFamily'}]}}],
+              });
+            } catch (err: unknown) {
+              toast.error(getFriendlyErrorMessage(err, 'Không thể rời gia đình, vui lòng thử lại.'));
+            } finally {
+              setLeaving(false);
+            }
+          },
+        },
+      ],
+    );
+  }, [familyId, familyName, leaving, clearFamily, navigation]);
 
   const persistRole = useCallback(
     async (member: FamilyMember, newRole: 'admin' | 'member' | 'elder') => {
@@ -481,6 +516,18 @@ export default function FamilyGroupScreen() {
             )}
           </>
         )}
+
+        {!isElder && (
+          <TouchableOpacity
+            style={[styles.leaveButton, leaving && styles.leaveButtonDisabled]}
+            onPress={handleLeaveFamily}
+            disabled={leaving}
+            activeOpacity={0.7}>
+            <Text style={styles.leaveButtonText}>
+              {leaving ? 'Đang xử lý...' : 'Rời gia đình'}
+            </Text>
+          </TouchableOpacity>
+        )}
         </FadeInView>
       </ScrollView>
     </View>
@@ -590,4 +637,14 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
   },
   inviteMoreText: {fontSize: 16, fontWeight: '700', color: Colors.white},
+  leaveButton: {
+    marginTop: Spacing.xl,
+    borderWidth: 1,
+    borderColor: Colors.danger,
+    borderRadius: 12,
+    padding: Spacing.md,
+    alignItems: 'center' as const,
+  },
+  leaveButtonDisabled: {opacity: 0.5},
+  leaveButtonText: {fontSize: 15, fontWeight: '700', color: Colors.danger},
 });
