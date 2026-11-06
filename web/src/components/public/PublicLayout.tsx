@@ -33,8 +33,8 @@ export function PublicHeader() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const authed = useAuthStore(s => s.isAuthenticated)
-  // Người đã đăng nhập: "/" tự chuyển vào ứng dụng, nên trang giới thiệu của họ nằm ở "/landing".
-  const homeHref = authed ? '/landing' : '/'
+  // "/" xử lý cả hai: chưa đăng nhập → landing, đã đăng nhập → app home (RootRoute).
+  const homeHref = '/'
   const isActive = (href: string) => (href === '/' ? pathname === '/' || pathname === '/landing' : pathname.startsWith(href))
 
   return (
