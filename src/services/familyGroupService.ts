@@ -132,4 +132,10 @@ export const familyGroupService = {
       success: boolean;
       data: {totals: GroupStatsTotals; branches: GroupStatsBranch[]};
     }>(`/family-groups/${groupId}/stats`),
+
+  joinByGroupCode: (invite_code: string) =>
+    apiClient.post<{
+      success: boolean;
+      data: {family: import('./familyService').Family; member_role: string};
+    }>('/family-groups/join', {invite_code}),
 };

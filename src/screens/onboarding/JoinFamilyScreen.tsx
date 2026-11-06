@@ -18,6 +18,7 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import FadeInView from '../../components/FadeInView';
 import {familyService, Family} from '../../services/familyService';
+import {familyGroupService} from '../../services/familyGroupService';
 import {useFamilyStore} from '../../store/useFamilyStore';
 import {useAuthStore} from '../../store/useAuthStore';
 import Icon from '../../components/Icon';
@@ -222,26 +223,30 @@ export default function JoinFamilyScreen() {
       setError(null);
 
       try {
-        const response = await familyService.join(code);
-        if (response.data.success) {
-          const {family, member_role} = response.data.data;
-          setFamilyInfo(family);
-          setFamily(family.id, family.name, family.invite_code || '');
-          setMyRole(member_role as 'admin' | 'member' | 'elder');
-          setJoinedSuccessfully(true);
-          if (pendingAvatar) {
-            void uploadPendingAvatar(family.id, pendingAvatar, setUser);
-          }
+        let family: Family;
+        let member_role: string;
+
+        try {
+          const response = await familyService.join(code);
+          family = response.data.data.family;
+          member_role = response.data.data.member_role;
+        } catch (familyErr: unknown) {
+          // Mã không khớp nhánh gia đình → thử mã dòng họ (tạo nhánh mới trong dòng họ đó)
+          const status = (familyErr as {response?: {status?: number}})?.response?.status;
+          if (status !== 404) {throw familyErr;}
+          const groupRes = await familyGroupService.joinByGroupCode(code);
+          family = groupRes.data.data.family;
+          member_role = groupRes.data.data.member_role;
+        }
+
+        setFamilyInfo(family);
+        setFamily(family.id, family.name, family.invite_code || '');
+        setMyRole(member_role as 'admin' | 'member' | 'elder');
+        setJoinedSuccessfully(true);
+        if (pendingAvatar) {
+          void uploadPendingAvatar(family.id, pendingAvatar, setUser);
         }
       } catch (err: unknown) {
-        // Bug thật: server trả 404 cho mã mời sai và 400 (không phải 409) cho "đã là thành viên
-        // rồi" — nhánh status===409 ở đây không bao giờ khớp nên "đã là thành viên" luôn rơi vào
-        // else, và else lại đọc sai tên field (`data.message` thay vì `data.error` — server dùng
-        // {success, error}, xem convention chung ở utils/errorMessage.ts). Kết quả: thông điệp cụ
-        // thể của server (đã là thành viên, gia đình đã đạt tối đa thành viên, thử mã quá nhiều
-        // lần bị chặn tạm thời) đều bị mất, chỉ còn "Có lỗi xảy ra. Vui lòng thử lại." chung chung.
-        // Dùng getFriendlyErrorMessage (đã dùng đúng ở các màn khác trong app) thay vì tự parse
-        // theo status code dễ lệch với server.
         triggerShake();
         setInviteCode(Array(INVITE_CODE_LENGTH).fill(''));
         inputRefs.current[0]?.focus();
