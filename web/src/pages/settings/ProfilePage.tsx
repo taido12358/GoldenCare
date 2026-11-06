@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { authService } from '../../services/authService'
 import { calcAge } from '../../utils/age'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { Button } from '../../components/Button'
 import { Input } from '../../components/Input'
@@ -56,8 +56,50 @@ export default function ProfilePage() {
     finally { setLoading(false) }
   }
 
-  // Ông bà không có Cài đặt / Hồ sơ cá nhân (ràng buộc i) — chặn cả khi render.
-  if (user?.role === 'elder') return <Navigate to="/elder-home" replace />
+  // Ông bà: trang hồ sơ đơn giản — chỉ đổi ảnh, tên, ngày sinh. Không vai trò, không BMI, không thanh toán.
+  if (user?.role === 'elder') {
+    return (
+      <div className="max-w-[600px] mx-auto px-4 py-10 space-y-8 animate-fade-in">
+        <h1 className="font-display text-[32px] font-extrabold text-ink">Hồ sơ cá nhân</h1>
+        <div className="bg-surface border border-border rounded-4xl p-6 space-y-6">
+          <div className="flex flex-col items-center gap-4">
+            <AvatarUploader size={120} />
+            <p className="text-2xl font-bold text-ink-soft">Bấm ảnh để đổi ảnh đại diện</p>
+          </div>
+          <div>
+            <p className="text-xl font-semibold text-ink-soft mb-2">Tên hiển thị</p>
+            <input
+              className="w-full border border-border rounded-3xl px-5 py-4 text-2xl font-bold text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary/40"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="Nhập tên của bạn"
+            />
+          </div>
+          <div>
+            <p className="text-xl font-semibold text-ink-soft mb-2">Ngày sinh</p>
+            <input
+              type="date"
+              className="w-full border border-border rounded-3xl px-5 py-4 text-2xl font-bold text-ink bg-white focus:outline-none focus:ring-2 focus:ring-primary/40"
+              value={birthDate ?? ''}
+              onChange={e => setBirthDate(e.target.value)}
+              max={new Date().toISOString().slice(0, 10)}
+            />
+            {age !== null && <p className="text-lg text-ink-soft mt-2">{age} tuổi</p>}
+          </div>
+          {error && <p role="alert" className="text-xl font-semibold text-danger">{error}</p>}
+          {saved && <p role="status" className="text-xl font-bold text-sage-dark bg-sage-light rounded-3xl px-5 py-4 text-center">Đã lưu thành công</p>}
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={loading || name.trim().length < 2}
+            className="w-full min-h-[64px] rounded-3xl bg-primary text-on-primary text-2xl font-extrabold hover:brightness-95 disabled:opacity-60 transition-all duration-200"
+          >
+            {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   const card = 'bg-surface border border-border rounded-4xl p-5 md:p-6'
   const bmi = user?.bmi != null ? Number(user.bmi) : null

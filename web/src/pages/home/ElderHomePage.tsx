@@ -151,12 +151,13 @@ export default function ElderHomePage() {
     speak(parts.join(' '))
   }
 
-  // 3 mục điều hướng (ràng buộc ii) + hàng Kể chuyện. Không có Lịch/Cài đặt (ràng buộc i).
+  // 3 mục điều hướng (ràng buộc ii) + hàng Kể chuyện + Đổi ảnh đại diện. Không có Lịch/Cài đặt (ràng buộc i).
   const familyRows: { label: string; icon: IconName; to: string; badge?: number; tone?: 'primary' }[] = [
     { label: 'Nhắn tin cho con cháu', icon: 'chat-circle', to: '/greetings', badge: unread, tone: 'primary' },
     { label: 'Xem ảnh kỷ niệm', icon: 'image', to: '/photos' },
     { label: 'Xem cây gia phả', icon: 'share', to: '/family-tree' },
     { label: 'Kể chuyện cho con cháu nghe', icon: 'microphone', to: '/story' },
+    { label: 'Đổi ảnh đại diện', icon: 'user', to: '/profile' },
   ]
 
   // Thiết kế `04 · Trang chủ & 2 vai` → "Trang chủ Ông bà" + docs/design/dac-ta-man-trong-yeu.md mục 3.

@@ -87,9 +87,6 @@ export default function ProfileScreen() {
   );
 
   const handleChangeAvatar = useCallback(() => {
-    if (isElder) {
-      return;
-    }
     Alert.alert(
       'Đổi ảnh đại diện',
       'Chọn ảnh từ thư viện hoặc chụp ảnh mới',
@@ -150,7 +147,7 @@ export default function ProfileScreen() {
         <View style={styles.avatarSection}>
           <TouchableOpacity
             onPress={handleChangeAvatar}
-            disabled={isElder || uploadingAvatar}
+            disabled={uploadingAvatar}
             activeOpacity={0.7}
             style={styles.avatarTouch}>
             <Avatar
@@ -158,19 +155,15 @@ export default function ProfileScreen() {
               name={name || user?.name || 'U'}
               size={isElder ? 100 : 80}
             />
-            {!isElder && (
-              <View style={styles.cameraBadge}><Icon name="camera-outline" size={13} color={Colors.white} /></View>
-            )}
+            <View style={styles.cameraBadge}><Icon name="camera-outline" size={13} color={Colors.white} /></View>
           </TouchableOpacity>
-          {!isElder && (
-            <TouchableOpacity
-              onPress={handleChangeAvatar}
-              disabled={uploadingAvatar}>
-              <Text style={styles.changeAvatarText}>
-                {uploadingAvatar ? 'Đang tải ảnh...' : 'Đổi ảnh'}
-              </Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            onPress={handleChangeAvatar}
+            disabled={uploadingAvatar}>
+            <Text style={styles.changeAvatarText}>
+              {uploadingAvatar ? 'Đang tải ảnh...' : 'Đổi ảnh'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         <Card style={styles.formCard} padding={isElder ? 20 : 16}>
