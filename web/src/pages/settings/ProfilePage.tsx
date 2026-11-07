@@ -107,7 +107,7 @@ export default function ProfilePage() {
   // Thiết kế `10 · Cài đặt & Gói dịch vụ` → "Hồ sơ cá nhân": hai cột.
   return (
     <div className="max-w-[1176px] mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-7 space-y-6 animate-fade-in">
-      <SubPageHeader backTo="/settings" backLabel="Quay lại Cài đặt" icon="user" title="Hồ sơ cá nhân" subtitle="Tên, ảnh đại diện và ngày sinh của bạn" />
+      <SubPageHeader backTo={role === 'elder' ? '/elder-home' : '/settings'} backLabel={role === 'elder' ? 'Trang chính' : 'Quay lại Cài đặt'} icon="user" title="Hồ sơ cá nhân" subtitle="Tên, ảnh đại diện và ngày sinh của bạn" />
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px] gap-5 items-start">
         <section className={`${card} space-y-5 animate-slide-up`} style={{ animationDelay: '40ms', opacity: 0 }} aria-label="Thông tin cá nhân">
@@ -158,7 +158,7 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3 animate-slide-right hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ animationDelay: '160ms', opacity: 0 }}>
                 <dt className="text-ink-soft font-semibold">Cỡ chữ</dt>
-                <dd className="font-extrabold text-ink flex items-center gap-2">{FONT_SIZES[user?.font_size ?? 'normal'].label} <Link to="/settings" className="text-[13px] text-primary-dark hover:underline">Đổi</Link></dd>
+                <dd className="font-extrabold text-ink flex items-center gap-2">{FONT_SIZES[user?.font_size ?? 'normal'].label} {role !== 'elder' && <Link to="/settings" className="text-[13px] text-primary-dark hover:underline">Đổi</Link>}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-warm-50 px-4 py-3">
                 <dt className="text-ink-soft font-semibold">Ảnh bìa</dt>

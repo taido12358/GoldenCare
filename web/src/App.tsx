@@ -257,6 +257,8 @@ export default function App() {
                   <Route path="/getting-started" element={<GettingStartedPage />} />
                 </Route>
                 <Route path="/elder-home" element={<ElderHomePage />} />
+                {/* /profile — dùng cho ông bà ("Đổi ảnh đại diện" trên ElderHomePage); không có thông tin billing nên không cần RequireNotElder */}
+                <Route path="/profile" element={<ProfilePage />} />
 
                 {/* Timeline */}
                 <Route path="/photos" element={<PhotosPage />} />
