@@ -65,8 +65,15 @@ export default function EventDetailPage() {
   const [linkedGreetings, setLinkedGreetings] = useState<LinkedGreeting[]>([])
 
   useEffect(() => {
-    if (!currentFamily || isHoliday) { setLoading(false); return }
+    if (!currentFamily) { setLoading(false); return }
     const fid = currentFamily.id
+    if (isHoliday) {
+      calendarService.getEvent(fid, id)
+        .then(ev => setEvent(ev.data.data.event))
+        .catch(() => setNotFound(true))
+        .finally(() => setLoading(false))
+      return
+    }
     Promise.all([
       calendarService.getEvent(fid, id),
       calendarService.getTodos(fid, id),

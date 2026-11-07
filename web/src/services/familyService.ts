@@ -18,6 +18,7 @@ export const familyService = {
   create: (name: string) => api.post<{ success: boolean; data: { family: Family } }>('/families', { name }),
   getDetail: (id: string) => api.get<{ success: boolean; data: { family: Family } }>(`/families/${id}`),
   getMembers: (id: string) => api.get<{ success: boolean; data: { members: FamilyMember[] } }>(`/families/${id}/members`),
+  lookup: (code: string) => api.get<{ success: boolean; data: { type: 'family' | 'group'; name: string; member_count: number } }>(`/families/lookup?code=${encodeURIComponent(code)}`),
   join: (invite_code: string) => api.post<{ success: boolean; data: { family: Family; member_role: string } }>('/families/join', { invite_code }),
   leaveFamily: (fid: string) => api.delete<{ success: boolean; data: { message: string } }>(`/families/${fid}/members/me`),
   updateMemberRole: (fid: string, mid: string, role: string) => api.put<{ success: boolean }>(`/families/${fid}/members/${mid}`, { role }),

@@ -15,6 +15,7 @@ import { CountUp } from '../../components/CountUp'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useFamilyStore } from '../../store/useFamilyStore'
 import { calendarService, CalendarEvent } from '../../services/calendarService'
+import { eventLunarLabel } from '../../components/EventDateBadge'
 import { subscriptionService, Subscription } from '../../services/subscriptionService'
 import { familyService, FamilyDashboard, FamilyMember } from '../../services/familyService'
 import { memoryService, Memory } from '../../services/memoryService'
@@ -496,7 +497,7 @@ function MemberTile({ member, dashboard, onOpen }: { member: FamilyMember; dashb
 /** Hàng "Sắp tới trong nhà": ô ngày dương + âm (ràng buộc iv), tiêu đề, nút "Thêm việc cần làm". */
 function UpcomingRow({ ev, onOpen, style }: { ev: CalendarEvent; onOpen: () => void; style?: React.CSSProperties }) {
   const d = new Date(`${ev.solar_date.slice(0, 10)}T00:00:00`)
-  const lunarLabel = `${String(ev.lunar_day).padStart(2, '0')}/${ev.lunar_month}${ev.is_leap_month ? 'N' : ''} âm`
+  const lunarLabel = eventLunarLabel(ev)
   const lunarRecurring = ev.recurrence === 'lunar_yearly'
   return (
     <li className="flex items-center gap-4 rounded-3xl bg-warm-50 px-3 py-3 animate-slide-up hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200" style={{ opacity: 0, ...style }}>

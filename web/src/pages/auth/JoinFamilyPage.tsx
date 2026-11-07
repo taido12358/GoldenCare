@@ -29,6 +29,8 @@ export default function JoinFamilyPage() {
   const [error, setError] = useState('')
   const [showScanner, setShowScanner] = useState(false)
   const fromQR = !!searchParams.get('code')
+  const [preview, setPreview] = useState<{ name: string; type: 'family' | 'group'; member_count: number } | null>(null)
+  const [previewing, setPreviewing] = useState(false)
 
   const joinWithCode = async (joinCode: string) => {
     if (!joinCode.trim()) { setError('Vui lòng nhập mã mời'); return }
@@ -57,9 +59,8 @@ export default function JoinFamilyPage() {
     }
   }
 
-  // Auto-submit khi code đến từ URL param (QR redirect từ camera app bên ngoài).
-  // Nếu chưa đăng nhập: lưu code vào sessionStorage rồi chuyển sang đăng nhập —
-  // usePostLogin / ProfileSetupPage sẽ đọc lại và tự redirect về đây sau khi xong.
+  // Khi code đến từ URL param (QR redirect), hiện bước xác nhận trước khi join.
+  // Nếu chưa đăng nhập: lưu code vào sessionStorage rồi chuyển sang đăng nhập.
   useEffect(() => {
     const qrCode = searchParams.get('code')
     if (!qrCode || qrCode.length !== 6) return
@@ -68,7 +69,12 @@ export default function JoinFamilyPage() {
       navigate('/login', { replace: true })
       return
     }
-    void joinWithCode(qrCode.toUpperCase())
+    // Lấy tên gia đình để xác nhận trước khi join
+    setPreviewing(true)
+    familyService.lookup(qrCode.toUpperCase())
+      .then(r => setPreview(r.data.data))
+      .catch(() => setError('Mã mời không hợp lệ hoặc đã hết hạn'))
+      .finally(() => setPreviewing(false))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -105,7 +111,23 @@ export default function JoinFamilyPage() {
           Mã gồm 6 ký tự, do người tạo gia đình gửi cho bạn qua Zalo hoặc tin nhắn.
         </p>
 
-        {fromQR && loading ? (
+        {fromQR && previewing ? (
+          <div className="flex flex-col items-center gap-4 py-8" aria-live="polite">
+            <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+            <p className="text-sm font-semibold text-ink-soft">Đang kiểm tra mã…</p>
+          </div>
+        ) : fromQR && preview && !error ? (
+          <div className="mt-6 flex flex-col gap-4 animate-slide-up" style={{ animationDelay: '120ms', opacity: 0 }}>
+            <div className="rounded-3xl bg-primary-light border-2 border-primary/30 px-5 py-4 text-center space-y-1">
+              <p className="text-xs font-semibold text-ink-soft uppercase tracking-wide">{preview.type === 'group' ? 'Dòng họ' : 'Gia đình'}</p>
+              <p className="font-display text-xl font-extrabold text-ink break-words">{preview.name}</p>
+              <p className="text-sm text-ink-soft">{preview.member_count} thành viên</p>
+            </div>
+            {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+            <Button size="lg" loading={loading} onClick={() => void joinWithCode(code)} className="w-full">Tham gia</Button>
+            <Button variant="outline" onClick={() => { setPreview(null); setError('') }} className="w-full">Hủy</Button>
+          </div>
+        ) : fromQR && loading ? (
           <div className="flex flex-col items-center gap-4 py-8" aria-live="polite">
             <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
             <p className="text-sm font-semibold text-ink-soft">Đang tham gia gia đình…</p>

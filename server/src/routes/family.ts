@@ -134,6 +134,23 @@ const joinFamilyLimiter = rateLimit({
   message: 'Bạn đã thử mã mời quá nhiều lần. Vui lòng thử lại sau ít phút.',
 })
 
+// GET /v1/families/lookup?code=XXXXXX — xem trước tên gia đình/dòng họ trước khi tham gia (không join)
+router.get('/lookup', requireAuth, joinFamilyLimiter, async (req: Request, res: Response): Promise<void> => {
+  const code = String(req.query.code ?? '').trim().toUpperCase()
+  if (!code || code.length !== 6) { res.status(400).json({ success: false, error: 'Mã phải gồm 6 ký tự' }); return }
+  const family = await queryOne<{ name: string; member_count: number }>(
+    'SELECT f.name, (SELECT COUNT(*) FROM family_members WHERE family_id=f.id) AS member_count FROM families f WHERE f.invite_code=? AND f.status IS NULL',
+    [code],
+  )
+  if (family) { res.json({ success: true, data: { type: 'family', name: family.name, member_count: family.member_count } }); return }
+  const group = await queryOne<{ name: string; member_count: number }>(
+    'SELECT fg.name, (SELECT COUNT(*) FROM group_members WHERE group_id=fg.id) AS member_count FROM family_groups fg WHERE fg.invite_code=?',
+    [code],
+  )
+  if (group) { res.json({ success: true, data: { type: 'group', name: group.name, member_count: group.member_count } }); return }
+  res.status(404).json({ success: false, error: 'Mã mời không hợp lệ hoặc đã hết hạn' })
+})
+
 // POST /v1/families/join
 router.post('/join', requireAuth, joinFamilyLimiter, async (req: Request, res: Response): Promise<void> => {
   const { invite_code } = req.body as { invite_code?: string }

@@ -8,6 +8,7 @@ const SECTIONS = [
     items: [
       { label: 'Thông tin tài khoản:', desc: 'Họ và tên đầy đủ, địa chỉ email, số điện thoại và ảnh đại diện khi bạn đăng ký.' },
       { label: 'Nội dung gia đình:', desc: 'Ảnh, video, ghi chú, sự kiện và những câu chuyện mà bạn tự nguyện tải lên để chia sẻ với thành viên trong gia đình.' },
+      { label: 'Dữ liệu sức khỏe (tùy chọn):', desc: 'Số bước chân hàng ngày, chỉ số BMI, danh sách thuốc uống và ảnh đơn thuốc — chỉ khi ông bà hoặc quản trị viên nhập thủ công. Dữ liệu sức khỏe chỉ được chia sẻ với các thành viên trong cùng gia đình đã được cấp quyền xem.' },
       { label: 'Thông tin thiết bị:', desc: 'Loại thiết bị, hệ điều hành, địa chỉ IP và thông tin trình duyệt để đảm bảo hiệu suất và bảo mật.' },
       { label: 'Dữ liệu sử dụng:', desc: 'Cách bạn tương tác với ứng dụng, các tính năng được sử dụng thường xuyên để chúng tôi cải thiện dịch vụ.' },
     ],

@@ -231,7 +231,7 @@ function HomeTab({ onMembers }: { onMembers: (m: FamilyMember[]) => void }) {
           </ul>
         </section>
 
-        {currentFamily.invite_code && (
+        {currentFamily.invite_code && currentFamily.my_role === 'admin' && (
           <section className={card} aria-labelledby="fg-invite">
             <h2 id="fg-invite" className="font-display text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="user-plus" size={20} className="text-primary-dark" /> Mời người thân vào nhà</h2>
             <InviteCode code={currentFamily.invite_code} qrLabel={`Mã QR tham gia gia đình ${currentFamily.name}`} shareTitle="Tham gia gia đình">
@@ -491,7 +491,7 @@ function GroupTab() {
           <Link to="/family-group/elders-today" className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary-dark hover:underline"><Icon name="heart-pulse" size={16} /> Ông bà cả họ hôm nay thế nào</Link>
         </section>
 
-        {group.invite_code && (
+        {group.invite_code && isGroupAdmin && (
           <section className={card} aria-labelledby="g-code">
             <h2 id="g-code" className="font-display text-lg font-extrabold text-ink mb-4 flex items-center gap-2"><Icon name="qr-code" size={20} className="text-primary-dark" /> Mã tham gia dòng họ</h2>
             <InviteCode code={group.invite_code} qrLabel={`Mã QR tham gia ${groupTitle(group.name)}`} shareTitle="Tham gia dòng họ" stacked>

@@ -51,9 +51,10 @@ export function AiSettingsCard() {
         </div>
       </div>
       <p className="text-sm text-ink-soft leading-relaxed">
-        Khi bật, một số tính năng (chuyển giọng kể thành chữ, gợi ý mô tả ảnh, soạn nháp lời chúc, bản tin tuần) sẽ gửi
-        nội dung cần xử lý — như bản ghi âm, ảnh kỷ niệm hoặc số liệu tổng hợp — tới dịch vụ AI bên ngoài. Kết quả chỉ là
-        gợi ý, luôn có thể chỉnh sửa và không tự lưu hay tự gửi.
+        Khi bật, một số tính năng (gợi ý mô tả ảnh, soạn nháp lời chúc, quét đơn thuốc, bản tin tuần) sẽ gửi
+        nội dung cần xử lý — như ảnh kỷ niệm hoặc số liệu tổng hợp — tới dịch vụ AI bên ngoài. Bản ghi âm "Kể chuyện"
+        không được gửi ra ngoài — chữ được nhận dạng ngay trên trình duyệt. Kết quả chỉ là gợi ý, luôn có thể chỉnh sửa
+        và không tự lưu hay tự gửi.
       </p>
       {settings.can_manage ? (
         <Button onClick={toggle} loading={busy} variant={on ? 'outline' : 'primary'} className="w-full sm:w-auto">

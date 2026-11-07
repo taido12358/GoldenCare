@@ -4,7 +4,7 @@ import { query, queryOne } from '../config/db'
 import { requireAuth, requireFamilyMember } from '../middleware/auth'
 import { PLAN_META } from './subscription'
 import { expandOccurrences, Recurrence, RecurringEvent } from '../utils/recurrence'
-import { holidaysInRange } from '../utils/holidays'
+import { holidaysInRange, holidaysForYear } from '../utils/holidays'
 import { todayISO, addDaysISO, daysBetween } from '../utils/dateUtils'
 import { buildIcs } from '../utils/ics'
 
@@ -310,6 +310,14 @@ router.get('/:fid/events', requireAuth, requireFamilyMember, async (req: Request
 // bug ở PUT/DELETE bên dưới, và requireEventInFamily ở eventExtras.ts). Trả 404 giống hệt thông điệp
 // "không tìm thấy" bình thường (không phải 403) để không lộ ra là có sự kiện riêng tư tồn tại.
 router.get('/:fid/events/:eid', requireAuth, requireFamilyMember, async (req: Request, res: Response): Promise<void> => {
+  // Holiday IDs có định dạng 'holiday:<year>:<key>' — không có trong DB, lấy từ bộ sinh tĩnh.
+  const eid = req.params.eid
+  if (eid.startsWith('holiday:')) {
+    const year = Number(eid.split(':')[1])
+    const holiday = Number.isFinite(year) ? holidaysForYear(year).find(h => h.id === eid) : undefined
+    if (!holiday) { res.status(404).json({ success: false, error: 'Không tìm thấy ngày lễ' }); return }
+    res.json({ success: true, data: { event: holiday } }); return
+  }
   const familyGroup = await queryOne<{ family_group_id: string }>('SELECT family_group_id FROM families WHERE id=?', [req.params.fid])
   const row = await queryOne<EventRow>(
     `SELECT ${EVENT_COLS} FROM calendar_events e
