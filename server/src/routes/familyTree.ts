@@ -64,11 +64,13 @@ router.post('/:gid/persons/sync-calendar', ...guard, async (req: Request, res: R
 })
 
 // GET /v1/family-groups/:gid/persons/:pid
+// Trả về cả người đã xoá mềm (kèm deleted:true) để frontend có thể hiển thị nút "Khôi phục"
+// thay vì hiện lỗi 404 sau khi người dùng điều hướng khỏi trang.
 router.get('/:gid/persons/:pid', ...guard, async (req: Request, res: Response): Promise<void> => {
-  const row = await getPerson(req.params.gid, req.params.pid)
+  const row = await getPerson(req.params.gid, req.params.pid, true)
   if (!row) { res.status(404).json({ success: false, error: 'Không tìm thấy người này' }); return }
   const v = req.treeViewer as TreeViewer
-  res.json({ success: true, data: { ...redactPerson(row, v), can_edit: canEditBranch(v, row.family_id) } })
+  res.json({ success: true, data: { ...redactPerson(row, v), can_edit: canEditBranch(v, row.family_id), deleted: row.deleted_at != null } })
 })
 
 // POST /v1/family-groups/:gid/persons

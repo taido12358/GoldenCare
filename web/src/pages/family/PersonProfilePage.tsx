@@ -72,9 +72,13 @@ export default function PersonProfilePage() {
     if (!gid || !pid) return
     setLoading(true); setError('')
     try {
-      const [p, r, me] = await Promise.all([familyTreeService.getPerson(gid, pid), familyTreeService.getRelatives(gid, pid), familyTreeService.getMyPerson(gid)])
+      const [p, me] = await Promise.all([familyTreeService.getPerson(gid, pid), familyTreeService.getMyPerson(gid)])
+      const isDeleted = !!p.data.data.deleted
+      const r = isDeleted
+        ? await Promise.resolve({ data: { data: { parents: [], spouses: [], children: [], siblings: [] } } })
+        : await familyTreeService.getRelatives(gid, pid)
       setPerson(p.data.data); setRel(r.data.data); setMyId(me.data.data.person_id); setMyPending(me.data.data.pending_claims)
-      setDeleted(false)
+      setDeleted(isDeleted)
       if (currentFamily?.id) {
         memoryPeopleService.getPersonMemories(currentFamily.id, pid).then(x => setPMemories(x.data.data.memories)).catch(() => setPMemories([]))
         memoryPeopleService.getPersonEvents(currentFamily.id, pid).then(x => setPEvents(x.data.data.events)).catch(() => setPEvents([]))
