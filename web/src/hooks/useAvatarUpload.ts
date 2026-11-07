@@ -15,6 +15,7 @@ export function useAvatarUpload() {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
 
+  /** Upload ảnh gốc (tự resize thumbnail). */
   const upload = async (file: File | undefined): Promise<boolean> => {
     if (!file || !user) return false
     setUploading(true)
@@ -39,5 +40,29 @@ export function useAvatarUpload() {
     }
   }
 
-  return { upload, uploading, error, clearError: () => setError('') }
+  /** Upload Blob đã crop sẵn (bỏ qua bước resize). */
+  const uploadBlob = async (blob: Blob): Promise<boolean> => {
+    if (!user) return false
+    setUploading(true)
+    setError('')
+    try {
+      const presigned = await memoryService.getPresignedUrl({
+        file_name: 'avatar.jpg',
+        file_size_bytes: blob.size,
+        content_type: 'image/jpeg',
+      })
+      const { upload_url, public_url } = presigned.data.data
+      await putToPresignedUrl(upload_url, blob)
+      const res = await authService.updateProfile({ avatar_url: public_url })
+      setUser(res.data.data.user)
+      return true
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err, 'Không thể cập nhật ảnh đại diện'))
+      return false
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return { upload, uploadBlob, uploading, error, clearError: () => setError('') }
 }

@@ -3,11 +3,11 @@ import { Modal } from '../Modal'
 import { Button } from '../Button'
 import { Input } from '../Input'
 import { Avatar } from '../Avatar'
+import { ImageCropModal } from '../ImageCropModal'
 import { PartialDateField } from './PartialDateField'
 import { familyTreeService, TreePerson } from '../../services/familyTreeService'
 import { memoryService } from '../../services/memoryService'
 import { putToPresignedUrl } from '../../services/uploadService'
-import { resizePhotoForUpload } from '../../utils/imageResize'
 import { buildPersonPayload, composeDisplayName, EMPTY_FORM, PersonFormState, stateFromPerson } from '../../utils/personForm'
 import { getFriendlyErrorMessage } from '../../utils/errorMessage'
 import { toast } from '../../store/useToastStore'
@@ -36,6 +36,7 @@ export function PersonForm({ open, gid, person, branches, defaultFamilyId, uploa
   const [busy, setBusy] = useState(false)
   const [avatar, setAvatar] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -50,13 +51,25 @@ export function PersonForm({ open, gid, person, branches, defaultFamilyId, uploa
     return next
   })
 
-  const pickAvatar = async (file: File | undefined): Promise<void> => {
+  const openCrop = (file: File | undefined): void => {
     if (!file || !person || !uploadFamilyId) return
+    const url = URL.createObjectURL(file)
+    setCropSrc(url)
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const closeCrop = (): void => {
+    if (cropSrc) URL.revokeObjectURL(cropSrc)
+    setCropSrc(null)
+  }
+
+  const uploadCropped = async (blob: Blob): Promise<void> => {
+    if (!person || !uploadFamilyId) return
+    closeCrop()
     setUploading(true)
     try {
-      const { thumbnail } = await resizePhotoForUpload(file)
-      const pre = await memoryService.getPresignedUrl({ family_id: uploadFamilyId, file_name: 'person.jpg', file_size_bytes: thumbnail.blob.size, content_type: 'image/jpeg' })
-      await putToPresignedUrl(pre.data.data.upload_url, thumbnail.blob)
+      const pre = await memoryService.getPresignedUrl({ family_id: uploadFamilyId, file_name: 'person.jpg', file_size_bytes: blob.size, content_type: 'image/jpeg' })
+      await putToPresignedUrl(pre.data.data.upload_url, blob)
       const r = await familyTreeService.updatePerson(gid, person.id, { avatar_url: pre.data.data.public_url })
       setAvatar(r.data.data.avatar_url); onSaved(r.data.data); toast.success('Đã cập nhật ảnh')
     } catch (e) { setErrors([getFriendlyErrorMessage(e, 'Không tải được ảnh lên')]) } finally { setUploading(false) }
@@ -76,12 +89,13 @@ export function PersonForm({ open, gid, person, branches, defaultFamilyId, uploa
   }
 
   return (
+    <>
     <Modal open={open} onClose={onClose} title={person ? 'Sửa thông tin' : 'Thêm người vào cây'} size="lg">
       <form onSubmit={e => void submit(e)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-1 animate-scale-in" style={{ opacity: 0 }}>
         {person && uploadFamilyId && (
           <div className="flex items-center gap-3">
             <Avatar src={avatar} name={s.display_name} size="xl" />
-            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={e => void pickAvatar(e.target.files?.[0])} aria-label="Chọn ảnh đại diện" />
+            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={e => openCrop(e.target.files?.[0])} aria-label="Chọn ảnh đại diện" />
             <Button type="button" variant="outline" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}>Đổi ảnh</Button>
           </div>
         )}
@@ -150,5 +164,10 @@ export function PersonForm({ open, gid, person, branches, defaultFamilyId, uploa
         </div>
       </form>
     </Modal>
+
+    {cropSrc && (
+      <ImageCropModal src={cropSrc} onConfirm={blob => void uploadCropped(blob)} onClose={closeCrop} />
+    )}
+  </>
   )
 }
