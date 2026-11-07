@@ -89,16 +89,30 @@ export type AdminRole = 'admin' | 'viewer'
 export interface AdminAccount { email: string; passwordHash: string; role: AdminRole }
 
 /**
- * Tài khoản đang cấu hình: tài khoản chính (ADMIN_LOGIN_EMAIL/ADMIN_PASSWORD_HASH, role 'admin') và tuỳ chọn
- * 1 tài khoản chỉ xem (ADMIN_VIEWER_EMAIL/ADMIN_VIEWER_PASSWORD_HASH). Cấu hình viewer sai/trùng email tài khoản chính → bỏ qua.
+ * Tài khoản đang cấu hình:
+ * - Tài khoản chính   : ADMIN_LOGIN_EMAIL / ADMIN_PASSWORD_HASH          (role 'admin')
+ * - Tài khoản admin 2 : ADMIN2_LOGIN_EMAIL / ADMIN2_PASSWORD_HASH         (role 'admin')
+ * - Tài khoản chỉ xem : ADMIN_VIEWER_EMAIL / ADMIN_VIEWER_PASSWORD_HASH   (role 'viewer')
+ * Bỏ qua tài khoản nào cấu hình sai format hoặc trùng email với tài khoản trước.
  */
 export function getAdminAccounts(): AdminAccount[] {
   const cfg = getAdminConfig()
   if (!cfg) return []
   const accounts: AdminAccount[] = [{ email: cfg.email, passwordHash: cfg.passwordHash, role: 'admin' }]
+  const taken = new Set([cfg.email])
+
+  // Tài khoản admin thứ 2 (toàn quyền)
+  const admin2Email = (process.env.ADMIN2_LOGIN_EMAIL || '').trim().toLowerCase()
+  const admin2Hash = (process.env.ADMIN2_PASSWORD_HASH || '').trim()
+  if (admin2Email && HASH_FORMAT.test(admin2Hash) && !taken.has(admin2Email)) {
+    accounts.push({ email: admin2Email, passwordHash: admin2Hash, role: 'admin' })
+    taken.add(admin2Email)
+  }
+
+  // Tài khoản chỉ xem
   const viewerEmail = (process.env.ADMIN_VIEWER_EMAIL || '').trim().toLowerCase()
   const viewerHash = (process.env.ADMIN_VIEWER_PASSWORD_HASH || '').trim()
-  if (viewerEmail && HASH_FORMAT.test(viewerHash) && viewerEmail !== cfg.email) {
+  if (viewerEmail && HASH_FORMAT.test(viewerHash) && !taken.has(viewerEmail)) {
     accounts.push({ email: viewerEmail, passwordHash: viewerHash, role: 'viewer' })
   }
   return accounts
