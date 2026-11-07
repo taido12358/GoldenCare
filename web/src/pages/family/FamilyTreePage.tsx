@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent as RTouchEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/useAuthStore'
@@ -140,6 +140,9 @@ export default function FamilyTreePage() {
   const [pulseId, setPulseId] = useState<string | null>(null)
   const [canEditById, setCanEditById] = useState<Record<string, boolean>>({})
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetVisible, setSheetVisible] = useState(false) // true khi panel vừa mount (delay 1 frame để CSS transition kích hoạt)
+  const sheetDrag = useRef<{ startY: number; currentY: number; wasOpen: boolean } | null>(null)
+  const [dragDY, setDragDY] = useState(0) // pixel đang kéo (tương đối từ vị trí bắt đầu, +ve = xuống)
   // Gợi ý lần đầu: ẩn được và nhớ lựa chọn
   const [hintHidden, setHintHidden] = useState<boolean>(() => { try { return localStorage.getItem('gm-tree-hint-v2') === '1' } catch { return false } })
   const hideHint = (): void => { setHintHidden(true); try { localStorage.setItem('gm-tree-hint-v2', '1') } catch { /* không lưu được cũng không sao */ } }
@@ -242,6 +245,14 @@ export default function FamilyTreePage() {
     centerOn(id) // đưa người vừa chọn vào giữa phần nhìn thấy (chừa chỗ cho bảng thông tin)
   }, [centerOn, ensureCanEdit])
 
+  // Sheet slide-in khi người dùng chọn một người trên mobile
+  useEffect(() => {
+    if (!selectedId || isDesktop) { setSheetVisible(false); setSheetOpen(false); return }
+    setSheetVisible(false)
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setSheetVisible(true)))
+    return () => cancelAnimationFrame(id)
+  }, [selectedId, isDesktop])
+
   // Esc bỏ chọn (khi không có hộp thoại nào đang mở)
   useEffect(() => {
     if (!selectedId) return
@@ -342,7 +353,9 @@ export default function FamilyTreePage() {
   const addAnchor = add ? people.get(add.anchorId) ?? null : null
   // Thanh "+ Cha mẹ · Vợ/chồng · Con · Anh chị em" trên cây (khi người đang chọn có thẻ thật và được phép sửa) thay cho nút trong bảng thông tin
   const addBarActive = !!selected && selectedCanEdit && !layout?.byPerson.get(selected.id)?.ghost
-  const reserveBottom = !isDesktop && selected ? (sheetOpen ? Math.round(window.innerHeight * 0.55) : PEEK_HEIGHT) : 0
+  const reserveBottom = !isDesktop && selected && sheetVisible
+    ? (sheetOpen ? Math.min(Math.round(window.innerHeight * 0.57), 520) : PEEK_HEIGHT)
+    : 0
 
   const panel = selected && gid ? (
     <PersonQuickPanel
@@ -511,16 +524,89 @@ export default function FamilyTreePage() {
 
       {mode === 'diagram' && !error && data && data.persons.length > 0 && <TreeLegend />}
 
-      {/* Điện thoại: ngăn kéo từ dưới lên, có tay nắm — gọn (tên + nút chính) hoặc mở rộng (đủ thông tin).
-          Render qua portal: khung trang có transform (hiệu ứng chuyển trang) làm `fixed` bám theo trang thay vì màn hình
-          (ngăn kéo rơi xuống dưới đáy trang); dưới 1024 đặt ngay trên thanh điều hướng dưới (72px). */}
+      {/* ── Điện thoại: ngăn kéo từ dưới lên ────────────────────────────────────
+          - Dùng translateY thay max-height để transition mượt (animating height bị janky).
+          - Hai trạng thái: peek (PEEK_HEIGHT hiển thị) và full (55vh hoặc nội dung).
+          - Slide-in khi lần đầu chọn người; drag trên tay nắm để kéo lên/xuống thủ công.
+          - Portal: tránh bị clip bởi transform của khung trang (layout animation). */}
       {mode === 'diagram' && panel && !isDesktop && createPortal(
-        <div role="dialog" aria-label={`Thông tin ${selected?.display_name ?? ''}`} className={`fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 rounded-t-3xl border-t border-border bg-bg shadow-[0_-10px_30px_rgba(0,0,0,0.18)] flex flex-col ${sheetOpen ? 'max-h-[calc(100vh-160px)]' : ''}`}>
-          <button type="button" onClick={() => setSheetOpen(v => !v)} aria-label={sheetOpen ? 'Thu nhỏ bảng thông tin' : 'Mở rộng bảng thông tin'} aria-expanded={sheetOpen} className="w-full h-7 flex items-center justify-center flex-shrink-0">
-            <span className="block w-12 h-1.5 rounded-full bg-border" />
-          </button>
-          <div className="overflow-auto px-3 pb-3">{panel}</div>
-        </div>,
+        (() => {
+          // Chiều cao cố định của sheet (px); peek = luôn hiện 216px trên navbar.
+          const SHEET_H = Math.min(Math.round(window.innerHeight * 0.57), 520)
+          const PEEK = PEEK_HEIGHT        // 216
+          const baseTransY = sheetOpen ? 0 : SHEET_H - PEEK
+          // Trong khi kéo: cộng thêm dragDY (clamped để không ra ngoài ranh giới)
+          const clampedDrag = sheetDrag.current
+            ? Math.min(sheetOpen ? SHEET_H - PEEK : SHEET_H, Math.max(sheetOpen ? -(SHEET_H - PEEK) : 0, dragDY))
+            : 0
+          const translateY = sheetVisible ? baseTransY + clampedDrag : SHEET_H
+          const isDragging = !!sheetDrag.current
+
+          const onHandleTouchStart = (e: RTouchEvent<HTMLButtonElement>) => {
+            sheetDrag.current = { startY: e.touches[0].clientY, currentY: e.touches[0].clientY, wasOpen: sheetOpen }
+            setDragDY(0)
+          }
+          const onHandleTouchMove = (e: RTouchEvent<HTMLButtonElement>) => {
+            if (!sheetDrag.current) return
+            e.preventDefault()
+            const dy = e.touches[0].clientY - sheetDrag.current.startY
+            sheetDrag.current.currentY = e.touches[0].clientY
+            setDragDY(dy)
+          }
+          const onHandleTouchEnd = () => {
+            if (!sheetDrag.current) return
+            const { wasOpen } = sheetDrag.current
+            const threshold = 60
+            if (!wasOpen && dragDY < -threshold) setSheetOpen(true)
+            else if (wasOpen && dragDY > threshold) setSheetOpen(false)
+            sheetDrag.current = null
+            setDragDY(0)
+          }
+          const onHandleClick = () => {
+            // chỉ toggle khi không phải đang kết thúc drag
+            if (Math.abs(dragDY) < 8) setSheetOpen(v => !v)
+          }
+
+          return (
+            <div
+              role="dialog"
+              aria-label={`Thông tin ${selected?.display_name ?? ''}`}
+              style={{
+                transform: `translateY(${translateY}px)`,
+                transition: isDragging ? 'none' : 'transform 0.38s cubic-bezier(0.32,0.72,0,1)',
+                height: SHEET_H,
+              }}
+              className="fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 rounded-t-3xl border-t border-border bg-bg shadow-[0_-14px_40px_rgba(0,0,0,0.22)] flex flex-col will-change-transform"
+            >
+              {/* Tay nắm — drag để kéo / tap để toggle */}
+              <button
+                type="button"
+                aria-label={sheetOpen ? 'Thu nhỏ bảng thông tin' : 'Mở rộng bảng thông tin'}
+                aria-expanded={sheetOpen}
+                onClick={onHandleClick}
+                onTouchStart={onHandleTouchStart}
+                onTouchMove={onHandleTouchMove}
+                onTouchEnd={onHandleTouchEnd}
+                className="w-full h-9 flex items-center justify-center flex-shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
+              >
+                <span
+                  className="block h-1.5 rounded-full transition-all duration-200"
+                  style={{
+                    width: isDragging ? '56px' : '48px',
+                    background: isDragging ? 'rgb(var(--color-primary))' : 'rgb(var(--color-border))',
+                  }}
+                />
+              </button>
+              {/* Nội dung — scroll chỉ khi mở */}
+              <div
+                className="flex-1 min-h-0 px-3 pb-3"
+                style={{ overflowY: sheetOpen ? 'auto' : 'hidden' }}
+              >
+                {panel}
+              </div>
+            </div>
+          )
+        })(),
         document.body,
       )}
 
