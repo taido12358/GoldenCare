@@ -432,9 +432,10 @@ function GroupTab() {
   if (error || !group) return <StateError title="Chưa tải được thông tin dòng họ" onRetry={init} />
 
   const isGroupAdmin = groupRole === 'group_admin'
-  const planLabel = group.subscription_plan
-    ? (Object.values(PLANS).find(p => p.id === group.subscription_plan)?.label ?? group.subscription_plan.toUpperCase())
-    : null
+  // Dùng plan của nhánh gia đình hiện tại (currentFamily) thay vì group.subscription_plan — group
+  // plan thường không được đồng bộ khi nhánh nâng cấp, dẫn đến hiển thị lệch với trang chủ.
+  const planId = (currentFamily?.subscription_plan ?? 'free') as keyof typeof PLANS
+  const planLabel = PLANS[planId]?.label ?? null
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (

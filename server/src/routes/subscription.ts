@@ -16,9 +16,9 @@ export const subscriptionRouter = Router()
 // Export để services/subscriptionExpiry.ts tái sử dụng đúng dung lượng gói free khi downgrade.
 export const PLAN_META: Record<string, { storage: number; price: number; name: string; maxMembers: number }> = {
   free:        { storage: 3   * 1024 ** 3, price: 0,       name: 'Miễn phí', maxMembers: 4  },
-  basic:       { storage: 20  * 1024 ** 3, price: 129_000, name: 'Basic',    maxMembers: 12 },
-  premium:     { storage: 50  * 1024 ** 3, price: 179_000, name: 'Premium',  maxMembers: 24 },
-  family_plus: { storage: 100 * 1024 ** 3, price: 249_000, name: 'Family+',  maxMembers: 48 },
+  basic:       { storage: 20  * 1024 ** 3, price: 129_000, name: 'BASIC',    maxMembers: 12 },
+  premium:     { storage: 50  * 1024 ** 3, price: 179_000, name: 'PREMIUM',  maxMembers: 24 },
+  family_plus: { storage: 100 * 1024 ** 3, price: 249_000, name: 'FAMILY+',  maxMembers: 48 },
 }
 
 // Giới hạn beta áp dụng khi PAYMENTS_ENABLED=false — mọi gia đình đều được hạn mức family_plus
@@ -294,10 +294,12 @@ familySubRouter.get('/:fid/subscription', requireAuth, requireFamilyMember, asyn
     await query("INSERT INTO subscriptions (id, family_id, plan, storage_limit_bytes) VALUES (?, ?, 'free', ?)", [sid, req.params.fid, PLAN_META.free.storage])
     sub = await queryOne('SELECT * FROM subscriptions WHERE id=?', [sid]) as Record<string, unknown>
   }
-  const storagePercent = sub.storage_limit_bytes
-    ? Math.round(((sub.storage_used_bytes as number) / (sub.storage_limit_bytes as number)) * 100)
-    : 0
-  res.json({ success: true, data: { ...sub, storage_percent: storagePercent } })
+  // Luôn dùng storage_limit_bytes từ PLAN_META hiện tại thay vì giá trị lưu trong DB (có thể lỗi thời
+  // khi plan được điều chỉnh sau khi gia đình đã đăng ký — DB lưu giá trị tại thời điểm thanh toán).
+  const currentPlanMeta = PLAN_META[sub.plan as string] ?? PLAN_META.free
+  const storage_limit_bytes = currentPlanMeta.storage
+  const storagePercent = Math.round(((sub.storage_used_bytes as number ?? 0) / storage_limit_bytes) * 100)
+  res.json({ success: true, data: { ...sub, storage_limit_bytes, storage_percent: storagePercent } })
 })
 
 // GET /v1/families/:fid/transactions
