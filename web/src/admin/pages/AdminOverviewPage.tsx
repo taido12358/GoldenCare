@@ -25,18 +25,37 @@ function StatTile({ icon, label, value, sub, delay = 0 }: StatTileProps) {
   )
 }
 
+const PERIOD_OPTIONS = [
+  { label: '7 ngày', value: 7 },
+  { label: '14 ngày', value: 14 },
+  { label: '30 ngày', value: 30 },
+  { label: '60 ngày', value: 60 },
+]
+
 export default function AdminOverviewPage() {
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [series, setSeries] = useState<AdminSeriesPoint[]>([])
   const [loading, setLoading] = useState(true)
+  const [seriesLoading, setSeriesLoading] = useState(false)
   const [error, setError] = useState('')
+  const [days, setDays] = useState(30)
 
   useEffect(() => {
-    Promise.all([adminService.getOverview(), adminService.getTimeseries(14)])
+    Promise.all([adminService.getOverview(), adminService.getTimeseries(days)])
       .then(([ov, ts]) => { setOverview(ov.data.data); setSeries(ts.data.data.series) })
       .catch(() => setError('Không tải được dữ liệu tổng quan.'))
       .finally(() => setLoading(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (loading) return
+    setSeriesLoading(true)
+    adminService.getTimeseries(days)
+      .then(ts => setSeries(ts.data.data.series))
+      .catch(() => setError('Không tải được dữ liệu biểu đồ.'))
+      .finally(() => setSeriesLoading(false))
+  }, [days, loading])
 
   const bars = useMemo(() => {
     const mk = (pick: (p: AdminSeriesPoint) => number) =>
@@ -132,21 +151,51 @@ export default function AdminOverviewPage() {
         </>
       )}
 
-      {/* Mỗi biểu đồ 14 cột kèm số liệu + nhãn ngày: xếp 3 thẻ ngang thì mỗi cột chỉ ~14px, nhãn chồng
-          lên nhau và bị thẻ cắt mất — nên xếp dọc cho đủ chỗ; màn hẹp thì biểu đồ tự cuộn ngang. */}
+      {/* Biểu đồ theo ngày với bộ chọn khoảng thời gian */}
       <div className="space-y-[15px]">
-        <Card padding="md" className="admin-print-card">
-          <p className="text-base font-semibold text-ink mb-4">Lượt truy cập (web + app)</p>
-          <BarChart data={bars.visits} color="bg-primary" height={140} showValues minBarWidth={40} />
-        </Card>
-        <Card padding="md" className="admin-print-card">
-          <p className="text-base font-semibold text-ink mb-4">Người dùng hoạt động / ngày</p>
-          <BarChart data={bars.active} color="bg-primary" height={140} showValues minBarWidth={40} />
-        </Card>
-        <Card padding="md" className="admin-print-card">
-          <p className="text-base font-semibold text-ink mb-4">Người dùng mới / ngày</p>
-          <BarChart data={bars.fresh} color="bg-primary" height={140} showValues minBarWidth={40} />
-        </Card>
+        {/* Tiêu đề + bộ chọn kỳ */}
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-ink-soft uppercase tracking-widest">
+            Biểu đồ theo ngày
+          </p>
+          <div className="flex items-center gap-1 bg-surface rounded-xl p-1 border border-border print:hidden">
+            {PERIOD_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setDays(opt.value)}
+                className={[
+                  'px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-150',
+                  days === opt.value
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'text-ink-soft hover:text-ink hover:bg-white',
+                ].join(' ')}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {seriesLoading ? (
+          <Card padding="md" className="flex items-center justify-center h-[200px]">
+            <span className="text-sm text-ink-soft animate-pulse">Đang tải biểu đồ…</span>
+          </Card>
+        ) : (
+          <>
+            <Card padding="md" className="admin-print-card">
+              <p className="text-base font-semibold text-ink mb-4">Lượt truy cập (web + app) — {days} ngày qua</p>
+              <BarChart data={bars.visits} color="bg-primary" height={140} showValues minBarWidth={days > 30 ? 20 : 40} />
+            </Card>
+            <Card padding="md" className="admin-print-card">
+              <p className="text-base font-semibold text-ink mb-4">Người dùng hoạt động / ngày — {days} ngày qua</p>
+              <BarChart data={bars.active} color="bg-primary" height={140} showValues minBarWidth={days > 30 ? 20 : 40} />
+            </Card>
+            <Card padding="md" className="admin-print-card">
+              <p className="text-base font-semibold text-ink mb-4">Người dùng mới / ngày — {days} ngày qua</p>
+              <BarChart data={bars.fresh} color="bg-primary" height={140} showValues minBarWidth={days > 30 ? 20 : 40} />
+            </Card>
+          </>
+        )}
       </div>
     </div>
   )
