@@ -1,8 +1,8 @@
 # Báo cáo trạng thái tính năng & Bug list — GoldenCare / Golden Memories
 
-> **Phạm vi:** toàn bộ vòng đời dự án, từ commit đầu tiên (2026-05-30) đến 2026-11-03.
-> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `076bafe` (deploy 2026-11-01 13:36: ap ban web v1.1 sửa lỗi nav/xx-large/refresh family; trước đó `7c15040` — 2026-11-01 09:41: bật `FAMILY_TREE_ENABLED=1` + sửa Google cert error + clock-skew fallback; `6574cd2` — 2026-10-22: giao diện web mới v1.0).
-> **Cập nhật lần cuối:** 2026-11-03 — đo lại trực tiếp trên VPS: 204 người dùng · 124 gia đình · 274 kỷ niệm · 497 ảnh · cây dòng họ bật toàn hệ thống. Xem "Lịch sử cập nhật" cuối file.
+> **Phạm vi:** toàn bộ vòng đời dự án, từ commit đầu tiên (2026-05-30) đến 2026-11-08.
+> **Production:** https://goldenmemories.vn — VPS Nhân Hòa `103.159.51.122`, autodeploy đang chạy bản `5a3ba40` (deploy 2026-11-08 03:22: sửa 6 bug bảo mật/UI; trước đó `081c2de` — `076bafe` — 2026-11-01).
+> **Cập nhật lần cuối:** 2026-11-08 — sửa và deploy 6 bug bảo mật/UI. Xem "Lịch sử cập nhật" cuối file.
 > **Nguồn số liệu:** git (800+ commit), `tasks/`, `review/` (3 đợt review/audit), nhật ký vận hành `server/logs/`, truy vấn đọc-không-ghi vào DB production ngày 2026-11-03, và đọc lại mã nguồn tại HEAD để xác nhận trạng thái từng lỗi còn mở.
 > **Quy ước nhãn trạng thái:** ✅ **LIVE** = đã chạy trên production và đã kiểm tra · 🟡 **LIVE-HẠN CHẾ** = đã deploy nhưng đang tắt cờ / chỉ bật cho nhóm thử · 🧪 **CODE-ONLY** = đã viết, chưa kiểm thử trên thiết bị/dữ liệu thật · ⏸ **TẠM DỪNG** · 🔲 **CHƯA LÀM**.
 
@@ -157,7 +157,7 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 |---|:-:|---|---|
 | F-001 | P0 | Gói Free giới hạn 1 thành viên khi thanh toán tắt → không ai mời được ông bà | Hạn mức beta độc lập khi `!PAYMENTS_ENABLED`. **Hiệu chỉnh:** production đặt `PAYMENTS_ENABLED=1` nên bản vá không có tác dụng ở production; hiện 0 gia đình ở gói free nên chưa chạm, nhưng *gia đình tạo mới sẽ bị giới hạn 1 thành viên* → còn là **quyết định sản phẩm D1** (xem §5) |
 | F-002 | P1 | `DELETE memory` xoá file ảnh của gia đình khác | Kiểm tra quyền sở hữu trước khi xoá, giao dịch |
-| F-003 | P1 | Lộ mã mời mọi nhánh cho thành viên bất kỳ | Chỉ `group_admin`/admin nhánh thấy mã |
+| F-003 | P1 | Lộ mã mời mọi nhánh cho thành viên bất kỳ | UI ẩn 2 thẻ mã mời: mã nhánh chỉ `my_role='admin'`, mã dòng họ chỉ `group_admin` — **sửa hoàn toàn 2026-11-08 `5a3ba40`** (trước đó chỉ sửa 1 phần trên server) |
 | F-004 | P1 | Xác nhận đơn thuốc không validate `reminder_times` → có thể làm cron của mọi người sập | Validate + cô lập lỗi từng thuốc |
 | F-005 | P1 | "Bỏ lỡ liều" hiển thị thành "đã uống đủ" | Sửa 3 màn + API trả `missed` |
 | F-006 | P1 | Push dùng chung 1 `tag` → cảnh báo "Gọi cho tôi" bị nuốt | Tag theo loại/đối tượng, `renotify`, `requireInteraction` |
@@ -219,7 +219,19 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | 2026-09-23 | API `GET /families/:id/members` chưa trả vai trò dòng họ của từng thành viên | Chấp nhận |
 | Lint | `web/src/pages/health/BMIPage.tsx:460` `no-empty` | Có sẵn từ trước |
 
-### 4.6 Lỗi/rủi ro mới ghi nhận khi lập báo cáo này (chưa có trong audit)
+### 4.6 Lỗi phát hiện & đã sửa 2026-11-08 (session trực tiếp trên trình duyệt)
+
+| ID | Vấn đề | Root cause | Trạng thái |
+|---|---|---|---|
+| **B01** | Link mời (`/join-family?code=`) join ngay không xác nhận — ai bấm nhầm/nhận link lạ vào gia đình ngay | `useEffect` auto-submit khi có `?code=` trong URL | ✅ **Đã sửa `5a3ba40`**: thêm `GET /families/lookup?code=` preview tên gia đình; `JoinFamilyPage` hiện xác nhận (tên + thành viên + nút Tham gia/Hủy) |
+| **B02** | Vai trò "Thành viên" thấy và chia sẻ cả 2 mã mời (mã nhánh + mã dòng họ) | UI render không có kiểm tra role | ✅ **Đã sửa `5a3ba40`**: mã nhánh chỉ `my_role='admin'`; mã dòng họ chỉ `isGroupAdmin` |
+| **B03** | Thẻ Ngày Nhà giáo (và mọi solar holiday) trên trang chủ hiện "null/null âm" | `UpcomingRow` dùng `String(null).padStart(2,'0')` trực tiếp | ✅ **Đã sửa `5a3ba40`**: dùng `eventLunarLabel(ev)` có fallback `solarToLunar()` |
+| **B04** | Mở chi tiết ngày lễ (Ngày Nhà giáo…) chỉ thấy tiêu đề "Sự kiện" và note, không có tên/ngày | Server `GET /events/:eid` không xử lý `holiday:...` ID; `EventDetailPage` return early cho `isHoliday` | ✅ **Đã sửa `5a3ba40`**: server trả `HolidayOccurrence` cho `holiday:*` ID; client fetch bình thường |
+| **B05** | Cài đặt ghi "bản ghi âm" trong danh sách gửi AI bên ngoài (sai) | Text cũ trong `AiSettingsCard.tsx` | ✅ **Đã sửa `5a3ba40`**: bỏ "bản ghi âm" khỏi danh sách, thêm giải thích rõ STT chạy trên trình duyệt |
+| **B06** | Chính sách bảo mật thiếu mục "Dữ liệu sức khỏe" (BMI, thuốc, bước chân, ảnh đơn thuốc) | `PublicPrivacyPage.tsx` section "Thông tin thu thập" không liệt kê health data | ✅ **Đã sửa `5a3ba40`**: bổ sung mục "Dữ liệu sức khỏe (tùy chọn)" |
+| **B07** | "Tết Dương Lịch" (capital L) xuất hiện 2 lần trên lịch 01/01 | Người dùng tạo thủ công sự kiện "Tết Dương Lịch" từ năm trước (ngày âm cũ); ngày âm bây giờ sai | Không phải lỗi mã — **hành động thủ công**: vào Lịch → bấm sự kiện đó → Xóa |
+
+### 4.7 Lỗi/rủi ro mới ghi nhận khi lập báo cáo này (chưa có trong audit)
 
 | ID | Mô tả | Bằng chứng | Mức đề xuất |
 |---|---|---|:-:|
@@ -325,3 +337,4 @@ Có 55 màn hình, nhiều tính năng đã `tsc`/`eslint` sạch nhưng **chưa
 | 2026-10-19 → 10-22 | Deploy `ef3c34b` → `b3e69af` (2026-10-19/20, 9 lần): **thêm ảnh thật thành viên vào landing/about** (`6997f7d`). Deploy `649fd16`, `6574cd2` (2026-10-22): sửa TypeScript isComposing cast + OTP VIE IME; **1 lần thất bại** (`f6a52bd`, tự rollback ~6 phút). **Giao diện web mới v1.0** (`5c0ab9c`, 6574cd2). Chưa đo lại số liệu chi tiết trong giai đoạn này | Quy tắc cập nhật báo cáo sau deploy |
 | 2026-11-01 | Deploy `7c15040` (09:41): **bật `FAMILY_TREE_ENABLED=1` toàn hệ thống** (`0ae1a91`); sửa Google cert error + widget cron batch (`137efdc`); Google ID token clock-skew fallback (`97b2f8a`). Deploy `076bafe` (13:36): ap ban web v1.1 sửa lỗi xx-large/nav/refresh family (`416d1ed`). **Feature #27 chuyển 🟡 LIVE-HẠN CHẾ → ✅ LIVE** | Quy tắc cập nhật báo cáo sau deploy |
 | 2026-11-03 | **Đo lại trực tiếp trên VPS** (SSH + truy vấn DB đọc-không-ghi): SHA `076bafe`; 204 người dùng (100 mới từ 2026-10-10), 124 gia đình, 119 dòng họ, 274 kỷ niệm, 497 ảnh, 36 lời chúc, 5084 thông báo, 31 thuốc, 1441 nhật ký liều, 1 dòng ai_usage, 6786 visit_logs, 0 push_subscriptions, 8 giao dịch success/22 pending; DB 14.70 MB; tải lên 14.4 MB; ổ 31/89 GB (36%); RAM 1586/4399 MB; API 52 MB, MySQL 279 MB; MySQL uptime 42+ ngày liên tục; 25 deploy thành công / 1 thất bại tổng cộng. Cập nhật tóm tắt, feature #27, header | Yêu cầu cập nhật thông số outcome2 |
+| 2026-11-08 | **Deploy `5a3ba40`** (03:22): sửa 6 bug bảo mật/UI báo cáo qua kiểm thử trực tiếp trên trình duyệt. Thêm section 4.6 "Lỗi phát hiện & đã sửa 2026-11-08" (B01–B07). Cập nhật F-003 → "đã sửa hoàn toàn". SHA production mới. Thêm `GET /v1/families/lookup?code=` (preview tên gia đình không join) và xử lý `holiday:*` ID trong `GET /events/:eid`. | 7 bug phát hiện từ kiểm thử trực tiếp; 6 đã fix, 1 (B07 duplicate Tết) là dữ liệu người dùng |
