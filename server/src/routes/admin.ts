@@ -414,6 +414,82 @@ router.get('/families', async (req: Request, res: Response): Promise<void> => {
   res.json({ success: true, data: { families, pagination: { page, limit, total: totalRow?.total ?? 0 } } })
 })
 
+// GET /v1/admin/transactions — thống kê giao dịch chuyển khoản nâng cấp gói
+router.get('/transactions', async (req: Request, res: Response): Promise<void> => {
+  const page  = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))
+  const limit = Math.min(200, Math.max(1, parseInt(String(req.query.limit || '30'), 10) || 30))
+  const offset = (page - 1) * limit
+
+  const statusFilter = String(req.query.status ?? '')
+  const planFilter   = String(req.query.plan   ?? '')
+  const conds: string[] = []
+  const params: unknown[] = []
+  if (['pending', 'success', 'failed'].includes(statusFilter)) { conds.push('t.status = ?'); params.push(statusFilter) }
+  if (['basic', 'premium', 'family_plus'].includes(planFilter)) { conds.push('t.plan = ?'); params.push(planFilter) }
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : ''
+
+  const [
+    rows, totalRow,
+    totalRevenue, revenueByPlan, revenueByStatus,
+    successCount, pendingCount, failedCount,
+    monthlyRevenue,
+  ] = await Promise.all([
+    // Danh sách giao dịch kèm thông tin gia đình
+    query(
+      `SELECT t.id, t.family_id, t.plan, t.amount_vnd, t.payment_method, t.status,
+              t.gateway_tx_id,
+              DATE_FORMAT(CONVERT_TZ(t.created_at,'+00:00','+07:00'),'%Y-%m-%d %H:%i') AS created_at,
+              DATE_FORMAT(CONVERT_TZ(t.completed_at,'+00:00','+07:00'),'%Y-%m-%d %H:%i') AS completed_at,
+              f.name AS family_name
+       FROM transactions t
+       LEFT JOIN families f ON f.id = t.family_id
+       ${where}
+       ORDER BY t.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+      params,
+    ),
+    queryOne<{ total: number }>(`SELECT COUNT(*) AS total FROM transactions t ${where}`, params),
+    // Tổng doanh thu (giao dịch thành công)
+    queryOne<{ total: number | null }>('SELECT SUM(amount_vnd) total FROM transactions WHERE status=\'success\''),
+    // Doanh thu theo gói
+    query<{ plan: string; n: number; revenue: number }>(
+      'SELECT plan, COUNT(*) n, CAST(SUM(amount_vnd) AS SIGNED) revenue FROM transactions WHERE status=\'success\' GROUP BY plan ORDER BY revenue DESC',
+    ),
+    // Số lượng theo trạng thái
+    query<{ status: string; n: number }>(
+      'SELECT status, COUNT(*) n FROM transactions GROUP BY status',
+    ),
+    count('SELECT COUNT(*) n FROM transactions WHERE status=\'success\''),
+    count('SELECT COUNT(*) n FROM transactions WHERE status=\'pending\''),
+    count('SELECT COUNT(*) n FROM transactions WHERE status=\'failed\''),
+    // Doanh thu theo tháng (6 tháng gần nhất)
+    query<{ month: string; n: number; revenue: number }>(
+      `SELECT DATE_FORMAT(CONVERT_TZ(completed_at,'+00:00','+07:00'),'%Y-%m') month,
+              COUNT(*) n, CAST(SUM(amount_vnd) AS SIGNED) revenue
+       FROM transactions
+       WHERE status='success' AND completed_at >= NOW() - INTERVAL 6 MONTH
+       GROUP BY month ORDER BY month ASC`,
+    ),
+  ])
+
+  res.json({
+    success: true,
+    data: {
+      transactions: rows,
+      pagination: { page, limit, total: totalRow?.total ?? 0 },
+      summary: {
+        total_revenue: Number(totalRevenue?.total ?? 0),
+        success: successCount,
+        pending: pendingCount,
+        failed: failedCount,
+        total: successCount + pendingCount + failedCount,
+      },
+      revenue_by_plan: revenueByPlan,
+      status_breakdown: revenueByStatus,
+      monthly_revenue: monthlyRevenue,
+    },
+  })
+})
+
 // GET /v1/admin/partner-requests — danh sách yêu cầu hợp tác (admin xem)
 router.get('/partner-requests', async (req: Request, res: Response): Promise<void> => {
   const page   = Math.min(1_000_000, Math.max(1, parseInt(String(req.query.page  || '1'),  10) || 1))

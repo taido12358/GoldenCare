@@ -73,6 +73,28 @@ export interface AdminUserDetail {
   recent_visits: { platform: string; kind: string; path: string | null; at: string }[]
 }
 
+export interface AdminTransaction {
+  id: string
+  family_id: string
+  family_name: string | null
+  plan: string
+  amount_vnd: number
+  payment_method: string | null
+  status: 'pending' | 'success' | 'failed'
+  gateway_tx_id: string | null
+  created_at: string
+  completed_at: string | null
+}
+
+export interface AdminTransactionStats {
+  transactions: AdminTransaction[]
+  pagination: { page: number; limit: number; total: number }
+  summary: { total_revenue: number; success: number; pending: number; failed: number; total: number }
+  revenue_by_plan: { plan: string; n: number; revenue: number }[]
+  status_breakdown: { status: string; n: number }[]
+  monthly_revenue: { month: string; n: number; revenue: number }[]
+}
+
 export interface AdminLoginResult { access_token: string; expires_in: number; admin: { email: string; role: 'admin' | 'viewer' } }
 
 export interface AdminPartnerRequest {
@@ -127,4 +149,8 @@ export const adminService = {
     adminApi.get<Res<{ requests: AdminPartnerRequest[]; pagination: { page: number; limit: number; total: number } }>>(`/admin/partner-requests`, { params: { page, ...(status ? { status } : {}) } }),
   updatePartnerRequest: (id: string, status: AdminPartnerRequest['status'], note?: string) =>
     adminApi.patch<Res<{ request: AdminPartnerRequest }>>(`/admin/partner-requests/${id}`, { status, note }),
+  getTransactions: (page = 1, status = '', plan = '') =>
+    adminApi.get<Res<AdminTransactionStats>>('/admin/transactions', {
+      params: { page, ...(status ? { status } : {}), ...(plan ? { plan } : {}) },
+    }),
 }
