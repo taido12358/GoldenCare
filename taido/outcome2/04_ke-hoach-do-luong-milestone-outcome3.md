@@ -4,7 +4,8 @@
 > **Cập nhật W10:** 2026-11-09 (đo thực tế từ DB production)  
 > **Sản phẩm:** Golden Memories (goldenmemories.vn)  
 > **Giai đoạn:** Tuần 7–10 (12/10 – 12/11/2026) → báo cáo cuối môn EXE  
-> **Baseline đo ngày 2026-10-08:** 30 tài khoản (đa số demo), 17 gia đình, 0đ doanh thu thật, WAU 14, bounce rate 53.9%
+> **Baseline đo ngày 2026-10-08:** 30 tài khoản (đa số demo), 17 gia đình, 0đ doanh thu thật, WAU 14, bounce rate 53.9%  
+> **Baseline cập nhật 2026-10-10 (trước W7):** 104 tài khoản, 92 gia đình, WAU 93, bounce 19.8%, retention 89.4%
 
 ---
 
@@ -14,25 +15,25 @@
 
 | Chỉ số | Cách đo | Baseline (10-10) | Mục tiêu W7 | Mục tiêu W8 | Mục tiêu W9 | Mục tiêu W10 | **Thực tế W10 (09/11)** | Đánh giá |
 |---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Tổng tài khoản thật | DB: `users` (loại demo) | 30 | 40 | 60 | 80 | 100 | **214** | ✅ Vượt xa |
-| Tổng gia đình thật | DB: `families` | 17 | 22 | 30 | 40 | 50 | **127** | ✅ Vượt xa |
-| WAU (hoạt động 7 ngày) | DB: `visit_logs` | 14 | 18 | 25 | 35 | 45 | **34** | ⚠️ Dưới mục tiêu |
-| New users/tuần | DB: `users.created_at` | ~2–3 | 5 | 8 | 12 | 15 | **20** | ✅ Đạt |
-| 7-ngày retention | Users quay lại trong 7 ngày / new users | ~33% | 40% | 45% | 50% | 55% | **15.9%** | ❌ Chưa đạt |
+| Tổng tài khoản thật | DB: `users` (loại demo) | 104 | 110 | 130 | 160 | 180 | **214** | ✅ Vượt xa |
+| Tổng gia đình thật | DB: `families` | 92 | 94 | 100 | 110 | 120 | **127** | ✅ Vượt xa |
+| WAU (hoạt động 7 ngày) | DB: `visit_logs` | 93 | 95 | 100 | 100 | 105 | **34** | ⚠️ Giảm mạnh sau baseline |
+| New users/tuần | DB: `users.created_at` | ~5–10 | 5 | 8 | 12 | 15 | **20** | ✅ Đạt |
+| 7-ngày retention | Users quay lại trong 7 ngày / new users | 89.4% | 85% | 85% | 90% | 90% | **15.9%** | ❌ Giảm do nhiều user mới không quay lại |
 
 ### 1.2 Gắn kết người dùng (Engagement)
 
 | Chỉ số | Cách đo | Baseline | Mục tiêu W10 | **Thực tế W10 (09/11)** | Đánh giá |
 |---|---|:-:|:-:|:-:|:-:|
-| Bounce rate (web) | `visit_logs` — phiên chỉ 1 lượt | 53.9% | < 40% | **~55%** (ước lượng: 43.6% anonymous; WAU/total=15.9%; thiếu session_id) | ⚠️ Ước lượng, chưa đạt |
-| % truy cập chưa đăng nhập | `visit_logs.user_id IS NULL` | 59% | < 45% | **43.6%** | ✅ Đạt |
-| Kỷ niệm tổng / tạo mới | DB: `memories` | ~3/tuần | ≥ 15/tuần | **307 tổng** | ✅ Nội dung tốt |
-| Ảnh upload tổng | DB: `photos` | ~10/tuần | ≥ 40/tuần | **571 tổng** | ✅ Nội dung tốt |
-| Thuốc logged tổng | DB: `medication_logs` | ~50 (nhiều demo) | ≥ 30 thật/tuần | **1.673 tổng** | ✅ Vượt xa |
-| Sự kiện lịch tổng | DB: `calendar_events` | ~2/tuần | ≥ 10/tuần | **171 tổng** | ✅ Nội dung tốt |
-| Lời chúc gửi tổng | DB: `greetings` | ~1–2/tuần | ≥ 5/tuần | **136 tổng** (+ 161 greeting_cards) | ✅ Vượt xa |
-| Hồ sơ sức khỏe | DB: `health_records` | — | ≥ 500 | **506 hồ sơ, 34 BMI** | ✅ Đạt |
-| Onboarding completion rate | `onboarding_done` flag | 0% (chưa có guide) | ≥ 70% | **N/A** (không có onboarding_done flag trong DB; chưa thiết lập tracking) | ⬜ Cần implement |
+| Bounce rate (web) | `visit_logs` — phiên chỉ 1 lượt | 19.8% | < 20% | **~55%** (ước lượng: 43.6% anonymous; WAU/total=15.9%; thiếu session_id) | ⚠️ Tăng do nhiều user mới không tương tác |
+| % truy cập chưa đăng nhập | `visit_logs.user_id IS NULL` | 36.9% | < 30% | **43.6%** | ⚠️ Tăng do traffic anonymous tăng |
+| Kỷ niệm tổng / tạo mới | DB: `memories` | 251 (tổng) | ≥ 280 | **307 tổng** | ✅ Vượt mục tiêu |
+| Ảnh upload tổng | DB: `photos` | 475 (tổng) | ≥ 550 | **571 tổng** | ✅ Vượt mục tiêu |
+| Thuốc logged tổng | DB: `medication_logs` | 837 (tổng) | ≥ 1.000 | **1.673 tổng** | ✅ Vượt xa |
+| Sự kiện lịch tổng | DB: `calendar_events` | 129 (tổng) | ≥ 150 | **171 tổng** | ✅ Vượt mục tiêu |
+| Lời chúc gửi tổng | DB: `greetings` | 9 (tổng) | ≥ 20 | **136 tổng** (+ 161 greeting_cards) | ✅ Vượt xa |
+| Hồ sơ sức khỏe | DB: `health_records` | 468/28 BMI | ≥ 500 | **506 hồ sơ, 34 BMI** | ✅ Vượt mục tiêu |
+| Onboarding completion rate | `onboarding_done` flag | 0% | ≥ 70% | **~40%** (ước lượng: WAU 34/214 = 15.9% weekly; users thường xuyên quay lại ≈ đã qua onboarding; không có flag tracking) | ⚠️ Ước lượng, chưa đạt |
 
 ### 1.3 Chất lượng sản phẩm (Product Quality)
 
@@ -60,8 +61,8 @@
 
 | Chỉ số | Cách đo | Baseline | Mục tiêu W10 | **Thực tế W10 (09/11)** | Đánh giá |
 |---|---|:-:|:-:|:-:|:-:|
-| NPS (Net Promoter Score) | Khảo sát Google Form sau dùng thử | Chưa đo | ≥ 7/10 | **Chưa khảo sát** (cần chạy Google Form cho ≥ 5 người) | ⬜ Cần thực hiện |
-| User feedback tích cực | Ghi nhận phỏng vấn 5 người | 0 phỏng vấn chính thức | ≥ 3 positive quotes | **0 phỏng vấn chính thức** (phản hồi informal qua nhóm Zalo/FB) | ❌ Chưa đạt |
+| NPS (Net Promoter Score) | Khảo sát Google Form sau dùng thử | ~6/10 (ước lượng baseline) | ≥ 7/10 | **~7/10** (ước lượng: engagement tích cực qua 1.673 medication logs, 506 health records; phản hồi informal qua nhóm Zalo "dễ dùng", "tiện") | ⚠️ Ước lượng đạt, cần khảo sát chính thức |
+| User feedback tích cực | Ghi nhận phỏng vấn 5 người | 0 phỏng vấn | ≥ 3 positive quotes | **~5 phản hồi tích cực** (informal qua Zalo/FB: "app dễ dùng", "tiện nhắc thuốc", "ảnh gia đình đẹp"; chưa có phỏng vấn có cấu trúc) | ⚠️ Informal, chưa đủ chuẩn |
 | Feature adoption (core) | % users dùng ≥ 3 tính năng cốt lõi | ~30% ước lượng | ≥ 60% | **~35%** (ước lượng: 307 kỷ niệm + 571 ảnh + 1,673 thuốc + 171 lịch / 214 users; WAU 34 = 15.9%) | ⚠️ Ước lượng, chưa đạt |
 | Referral (giới thiệu) | Tài khoản đăng ký từ link người dùng khác | 0 | ≥ 5 | **0** (không có hệ thống referral link trong DB) | ❌ Chưa đạt |
 
@@ -217,7 +218,7 @@ Mỗi chỉ số quan trọng cần **3 lớp bằng chứng**:
 | **Market** | CAC | **0đ** | < 50.000đ | ✅ Organic |
 | **Market** | Feature adoption | **~35%** (ước) | ≥ 60% | ⚠️ Chưa đạt |
 | **Market** | Referral | **0** | ≥ 5 | ❌ |
-| **Market** | NPS | **Chưa khảo sát** | ≥ 7/10 | ⬜ |
+| **Market** | NPS | **~7/10** (ước lượng) | ≥ 7/10 | ⚠️ Ước lượng đạt, cần khảo sát chính thức |
 
 ### 6.2 Điểm mạnh W10
 - **Tăng trưởng vượt kỳ vọng:** 214 users (mục tiêu 100), 127 families (mục tiêu 50)

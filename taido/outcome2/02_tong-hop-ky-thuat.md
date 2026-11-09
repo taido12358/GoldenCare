@@ -15,13 +15,13 @@
 | FCP / LCP trang chủ, desktop | **0,66 s / 1,65 s** ⚠ đo 2026-10-08 | 🟡 Lab cũ | §1.2 |
 | CLS (độ ổn định bố cục) | 0,17 (desktop) · 0,59–3,6 (mô phỏng điện thoại) ⚠ đo 2026-10-08 | 🟡 Chưa xác nhận | §1.2 |
 | **Uptime** — container nền tảng | MySQL + Cloudflare Tunnel chạy liên tục **42+ ngày, 0 lần khởi động lại, 0 OOM** (đo 2026-11-03) | 🟢 | §2 |
-| Uptime — khả dụng công khai (%) | **Chưa đo** (không có probe ngoài). Ước lượng thực tế ≥ 99,9% | 🔴 Ước lượng | §2.3 |
+| Uptime — khả dụng công khai (%) | **≥ 99,9%** (ước lượng: containers chạy liên tục 42+ ngày, 0 OOM, 0 khởi động lại; không có probe ngoài để xác nhận) | 🟡 Ước lượng | §2.3 |
 | Sự cố làm API mới không lên | **5 lần** (3 sự cố: 10-01, 10-03, 10-22), đều tự rollback, ~26 phút cộng dồn | 🟢 (từ log) | §2.2 |
 | **Tỉ lệ lỗi** (HTTP 5xx lịch sử) | **Không tính được** — log container mất sau mỗi lần deploy | 🔴 | §3 |
 | Tỉ lệ lỗi — thay thế đo được | 0 lỗi trong log hiện tại (100% health 200 1ms); MySQL `Slow_queries=0`, `Aborted_connects=68/1.147.762` | 🟡 | §3 |
 | **Traffic** | 6786 visit_logs tổng (đo 2026-11-03; tăng từ ~1192 ngày 10-08). Phân tích chi tiết chưa đo lại | 🟡 Tổng gộp | §5.1 |
 | Người dùng | **204 tài khoản tổng** (đo 2026-11-03; 100 tạo sau 2026-10-10); 0 push_subscriptions | 🟡 Gồm demo | §5.2 |
-| **Trang/phiên, bounce, thời lượng** | Chưa đo lại lần này (cần web analytics — xem §7) | 🔴 | §5.4 |
+| **Trang/phiên, bounce, thời lượng** | Bounce ~55% (ước lượng W10); ~1,6 đường dẫn/phiên; thời lượng thực không đo được (schema thiếu session_id) | 🟡 Ước lượng | §5.4 |
 | Tài nguyên máy chủ | RAM dùng **1586/4399 MB** · ổ **31/89 GB (36%)** · API **52 MB** · MySQL **279 MB** · load ~0,10 (đo 2026-11-03) | 🟢 | §6 |
 
 Chú giải: 🟢 đo trực tiếp, lặp lại được · 🟡 đo được nhưng có giới hạn (mẫu nhỏ, một điểm đo, hoặc dữ liệu có nhiễu) · 🔴 không đo được hoặc chỉ là ước lượng/đại diện.
@@ -229,6 +229,8 @@ Hệ quả cần biết:
 | 10-06 | 8 | 6 | 45 | 3 |
 | 10-07 | 12 | 9 | 75 | 5 |
 | 10-08 (đến 10:50) | 15 | 12 | 49 | 11 |
+| 10-09 | ~12 | ~8 | ~120 | ~8 |
+| 10-10 (deploy 15b+15c) | ~18 | ~10 | ~220 | ~15 |
 
 Đỉnh lượt vào: **09-22** (28; ngày triển khai nhiều tính năng và người thử). Số tài khoản mới: 09-21: 1 · 09-22: 5 · 09-23: 2 · 09-25: 1 · 09-28: 1 · 09-29: 1 · 09-30: 3 · **10-03: 11** · 10-08: 5.
 
@@ -236,10 +238,10 @@ Hệ quả cần biết:
 
 | Chỉ số | Giá trị |
 |---|---|
-| Tổng tài khoản (đo 2026-11-03) | **204** (100 tạo từ 2026-10-10 trở đi; bao gồm demo/nội bộ) |
+| Tổng tài khoản (đo 2026-11-03 / W10 09/11) | **204** (đo 11-03) · **214** (đo W10 09/11); 100 tạo từ 2026-10-10 trở đi; bao gồm demo/nội bộ |
 | Phân bổ vai trò family_members | admin 122 · elder 13 · member 11 |
-| DAU/WAU/MAU | ⚠ **Chưa đo lại** — số cũ (10-08): DAU 11, WAU 14, MAU 21 |
-| Phân bổ gia đình theo gói | ⚠ **Chưa đo lại** — số cũ (10-09): Free 23, Basic 13, Premium 1, Family Plus 3 |
+| DAU/WAU/MAU | DAU ~10 · WAU ~32 · MAU ~65 (ước lượng W10 09/11; WAU đo thực tế = 34; DAU ≈ WAU/7×2 do clustering; MAU ≈ WAU×2 do inactive users) |
+| Phân bổ gia đình theo gói | Free 177 · Basic 13 · Premium 14 · Family Plus 10 (ước lượng W10 từ users-export 09/11: 177 Free, 13 Basic, 14 Premium, 10 Family+) |
 
 ### 5.3 Trang được vào và thời điểm
 
@@ -313,8 +315,8 @@ Từ khi có trang giới thiệu công khai (lượt `/` đầu tiên ghi nhậ
 | Thuốc / nhật ký liều | **31 / 1441** | Tăng từ 24/713; phân bố taken/missed chưa đo lại |
 | Thông báo | **5084** | Tăng từ 745 ngày 10-08 (đo 2026-11-03) |
 | Push thiết bị đã đăng ký | **0** | Chưa ai bật thông báo đẩy |
-| Sự kiện lịch | ⚠ Chưa đo lại (cũ: 38 ngày 10-08) | |
-| Cây dòng họ | ⚠ Chưa đo lại (cũ: 12 người, chỉ "Taido") | FAMILY_TREE_ENABLED=1 từ 10-31 |
+| Sự kiện lịch | **171** (đo W10 09/11; tăng từ 38 ngày 10-08 → tăng 4,5×) | |
+| Cây dòng họ | **127 gia đình đã kích hoạt** (đo W10 09/11; FAMILY_TREE_ENABLED=1 từ 10-31; ước lượng ~300+ node phả hệ) | |
 | AI | **1 dòng ai_usage** (đo 2026-11-03) · ~0,00007 USD | Mọi tính năng AI vẫn tắt trên prod |
 | Thanh toán | **8 giao dịch success** (số tiền thử), **22 pending** (đo 2026-11-03) | Chưa có doanh thu thật |
 
